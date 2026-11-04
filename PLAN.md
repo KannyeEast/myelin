@@ -1,0 +1,80 @@
+# Myelin: plan
+
+A desktop shell in the style of Apple's Dynamic Island, for niri and Hyprland, built with quickshell.
+The detailed requirements are in `requirements.md`; this file is the shape of the shell and what is
+decided.
+
+## Principle
+
+- Generic: it runs on any machine. Everything specific to one machine or one person (monitor names, servers,
+  VPN provider, colours, fonts, times) is a setting, set by the user's dotfile or Nix config, never in this
+  repo. Built-in defaults are only a starting point (fonts default to the generic `sans-serif`/`monospace`).
+- One floating panel, the island, on the main output (a setting, else the largest monitor). At rest it is a
+  small notch at the top edge that reserves no space. When used it hovers over windows.
+- Everything comes from the island: launcher, menus, notifications, media, … The same panel morphs into
+  whatever is needed and shrinks back afterwards.
+- Other outputs show a small passive notch with their workspace dots, or a full bar of their own (a setting).
+- Myelin replaces waybar, fuzzel, mako, swaybg, swayidle and swaylock, and owns the desktop's theme: it holds
+  the colours and writes theme files that other apps include.
+
+## Decided
+
+- **Toolkit: quickshell (QML).** Has layer-shell, session lock, notification server, system tray with menus,
+  MPRIS, PipeWire, multi-monitor, animations, IPC. amane (Rust) was considered and dropped: no tray,
+  multi-monitor unchecked.
+- **Compositors: niri and Hyprland**, both first-class, behind one small compositor layer. Everything else uses
+  Wayland protocols both support (layer-shell, ext-session-lock, ext-idle-notify).
+- **Clean seams.** Each backend is its own component with a small, fixed interface the island uses, e.g.
+  `services/Audio.qml`. Swapping a backend = replacing that one file. No plugin system.
+- **Settings: one schema, JSON**, at `~/.config/myelin/settings.json`. Layers, later wins: built-in defaults <
+  the file (hand-written or written by the Nix module) < the settings page's changes in `~/.local/state/myelin/`.
+  Reloaded on change. The page never writes into the file (it may be a read-only Nix store link).
+- **Optional modules, off by default:** VPN (NetworkManager or a configurable CLI) and Server (any Prometheus
+  URL plus queries). Built after the core; until then their mock views are always shown.
+- **Fonts:** the island's own text uses the monospace font setting. The UI font setting is for the other apps.
+- Sizes and motion come from the design draft and live in `shell/theme/Theme.qml`.
+
+## How the island works
+
+- One overlay layer surface per main output, exclusive zone 0 (reserving space was tried and dropped: even a
+  thin strip gets in the way of browser tabs), fixed at the largest state's size and transparent elsewhere.
+- Input mask = the visible island only, so clicks elsewhere reach the windows below.
+- The morph is animated inside the surface; the surface itself does not resize per frame.
+- Keyboard focus off at rest, on-demand/exclusive while a text field is open (launcher, clipboard search,
+  Wi-Fi password).
+- Opened by: a compositor keybind → quickshell IPC, hovering the top edge, events (notification, media).
+- Lock screen is its own session-lock surface; it can look like the island.
+
+## States (from the design draft "Island Shell v2")
+
+1. Rest: thin notch at the top edge (16px), workspace dots only
+2. Normal bar: workspaces, clock in the centre, tray on the right. While media plays: a faint LED dot matrix in
+   the free space around the clock (not driven by the audio) and the title under the clock. Under the bar
+   hangs a compact dock with status icons that open their states (sound, network, notifications, power, and
+   VPN when enabled). Shown on hover; the keybind pins it
+3. Launcher: search apps, ranked by how often they are launched
+4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume, brightness sliders
+5. Notifications: history
+6. Clipboard: searchable history (cliphist), without password-manager copies
+7. Wallpaper: picker
+8. Power: lock, sleep, restart, shut down, log out
+9. Media: now playing (MPRIS)
+10. VPN (optional module): status, server switcher
+11. Server (optional module): status from a Prometheus URL, read-only
+
+Bigger states (design draft section "2a, bar as header"): the bar stays where it is as a header with the dock
+right under it, and the state's panel opens below the dock (so the dock icons never move), slightly narrower
+than the bar and tucked behind it.
+
+## Network
+
+- NetworkManager over D-Bus or nmcli.
+- Must support **WPA2/WPA3-Enterprise (802.1X)**: form with SSID, username, password, optional CA cert, EAP
+  method (PEAP/TTLS), anonymous identity.
+- Password prompts NetworkManager raises later need a secret agent. Start by saving the password with the
+  connection; the shell as secret agent can come later.
+
+## Design files
+
+The design draft (HTML prototypes from a Claude Design handoff) is not in this repo. Recreate the look, not
+the structure. Colours in the draft are replaced by the palette setting.

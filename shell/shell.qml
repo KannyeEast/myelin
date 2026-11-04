@@ -1,0 +1,72 @@
+//@ pragma UseQApplication
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+import qs.island
+import qs.services
+
+ShellRoot {
+    id: root
+
+    // Settings.mainOutput by output name or model, else the largest monitor
+    readonly property ShellScreen mainScreen: {
+        const screens = Quickshell.screens;
+        const wanted = Settings.mainOutput;
+        let best = null;
+        for (const s of screens) {
+            if (wanted !== "" && (s.name === wanted || s.model.includes(wanted)))
+                return s;
+            if (!best || s.width * s.height > best.width * best.height)
+                best = s;
+        }
+        return best;
+    }
+
+    readonly property var sideScreens: {
+        const others = [];
+        for (const s of Quickshell.screens) {
+            if (s !== mainScreen)
+                others.push(s);
+        }
+        return others;
+    }
+
+    Island {
+        screen: root.mainScreen
+    }
+
+    Variants {
+        model: root.sideScreens
+
+        SideStrip {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    // myelin ipc call island toggle
+    IpcHandler {
+        target: "island"
+
+        function toggle(): void {
+            IslandState.toggle();
+        }
+        function open(mode: string): void {
+            IslandState.open(mode, false);
+        }
+        function close(): void {
+            IslandState.close();
+        }
+        function next(): void {
+            IslandState.step(1);
+        }
+        function prev(): void {
+            IslandState.step(-1);
+        }
+        function mode(): string {
+            return IslandState.mode;
+        }
+    }
+}
