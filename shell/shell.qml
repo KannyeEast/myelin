@@ -33,8 +33,16 @@ ShellRoot {
         return others;
     }
 
-    Island {
-        screen: root.mainScreen
+    // A window whose output goes away is closed by the compositor and never
+    // reopens, even if `screen` is rebound. Variants builds a fresh island for
+    // every new main screen object instead (a re-plugged output is a new one).
+    Variants {
+        model: root.mainScreen ? [root.mainScreen] : []
+
+        Island {
+            required property var modelData
+            screen: modelData
+        }
     }
 
     Variants {
