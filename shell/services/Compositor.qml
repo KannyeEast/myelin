@@ -4,7 +4,8 @@ import QtQuick
 import Quickshell
 
 // The one place that knows which compositor runs. Everything else asks this file
-// for workspaces; the backends (Niri, HyprlandIpc) are used only here.
+// for workspaces and to log out; the backends (Niri, HyprlandIpc) are used only
+// here.
 //
 // Workspace: { id, index, name, output, active, focused, urgent }
 // id is what focusWorkspace takes, index the order on its output, output the
@@ -28,6 +29,14 @@ Singleton {
             Niri.focusWorkspace(id);
         else if (backend === "hyprland")
             HyprlandIpc.focusWorkspace(id);
+    }
+
+    // Ends the compositor session (log out)
+    function quit(): void {
+        if (backend === "niri")
+            Niri.quit();
+        else if (backend === "hyprland")
+            HyprlandIpc.quit();
     }
 
     Component.onCompleted: {

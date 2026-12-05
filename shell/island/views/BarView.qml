@@ -5,8 +5,8 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// Normal bar: workspaces, clock over the synth, tray. The status icons live in
-// the dock under it.
+// Normal bar: workspaces, clock over the synth, battery, tray. The status icons
+// live in the dock under it.
 IslandView {
     id: root
 
@@ -77,6 +77,40 @@ IslandView {
         anchors.rightMargin: Theme.barPadding
         anchors.verticalCenter: parent.verticalCenter
         spacing: 10
+
+        // Only with a laptop battery: green on AC, red when low on battery
+        Row {
+            id: battery
+
+            readonly property color tint: Power.batteryLow ? Theme.bad : Power.charging ? Theme.ok : Theme.textDim
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: Power.hasBattery
+            spacing: 4
+
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                path: "M2.5 4.5h9a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z M14.5 6.8v2.4"
+                color: battery.tint
+
+                // Charge level, inside the outline
+                Rectangle {
+                    x: 3
+                    y: 6
+                    width: 8 * Power.batteryLevel
+                    height: 4
+                    radius: 0.5
+                    color: battery.tint
+                }
+            }
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Math.round(Power.batteryLevel * 100) + "%"
+                color: battery.tint
+                font.pixelSize: Theme.smallFontSize
+            }
+        }
 
         Repeater {
             model: Tray.items

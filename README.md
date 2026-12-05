@@ -30,8 +30,8 @@ IPC (`myelin ipc call island <fn>`): `toggle`, `open <mode>`, `close`, `next`, `
 Modes: `bar`, `launcher`, `sound`, `network`, `notifications`, `clipboard`, `wallpaper`, `power`, `media`,
 `vpn`, `server`. Scrolling over the bar walks through them; clicking the clock closes the island.
 
-All states except the bar run on mock services (sample data, nothing happens on the system): see
-the comment at the top of each file in `shell/services/`.
+Services that say so in the comment at the top of their file in `shell/services/` are mocks (sample
+data, nothing happens on the system); the others are real.
 
 ## Settings
 

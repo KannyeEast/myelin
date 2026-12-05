@@ -29,4 +29,10 @@ Singleton {
         if (target)
             target.activate();
     }
+
+    // A Lua config takes Lua dispatchers (as activate() does); a classic one
+    // the plain name
+    function quit(): void {
+        Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.exit()" : "exit");
+    }
 }

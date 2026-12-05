@@ -30,6 +30,11 @@ Singleton {
         send({ Action: { FocusWorkspace: { reference: { Id: id } } } });
     }
 
+    // skip_confirmation: else niri asks again after the click in the power view
+    function quit(): void {
+        send({ Action: { Quit: { skip_confirmation: true } } });
+    }
+
     function send(request: var): void {
         requests.queue.push(JSON.stringify(request));
         if (requests.connected)
