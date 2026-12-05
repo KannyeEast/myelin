@@ -4,21 +4,27 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// niri workspaces over its IPC socket ($NIRI_SOCKET).
-// Workspace: { id, idx, name, output, is_active, is_focused, is_urgent }
+// niri backend of Compositor, over niri's IPC socket ($NIRI_SOCKET); nothing
+// else uses it.
+// raw: niri's own workspace objects { id, idx, name, output, is_active, is_focused, is_urgent }
 Singleton {
     id: root
 
     readonly property bool available: socketPath !== ""
     readonly property bool connected: events.connected
-    property var workspaces: []
+    property var raw: []
+    // In the shape Compositor expects
+    readonly property var workspaces: raw.map(ws => ({
+                id: ws.id,
+                index: ws.idx,
+                name: ws.name ?? "",
+                output: ws.output ?? "",
+                active: ws.is_active,
+                focused: ws.is_focused,
+                urgent: ws.is_urgent
+            }))
 
     readonly property string socketPath: Quickshell.env("NIRI_SOCKET") ?? ""
-
-    // Workspaces of one output, in niri's order
-    function workspacesOn(output: string): var {
-        return workspaces.filter(ws => ws.output === output).sort((a, b) => a.idx - b.idx);
-    }
 
     function focusWorkspace(id: int): void {
         send({ Action: { FocusWorkspace: { reference: { Id: id } } } });
@@ -34,19 +40,19 @@ Singleton {
 
     function handleEvent(event: var): void {
         if (event.WorkspacesChanged) {
-            workspaces = event.WorkspacesChanged.workspaces;
+            raw = event.WorkspacesChanged.workspaces;
         } else if (event.WorkspaceActivated) {
             const { id, focused } = event.WorkspaceActivated;
-            const target = workspaces.find(ws => ws.id === id);
+            const target = raw.find(ws => ws.id === id);
             if (!target)
                 return;
-            workspaces = workspaces.map(ws => Object.assign({}, ws, {
+            raw = raw.map(ws => Object.assign({}, ws, {
                 is_active: ws.output === target.output ? ws.id === id : ws.is_active,
                 is_focused: focused ? ws.id === id : ws.is_focused
             }));
         } else if (event.WorkspaceUrgencyChanged) {
             const { id, urgent } = event.WorkspaceUrgencyChanged;
-            workspaces = workspaces.map(ws => ws.id === id ? Object.assign({}, ws, { is_urgent: urgent }) : ws);
+            raw = raw.map(ws => ws.id === id ? Object.assign({}, ws, { is_urgent: urgent }) : ws);
         }
     }
 

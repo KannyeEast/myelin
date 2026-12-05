@@ -88,7 +88,8 @@ bash nix/qmllint.sh shell $QML_DIRS        # same lint as `nix flake check`
   hover), `IslandBody` (the morphing shape), `views/` (one file per state); `SideStrip` is the
   passive notch on the other monitors
 - `shell/services/`: backends as singletons with small interfaces; a real backend replaces
-  a mock by keeping the file's interface
+  a mock by keeping the file's interface. `Compositor` is the compositor layer, with the
+  backends `Niri` and `HyprlandIpc`
 - `shell/widgets/`, `shell/theme/`: shared pieces, colours and sizes
 
 Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in

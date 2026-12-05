@@ -22,8 +22,10 @@ decided.
 - **Toolkit: quickshell (QML).** Has layer-shell, session lock, notification server, system tray with menus,
   MPRIS, PipeWire, multi-monitor, animations, IPC. amane (Rust) was considered and dropped: no tray,
   multi-monitor unchecked.
-- **Compositors: niri and Hyprland**, both first-class, behind one small compositor layer. Everything else uses
-  Wayland protocols both support (layer-shell, ext-session-lock, ext-idle-notify).
+- **Compositors: niri and Hyprland**, both first-class, behind one small compositor layer: `services/Compositor.qml`
+  with the backends `Niri.qml` (niri's IPC socket) and `HyprlandIpc.qml` (Quickshell.Hyprland). The focused
+  window's title comes from `ToplevelManager.activeToplevel` (Quickshell.Wayland), which needs no backend.
+  Everything else uses Wayland protocols both support (layer-shell, ext-session-lock, ext-idle-notify).
 - **Clean seams.** Each backend is its own component with a small, fixed interface the island uses, e.g.
   `services/Audio.qml`. Swapping a backend = replacing that one file. No plugin system.
 - **Settings: one schema, JSON**, at `~/.config/myelin/settings.json`. Layers, later wins: built-in defaults <

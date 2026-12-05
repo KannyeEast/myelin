@@ -1,0 +1,32 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+
+// Hyprland backend of Compositor, over Quickshell.Hyprland; nothing else uses it.
+// Untested on a live Hyprland session, only linted.
+//
+// Workspaces are keyed by name: since Hyprland 0.57 the id of every named
+// workspace is -1.
+Singleton {
+    // Special (scratchpad) workspaces are not shown. Hyprland.workspaces keeps
+    // its values sorted by id, so the position is the order.
+    readonly property var workspaces: Hyprland.workspaces.values.filter(ws => !ws.name.startsWith("special:")).map((ws, i) => ({
+                id: ws.name,
+                index: i,
+                name: ws.name,
+                // HyprlandMonitor.name is the connector name, same as ShellScreen.name
+                output: ws.monitor ? ws.monitor.name : "",
+                active: ws.active,
+                focused: ws.focused,
+                urgent: ws.urgent
+            }))
+
+    // activate() picks the dispatcher syntax for a Lua or a classic config.
+    function focusWorkspace(id: var): void {
+        const target = Hyprland.workspaces.values.find(ws => ws.name === id);
+        if (target)
+            target.activate();
+    }
+}

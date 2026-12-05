@@ -5,7 +5,7 @@ import QtQuick
 import qs.services
 import qs.theme
 
-// One dot per niri workspace on an output; the active one is a wider accent pill.
+// One dot per workspace on an output; the active one is a wider accent pill.
 Row {
     id: root
 
@@ -15,7 +15,7 @@ Row {
     property int dotSize: 5
     property color activeColor: Theme.accent
 
-    readonly property var workspaces: Niri.workspacesOn(output)
+    readonly property var workspaces: Compositor.workspacesOn(output)
     readonly property int count: workspaces.length
 
     spacing: 5
@@ -29,10 +29,10 @@ Row {
             required property var modelData
 
             anchors.verticalCenter: parent.verticalCenter
-            width: dot.modelData.is_active ? root.dotSize * 3 : root.dotSize
+            width: dot.modelData.active ? root.dotSize * 3 : root.dotSize
             height: root.dotSize
             radius: height / 2
-            color: dot.modelData.is_active ? root.activeColor : dot.modelData.is_urgent ? Theme.text : Theme.dotIdle
+            color: dot.modelData.active ? root.activeColor : dot.modelData.urgent ? Theme.text : Theme.dotIdle
 
             Behavior on width {
                 NumberAnimation {
@@ -50,7 +50,7 @@ Row {
                 enabled: root.interactive
                 // Bigger target than the dot itself
                 margin: 6
-                onTapped: Niri.focusWorkspace(dot.modelData.id)
+                onTapped: Compositor.focusWorkspace(dot.modelData.id)
             }
         }
     }
