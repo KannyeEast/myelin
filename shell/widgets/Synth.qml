@@ -1,21 +1,33 @@
 import QtQuick
 
+import qs.services
 import qs.theme
 
 // Decoration behind the bar's clock: an LED panel of small dots, lit from the
-// middle row outwards. Runs on its own, it does not follow the audio.
+// middle row outwards. Always shown; each column's height follows the output's
+// spectrum (Spectrum, from cava): low frequencies in the centre, high ones at
+// the edges, the left channel on the left. Silent: dim dots, middle row faintly lit.
 Canvas {
     id: root
 
+    // True while on screen: only then does Spectrum run
     property bool running: false
-    property real phase: 0
 
-    opacity: running ? 1 : 0
+    Binding {
+        target: Spectrum
+        property: "wanted"
+        value: root.running
+    }
 
-    Behavior on opacity {
-        NumberAnimation {
-            duration: Theme.fadeInDuration
-        }
+    // Spectrum's bars stretched over the columns, t 0..1 from left to right
+    function level(bars: list<real>, t: real): real {
+        if (bars.length === 0)
+            return 0;
+        if (bars.length === 1)
+            return bars[0];
+        const x = t * (bars.length - 1);
+        const i = Math.min(bars.length - 2, Math.floor(x));
+        return bars[i] + (bars[i + 1] - bars[i]) * (x - i);
     }
 
     onPaint: {
@@ -24,13 +36,14 @@ Canvas {
         const gap = 6;
         const columns = Math.floor(width / gap);
         const rows = Math.floor((height - 8) / gap);
+        if (columns < 2 || rows < 1)
+            return;
         const left = (width - (columns - 1) * gap) / 2;
         const top = (height - (rows - 1) * gap) / 2;
+        const bars = Spectrum.bars;
         ctx.fillStyle = Theme.accent;
         for (let c = 0; c < columns; c++) {
-            const t = c / (columns - 1);
-            const wave = Math.sin(t * 9 + phase * 1.6) + Math.sin(t * 19 - phase * 2.2) + Math.sin(t * 31 + phase * 2.9);
-            const lit = (0.5 + wave / 6) * Math.sin(t * Math.PI) * rows / 2;
+            const lit = level(bars, c / (columns - 1)) * rows / 2;
             for (let r = 0; r < rows; r++) {
                 const on = Math.max(0, Math.min(1, lit - Math.abs(r - (rows - 1) / 2) + 0.5));
                 ctx.globalAlpha = 0.05 + 0.36 * on;
@@ -41,10 +54,14 @@ Canvas {
         }
     }
 
-    FrameAnimation {
-        running: root.running
-        onTriggered: {
-            root.phase += frameTime;
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+
+    // One repaint per cava frame; none while it is silent
+    Connections {
+        target: Spectrum
+
+        function onBarsChanged(): void {
             root.requestPaint();
         }
     }

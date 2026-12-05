@@ -39,31 +39,17 @@ IslandView {
         anchors.right: rightGroup.left
         anchors.leftMargin: Theme.barGroupGap
         anchors.rightMargin: Theme.barGroupGap
-        running: root.active && Media.playing
+        running: root.active
     }
 
     // Centred on the bar, whatever sits left and right of it
-    Column {
+    Label {
         anchors.centerIn: parent
-        spacing: 1
+        text: Clock.time + " · " + Clock.date
+        font.weight: Font.DemiBold
 
-        Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Clock.time + " · " + Clock.date
-            font.weight: Font.DemiBold
-
-            TapHandler {
-                onTapped: IslandState.close()
-            }
-        }
-
-        Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(implicitWidth, Theme.clockWidth - 16)
-            visible: Media.playing
-            text: Media.title + " · " + Media.artist
-            color: Theme.textDim
-            font.pixelSize: Theme.tinyFontSize
+        TapHandler {
+            onTapped: IslandState.close()
         }
     }
 

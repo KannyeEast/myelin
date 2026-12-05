@@ -11,6 +11,9 @@ nix run . -- ipc call island toggle        # Rest notch <-> Normal bar
 nix run . -- ipc show                      # list IPC functions
 ```
 
+The bar's synth needs [cava](https://github.com/karlstav/cava) at runtime; the package puts it on
+`PATH`, `nix develop` provides it.
+
 From a NixOS config: install `packages.default` and in niri's config
 
 ```kdl
@@ -89,7 +92,7 @@ bash nix/qmllint.sh shell $QML_DIRS        # same lint as `nix flake check`
   passive notch on the other monitors
 - `shell/services/`: backends as singletons with small interfaces; a real backend replaces
   a mock by keeping the file's interface. `Compositor` is the compositor layer, with the
-  backends `Niri` and `HyprlandIpc`
+  backends `Niri` and `HyprlandIpc`; `Spectrum` runs cava (with `cava.conf`) for the synth
 - `shell/widgets/`, `shell/theme/`: shared pieces, colours and sizes
 
 Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in

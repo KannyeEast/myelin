@@ -50,10 +50,11 @@ decided.
 ## States (from the design draft "Island Shell v2")
 
 1. Rest: thin notch at the top edge (16px), workspace dots only
-2. Normal bar: workspaces, clock in the centre, tray on the right. While media plays: a faint LED dot matrix in
-   the free space around the clock (not driven by the audio) and the title under the clock. Under the bar
-   hangs a compact dock with status icons that open their states (sound, network, notifications, power, and
-   VPN when enabled). Shown on hover; the keybind pins it
+2. Normal bar: workspaces, clock in the centre, tray on the right. A faint LED dot matrix in the free space
+   around the clock (always shown; its columns follow the output's spectrum, from cava). No media title under
+   the clock (owner: distracting); it is in the media state. Under the bar hangs a compact dock with status
+   icons that open their states (sound, network, notifications, power, and VPN when enabled). Shown on hover;
+   the keybind pins it
 3. Launcher: search apps, ranked by how often they are launched
 4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume, brightness sliders
 5. Notifications: history

@@ -21,6 +21,7 @@
         default = pkgs.mkShell {
           packages = [
             pkgs.quickshell
+            pkgs.cava # the synth's spectrum
             pkgs.kdePackages.qtdeclarative # qmllint, qmlls, qmlformat
             pkgs.nixfmt
           ];
