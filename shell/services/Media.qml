@@ -2,33 +2,53 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Services.Mpris
 
-// Mock: sample data, touches nothing on the system. A real backend replaces this
-// file and keeps the interface.
+// The current media player, over MPRIS: the one playing, else the one that
+// played last, else the first one there is.
 Singleton {
     id: root
 
-    readonly property string title: "Evergreen"
-    readonly property string artist: "Talvihorros"
-    property bool playing: true
-    property real position: 0.38
+    // qmllint disable missing-property
+    readonly property var players: Mpris.players.values
+    // qmllint enable missing-property
+    readonly property MprisPlayer playingPlayer: players.find(p => p.isPlaying) ?? null
+    // Kept when playback pauses, so the island keeps showing that player
+    property MprisPlayer lastPlayer: null
+    readonly property MprisPlayer player: playingPlayer ?? (players.includes(lastPlayer) ? lastPlayer : players[0] ?? null)
+
+    readonly property bool available: player !== null
+    readonly property string title: player ? player.trackTitle : ""
+    readonly property string artist: player ? player.trackArtist : ""
+    // Cover image URL (file:// or http(s)://), "" when the player sends none
+    readonly property string artUrl: player ? player.trackArtUrl : ""
+    readonly property bool playing: player ? player.isPlaying : false
+    // 0..1 through the track; 0 when the player doesn't report it
+    readonly property real position: player && player.positionSupported && player.lengthSupported && player.length > 0 ? Math.min(1, player.position / player.length) : 0
+
+    onPlayingPlayerChanged: if (playingPlayer)
+        lastPlayer = playingPlayer
 
     function togglePlaying(): void {
-        playing = !playing;
+        if (player && player.canTogglePlaying)
+            player.togglePlaying();
     }
 
     function previous(): void {
-        position = 0;
+        if (player && player.canGoPrevious)
+            player.previous();
     }
 
     function next(): void {
-        position = 0;
+        if (player && player.canGoNext)
+            player.next();
     }
 
+    // MPRIS doesn't send position updates while playing; ask once a second
     Timer {
         running: root.playing
         repeat: true
         interval: 1000
-        onTriggered: root.position = (root.position + 0.005) % 1
+        onTriggered: root.player.positionChanged()
     }
 }
