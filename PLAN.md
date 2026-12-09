@@ -72,11 +72,19 @@ than the bar and tucked behind it.
 
 ## Network
 
-- NetworkManager over D-Bus or nmcli.
-- Must support **WPA2/WPA3-Enterprise (802.1X)**: form with SSID, username, password, optional CA cert, EAP
-  method (PEAP/TTLS), anonymous identity.
-- Password prompts NetworkManager raises later need a secret agent. Start by saving the password with the
-  connection; the shell as secret agent can come later.
+- Part 1 (built): NetworkManager through Quickshell.Networking (`services/Network.qml`). Wired row when a wired
+  device exists; Wi-Fi on/off, a list scanned only while it is on screen, connect to saved, open and
+  WPA/WPA2/WPA3-Personal networks (the key is saved with the new profile; a failed first attempt removes the
+  profile it created), disconnect, forget. A saved network whose key changed asks for it again after a failed
+  connect. Wi-Fi and Bluetooth lists open one at a time and scroll, so the panel fits the fixed surface.
+- Part 2 (open): nmcli for what Quickshell can't create: **WPA2/WPA3-Enterprise (802.1X)** profiles (form with
+  SSID, username, password, optional CA cert, EAP method PEAP/TTLS, anonymous identity) and hidden SSIDs.
+  Saved profiles of both already connect from part 1.
+- No secret agent: a prompt NetworkManager raises later shows up as a failed connect. The shell as secret agent
+  can come later.
+- Bluetooth through Quickshell.Bluetooth (`services/Bluez.qml`): on/off, devices, connect, search, pair. No
+  pairing agent in Quickshell, so only Just-Works pairing (no PIN or passkey) until the shell or the system has
+  an agent.
 
 ## Design files
 

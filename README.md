@@ -92,7 +92,8 @@ bash nix/qmllint.sh shell $QML_DIRS        # same lint as `nix flake check`
   passive notch on the other monitors
 - `shell/services/`: backends as singletons with small interfaces; a real backend replaces
   a mock by keeping the file's interface. `Compositor` is the compositor layer, with the
-  backends `Niri` and `HyprlandIpc`; `Spectrum` runs cava (with `cava.conf`) for the synth
+  backends `Niri` and `HyprlandIpc`; `Spectrum` runs cava (with `cava.conf`) for the synth;
+  `Bluez` is Bluetooth (the name `Bluetooth` is Quickshell's singleton)
 - `shell/widgets/`, `shell/theme/`: shared pieces, colours and sizes
 
 Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in

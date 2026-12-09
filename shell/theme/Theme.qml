@@ -78,6 +78,8 @@ Singleton {
     readonly property int panelTuck: 21
     readonly property int panelPadding: 14
     readonly property int rowRadius: 10
+    // Tallest a panel can be: what the fixed surface leaves under the bar and the dock
+    readonly property int panelMaxHeight: surfaceHeight - floatGap - barHeight - dockHeight
 
     // Motion
     readonly property int morphDuration: 170

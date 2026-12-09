@@ -40,10 +40,16 @@ Item {
             path: "M3 6.2v3.6h2.4L8.8 13V3L5.4 6.2H3z M11 5.6a3.4 3.4 0 0 1 0 4.8"
         }
 
+        // Wi-Fi arcs while on Wi-Fi, a plug on wired only, struck-out arcs
+        // offline; red when NetworkManager sees limited access or a portal
         DockIcon {
+            readonly property bool wifi: Network.activeName !== ""
+            readonly property bool connected: wifi || Network.wiredConnected || Network.online
+            readonly property string arcs: "M1.8 6.4a9 9 0 0 1 12.4 0 M4.2 9a5.6 5.6 0 0 1 7.6 0 M6.6 11.6a2.2 2.2 0 0 1 2.8 0"
+
             mode: "network"
-            path: "M1.8 6.4a9 9 0 0 1 12.4 0 M4.2 9a5.6 5.6 0 0 1 7.6 0 M6.6 11.6a2.2 2.2 0 0 1 2.8 0"
-            color: Network.wifiEnabled ? Theme.textDim : Theme.textMuted
+            path: !wifi && Network.wiredConnected ? "M5.5 2v3 M10.5 2v3 M3.5 5h9v2.5a4.5 4.5 0 0 1-9 0z M8 12v2.5" : connected ? arcs : arcs + " M2.5 2.5l11 11"
+            color: Network.limited ? Theme.bad : connected ? Theme.textDim : Theme.textMuted
         }
 
         DockIcon {
