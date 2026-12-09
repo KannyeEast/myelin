@@ -77,4 +77,31 @@ ShellRoot {
             return IslandState.mode;
         }
     }
+
+    // A pairing request (often from the device's side) shows up where it can
+    // be answered: the network view opens on its Bluetooth part
+    Connections {
+        target: Bluez
+
+        function onRequestKindChanged(): void {
+            if (Bluez.requestKind !== "")
+                IslandState.open("network", false);
+        }
+    }
+
+    // myelin ipc call bluetooth accept
+    // Answers the open pairing request, like the network view does.
+    IpcHandler {
+        target: "bluetooth"
+
+        function accept(): void {
+            Bluez.accept();
+        }
+        function reject(): void {
+            Bluez.reject();
+        }
+        function submit(code: string): void {
+            Bluez.submit(code);
+        }
+    }
 }

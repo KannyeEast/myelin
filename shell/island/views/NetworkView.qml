@@ -12,6 +12,8 @@ import qs.widgets
 // Network: wired state, Wi-Fi and Bluetooth with their lists, VPN and Server
 // rows that open their states. One list is open at a time and scrolls within
 // what is left of the panel's height, so the panel always fits the surface.
+// A Bluetooth pairing request opens the Bluetooth part and shows its prompt
+// under the list.
 PanelView {
     id: root
 
@@ -25,11 +27,13 @@ PanelView {
     // Without Wi-Fi, Bluetooth's list is the one open by default
     readonly property bool btListOpen: Bluez.available && Bluez.enabled && (section === "bluetooth" || section === "wifi" && !showWifi)
     readonly property bool passwordOpen: wifiListOpen && passwordFor !== ""
+    // The pairing prompt asks for a code to type here
+    readonly property bool codeOpen: Bluez.requestKind === "passkey" || Bluez.requestKind === "pin"
 
     // Height for the open list: the panel's maximum less the rows shown
     // around it and one gap each
     readonly property real listRoom: {
-        const rows = [[wiredRow, Network.hasWired], [wifiRow, showWifi], [passwordRow, passwordOpen], [btRow, Bluez.available], [vpnRow, true], [serverRow, true]];
+        const rows = [[wiredRow, Network.hasWired], [wifiRow, showWifi], [passwordRow, passwordOpen], [btRow, Bluez.available], [pairRow, Bluez.requestKind !== ""], [vpnRow, true], [serverRow, true]];
         const used = rows.filter(r => r[1]).reduce((sum, r) => sum + r[0].implicitHeight + spacing, 0);
         return Theme.panelMaxHeight - 2 * padding - used;
     }
@@ -62,6 +66,36 @@ PanelView {
         passwordFor = "";
     }
 
+    function pairText(): string {
+        const name = Bluez.requestName;
+        switch (Bluez.requestKind) {
+        case "confirm":
+            return `${name}: does it show ${Bluez.requestCode}?`;
+        case "displayPasskey":
+            return `Type ${Bluez.requestCode} on ${name}, then Enter` + (Bluez.requestEntered > 0 ? ` · ${Bluez.requestEntered} typed` : "");
+        case "displayPin":
+            return `Type ${Bluez.requestCode} on ${name}, then Enter`;
+        case "passkey":
+            return `Code shown on ${name}`;
+        case "pin":
+            return `PIN for ${name}`;
+        case "authorize":
+            return `${name} wants to pair`;
+        case "service":
+            return `${name} wants to use a service`;
+        }
+        return "";
+    }
+
+    function codeValid(text: string): bool {
+        return Bluez.requestKind === "pin" ? text.length >= 1 && text.length <= 16 : /^[0-9]{1,6}$/.test(text);
+    }
+
+    function showRequest(): void {
+        if (Bluez.requestKind !== "")
+            section = "bluetooth";
+    }
+
     function submitPassword(): void {
         const n = Network.networkByName(passwordFor);
         if (!n || !Network.keyValid(n, password.text))
@@ -92,15 +126,29 @@ PanelView {
     }
 
     spacing: 4
-    wantsKeyboard: passwordOpen
+    wantsKeyboard: passwordOpen || codeOpen
     onActiveChanged: if (!active) closePassword()
     onWifiListOpenChanged: if (!wifiListOpen) closePassword()
+    onCodeOpenChanged: {
+        code.text = "";
+        if (codeOpen)
+            code.forceActiveFocus();
+    }
+    Component.onCompleted: showRequest()
 
     // Scan only while the list is on screen
     Binding {
         target: Network
         property: "scanWanted"
         value: root.active && root.wifiListOpen
+    }
+
+    Connections {
+        target: Bluez
+
+        function onRequestKindChanged(): void {
+            root.showRequest();
+        }
     }
 
     Connections {
@@ -283,11 +331,22 @@ PanelView {
         id: btRow
 
         visible: Bluez.available
-        onClicked: if (!btSwitchHover.hovered && !searchAction.hovered) root.section = root.btListOpen ? "" : "bluetooth"
+        onClicked: if (!btSwitchHover.hovered && !searchAction.hovered && !visibleAction.hovered) root.section = root.btListOpen ? "" : "bluetooth"
 
         TitleBlock {
             title: "Bluetooth"
             subtitle: Bluez.blocked ? "Blocked" : !Bluez.enabled ? "Off" : Bluez.connectedNames || "Not connected"
+        }
+
+        // Discoverable for a while, so a phone can find this machine and
+        // pair from its side
+        TextAction {
+            id: visibleAction
+
+            visible: root.btListOpen
+            text: "Visible"
+            color: hovered || Bluez.visible ? Theme.accent : Theme.textDim
+            onClicked: Bluez.setVisible(!Bluez.visible)
         }
 
         TextAction {
@@ -338,7 +397,7 @@ PanelView {
             required property var modelData
 
             width: btList.width
-            onClicked: Bluez.toggle(modelData)
+            onClicked: if (!cancelAction.hovered && !forgetDeviceAction.hovered) Bluez.toggle(modelData)
 
             TitleBlock {
                 title: device.modelData.name
@@ -352,10 +411,94 @@ PanelView {
                 font.pixelSize: Theme.smallFontSize
             }
 
+            TextAction {
+                id: cancelAction
+
+                visible: Bluez.isPairing(device.modelData)
+                text: "Cancel"
+                onClicked: Bluez.cancelPairing(device.modelData)
+            }
+
+            TextAction {
+                id: forgetDeviceAction
+
+                visible: device.modelData.paired && !Bluez.isPairing(device.modelData)
+                text: "Forget"
+                onClicked: Bluez.forget(device.modelData)
+            }
+
             StatusDot {
                 color: device.modelData.connected ? Theme.ok : Theme.textMuted
             }
         }
+    }
+
+    // The open pairing request, outside the list like the password row (a
+    // re-sorted row can't take the field with it), and shown with the list
+    // closed too
+    ColumnLayout {
+        id: pairRow
+
+        readonly property bool display: Bluez.requestKind.startsWith("display")
+
+        Layout.fillWidth: true
+        Layout.leftMargin: 10
+        Layout.rightMargin: 10
+        visible: Bluez.requestKind !== ""
+        spacing: 6
+
+        Label {
+            Layout.fillWidth: true
+            text: root.pairText()
+            color: Theme.textDim
+            font.pixelSize: Theme.smallFontSize
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            TextInput {
+                id: code
+
+                Layout.fillWidth: true
+                visible: root.codeOpen
+                maximumLength: 16
+                color: Theme.text
+                selectionColor: Theme.accent
+                font.family: Theme.font
+                font.pixelSize: 13
+                clip: true
+
+                Keys.onEscapePressed: Bluez.reject()
+                onAccepted: Bluez.submit(text)
+            }
+
+            Label {
+                visible: root.codeOpen && code.text !== "" && !root.codeValid(code.text)
+                text: Bluez.requestKind === "pin" ? "1–16 characters" : "Up to 6 digits"
+                color: Theme.textMuted
+                font.pixelSize: Theme.smallFontSize
+            }
+
+            Item {
+                Layout.fillWidth: true
+                visible: !root.codeOpen
+            }
+
+            TextAction {
+                text: root.codeOpen || pairRow.display ? "Cancel" : "Reject"
+                onClicked: Bluez.reject()
+            }
+
+            TextAction {
+                visible: !pairRow.display
+                text: root.codeOpen || Bluez.requestKind === "confirm" ? "Pair" : "Allow"
+                onClicked: root.codeOpen ? Bluez.submit(code.text) : Bluez.accept()
+            }
+        }
+
+        Hairline {}
     }
 
     ListRow {

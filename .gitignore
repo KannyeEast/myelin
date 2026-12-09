@@ -6,6 +6,7 @@
 result
 result-*
 .qmlls.ini
+.idea/
 
 # Claude: open work, day logs, files exchanged with the owner
 /.claude/

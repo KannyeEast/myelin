@@ -28,6 +28,11 @@ decided.
   Everything else uses Wayland protocols both support (layer-shell, ext-session-lock, ext-idle-notify).
 - **Clean seams.** Each backend is its own component with a small, fixed interface the island uses, e.g.
   `services/Audio.qml`. Swapping a backend = replacing that one file. No plugin system.
+- **One native QML module, `plugin/` (`Myelin.Bluez`): the Bluetooth pairing agent.** BlueZ asks an agent over
+  D-Bus and waits for its answer; QML and Quickshell can't export such an object, and the agent must sit on the
+  same system-bus connection as Quickshell.Bluetooth (BlueZ hands a pairing to the agent of the bus name that
+  started it). C++, public QtDBus/QtQml API only, built by `nix/plugin.nix`; the package puts it on
+  `QML_IMPORT_PATH`. `services/Bluez.qml` is its only user. Anything else stays QML.
 - **Settings: one schema, JSON**, at `~/.config/myelin/settings.json`. Layers, later wins: built-in defaults <
   the file (hand-written or written by the Nix module) < the settings page's changes in `~/.local/state/myelin/`.
   Reloaded on change. The page never writes into the file (it may be a read-only Nix store link).
@@ -43,7 +48,7 @@ decided.
 - Input mask = the visible island only, so clicks elsewhere reach the windows below.
 - The morph is animated inside the surface; the surface itself does not resize per frame.
 - Keyboard focus off at rest, on-demand/exclusive while a text field is open (launcher, clipboard search,
-  Wi-Fi password).
+  Wi-Fi password, Bluetooth pairing code).
 - Opened by: a compositor keybind → quickshell IPC, hovering the top edge, events (notification, media).
 - Lock screen is its own session-lock surface; it can look like the island.
 
@@ -82,9 +87,18 @@ than the bar and tucked behind it.
   Saved profiles of both already connect from part 1.
 - No secret agent: a prompt NetworkManager raises later shows up as a failed connect. The shell as secret agent
   can come later.
-- Bluetooth through Quickshell.Bluetooth (`services/Bluez.qml`): on/off, devices, connect, search, pair. No
-  pairing agent in Quickshell, so only Just-Works pairing (no PIN or passkey) until the shell or the system has
-  an agent.
+- Bluetooth through Quickshell.Bluetooth (`services/Bluez.qml`): on/off, devices, connect, search, pair, cancel
+  a pairing, forget, and "Visible" (discoverable for 3 minutes, so a phone can find the machine and pair from
+  its side).
+- The shell is BlueZ's pairing agent (`plugin/`, setting `bluetooth.agent`, on by default; off leaves pairing
+  to the system's own agent). Capability KeyboardDisplay, registered as the default agent, so it also gets
+  pairings the other device starts and service requests. Covers numeric comparison (phones), passkey shown for
+  typing on a keyboard, passkey and legacy PIN entry, incoming pairing and service authorization. A request
+  opens the network view on its Bluetooth part with a prompt row; `myelin ipc call bluetooth accept|reject|
+  submit <code>` answers it too. A device that pairs from its side or asks for a service is trusted once
+  accepted, so it reconnects without asking. One agent per process survives a hot reload and registers again
+  when bluetoothd restarts. BlueZ doesn't say when a later agent takes over as default; that one then gets the
+  pairings the other side starts.
 
 ## Design files
 

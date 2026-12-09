@@ -41,6 +41,11 @@ Singleton {
                 uiSize: 11,
                 mono: "monospace",
                 monoSize: 11
+            },
+            bluetooth: {
+                // The shell is BlueZ's pairing agent (PIN, passkey, confirm,
+                // incoming pairing). Off for a system that runs its own agent.
+                agent: true
             }
         })
 
@@ -52,6 +57,7 @@ Singleton {
     readonly property string mainOutput: values.outputs.main
     readonly property var palette: values.palette
     readonly property var fonts: values.fonts
+    readonly property bool bluetoothAgent: values.bluetooth.agent
 
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/myelin/settings.json"
 

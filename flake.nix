@@ -11,10 +11,14 @@
         "aarch64-linux"
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      # The pairing agent's QML module (plugin/), and the import dir it lands in
+      plugin = pkgs: pkgs.callPackage ./nix/plugin.nix { };
+      pluginQml = pkgs: "${plugin pkgs}/lib/qt-6/qml";
     in
     {
       packages = forAllSystems (pkgs: {
-        default = pkgs.callPackage ./nix/package.nix { };
+        default = pkgs.callPackage ./nix/package.nix { myelin-bluez = plugin pkgs; };
+        plugin = plugin pkgs;
       });
 
       devShells = forAllSystems (pkgs: {
@@ -26,7 +30,9 @@
             pkgs.nixfmt
           ];
           # nix/qmllint.sh shell $QML_DIRS
-          QML_DIRS = "${pkgs.quickshell}/lib/qt-6/qml ${pkgs.kdePackages.qtdeclarative}/lib/qt-6/qml";
+          QML_DIRS = "${pkgs.quickshell}/lib/qt-6/qml ${pkgs.kdePackages.qtdeclarative}/lib/qt-6/qml ${pluginQml pkgs}";
+          # `quickshell -p shell` finds Myelin.Bluez (the package's wrapper sets the same)
+          QML_IMPORT_PATH = pluginQml pkgs;
         };
       });
 
@@ -36,7 +42,8 @@
             ''
               bash ${./nix/qmllint.sh} ${./shell} \
                 ${pkgs.quickshell}/lib/qt-6/qml \
-                ${pkgs.kdePackages.qtdeclarative}/lib/qt-6/qml
+                ${pkgs.kdePackages.qtdeclarative}/lib/qt-6/qml \
+                ${pluginQml pkgs}
               touch $out
             '';
       });

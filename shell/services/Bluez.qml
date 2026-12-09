@@ -4,11 +4,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
 
-// BlueZ through Quickshell.Bluetooth: adapter on/off, devices, connect,
-// disconnect, search, pair. Quickshell has no pairing agent, so only devices
-// that pair without a PIN or passkey (Just Works) pair from here, unless
-// another agent runs on the system. Named Bluez because Bluetooth is
-// Quickshell's singleton.
+import Myelin.Bluez
+
+// BlueZ through Quickshell.Bluetooth: adapter on/off, visible, devices,
+// connect, disconnect, search, pair, forget. Quickshell has no pairing agent:
+// the shell's own (Myelin.Bluez, plugin/) answers BlueZ's questions (codes to
+// confirm, type or show, devices pairing from their side, services), unless
+// the setting bluetooth.agent leaves that to another agent. This is the only
+// file that uses the plugin. Named Bluez because Bluetooth is Quickshell's
+// singleton.
 Singleton {
     id: root
 
@@ -27,9 +31,29 @@ Singleton {
     // without a name of their own (name falls back to the address) left out.
     readonly property var devices: allDevices.filter(d => d.paired || d.deviceName !== "").sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name))
     readonly property string connectedNames: devices.filter(d => d.connected).map(d => d.name).join(", ")
+    // Discoverable: phones and the like find this machine while it is on
+    readonly property bool visible: adapter ? adapter.discoverable : false
+
+    // The agent is registered with BlueZ (false without bluetoothd, or with
+    // the setting off)
+    readonly property bool agentActive: agent.registered
+    // The open pairing request, "" for none: "confirm" (does the device show
+    // requestCode?), "passkey" / "pin" (type the code, submit()),
+    // "displayPasskey" / "displayPin" (type requestCode on the device,
+    // requestEntered keys so far), "authorize" (pairs from its side), "service"
+    // (wants to use a service). Answered with accept(), reject(), submit().
+    readonly property string requestKind: agent.kind
+    readonly property var requestDevice: agent.kind === "" ? null : allDevices.find(d => d.dbusPath === agent.devicePath) ?? null
+    // The device's name, else its address (from the D-Bus path)
+    readonly property string requestName: requestDevice ? requestDevice.name : agent.devicePath.replace(/^.*\/dev_/, "").replace(/_/g, ":")
+    readonly property string requestCode: agent.kind === "displayPin" ? agent.pin : String(agent.passkey).padStart(6, "0")
+    readonly property int requestEntered: agent.entered
 
     // Just paired here: trust and connect once pairing is through
     property BluetoothDevice pairingDevice: null
+    // Pairing from its side, accepted here: trust once paired, so it
+    // reconnects without asking
+    property BluetoothDevice incomingDevice: null
     // Paired while already connected (only the link, no profiles): connect
     // again after it drops
     property BluetoothDevice reconnectDevice: null
@@ -37,8 +61,10 @@ Singleton {
     function setEnabled(on: bool): void {
         if (!adapter || on && blocked)
             return;
-        if (!on)
+        if (!on) {
             stopSearch();
+            setVisible(false);
+        }
         adapter.enabled = on;
     }
 
@@ -56,8 +82,28 @@ Singleton {
             adapter.discovering = false;
     }
 
+    // BlueZ's DiscoverableTimeout is left alone (it is saved across restarts);
+    // the shell turns visibility off itself
+    function setVisible(on: bool): void {
+        if (!adapter)
+            return;
+        if (on)
+            visibleTimer.restart();
+        else
+            visibleTimer.stop();
+        if (adapter.discoverable !== on)
+            adapter.discoverable = on;
+    }
+
+    // Quickshell's `pairing` ends when its Pair() call times out (25 s), while
+    // BlueZ waits up to a minute for the agent's answer. A service request
+    // comes from a device that is already paired, so it doesn't count.
+    function isPairing(d: var): bool {
+        return d.pairing || agent.kind !== "" && agent.kind !== "service" && agent.devicePath === d.dbusPath;
+    }
+
     function stateText(d: var): string {
-        if (d.pairing)
+        if (isPairing(d))
             return "Pairing…";
         if (d.state === BluetoothDeviceState.Connecting)
             return "Connecting…";
@@ -81,14 +127,95 @@ Singleton {
                 d.disconnect();
         } else if (d.paired) {
             connectDevice(d);
-        } else if (!d.pairing) {
+        } else if (!isPairing(d)) {
             pairingDevice = d;
             d.pair();
         }
     }
 
+    function cancelPairing(d: var): void {
+        if (agent.kind !== "" && agent.devicePath === d.dbusPath)
+            agent.reject();
+        else if (d.pairing)
+            d.cancelPair();
+    }
+
+    function forget(d: var): void {
+        if (d === pairingDevice)
+            pairingDevice = null;
+        d.forget();
+    }
+
+    // Accepting a device that pairs from its side also trusts it once paired;
+    // allowing a service trusts the device, so BlueZ doesn't ask again
+    function accept(): void {
+        const d = requestDevice;
+        if (d && agent.kind === "service")
+            d.trusted = true;
+        else if (d && (agent.kind === "confirm" || agent.kind === "authorize"))
+            noteIncoming(d);
+        agent.accept();
+    }
+
+    function reject(): void {
+        agent.reject();
+    }
+
+    // A passkey (up to 6 digits) or PIN (1-16 characters); anything else is
+    // ignored
+    function submit(text: string): void {
+        if (requestDevice)
+            noteIncoming(requestDevice);
+        agent.submit(text);
+    }
+
+    function noteIncoming(d: var): void {
+        if (d !== pairingDevice && !d.paired)
+            incomingDevice = d;
+    }
+
+    // Registered whenever the setting is on, also before an adapter exists:
+    // it registers again by itself when bluetoothd (re)starts
+    PairingAgent {
+        id: agent
+
+        active: Settings.bluetoothAgent
+        onFinished: (path, ok) => {
+            const d = root.pairingDevice;
+            if (d && d.dbusPath === path && !d.paired) {
+                if (!ok)
+                    root.pairingDevice = null;
+                else if (!d.pairing)
+                    // Quickshell's Pair() call already timed out: no failure
+                    // will be seen, so stop waiting after a while
+                    pairingTimer.restart();
+            }
+            if (!ok && root.incomingDevice && root.incomingDevice.dbusPath === path)
+                root.incomingDevice = null;
+        }
+    }
+
+    // A code shown for typing on the device gets no answer and BlueZ never
+    // cancels it: it ends when the device is paired
+    Connections {
+        target: root.requestDevice
+
+        function onPairedChanged(): void {
+            if (root.requestDevice.paired && root.requestKind.startsWith("display"))
+                agent.dismiss();
+        }
+    }
+
     Connections {
         target: root.pairingDevice
+
+        // Pair() failed (it ends after paired when it works); while the agent
+        // still has a request for the device, it only timed out
+        function onPairingChanged(): void {
+            const d = root.pairingDevice;
+            if (!d.pairing && !d.paired && !root.isPairing(d))
+                root.pairingDevice = null;
+        }
 
         function onPairedChanged(): void {
             const d = root.pairingDevice;
@@ -102,6 +229,18 @@ Singleton {
                 root.reconnectDevice = d;
                 reconnectTimer.restart();
             }
+        }
+    }
+
+    Connections {
+        target: root.incomingDevice
+
+        function onPairedChanged(): void {
+            const d = root.incomingDevice;
+            if (!d.paired)
+                return;
+            root.incomingDevice = null;
+            d.trusted = true;
         }
     }
 
@@ -124,6 +263,24 @@ Singleton {
 
         interval: 5000
         onTriggered: root.reconnectDevice = null
+    }
+
+    Timer {
+        id: pairingTimer
+
+        interval: 30000
+        onTriggered: {
+            const d = root.pairingDevice;
+            if (d && !d.paired && !root.isPairing(d))
+                root.pairingDevice = null;
+        }
+    }
+
+    Timer {
+        id: visibleTimer
+
+        interval: 180000
+        onTriggered: root.setVisible(false)
     }
 
     Timer {

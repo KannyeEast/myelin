@@ -26,6 +26,8 @@ binds {
 
 IPC (`myelin ipc call island <fn>`): `toggle`, `open <mode>`, `close`, `next`, `prev`, `mode`.
 `myelin ipc call settings reload` re-reads the settings file.
+`myelin ipc call bluetooth <fn>` answers an open Bluetooth pairing request: `accept`, `reject`,
+`submit <code>` (a passkey or PIN).
 
 Modes: `bar`, `launcher`, `sound`, `network`, `notifications`, `clipboard`, `wallpaper`, `power`, `media`,
 `vpn`, `server`. Scrolling over the bar walks through them; clicking the clock closes the island.
@@ -50,7 +52,8 @@ The defaults:
     "text": "#a5b6cf", "textBright": "#e6e8ee", "accent": "#8aa2ff", "urgent": "#ff6b7a",
     "green": "#95d3af", "yellow": "#f1d8a5", "magenta": "#c79bf0", "cyan": "#98d3ee"
   },
-  "fonts": { "ui": "sans-serif", "uiSize": 11, "mono": "monospace", "monoSize": 11 }
+  "fonts": { "ui": "sans-serif", "uiSize": 11, "mono": "monospace", "monoSize": 11 },
+  "bluetooth": { "agent": true }
 }
 ```
 
@@ -68,6 +71,9 @@ The defaults:
 - `palette.yellow`, `palette.magenta`, `palette.cyan`: not used by the shell yet.
 - `fonts.mono`: the island's font.
 - `fonts.ui`, `fonts.uiSize`, `fonts.monoSize`: not used by the shell yet.
+- `bluetooth.agent`: the shell is BlueZ's pairing agent (codes, devices pairing from their side,
+  service requests). `false` for a system that runs its own agent (e.g. blueman); without any
+  agent only devices that need no code pair.
 
 Colours take anything Qt reads as a colour (`#rrggbb`, `#aarrggbb`, names like `red`).
 
@@ -82,7 +88,11 @@ as a symlink (for example by home-manager).
 nix develop
 quickshell -p shell                        # runs from source, reloads on save
 bash nix/qmllint.sh shell $QML_DIRS        # same lint as `nix flake check`
+nix build .#plugin                         # the pairing agent's QML module alone
 ```
+
+`nix develop` builds the plugin and sets `QML_IMPORT_PATH` to it, so `quickshell -p shell` finds
+`Myelin.Bluez`; after a change in `plugin/`, leave and re-enter the shell to rebuild it.
 
 ## Layout
 
@@ -95,6 +105,8 @@ bash nix/qmllint.sh shell $QML_DIRS        # same lint as `nix flake check`
   backends `Niri` and `HyprlandIpc`; `Spectrum` runs cava (with `cava.conf`) for the synth;
   `Bluez` is Bluetooth (the name `Bluetooth` is Quickshell's singleton)
 - `shell/widgets/`, `shell/theme/`: shared pieces, colours and sizes
+- `plugin/`: the QML module `Myelin.Bluez` (C++), the Bluetooth pairing agent; built by
+  `nix/plugin.nix`, used only by `shell/services/Bluez.qml`
 
 Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in
 `IslandBody.panels` plus the view itself in the drawer, and its name in `IslandState.modes`.
