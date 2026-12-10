@@ -9,6 +9,9 @@ decided.
 - Generic: it runs on any machine. Everything specific to one machine or one person (monitor names, servers,
   VPN provider, colours, fonts, times) is a setting, set by the user's dotfile or Nix config, never in this
   repo. Built-in defaults are only a starting point (fonts default to the generic `sans-serif`/`monospace`).
+- Behaviour is a setting too. Where the owner picks between ways something can work (how long a peek shows,
+  queue or replace, how long history keeps things, Do-not-disturb), the pick is the default and the other
+  ways stay selectable through settings.
 - One floating panel, the island, on the main output (a setting, else the largest monitor). At rest it is a
   small notch at the top edge that reserves no space. When used it hovers over windows.
 - Everything comes from the island: launcher, menus, notifications, media, … The same panel morphs into
@@ -70,11 +73,13 @@ decided.
   Escape first (the Wi-Fi password field closes itself, the next Escape closes the island). niri gives
   exclusive focus only on the focused output, so an IPC open moves the focus to the island's monitor when
   another one has it (`Compositor.focusOutput`).
-- **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`island.peek.*`),
-  then closes: a volume or mute change of the default sink (not the first value, a sink switch or a PipeWire
-  restart), a track change in the current player (not a player switch), a new notification. Only over the
+- **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`island.peek.*`;
+  a notification's from `notifications.timeout`, a critical one stays until clicked), then closes: a volume or
+  mute change of the default sink (not the first value, a sink switch or a PipeWire restart), a track change
+  in the current player (not a player switch), a new notification (queued, see "Notifications"). Only over the
   rest notch, never over something open; the pointer on it holds it (its time restarts when the pointer
-  leaves), a click opens the full state (sound, media, notifications) pinned. Brightness gets a peek with its real backend.
+  leaves), a click opens the full state (sound, media, notifications) pinned; on a notification with actions it
+  runs the default one instead, and a right-click dismisses. Brightness gets a peek with its real backend.
 - Lock screen is its own session-lock surface; it can look like the island.
 
 ## States (from the design draft "Island Shell v2")
@@ -93,7 +98,7 @@ decided.
    and mute (one row per app: all of a browser's tabs together), both in one list that scrolls within the
    panel. App streams are bound (PwObjectTracker) only
    while the sound view is open
-5. Notifications: history
+5. Notifications: Do not disturb, muted apps, the history grouped by app (see "Notifications")
 6. Clipboard: searchable history (cliphist), without password-manager copies
 7. Wallpaper: picker
 8. Power: lock, sleep, restart, shut down, log out (each on the first click); a profile switcher (power saver,
@@ -148,6 +153,34 @@ than the bar and tucked behind it.
   accepted, so it reconnects without asking. One agent per process survives a hot reload and registers again
   when bluetoothd restarts. BlueZ doesn't say when a later agent takes over as default; that one then gets the
   pairings the other side starts.
+
+## Notifications
+
+- Built: `services/Notifications.qml` is the server, through Quickshell's NotificationServer (capabilities:
+  actions, images, body markup and hyperlinks, persistence). Quickshell only receives; timeouts, queue, history,
+  Do not disturb and mutes are the shell's. `keepOnReload` is off: the history file covers a reload, and carrying
+  the old generation's objects over would add each one twice. mako has to be removed including its D-Bus
+  activation file, else it takes the name whenever myelin is down.
+- Each notification is a `NotificationEntry` (QtObject) with its own id (`<arrival ms>-<counter>`; the D-Bus id
+  restarts at 1 each run). While the app's notification lives, the entry links to it and copies its in-place
+  updates (replaces_id); the link turns null before the object goes away (a `closed()` handler never calls
+  dismiss() or expire(): the id is still mapped then).
+- Peeks queue (`notifications.popups`: queue or replace). shell.qml takes `Notifications.next` whenever the
+  island is at rest and peeks it with the entry's own time (`notifications.timeout.*`, the app's timeout when
+  `respectAppTimeout`; critical ones keep the critical timeout, 0: until clicked). `IslandState.peekEnded`
+  (one place, with a reason: timeout, clicked, dismissed, replaced, opened) tells `Notifications.peekDone`; a
+  notification pushed away by another peek or an opened state goes back to the front of the queue, unless the
+  notifications view opened (all seen, queue emptied). Peek timeout under `history.keep: "dismissed"` does not
+  expire the D-Bus object, so replaces_id and actions keep working while it is in the history.
+- Rules: Do not disturb (critical ones pass, timed ones end on the clock's minute tick, not a long timer that
+  stops in suspend), per-app mute (state, not a setting), stack tags replace, repeats within a window are
+  dropped, updates re-peek per `repeekOnUpdate`, progress from the `value` hint, transient ones stay out of
+  the history.
+- `services/NotificationStore.qml`: the history file (written on the next event-loop turn, read on start, `history.persist`), the state
+  file (DND, mutes; kept regardless), the image cache. Folders 0700, files 600, made before FileView first
+  touches them. Images are saved at arrival as 96 px PNGs: an Image in a 1x1 transparent layer surface, mapped
+  only while images wait, and grabToImage (image-data URLs die with the notification, so it has to happen while
+  it lives).
 
 ## Design files
 

@@ -10,8 +10,9 @@ import Quickshell.Io
 // Layers, later ones win: the defaults below < the file < overrides from the
 // settings page (in ~/.local/state/myelin/, not built yet). All three use the
 // same keys. The file is optional and may set only some keys; every key has a
-// default here. A value of the wrong type, an invalid colour or an unknown key
-// is reported with a warning and the default is used instead.
+// default here. A value of the wrong type, an invalid colour, a value outside
+// its allowed ones (`rules`) or an unknown key is reported with a warning and
+// the default is used instead.
 Singleton {
     id: root
 
@@ -51,12 +52,122 @@ Singleton {
                 // A state opened on purpose (keybind, dock click) closes this
                 // many ms after the pointer left it, unless a text field is open
                 closeDelay: 3000,
-                // How long a peek (the compact view of one event) stays, in ms
+                // How long a peek (the compact view of one event) stays, in ms.
+                // A notification's peek takes its time from notifications.timeout.
                 peek: {
                     volume: 1500,
-                    media: 4000,
-                    notification: 5000
+                    media: 4000
                 }
+            },
+            notifications: {
+                // "queue": one peek at a time, the others wait their turn.
+                // "replace": a new one replaces the one showing.
+                popups: "queue",
+                // Most peeks waiting; when full, the oldest non-critical one
+                // stays in the history only
+                queueMax: 32,
+                // An app's own timeout wins over the ones below (0 from the
+                // app: no timeout); not for critical ones
+                respectAppTimeout: true,
+                // ms a peek shows, by urgency; 0 = until clicked or dismissed
+                timeout: {
+                    low: 5000,
+                    normal: 5000,
+                    critical: 0
+                },
+                // A non-critical one without a timeout: "cap" shows it for the
+                // normal timeout, then it waits in the history; "stay" keeps it
+                stickyNormal: "cap",
+                // An app updates a notification that already peeked: peek it
+                // again when its "summary" changed, "always" or "never".
+                // A progress change alone never peeks again.
+                repeekOnUpdate: "summary",
+                // ms within which the same app, text and urgency counts as a
+                // repeat and is dropped; 0 = off
+                dedupeWindow: 3000,
+                // A notification with the same stack tag (x-canonical-private-
+                // synchronous, x-dunst-stack-tag) from the same app replaces
+                // the earlier one
+                stackTags: true,
+                // A progress bar from the "value" hint
+                progress: true,
+                dnd: {
+                    // Critical ones still peek during Do not disturb
+                    allowCritical: true,
+                    // "Until morning" ends at the next of this time (HH:MM)
+                    morning: "08:00"
+                },
+                history: {
+                    // "dismissed": an entry stays until dismissed or cleared.
+                    // "timeout": it goes when its peek times out (critical
+                    // ones and ones that never peeked stay).
+                    keep: "dismissed",
+                    // Kept across restarts in $XDG_STATE_HOME/myelin/
+                    persist: true,
+                    maxCount: 100,
+                    // 0 = no age limit
+                    maxAgeDays: 7,
+                    // Also keep notifications the app marked as transient
+                    transient: false,
+                    // One group per app
+                    group: true
+                }
+            }
+        })
+
+    // Allowed values and ranges, by key path. A value outside them gets a
+    // warning and the default, like a value of the wrong type.
+    // oneOf: the allowed strings; min: the smallest number; integer: whole
+    // numbers only; pattern + hint: a string format; element: the kind of an
+    // array's items (else the kind of the default's first item).
+    readonly property var rules: ({
+            "island.closeDelay": {
+                min: 0
+            },
+            "island.peek.volume": {
+                min: 0
+            },
+            "island.peek.media": {
+                min: 0
+            },
+            "notifications.popups": {
+                oneOf: ["queue", "replace"]
+            },
+            "notifications.queueMax": {
+                min: 1,
+                integer: true
+            },
+            "notifications.timeout.low": {
+                min: 0
+            },
+            "notifications.timeout.normal": {
+                min: 0
+            },
+            "notifications.timeout.critical": {
+                min: 0
+            },
+            "notifications.stickyNormal": {
+                oneOf: ["cap", "stay"]
+            },
+            "notifications.repeekOnUpdate": {
+                oneOf: ["summary", "always", "never"]
+            },
+            "notifications.dedupeWindow": {
+                min: 0
+            },
+            "notifications.dnd.morning": {
+                pattern: /^([01][0-9]|2[0-3]):[0-5][0-9]$/,
+                hint: "HH:MM"
+            },
+            "notifications.history.keep": {
+                oneOf: ["dismissed", "timeout"]
+            },
+            "notifications.history.maxCount": {
+                min: 1,
+                integer: true
+            },
+            "notifications.history.maxAgeDays": {
+                min: 0
             }
         })
 
@@ -71,6 +182,7 @@ Singleton {
     readonly property bool bluetoothAgent: values.bluetooth.agent
     readonly property int islandCloseDelay: values.island.closeDelay
     readonly property var peekDurations: values.island.peek
+    readonly property var notifications: values.notifications
 
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/myelin/settings.json"
 
@@ -79,7 +191,8 @@ Singleton {
     }
 
     // Merges `over` into a fresh copy of `def`, key by key: objects merge,
-    // anything else replaces. `prefix` is the key path for warnings.
+    // anything else replaces. `prefix` is the key path for warnings. Arrays
+    // are copied, so no one can change the defaults through `values`.
     function merge(def: var, over: var, prefix: string): var {
         for (const k of Object.keys(over)) {
             if (!(k in def))
@@ -90,21 +203,44 @@ Singleton {
             const key = prefix + k;
             const d = def[k];
             const v = over[k];
+            const fallback = kind(d) === "object" ? merge(d, {}, key + ".") : kind(d) === "array" ? d.slice() : d;
             if (v === undefined) {
-                out[k] = kind(d) === "object" ? merge(d, {}, key + ".") : d;
+                out[k] = fallback;
             } else if (kind(v) !== kind(d)) {
                 console.warn(`settings: ${key} should be ${kind(d)}, not ${kind(v)}; using the default`);
-                out[k] = kind(d) === "object" ? merge(d, {}, key + ".") : d;
+                out[k] = fallback;
             } else if (kind(d) === "object") {
                 out[k] = merge(d, v, key + ".");
             } else if (prefix === "palette." && !isColor(v)) {
                 console.warn(`settings: ${key} is not a colour: ${v}; using the default`);
                 out[k] = d;
             } else {
-                out[k] = v;
+                const problem = check(key, v, d);
+                if (problem !== "")
+                    console.warn(`settings: ${key} ${problem}; using the default`);
+                out[k] = problem !== "" ? fallback : kind(v) === "array" ? v.slice() : v;
             }
         }
         return out;
+    }
+
+    // What is wrong with a value of the right kind under `rules`, or ""
+    function check(key: string, v: var, d: var): string {
+        const rule = rules[key] ?? {};
+        if (kind(v) === "array") {
+            const want = rule.element ?? (d.length > 0 ? kind(d[0]) : "");
+            const bad = want === "" ? -1 : v.findIndex(x => kind(x) !== want);
+            return bad < 0 ? "" : `should hold only ${want} values, not ${kind(v[bad])}`;
+        }
+        if (rule.oneOf && !rule.oneOf.includes(v))
+            return `should be one of ${rule.oneOf.map(x => `"${x}"`).join(", ")}, not "${v}"`;
+        if (rule.min !== undefined && v < rule.min)
+            return `should be at least ${rule.min}, not ${v}`;
+        if (rule.integer && !Number.isInteger(v))
+            return `should be a whole number, not ${v}`;
+        if (rule.pattern && !rule.pattern.test(v))
+            return `should look like ${rule.hint}, not "${v}"`;
+        return "";
     }
 
     function isColor(v: string): bool {

@@ -105,7 +105,7 @@ ShellRoot {
             IslandState.peek("volume", {
                 level: volume,
                 muted: muted
-            });
+            }, -1);
         }
     }
 
@@ -116,17 +116,59 @@ ShellRoot {
             IslandState.peek("media", {
                 title: title,
                 artist: artist
-            });
+            }, -1);
+        }
+    }
+
+    // Notifications peek one at a time from their queue, whenever the island
+    // is back at rest (or, in "replace" mode, over the notification showing)
+    function peekNotification(): void {
+        if (Notifications.next === null)
+            return;
+        const free = IslandState.mode === "rest" || IslandState.mode === "peek" && IslandState.peekKind === "notification" && Notifications.preempt;
+        if (!free)
+            return;
+        const e = Notifications.takeNext();
+        IslandState.peek("notification", {
+            entry: e
+        }, Notifications.peekDuration(e));
+    }
+
+    // Also keeps the Notifications singleton (the server) loaded from the start
+    Connections {
+        target: Notifications
+
+        function onNextChanged(): void {
+            Qt.callLater(root.peekNotification);
+        }
+        function onPreemptChanged(): void {
+            Qt.callLater(root.peekNotification);
+        }
+        // Dismissed, withdrawn by its app or replaced by a stack tag
+        function onWithdrawn(entry: NotificationEntry): void {
+            if (IslandState.mode === "peek" && IslandState.peekKind === "notification" && IslandState.peekData.entry === entry)
+                IslandState.closeWith("dismissed");
+        }
+        function onRepeated(entry: NotificationEntry): void {
+            if (IslandState.mode === "peek" && IslandState.peekData.entry === entry)
+                IslandState.restartPeek();
         }
     }
 
     Connections {
-        target: Notifications
+        target: IslandState
 
-        function onPosted(summary: string): void {
-            IslandState.peek("notification", {
-                summary: summary
-            });
+        function onModeChanged(): void {
+            if (IslandState.mode === "rest")
+                Qt.callLater(root.peekNotification);
+            else if (IslandState.mode === "notifications")
+                Notifications.markSeen();
+        }
+        // A notification peek pushed away by another peek or an opened state
+        // comes back later (Notifications.peekDone)
+        function onPeekEnded(kind: string, data: var, reason: string): void {
+            if (kind === "notification")
+                Notifications.peekDone(data.entry ?? null, reason);
         }
     }
 
@@ -155,6 +197,45 @@ ShellRoot {
         }
         function previous(): void {
             Media.previous();
+        }
+    }
+
+    // myelin ipc call notifications dismissLatest
+    // "Latest": the one on the peek, else the newest in the history.
+    IpcHandler {
+        target: "notifications"
+
+        function dismissLatest(): void {
+            Notifications.dismiss(Notifications.latest());
+        }
+        // Its default action, else its first
+        function invokeLatest(): void {
+            const e = Notifications.latest();
+            if (Notifications.invoke(e, "") && IslandState.mode === "peek" && IslandState.peekData.entry === e)
+                IslandState.closeWith("clicked");
+        }
+        function clear(): void {
+            Notifications.clear();
+        }
+        function open(): void {
+            IslandState.open("notifications", false);
+            root.focusIsland();
+        }
+        // Do not disturb: toggle (on until turned off), on for `minutes`
+        // (0 = until turned off), off, and the state as text
+        function dnd(): void {
+            Notifications.setDnd(!Notifications.dnd, 0);
+        }
+        function dndOn(minutes: int): void {
+            Notifications.setDnd(true, Math.max(0, minutes));
+        }
+        function dndOff(): void {
+            Notifications.setDnd(false, 0);
+        }
+        function dndStatus(): string {
+            if (!Notifications.dnd)
+                return "off";
+            return Notifications.dndUntil > 0 ? "on until " + Qt.formatDateTime(new Date(Notifications.dndUntil), "yyyy-MM-dd HH:mm") : "on";
         }
     }
 

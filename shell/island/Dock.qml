@@ -88,7 +88,7 @@ Item {
         DockIcon {
             mode: "notifications"
             path: "M4 11V7a4 4 0 0 1 8 0v4l1.4 1.4H2.6z M6.6 14a1.5 1.5 0 0 0 2.8 0"
-            count: Notifications.items.length
+            count: Notifications.unread
         }
 
         DockIcon {

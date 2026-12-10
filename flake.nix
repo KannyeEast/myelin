@@ -48,6 +48,9 @@
             '';
       });
 
+      # programs.myelin.enable: the package plus a systemd user service
+      nixosModules.default = import ./nix/nixos-module.nix self;
+
       formatter = forAllSystems (pkgs: pkgs.nixfmt);
     };
 }

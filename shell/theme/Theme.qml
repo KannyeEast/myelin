@@ -68,6 +68,10 @@ Singleton {
     readonly property int peekHeight: 34
     readonly property int peekRadius: 17
     readonly property int peekPadding: 14
+    // A notification's peek: two lines (app and summary, then the body)
+    readonly property int notificationPeekWidth: 380
+    readonly property int notificationPeekHeight: 46
+    readonly property int notificationPeekRadius: 18
 
     // The clock's part of the bar
     readonly property int clockWidth: 210

@@ -16,12 +16,24 @@ The bar's synth needs [cava](https://github.com/karlstav/cava) at runtime; the p
 needs `nmcli` on `PATH` from the system's NetworkManager; it isn't bundled, as it has to match the
 running NetworkManager. Without it those entries are hidden; everything else works.
 
-From a NixOS config: install `packages.default`. Key bindings stay in the compositor's config and
-call the shell over IPC. niri:
+From a NixOS config, as a flake input (`inputs.myelin.inputs.nixpkgs.follows = "nixpkgs"`):
+
+```nix
+imports = [ inputs.myelin.nixosModules.default ];
+programs.myelin.enable = true;
+```
+
+This installs `myelin` and runs it as a systemd user service in the graphical session
+(`graphical-session.target`, restarted on a crash, logs in `journalctl --user -u myelin`). The
+service keeps the system's `PATH`, so `nmcli`, `loginctl` and `systemctl` match the running
+system. It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other
+notification daemons (mako, dunst, swaync) including their D-Bus activation files
+(`services.dbus.packages`). Settings stay a file, `~/.config/myelin/settings.json`. Without the
+module, install `packages.default` and add `spawn-at-startup "myelin"` to niri.
+
+Key bindings stay in the compositor's config and call the shell over IPC. niri:
 
 ```kdl
-spawn-at-startup "myelin"
-
 binds {
     Mod+B { spawn "myelin" "ipc" "call" "island" "toggle"; }
     Mod+D { spawn "myelin" "ipc" "call" "island" "open" "launcher"; }
@@ -45,11 +57,15 @@ IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what i
 `submit <code>` (a passkey or PIN).
 `myelin ipc call media <fn>` controls the media view's current player: `toggle`, `next`,
 `previous`.
+`myelin ipc call notifications <fn>`: `dismissLatest`, `invokeLatest` (its default action, else
+its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not disturb), `dndOn
+<minutes>` (0: until turned off), `dndOff`, `dndStatus`. "Latest" is the notification on the peek,
+else the newest in the history.
 
 States for `open`: `bar`, `launcher`, `sound`, `network`, `notifications`, `clipboard`, `wallpaper`,
 `power`, `media`, `vpn`, `server`; `rest` closes. `mode` may also answer `peek`: the compact view of
-one event (a volume change, a new track, a notification) that closes on its own; `open peek` is
-refused. Every state has an icon in the dock under the bar; the bar itself takes no clicks
+one event (a volume change, a new track, a notification) that closes on its own (a notification
+without a timeout stays until clicked or dismissed); `open peek` is refused. Every state has an icon in the dock under the bar; the bar itself takes no clicks
 (only its workspace dots and tray icons do).
 
 The sound view has the volume of the default output with a mute button, brightness, a list of
@@ -76,12 +92,63 @@ without the keyboard; it closes shortly after the pointer leaves.
 Services that say so in the comment at the top of their file in `shell/services/` are mocks (sample
 data, nothing happens on the system); the others are real.
 
+## Notifications
+
+Myelin is the notification server (org.freedesktop.Notifications). Only one server can own that
+name, so mako (or dunst, swaync) has to go entirely: remove it from the config, including its
+D-Bus activation file (`fr.emersion.mako.service`, which starts mako again whenever no server is
+running, and then myelin never gets the name). Check with
+
+```sh
+gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+  --method org.freedesktop.Notifications.GetServerInformation
+```
+
+which should answer `('quickshell', 'quickshell', …)`.
+
+- A new notification peeks over the rest notch: its picture, app, summary, one line of the body
+  and a progress bar (the `value` hint). Peeks queue and show one at a time; one that arrives
+  while something is open waits until the island is back at rest, and one pushed away by a
+  volume or track peek comes back after it. The pointer on the peek holds it. A click runs the
+  notification's default action (else its first); without actions it opens the notifications
+  view. A right-click dismisses. Critical ones stay until clicked or dismissed.
+- Everything goes to the history (the notifications view), also while a peek isn't shown. The
+  dock's bell counts what hasn't been seen; opening the view marks all as seen and drops the
+  peeks still waiting. The view groups by app (a group shows its newest entry until opened),
+  shows the text with its links (http, https, mailto open), age, progress, and while the app's
+  notification lives its actions; a click on an entry runs its default action. Per entry and
+  group: dismiss, mute the app. Clear all.
+- Do not disturb (toggle in the view, or IPC): for 1 hour, until the morning
+  (`notifications.dnd.morning`) or until turned off. No peeks meanwhile, critical ones excepted;
+  the history still fills. A timed one ends on the next minute after its time, also after a
+  suspend or a restart.
+- Muted apps (from the view, keyed by desktop entry, else app name) go to the history without a
+  peek, critical ones too; the view lists them with an unmute.
+- An app that updates its notification (replaces_id) updates it in place, on the peek too. A
+  notification with the same stack tag (`x-canonical-private-synchronous`, `x-dunst-stack-tag`)
+  from the same app replaces the earlier one. The same notification again within
+  `notifications.dedupeWindow` is dropped.
+- Transient notifications peek but stay out of the history (`notifications.history.transient`).
+
+Files (they hold message texts: codes, chats). The folders are made 0700 and the files 600:
+
+- `$XDG_STATE_HOME/myelin/notifications.json` (else `~/.local/state/myelin/`): the history,
+  across restarts and reloads (entries restored from it have no action buttons).
+  `"notifications": { "history": { "persist": false } }` keeps the history in memory only and
+  deletes this file and the image cache.
+- `$XDG_STATE_HOME/myelin/notifications-state.json`: Do not disturb and the muted apps, kept
+  whatever `history.persist` says.
+- `$XDG_CACHE_HOME/myelin/notification-images/` (else `~/.cache/myelin/`): a 96 px copy of each
+  entry's image, saved when it arrives (image data dies with the notification, screenshot tools
+  overwrite their file); deleted with its entry.
+
 ## Settings
 
 Optional `$XDG_CONFIG_HOME/myelin/settings.json` (else `~/.config/myelin/settings.json`), reloaded on
 change. Set only the keys you want; every other key keeps its default. Objects merge key by key, other
-values replace. A value of the wrong type, a colour Qt can't read or an unknown key gets a warning in the
-log and the default; a file that isn't valid JSON gets a warning and the last good settings stay.
+values replace. A value of the wrong type, a colour Qt can't read, a value outside the allowed ones
+(below) or an unknown key gets a warning in the log and the default; a file that isn't valid JSON
+gets a warning and the last good settings stay.
 
 The defaults:
 
@@ -97,7 +164,18 @@ The defaults:
   "bluetooth": { "agent": true },
   "island": {
     "closeDelay": 3000,
-    "peek": { "volume": 1500, "media": 4000, "notification": 5000 }
+    "peek": { "volume": 1500, "media": 4000 }
+  },
+  "notifications": {
+    "popups": "queue", "queueMax": 32, "respectAppTimeout": true,
+    "timeout": { "low": 5000, "normal": 5000, "critical": 0 },
+    "stickyNormal": "cap", "repeekOnUpdate": "summary", "dedupeWindow": 3000,
+    "stackTags": true, "progress": true,
+    "dnd": { "allowCritical": true, "morning": "08:00" },
+    "history": {
+      "keep": "dismissed", "persist": true, "maxCount": 100, "maxAgeDays": 7,
+      "transient": false, "group": true
+    }
   }
 }
 ```
@@ -120,8 +198,36 @@ The defaults:
   service requests). `false` for a system that runs its own agent (e.g. blueman); without any
   agent only devices that need no code pair.
 - `island.closeDelay`: ms after the pointer left a pinned state until it closes.
-- `island.peek.volume`, `island.peek.media`, `island.peek.notification`: ms a peek of a volume
-  change, a new track or a new notification stays.
+- `island.peek.volume`, `island.peek.media`: ms a peek of a volume change or a new track stays
+  (a notification's comes from `notifications.timeout`).
+- `notifications.popups`: `"queue"` (one peek at a time, the others wait) or `"replace"` (a new
+  one replaces the one showing; a non-critical one never replaces a critical one).
+- `notifications.queueMax`: most peeks waiting (at least 1); when full, the oldest non-critical
+  one stays in the history only.
+- `notifications.respectAppTimeout`: an app's own timeout wins over `timeout` (not for critical
+  ones).
+- `notifications.timeout.low`, `.normal`, `.critical`: ms a peek shows, by urgency; 0: until
+  clicked or dismissed (for low and normal only with `stickyNormal: "stay"`).
+- `notifications.stickyNormal`: a non-critical notification without a timeout (the app's 0, or
+  `timeout` 0): `"cap"` shows it for the normal timeout (5000 if that is 0), then it waits in the
+  history; `"stay"` keeps it on the peek.
+- `notifications.repeekOnUpdate`: an app updates a notification that already peeked: peek it
+  again when its summary changed (`"summary"`), on any change (`"always"`) or `"never"`. A change
+  of the progress alone never peeks again.
+- `notifications.dedupeWindow`: ms in which the same app, text and urgency again is dropped
+  (the peek showing it gets its time again); 0: off.
+- `notifications.stackTags`: the same stack tag from the same app replaces the earlier one.
+- `notifications.progress`: a progress bar from the `value` hint.
+- `notifications.dnd.allowCritical`: critical ones still peek during Do not disturb.
+- `notifications.dnd.morning`: `HH:MM` where "until morning" ends (the next one).
+- `notifications.history.keep`: `"dismissed"` (an entry stays until dismissed or cleared) or
+  `"timeout"` (it goes when its peek times out, like mako; critical ones, ones without a timeout
+  and ones that never peeked stay).
+- `notifications.history.persist`: keep the history across restarts (see Notifications).
+- `notifications.history.maxCount` (at least 1), `notifications.history.maxAgeDays` (0: no
+  limit): older entries go.
+- `notifications.history.transient`: keep transient notifications in the history too.
+- `notifications.history.group`: group the history by app.
 
 Colours take anything Qt reads as a colour (`#rrggbb`, `#aarrggbb`, names like `red`).
 
@@ -144,7 +250,7 @@ nix build .#plugin                         # the pairing agent's QML module alon
 
 ## Layout
 
-- `shell/shell.qml`: picks the main monitor, IPC handler
+- `shell/shell.qml`: picks the main monitor, IPC handler, hands queued notifications to the peek
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, peeks), `Island`
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing shape, Escape),
   `ClickCatcher` (closes a pinned state on a click outside), `views/` (one file per state);
@@ -152,7 +258,9 @@ nix build .#plugin                         # the pairing agent's QML module alon
 - `shell/services/`: backends as singletons with small interfaces; a real backend replaces
   a mock by keeping the file's interface. `Compositor` is the compositor layer, with the
   backends `Niri` and `HyprlandIpc`; `Spectrum` runs cava (with `cava.conf`) for the synth;
-  `Bluez` is Bluetooth (the name `Bluetooth` is Quickshell's singleton)
+  `Bluez` is Bluetooth (the name `Bluetooth` is Quickshell's singleton); `Notifications` is the
+  notification server (queue, Do not disturb, mutes, history), with `NotificationEntry` (one
+  notification) and `NotificationStore` (its files and image cache)
 - `shell/widgets/`, `shell/theme/`: shared pieces, colours and sizes
 - `plugin/`: the QML module `Myelin.Bluez` (C++), the Bluetooth pairing agent; built by
   `nix/plugin.nix`, used only by `shell/services/Bluez.qml`

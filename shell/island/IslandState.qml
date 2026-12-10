@@ -12,7 +12,8 @@ import qs.services
 // A pinned state takes the keyboard, closes on Escape and on a click outside,
 // and closes on its own a while after the pointer left it (Island.qml). A
 // hover-opened bar closes shortly after the pointer leaves. A peek is neither:
-// a compact view of one event that closes after a few seconds.
+// a compact view of one event that closes after a few seconds (a notification
+// without a timeout, e.g. a critical one, stays until clicked or dismissed).
 Singleton {
     id: root
 
@@ -27,9 +28,17 @@ Singleton {
     readonly property bool hoverOpened: expanded && mode !== "peek" && !pinned
 
     // What the peek shows: "volume" { level, muted }, "media" { title, artist },
-    // "notification" { summary }
+    // "notification" { entry } (a NotificationEntry, live while it shows)
     property string peekKind: ""
     property var peekData: ({})
+    // ms the current peek shows; 0 = until clicked or dismissed
+    property int peekDuration: 0
+
+    // A peek ended: its kind and data, and why: "timeout", "clicked",
+    // "dismissed" (right-click, close, Escape), "replaced" (another peek took
+    // its place) or "opened" (a state opened over it: open, toggle, a click).
+    // Sent before the mode changes, from endPeek() only.
+    signal peekEnded(kind: string, data: var, reason: string)
 
     // The pointer is on the island (Island sets it through holdPeek()): a
     // peek under it waits, also when a new event comes in meanwhile
@@ -58,13 +67,28 @@ Singleton {
             close();
             return;
         }
+        endPeek("opened");
         mode = m;
         pinned = !(byHover ?? false);
     }
 
     function close(): void {
+        closeWith("dismissed");
+    }
+
+    // Closes with a reason for a peek that is showing (see peekEnded)
+    function closeWith(reason: string): void {
+        endPeek(reason);
         mode = "rest";
         pinned = false;
+    }
+
+    // The one place a peek ends: tells peekEnded, stops its timer
+    function endPeek(reason: string): void {
+        if (mode !== "peek")
+            return;
+        peekTimer.stop();
+        peekEnded(peekKind, peekData, reason);
     }
 
     // Pin the bar open, or close whatever is pinned. A hover-opened bar or a
@@ -82,23 +106,35 @@ Singleton {
     }
 
     // Shows an event for a moment. Only over the rest notch or another peek,
-    // never over something the user opened; a second peek restarts the time.
-    function peek(kind: string, data: var): void {
+    // never over something the user opened; a second peek ends the first one
+    // and restarts the time. `duration` in ms, 0 = until clicked or
+    // dismissed, -1 = island.peek.<kind>.
+    function peek(kind: string, data: var, duration: int): void {
         if (mode !== "rest" && mode !== "peek")
             return;
         if (!(kind in peekTargets)) {
             console.warn("island: unknown peek kind", kind);
             return;
         }
+        endPeek("replaced");
         peekKind = kind;
         peekData = data;
+        peekDuration = (duration ?? -1) >= 0 ? duration : Settings.peekDurations[kind] ?? 0;
         mode = "peek";
         pinned = false;
-        peekTimer.interval = Settings.peekDurations[kind];
-        if (peekHeld)
-            peekTimer.stop();
-        else
-            peekTimer.restart();
+        restartPeek();
+    }
+
+    // The current peek gets its full time again (a repeat of the same
+    // notification); one without a time or under the pointer stays as it is
+    function restartPeek(): void {
+        if (mode !== "peek")
+            return;
+        peekTimer.stop();
+        if (!peekHeld && peekDuration > 0) {
+            peekTimer.interval = peekDuration;
+            peekTimer.start();
+        }
     }
 
     // The pointer is on the peek: it stays until the pointer leaves, then gets
@@ -110,7 +146,7 @@ Singleton {
         if (held)
             peekTimer.stop();
         else
-            peekTimer.restart();
+            restartPeek();
     }
 
     // A click on the peek: the full state behind it, pinned
@@ -124,6 +160,6 @@ Singleton {
 
         // A toggle or a click may have opened something else meanwhile
         onTriggered: if (root.mode === "peek")
-            root.close()
+            root.closeWith("timeout")
     }
 }
