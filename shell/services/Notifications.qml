@@ -8,7 +8,8 @@ import Quickshell.Services.Notifications
 // The notification server (org.freedesktop.Notifications, through Quickshell's
 // NotificationServer): the history, the queue of peeks, Do not disturb and
 // muted apps. Quickshell only receives; timeouts, history, queue and rules
-// live here. The island shows the peeks (shell.qml takes `next`, IslandState
+// live here. The island shows the peeks (shell.qml takes `next`, or
+// `nextCritical` while the island waits over a fullscreen window; IslandState
 // tells how a peek ended through peekDone()).
 //
 // Only one server can own the bus name: another one (mako, dunst, or its D-Bus
@@ -28,11 +29,11 @@ Singleton {
     // Waiting to peek, the next one first
     property list<NotificationEntry> queue: []
     readonly property NotificationEntry next: queue.length > 0 ? queue[0] : null
-    // On the peek right now (takeNext() sets it, peekDone() clears it)
+    // The first critical one waiting: it shows while the others wait (over a
+    // fullscreen window), so it may skip the queue
+    readonly property NotificationEntry nextCritical: queue.find(e => e.critical) ?? null
+    // On the peek right now (take() sets it, peekDone() clears it)
     property NotificationEntry showing: null
-    // `next` should take the place of the notification peek showing now:
-    // "replace" mode, but a non-critical one never pushes a critical one away
-    readonly property bool preempt: config.popups === "replace" && showing !== null && next !== null && (next.critical || !showing.critical)
 
     // Do not disturb, and until when (ms since the epoch; 0 = until turned off)
     property bool dnd: false
@@ -55,10 +56,17 @@ Singleton {
 
     // ---- Interface for the island ----
 
-    // Takes the next one off the queue; it is `showing` until peekDone()
-    function takeNext(): NotificationEntry {
-        const e = next;
-        if (e === null)
+    // `e` (from the queue) should take the place of the notification peek
+    // showing now: "replace" mode, but a non-critical one never pushes a
+    // critical one away
+    function preempts(e: NotificationEntry): bool {
+        return config.popups === "replace" && showing !== null && e !== null && (e.critical || !showing.critical);
+    }
+
+    // Takes `e` (`next` or `nextCritical`) off the queue; it is `showing`
+    // until peekDone()
+    function take(e: NotificationEntry): NotificationEntry {
+        if (e === null || !queue.includes(e))
             return null;
         // "replace": the one on the peek gives way. Its peekEnded comes after
         // `showing` moved on, so peekDone() won't see it: finish it here
@@ -69,7 +77,7 @@ Singleton {
             if (!old.inHistory)
                 removeEntry(old, "dismiss");
         }
-        queue = queue.slice(1);
+        queue = queue.filter(x => x !== e);
         showing = e;
         return e;
     }

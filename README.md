@@ -64,7 +64,7 @@ else the newest in the history.
 
 States for `open`: `bar`, `launcher`, `sound`, `network`, `notifications`, `clipboard`, `wallpaper`,
 `power`, `media`, `vpn`, `server`; `rest` closes. `mode` may also answer `peek`: the compact view of
-one event (a volume change, a new track, a notification) that closes on its own (a notification
+one event (a volume change, a notification) that closes on its own (a notification
 without a timeout stays until clicked or dismissed); `open peek` is refused. Every state has an icon in the dock under the bar; the bar itself takes no clicks
 (only its workspace dots and tray icons do).
 
@@ -89,6 +89,14 @@ anywhere outside it, and closes on its own `island.closeDelay` after the pointer
 text field, a Bluetooth pairing prompt or a tray menu is open. Hovering the top edge opens the bar
 without the keyboard; it closes shortly after the pointer leaves.
 
+A fullscreen window (a video, a game) on the island's monitor hides the rest notch: nothing to see,
+hovering the top edge opens nothing. Volume peeks still show, notification peeks wait until the
+window leaves fullscreen (critical ones show at once), and a keybind or a Bluetooth pairing request
+opens the island as usual; once closed it is hidden again. A side monitor's notch hides the same way.
+On niri this follows the window that last had the focus on that monitor: a floating window focused
+over the fullscreen one shows the notch, and windowed fullscreen (`toggle-windowed-fullscreen`)
+counts as fullscreen. Off with `island.fullscreen.hide: false`.
+
 Services that say so in the comment at the top of their file in `shell/services/` are mocks (sample
 data, nothing happens on the system); the others are real.
 
@@ -109,7 +117,8 @@ which should answer `('quickshell', 'quickshell', …)`.
 - A new notification peeks over the rest notch: its picture, app, summary, one line of the body
   and a progress bar (the `value` hint). Peeks queue and show one at a time; one that arrives
   while something is open waits until the island is back at rest, and one pushed away by a
-  volume or track peek comes back after it. The pointer on the peek holds it. A click runs the
+  volume peek comes back after it. Over a fullscreen window they wait (see above); after a long
+  video they come one after another, at most `notifications.queueMax` of them. The pointer on the peek holds it. A click runs the
   notification's default action (else its first); without actions it opens the notifications
   view. A right-click dismisses. Critical ones stay until clicked or dismissed.
 - Everything goes to the history (the notifications view), also while a peek isn't shown. The
@@ -164,8 +173,8 @@ The defaults:
   "bluetooth": { "agent": true },
   "island": {
     "closeDelay": 3000,
-    "peek": { "volume": 1500, "media": 4000 },
-    "peekMedia": "unfocused"
+    "peek": { "volume": 1500 },
+    "fullscreen": { "hide": true, "notifications": "wait" }
   },
   "notifications": {
     "popups": "queue", "queueMax": 32, "respectAppTimeout": true,
@@ -199,10 +208,13 @@ The defaults:
   service requests). `false` for a system that runs its own agent (e.g. blueman); without any
   agent only devices that need no code pair.
 - `island.closeDelay`: ms after the pointer left a pinned state until it closes.
-- `island.peek.volume`, `island.peek.media`: ms a peek of a volume change or a new track stays
-  (a notification's comes from `notifications.timeout`).
-- `island.peekMedia`: when a new track peeks: `"unfocused"` (default: not while the player's own
-  window has the focus), `"always"` or `"off"`. The same track never peeks twice in a row.
+- `island.peek.volume`: ms a peek of a volume change stays (a notification's comes from
+  `notifications.timeout`).
+- `island.fullscreen.hide`: a fullscreen window hides the rest notch on its monitor (and a side
+  monitor's notch).
+- `island.fullscreen.notifications`: while the notch is hidden, `"wait"` keeps notification peeks
+  in the queue until the fullscreen window is gone (critical ones still show), `"show"` peeks them
+  as usual.
 - `notifications.popups`: `"queue"` (one peek at a time, the others wait) or `"replace"` (a new
   one replaces the one showing; a non-critical one never replaces a critical one).
 - `notifications.queueMax`: most peeks waiting (at least 1); when full, the oldest non-critical
@@ -259,8 +271,8 @@ nix build .#plugin                         # the pairing agent's QML module alon
   `ClickCatcher` (closes a pinned state on a click outside), `views/` (one file per state);
   `SideStrip` is the passive notch on the other monitors
 - `shell/services/`: backends as singletons with small interfaces; a real backend replaces
-  a mock by keeping the file's interface. `Compositor` is the compositor layer, with the
-  backends `Niri` and `HyprlandIpc`; `Spectrum` runs cava (with `cava.conf`) for the synth;
+  a mock by keeping the file's interface. `Compositor` is the compositor layer (workspaces,
+  focused output, fullscreen), with the backends `Niri` and `HyprlandIpc`; `Spectrum` runs cava (with `cava.conf`) for the synth;
   `Bluez` is Bluetooth (the name `Bluetooth` is Quickshell's singleton); `Notifications` is the
   notification server (queue, Do not disturb, mutes, history), with `NotificationEntry` (one
   notification) and `NotificationStore` (its files and image cache)

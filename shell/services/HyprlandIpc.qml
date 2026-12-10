@@ -26,6 +26,10 @@ Singleton {
     // HyprlandMonitor.name is the connector name, same as ShellScreen.name
     readonly property string focusedOutput: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
 
+    // Names of the outputs whose active workspace shows a fullscreen window;
+    // Hyprland keeps that per workspace, whatever has the focus
+    readonly property var fullscreenOutputs: Hyprland.monitors.values.filter(m => m.activeWorkspace?.hasFullscreen ?? false).map(m => m.name)
+
     // activate() picks the dispatcher syntax for a Lua or a classic config.
     function focusWorkspace(id: var): void {
         const target = Hyprland.workspaces.values.find(ws => ws.name === id);

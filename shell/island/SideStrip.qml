@@ -2,11 +2,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
+import qs.services
 import qs.theme
 import qs.widgets
 
 // Side monitors: a small passive notch showing that monitor's workspaces.
-// Reserves no space and takes no input.
+// Reserves no space and takes no input. Unmapped while a fullscreen window
+// covers its monitor (island.fullscreen.hide).
 // qmllint disable uncreatable-type
 PanelWindow {
     // qmllint enable uncreatable-type
@@ -16,7 +18,9 @@ PanelWindow {
     implicitWidth: dots.implicitWidth + 2 * Theme.sidePadding
     implicitHeight: Theme.sideHeight
     color: "transparent"
-    visible: dots.count > 0
+    // qmllint disable missing-property
+    visible: dots.count > 0 && !(Settings.fullscreenHide && root.screen && Compositor.fullscreenOn(root.screen.name))
+    // qmllint enable missing-property
 
     exclusionMode: ExclusionMode.Ignore
 

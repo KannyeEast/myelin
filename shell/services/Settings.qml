@@ -55,12 +55,18 @@ Singleton {
                 // How long a peek (the compact view of one event) stays, in ms.
                 // A notification's peek takes its time from notifications.timeout.
                 peek: {
-                    volume: 1500,
-                    media: 4000
+                    volume: 1500
                 },
-                // When a new track peeks: "unfocused" (not while the player's
-                // own window has the focus), "always" or "off"
-                peekMedia: "unfocused"
+                fullscreen: {
+                    // A fullscreen window on the island's output (a video)
+                    // hides the rest notch and the hover zone; on a side
+                    // monitor it hides that monitor's notch
+                    hide: true,
+                    // While hidden: "wait" keeps notification peeks in the
+                    // queue until the fullscreen window is gone (critical
+                    // ones still show); "show" peeks them as usual
+                    notifications: "wait"
+                }
             },
             notifications: {
                 // "queue": one peek at a time, the others wait their turn.
@@ -130,11 +136,8 @@ Singleton {
             "island.peek.volume": {
                 min: 0
             },
-            "island.peek.media": {
-                min: 0
-            },
-            "island.peekMedia": {
-                oneOf: ["unfocused", "always", "off"]
+            "island.fullscreen.notifications": {
+                oneOf: ["wait", "show"]
             },
             "notifications.popups": {
                 oneOf: ["queue", "replace"]
@@ -188,7 +191,8 @@ Singleton {
     readonly property bool bluetoothAgent: values.bluetooth.agent
     readonly property int islandCloseDelay: values.island.closeDelay
     readonly property var peekDurations: values.island.peek
-    readonly property string peekMedia: values.island.peekMedia
+    readonly property bool fullscreenHide: values.island.fullscreen.hide
+    readonly property string fullscreenNotifications: values.island.fullscreen.notifications
     readonly property var notifications: values.notifications
 
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/myelin/settings.json"

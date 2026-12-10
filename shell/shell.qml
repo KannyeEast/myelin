@@ -96,8 +96,16 @@ ShellRoot {
         }
     }
 
+    // Tells IslandState which output it is on, for the fullscreen check
+    Binding {
+        target: IslandState
+        property: "output"
+        value: root.mainScreen ? root.mainScreen.name : ""
+    }
+
     // Events peek: only over the rest notch (IslandState.peek), so never while
-    // the sound or media state is open
+    // the sound state is open. A volume peek also shows over a fullscreen
+    // window.
     Connections {
         target: Audio
 
@@ -109,28 +117,19 @@ ShellRoot {
         }
     }
 
-    Connections {
-        target: Media
-
-        function onTrackStarted(title: string, artist: string): void {
-            if (Settings.peekMedia === "off" || Settings.peekMedia === "unfocused" && Media.sourceFocused)
-                return;
-            IslandState.peek("media", {
-                title: title,
-                artist: artist
-            }, -1);
-        }
-    }
-
     // Notifications peek one at a time from their queue, whenever the island
-    // is back at rest (or, in "replace" mode, over the notification showing)
+    // is back at rest (or, in "replace" mode, over the notification showing).
+    // Over a fullscreen window with island.fullscreen.notifications "wait",
+    // only critical ones peek; the others wait until the window is gone.
     function peekNotification(): void {
-        if (Notifications.next === null)
+        const waiting = IslandState.fullscreen && Settings.fullscreenNotifications === "wait";
+        const e = waiting ? Notifications.nextCritical : Notifications.next;
+        if (e === null)
             return;
-        const free = IslandState.mode === "rest" || IslandState.mode === "peek" && IslandState.peekKind === "notification" && Notifications.preempt;
+        const free = IslandState.mode === "rest" || IslandState.mode === "peek" && IslandState.peekKind === "notification" && Notifications.preempts(e);
         if (!free)
             return;
-        const e = Notifications.takeNext();
+        Notifications.take(e);
         IslandState.peek("notification", {
             entry: e
         }, Notifications.peekDuration(e));
@@ -140,10 +139,8 @@ ShellRoot {
     Connections {
         target: Notifications
 
-        function onNextChanged(): void {
-            Qt.callLater(root.peekNotification);
-        }
-        function onPreemptChanged(): void {
+        // Any change: a critical one may arrive behind waiting ones
+        function onQueueChanged(): void {
             Qt.callLater(root.peekNotification);
         }
         // Dismissed, withdrawn by its app or replaced by a stack tag
@@ -165,6 +162,10 @@ ShellRoot {
                 Qt.callLater(root.peekNotification);
             else if (IslandState.mode === "notifications")
                 Notifications.markSeen();
+        }
+        // The fullscreen window went away: what waited peeks now
+        function onFullscreenChanged(): void {
+            Qt.callLater(root.peekNotification);
         }
         // A notification peek pushed away by another peek or an opened state
         // comes back later (Notifications.peekDone)

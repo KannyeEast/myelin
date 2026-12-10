@@ -43,6 +43,17 @@ FocusScope {
     focus: true
     Keys.onEscapePressed: IslandState.close()
 
+    // Hidden at rest over a fullscreen window: the notch fades out; a peek or
+    // an opened state fades it back in while the shape morphs
+    opacity: IslandState.hidden ? 0 : 1
+
+    Behavior on opacity {
+        NumberAnimation {
+            duration: Theme.fadeOutDuration
+            easing.type: Easing.OutCubic
+        }
+    }
+
     width: header.implicitWidth
     height: header.implicitHeight
     y: header.attached ? 0 : Theme.floatGap
@@ -247,7 +258,9 @@ FocusScope {
             id: rest
             anchors.centerIn: parent
             output: root.output
-            active: root.header === rest
+            // Gone while hidden, so the dots don't flash under a peek that
+            // comes in over a fullscreen window
+            active: root.header === rest && !IslandState.hidden
         }
 
         PeekView {

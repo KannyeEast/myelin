@@ -26,8 +26,9 @@ PanelWindow {
     // binds still fire. Rest, a peek and the hover-opened bar leave it alone.
     WlrLayershell.keyboardFocus: IslandState.pinned || body.wantsKeyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    // Empty while hidden over a fullscreen window: no notch to hover or click
     mask: Region {
-        item: hitArea
+        item: IslandState.hidden ? null : hitArea
     }
 
     // A pinned state closes on its own once the pointer is off the island,
@@ -71,11 +72,12 @@ PanelWindow {
 
     // Hovering the notch opens the bar; leaving closes it if hover opened it.
     // A peek under the pointer stays as it is (so a click on it lands) and
-    // waits until the pointer leaves.
+    // waits until the pointer leaves. Not while hidden: a peek over a
+    // fullscreen window that ended under the pointer would open the bar.
     Timer {
         id: hoverOpen
         interval: Theme.hoverOpenDelay
-        onTriggered: if (hover.hovered && IslandState.mode === "rest")
+        onTriggered: if (hover.hovered && IslandState.mode === "rest" && !IslandState.hidden)
             IslandState.open("bar", true)
     }
 

@@ -3,9 +3,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 
-// niri backend of Compositor, over niri's IPC socket ($NIRI_SOCKET); nothing
-// else uses it.
+// niri backend of Compositor, over niri's IPC socket ($NIRI_SOCKET) and, for
+// fullscreen, the focused toplevel (Quickshell.Wayland); nothing else uses it.
 // raw: niri's own workspace objects { id, idx, name, output, is_active, is_focused, is_urgent }
 Singleton {
     id: root
@@ -28,6 +29,81 @@ Singleton {
     readonly property string focusedOutput: raw.find(ws => ws.is_focused)?.output ?? ""
 
     readonly property string socketPath: Quickshell.env("NIRI_SOCKET") ?? ""
+
+    // Fullscreen per output. niri's IPC has no fullscreen state, the
+    // wlr-foreign-toplevel protocol has, but it lists every workspace's windows
+    // on their monitor's output, also the hidden ones, so "a fullscreen
+    // toplevel on the output" would hide the island over every other
+    // workspace. Instead each output remembers the toplevel that last had the
+    // keyboard focus on it: the window in front there. A null active toplevel
+    // (the island itself took the focus) and focus on another output leave
+    // the entry alone; another workspace on the output settles it anew.
+    // Focusing a floating window over a fullscreen one counts as not
+    // fullscreen.
+    property var lastFocused: ({})
+    // Outputs whose active workspace changed, until `settle` runs
+    property list<string> switched: []
+
+    // Names of the outputs whose remembered toplevel is fullscreen there
+    readonly property var fullscreenOutputs: {
+        // qmllint disable missing-property
+        const alive = ToplevelManager.toplevels.values;
+        // qmllint enable missing-property
+        const out = [];
+        for (const name of Object.keys(lastFocused)) {
+            const t = lastFocused[name];
+            if (t && alive.includes(t) && t.fullscreen && isOn(t, name))
+                out.push(name);
+        }
+        return out;
+    }
+
+    // The toplevel `t` (or null) is on the output `name`
+    function isOn(t: var, name: string): bool {
+        return t ? t.screens.some(s => s.name === name) : false;
+    }
+
+    // Files the active toplevel under every output it is on
+    function remember(t: var): void {
+        if (!t)
+            return;
+        const next = Object.assign({}, lastFocused);
+        for (const s of t.screens)
+            next[s.name] = t;
+        lastFocused = next;
+    }
+
+    // The outputs in `switched` show another workspace now. Their entry is the
+    // active toplevel if it is on them, else nothing. Run a moment after the
+    // workspace event: the toplevel's focus comes over the Wayland
+    // connection, the workspace over the IPC socket, in either order, and
+    // clearing at once would drop a window focused just before the event.
+    function settleSwitched(): void {
+        const t = ToplevelManager.activeToplevel;
+        const next = Object.assign({}, lastFocused);
+        for (const name of switched)
+            next[name] = isOn(t, name) ? t : null;
+        switched = [];
+        lastFocused = next;
+    }
+
+    // Outputs whose active workspace differs between two raw lists
+    function markSwitched(before: var, after: var): void {
+        const was = {};
+        for (const ws of before) {
+            if (ws.is_active)
+                was[ws.output] = ws.id;
+        }
+        const names = switched.slice();
+        for (const ws of after) {
+            if (ws.is_active && ws.output && was[ws.output] !== ws.id && !names.includes(ws.output))
+                names.push(ws.output);
+        }
+        if (names.length === switched.length)
+            return;
+        switched = names;
+        settle.restart();
+    }
 
     function focusWorkspace(id: int): void {
         send({ Action: { FocusWorkspace: { reference: { Id: id } } } });
@@ -52,21 +128,54 @@ Singleton {
 
     function handleEvent(event: var): void {
         if (event.WorkspacesChanged) {
+            const before = raw;
             raw = event.WorkspacesChanged.workspaces;
+            markSwitched(before, raw);
         } else if (event.WorkspaceActivated) {
             const { id, focused } = event.WorkspaceActivated;
             const target = raw.find(ws => ws.id === id);
             if (!target)
                 return;
+            // Also sent when the focus only moves to another output, whose
+            // active workspace stays: markSwitched ignores that
+            const before = raw;
             raw = raw.map(ws => Object.assign({}, ws, {
                 is_active: ws.output === target.output ? ws.id === id : ws.is_active,
                 is_focused: focused ? ws.id === id : ws.is_focused
             }));
+            markSwitched(before, raw);
         } else if (event.WorkspaceUrgencyChanged) {
             const { id, urgent } = event.WorkspaceUrgencyChanged;
             raw = raw.map(ws => ws.id === id ? Object.assign({}, ws, { is_urgent: urgent }) : ws);
         }
     }
+
+    // 200 ms: both event streams come from one compositor refresh, so they
+    // arrive well within it
+    Timer {
+        id: settle
+        interval: 200
+        onTriggered: root.settleSwitched()
+    }
+
+    Connections {
+        target: ToplevelManager
+
+        function onActiveToplevelChanged(): void {
+            root.remember(ToplevelManager.activeToplevel);
+        }
+    }
+
+    // The focused window moved to another output
+    Connections {
+        target: ToplevelManager.activeToplevel
+
+        function onScreensChanged(): void {
+            root.remember(ToplevelManager.activeToplevel);
+        }
+    }
+
+    Component.onCompleted: remember(ToplevelManager.activeToplevel)
 
     // Long-lived connection that streams events
     Socket {

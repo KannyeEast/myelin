@@ -4,8 +4,9 @@ import QtQuick
 import Quickshell
 
 // The one place that knows which compositor runs. Everything else asks this file
-// for workspaces, the focused output, to focus an output and to log out; the backends (Niri, HyprlandIpc) are used only
-// here.
+// for workspaces, the focused output, which outputs show a fullscreen window,
+// to focus an output and to log out; the backends (Niri, HyprlandIpc) are used
+// only here.
 //
 // Workspace: { id, index, name, output, active, focused, urgent }
 // id is what focusWorkspace takes, index the order on its output, output the
@@ -22,6 +23,14 @@ Singleton {
     // Name of the output that has the keyboard focus, as in ShellScreen.name;
     // "" when unknown
     readonly property string focusedOutput: backend === "niri" ? Niri.focusedOutput : backend === "hyprland" ? HyprlandIpc.focusedOutput : ""
+
+    // Names of the outputs that show a fullscreen window right now (niri: the
+    // window last focused there; Hyprland: the active workspace has one)
+    readonly property var fullscreenOutputs: backend === "niri" ? Niri.fullscreenOutputs : backend === "hyprland" ? HyprlandIpc.fullscreenOutputs : []
+
+    function fullscreenOn(output: string): bool {
+        return fullscreenOutputs.includes(output);
+    }
 
     // Workspaces of one output, in the compositor's order
     function workspacesOn(output: string): var {

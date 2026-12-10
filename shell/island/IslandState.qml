@@ -27,8 +27,8 @@ Singleton {
     property bool pinned: false
     readonly property bool hoverOpened: expanded && mode !== "peek" && !pinned
 
-    // What the peek shows: "volume" { level, muted }, "media" { title, artist },
-    // "notification" { entry } (a NotificationEntry, live while it shows)
+    // What the peek shows: "volume" { level, muted }, "notification" { entry }
+    // (a NotificationEntry, live while it shows)
     property string peekKind: ""
     property var peekData: ({})
     // ms the current peek shows; 0 = until clicked or dismissed
@@ -50,9 +50,18 @@ Singleton {
     // The state a click on a peek opens
     readonly property var peekTargets: ({
             volume: "sound",
-            media: "media",
             notification: "notifications"
         })
+
+    // The island's output name (shell.qml sets it)
+    property string output: ""
+    // A fullscreen window (a video) covers the island's output and
+    // island.fullscreen.hide is on
+    readonly property bool fullscreen: Settings.fullscreenHide && output !== "" && Compositor.fullscreenOn(output)
+    // At rest over that window: the notch is not drawn and takes no input, the
+    // top edge opens nothing. Peeks and states opened on purpose still show;
+    // once they close, the island is hidden again.
+    readonly property bool hidden: fullscreen && mode === "rest"
 
     function open(m: string, byHover: bool): void {
         if (m === "peek") {

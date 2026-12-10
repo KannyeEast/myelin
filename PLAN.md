@@ -43,12 +43,14 @@ decided.
   URL plus queries). Built after the core; until then their mock views are always shown.
 - **Fonts:** the island's own text uses the monospace font setting. The UI font setting is for the other apps.
 - Sizes and motion come from the design draft and live in `shell/theme/Theme.qml`.
+- **No media peek.** A peek on a track change was built and dropped (owner, 2026-12-10): not even worth an
+  option, an exception to "behaviour is a setting". The media state shows the track.
 
 ## How the island works
 
 - One overlay layer surface per main output, exclusive zone 0 (reserving space was tried and dropped: even a
   thin strip gets in the way of browser tabs), fixed at the largest state's size and transparent elsewhere.
-- Input mask = the visible island only. At rest, during a peek and while the bar is hover-opened, clicks
+- Input mask = the visible island only (nothing while hidden over a fullscreen window, see "Fullscreen"). At rest, during a peek and while the bar is hover-opened, clicks
   elsewhere reach the windows below; while a state is pinned, the click catcher (below) takes them.
 - The morph is animated inside the surface; the surface itself does not resize per frame.
 - Opened by: a compositor keybind → quickshell IPC (`island open <state>`, `island toggle`), a dock icon (every
@@ -75,12 +77,22 @@ decided.
   another one has it (`Compositor.focusOutput`).
 - **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`island.peek.*`;
   a notification's from `notifications.timeout`, a critical one stays until clicked), then closes: a volume or
-  mute change of the default sink (not the first value, a sink switch or a PipeWire restart), a track change
-  in the current player (not a player switch, not the same track again, by default not while the player's
-  own window has the focus: `island.peekMedia`), a new notification (queued, see "Notifications"). Only over the
+  mute change of the default sink (not the first value, a sink switch or a PipeWire restart), a new
+  notification (queued, see "Notifications"). Only over the
   rest notch, never over something open; the pointer on it holds it (its time restarts when the pointer
   leaves), a click opens the full state (sound, media, notifications) pinned; on a notification with actions it
   runs the default one instead, and a right-click dismisses. Brightness gets a peek with its real backend.
+- **Fullscreen.** A fullscreen window (a video) on the island's output hides the rest notch
+  (`island.fullscreen.hide`, on by default): not drawn, no input, the top edge opens nothing. Volume peeks still
+  show; notification peeks wait in the queue until the window is gone (`island.fullscreen.notifications`:
+  `"wait"`, or `"show"`), critical ones still show. States opened on purpose (keybind, a pairing request) open
+  as usual and end hidden again. A side monitor's notch is unmapped while its output shows a fullscreen window.
+  Detection is per output in the compositor layer (`Compositor.fullscreenOn`): Hyprland reports it per
+  workspace (`hasFullscreen` of the output's active workspace); niri's IPC doesn't, so each output remembers the
+  toplevel that last had the keyboard focus there (wlr-foreign-toplevel) and is fullscreen while that one is.
+  The island's own focus (pinned) and focus on another monitor change nothing; another workspace on the output
+  takes its focused window anew. niri limits: a floating window focused over the video shows the notch, and
+  windowed fullscreen (`toggle-windowed-fullscreen`) hides it over a tile.
 - Lock screen is its own session-lock surface; it can look like the island.
 
 ## States (from the design draft "Island Shell v2")
@@ -167,7 +179,8 @@ than the bar and tucked behind it.
   updates (replaces_id); the link turns null before the object goes away (a `closed()` handler never calls
   dismiss() or expire(): the id is still mapped then).
 - Peeks queue (`notifications.popups`: queue or replace). shell.qml takes `Notifications.next` whenever the
-  island is at rest and peeks it with the entry's own time (`notifications.timeout.*`, the app's timeout when
+  island is at rest (over a fullscreen window with `island.fullscreen.notifications: "wait"` only
+  `nextCritical`, which skips the waiting ones) and peeks it with the entry's own time (`notifications.timeout.*`, the app's timeout when
   `respectAppTimeout`; critical ones keep the critical timeout, 0: until clicked). `IslandState.peekEnded`
   (one place, with a reason: timeout, clicked, dismissed, replaced, opened) tells `Notifications.peekDone`; a
   notification pushed away by another peek or an opened state goes back to the front of the queue, unless the

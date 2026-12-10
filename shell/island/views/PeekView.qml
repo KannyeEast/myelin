@@ -6,7 +6,7 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// Peek: one row with only what changed (volume, a new track, a notification),
+// Peek: one row with only what changed (volume, a notification),
 // shown for a moment instead of the bar. A click opens the full state behind
 // it; on a notification with actions it runs the default (else the first)
 // action instead. A right-click dismisses.
@@ -23,8 +23,7 @@ IslandView {
     // Same strokes as the dock's icons; a struck-out speaker when muted
     readonly property var icons: ({
             volume: "M3 6.2v3.6h2.4L8.8 13V3L5.4 6.2H3z M11 5.6a3.4 3.4 0 0 1 0 4.8",
-            muted: "M3 6.2v3.6h2.4L8.8 13V3L5.4 6.2H3z M11 6l3.5 4 M14.5 6L11 10",
-            media: "M6 12V3.5l7-1.5v8.5 M6 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M13 10.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0z"
+            muted: "M3 6.2v3.6h2.4L8.8 13V3L5.4 6.2H3z M11 6l3.5 4 M14.5 6L11 10"
         })
 
     function clicked(): void {
@@ -85,14 +84,6 @@ IslandView {
             visible: root.kind === "volume"
             text: root.muted ? "Muted" : Math.round((root.info.level ?? 0) * 100) + "%"
             color: Theme.textDim
-            font.pixelSize: Theme.smallFontSize
-        }
-
-        // Track: one line of text
-        Label {
-            Layout.fillWidth: true
-            visible: root.kind === "media"
-            text: root.info.artist ? root.info.title + " · " + root.info.artist : root.info.title ?? ""
             font.pixelSize: Theme.smallFontSize
         }
 
