@@ -57,7 +57,10 @@ Singleton {
                 peek: {
                     volume: 1500,
                     media: 4000
-                }
+                },
+                // When a new track peeks: "unfocused" (not while the player's
+                // own window has the focus), "always" or "off"
+                peekMedia: "unfocused"
             },
             notifications: {
                 // "queue": one peek at a time, the others wait their turn.
@@ -130,6 +133,9 @@ Singleton {
             "island.peek.media": {
                 min: 0
             },
+            "island.peekMedia": {
+                oneOf: ["unfocused", "always", "off"]
+            },
             "notifications.popups": {
                 oneOf: ["queue", "replace"]
             },
@@ -182,6 +188,7 @@ Singleton {
     readonly property bool bluetoothAgent: values.bluetooth.agent
     readonly property int islandCloseDelay: values.island.closeDelay
     readonly property var peekDurations: values.island.peek
+    readonly property string peekMedia: values.island.peekMedia
     readonly property var notifications: values.notifications
 
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/myelin/settings.json"

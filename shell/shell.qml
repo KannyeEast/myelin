@@ -113,6 +113,8 @@ ShellRoot {
         target: Media
 
         function onTrackStarted(title: string, artist: string): void {
+            if (Settings.peekMedia === "off" || Settings.peekMedia === "unfocused" && Media.sourceFocused)
+                return;
             IslandState.peek("media", {
                 title: title,
                 artist: artist

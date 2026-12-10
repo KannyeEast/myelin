@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import Quickshell.Wayland
 
 // The current media player, over MPRIS: the one picked in the media view
 // while it exists, else the one playing, else the one that played last, else
@@ -44,8 +45,35 @@ Singleton {
     property bool watchPosition: false
 
     // The current player moved on to another track with a title. Not sent when
-    // the current player itself changes (another one starts playing).
+    // the current player itself changes (another one starts playing), nor for
+    // the track it last sent: browsers send the same track again on a tab
+    // switch or a reload.
     signal trackStarted(title: string, artist: string)
+    property string lastTrack: ""
+
+    // The player's own window has the focus: the user is looking at it. Either
+    // the window's title shows the track (browsers name the tab after the
+    // video, players after the track), or the window's app id and the
+    // player's desktop entry or identity share a word ("zen-beta" and "zen",
+    // "org.mozilla.firefox" and "Firefox"); words every app could carry don't
+    // count.
+    readonly property var genericWords: ["org", "com", "io", "net", "github", "app", "desktop", "browser", "player", "media", "beta", "nightly", "stable", "dev", "bin", "git", "flatpak"]
+
+    function words(text: string): var {
+        return text.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1 && !genericWords.includes(w));
+    }
+
+    readonly property bool sourceFocused: {
+        const w = ToplevelManager.activeToplevel;
+        if (!player || !w)
+            return false;
+        const title = player.trackTitle;
+        if (title !== "" && w.title.includes(title))
+            return true;
+        const app = words(w.appId);
+        const own = [...words(player.desktopEntry), ...words(player.identity)];
+        return app.some(x => own.includes(x));
+    }
 
     onPlayingPlayerChanged: if (playingPlayer)
         lastPlayer = playingPlayer
@@ -60,8 +88,13 @@ Singleton {
         target: root.player
 
         function onPostTrackChanged(): void {
-            if (root.player.trackTitle !== "")
-                root.trackStarted(root.player.trackTitle, root.player.trackArtist);
+            const title = root.player.trackTitle;
+            const artist = root.player.trackArtist;
+            const track = title + "\n" + artist;
+            if (title === "" || track === root.lastTrack)
+                return;
+            root.lastTrack = track;
+            root.trackStarted(title, artist);
         }
     }
 

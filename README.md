@@ -164,7 +164,8 @@ The defaults:
   "bluetooth": { "agent": true },
   "island": {
     "closeDelay": 3000,
-    "peek": { "volume": 1500, "media": 4000 }
+    "peek": { "volume": 1500, "media": 4000 },
+    "peekMedia": "unfocused"
   },
   "notifications": {
     "popups": "queue", "queueMax": 32, "respectAppTimeout": true,
@@ -200,6 +201,8 @@ The defaults:
 - `island.closeDelay`: ms after the pointer left a pinned state until it closes.
 - `island.peek.volume`, `island.peek.media`: ms a peek of a volume change or a new track stays
   (a notification's comes from `notifications.timeout`).
+- `island.peekMedia`: when a new track peeks: `"unfocused"` (default: not while the player's own
+  window has the focus), `"always"` or `"off"`. The same track never peeks twice in a row.
 - `notifications.popups`: `"queue"` (one peek at a time, the others wait) or `"replace"` (a new
   one replaces the one showing; a non-critical one never replaces a critical one).
 - `notifications.queueMax`: most peeks waiting (at least 1); when full, the oldest non-critical

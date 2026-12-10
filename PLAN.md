@@ -76,7 +76,8 @@ decided.
 - **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`island.peek.*`;
   a notification's from `notifications.timeout`, a critical one stays until clicked), then closes: a volume or
   mute change of the default sink (not the first value, a sink switch or a PipeWire restart), a track change
-  in the current player (not a player switch), a new notification (queued, see "Notifications"). Only over the
+  in the current player (not a player switch, not the same track again, by default not while the player's
+  own window has the focus: `island.peekMedia`), a new notification (queued, see "Notifications"). Only over the
   rest notch, never over something open; the pointer on it holds it (its time restarts when the pointer
   leaves), a click opens the full state (sound, media, notifications) pinned; on a notification with actions it
   runs the default one instead, and a right-click dismisses. Brightness gets a peek with its real backend.
