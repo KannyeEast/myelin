@@ -16,23 +16,44 @@ The bar's synth needs [cava](https://github.com/karlstav/cava) at runtime; the p
 needs `nmcli` on `PATH` from the system's NetworkManager; it isn't bundled, as it has to match the
 running NetworkManager. Without it those entries are hidden; everything else works.
 
-From a NixOS config: install `packages.default` and in niri's config
+From a NixOS config: install `packages.default`. Key bindings stay in the compositor's config and
+call the shell over IPC. niri:
 
 ```kdl
 spawn-at-startup "myelin"
 
 binds {
     Mod+B { spawn "myelin" "ipc" "call" "island" "toggle"; }
+    Mod+D { spawn "myelin" "ipc" "call" "island" "open" "launcher"; }
+    Mod+V { spawn "myelin" "ipc" "call" "island" "open" "clipboard"; }
 }
 ```
 
-IPC (`myelin ipc call island <fn>`): `toggle`, `open <mode>`, `close`, `next`, `prev`, `mode`.
+Hyprland:
+
+```ini
+exec-once = myelin
+bind = SUPER, B, exec, myelin ipc call island toggle
+bind = SUPER, D, exec, myelin ipc call island open launcher
+bind = SUPER, V, exec, myelin ipc call island open clipboard
+```
+
+IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what is pinned),
+`open <state>`, `close`, `mode` (the current state).
 `myelin ipc call settings reload` re-reads the settings file.
 `myelin ipc call bluetooth <fn>` answers an open Bluetooth pairing request: `accept`, `reject`,
 `submit <code>` (a passkey or PIN).
 
-Modes: `bar`, `launcher`, `sound`, `network`, `notifications`, `clipboard`, `wallpaper`, `power`, `media`,
-`vpn`, `server`. Scrolling over the bar walks through them; clicking the clock closes the island.
+States for `open`: `bar`, `launcher`, `sound`, `network`, `notifications`, `clipboard`, `wallpaper`,
+`power`, `media`, `vpn`, `server`; `rest` closes. `mode` may also answer `peek`: the compact view of
+one event (a volume change, a new track, a notification) that closes on its own; `open peek` is
+refused. Every state has an icon in the dock under the bar; a click on the synth opens `media`,
+a click on the clock closes the island.
+
+A state opened by IPC or a click is pinned: it takes the keyboard, closes on Escape or a click
+anywhere outside it, and closes on its own `island.closeDelay` after the pointer left it, unless a
+text field, a Bluetooth pairing prompt or a tray menu is open. Hovering the top edge opens the bar
+without the keyboard; it closes shortly after the pointer leaves.
 
 Services that say so in the comment at the top of their file in `shell/services/` are mocks (sample
 data, nothing happens on the system); the others are real.
@@ -55,7 +76,11 @@ The defaults:
     "green": "#95d3af", "yellow": "#f1d8a5", "magenta": "#c79bf0", "cyan": "#98d3ee"
   },
   "fonts": { "ui": "sans-serif", "uiSize": 11, "mono": "monospace", "monoSize": 11 },
-  "bluetooth": { "agent": true }
+  "bluetooth": { "agent": true },
+  "island": {
+    "closeDelay": 3000,
+    "peek": { "volume": 1500, "media": 4000, "notification": 5000 }
+  }
 }
 ```
 
@@ -76,6 +101,9 @@ The defaults:
 - `bluetooth.agent`: the shell is BlueZ's pairing agent (codes, devices pairing from their side,
   service requests). `false` for a system that runs its own agent (e.g. blueman); without any
   agent only devices that need no code pair.
+- `island.closeDelay`: ms after the pointer left a pinned state until it closes.
+- `island.peek.volume`, `island.peek.media`, `island.peek.notification`: ms a peek of a volume
+  change, a new track or a new notification stays.
 
 Colours take anything Qt reads as a colour (`#rrggbb`, `#aarrggbb`, names like `red`).
 
@@ -99,9 +127,10 @@ nix build .#plugin                         # the pairing agent's QML module alon
 ## Layout
 
 - `shell/shell.qml`: picks the main monitor, IPC handler
-- `shell/island/`: `IslandState` (current mode), `Island` (layer surface, input mask,
-  hover), `IslandBody` (the morphing shape), `views/` (one file per state); `SideStrip` is the
-  passive notch on the other monitors
+- `shell/island/`: `IslandState` (current mode, pinned or hover-opened, peeks), `Island`
+  (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing shape, Escape),
+  `ClickCatcher` (closes a pinned state on a click outside), `views/` (one file per state);
+  `SideStrip` is the passive notch on the other monitors
 - `shell/services/`: backends as singletons with small interfaces; a real backend replaces
   a mock by keeping the file's interface. `Compositor` is the compositor layer, with the
   backends `Niri` and `HyprlandIpc`; `Spectrum` runs cava (with `cava.conf`) for the synth;
@@ -111,7 +140,8 @@ nix build .#plugin                         # the pairing agent's QML module alon
   `nix/plugin.nix`, used only by `shell/services/Bluez.qml`
 
 Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in
-`IslandBody.panels` plus the view itself in the drawer, and its name in `IslandState.modes`.
+`IslandBody.panels` plus the view itself in the drawer, its name in `IslandState.modes`, and an
+icon in `Dock`.
 
 ## License
 

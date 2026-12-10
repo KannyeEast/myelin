@@ -26,8 +26,23 @@ Singleton {
     // 0..1 through the track; 0 when the player doesn't report it
     readonly property real position: player && player.positionSupported && player.lengthSupported && player.length > 0 ? Math.min(1, player.position / player.length) : 0
 
+    // The current player moved on to another track with a title. Not sent when
+    // the current player itself changes (another one starts playing).
+    signal trackStarted(title: string, artist: string)
+
     onPlayingPlayerChanged: if (playingPlayer)
         lastPlayer = playingPlayer
+
+    // postTrackChanged comes after the track's properties are updated, and
+    // before the new playback status, so no check of `playing` here
+    Connections {
+        target: root.player
+
+        function onPostTrackChanged(): void {
+            if (root.player.trackTitle !== "")
+                root.trackStarted(root.player.trackTitle, root.player.trackArtist);
+        }
+    }
 
     function togglePlaying(): void {
         if (player && player.canTogglePlaying)

@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 
 // The one place that knows which compositor runs. Everything else asks this file
-// for workspaces and to log out; the backends (Niri, HyprlandIpc) are used only
+// for workspaces, the focused output, to focus an output and to log out; the backends (Niri, HyprlandIpc) are used only
 // here.
 //
 // Workspace: { id, index, name, output, active, focused, urgent }
@@ -19,6 +19,10 @@ Singleton {
     // backend (and its IPC connection) from starting at all.
     readonly property var workspaces: backend === "niri" ? Niri.workspaces : backend === "hyprland" ? HyprlandIpc.workspaces : []
 
+    // Name of the output that has the keyboard focus, as in ShellScreen.name;
+    // "" when unknown
+    readonly property string focusedOutput: backend === "niri" ? Niri.focusedOutput : backend === "hyprland" ? HyprlandIpc.focusedOutput : ""
+
     // Workspaces of one output, in the compositor's order
     function workspacesOn(output: string): var {
         return workspaces.filter(ws => ws.output === output).sort((a, b) => a.index - b.index);
@@ -29,6 +33,14 @@ Singleton {
             Niri.focusWorkspace(id);
         else if (backend === "hyprland")
             HyprlandIpc.focusWorkspace(id);
+    }
+
+    // Moves the keyboard focus to an output (by name)
+    function focusOutput(name: string): void {
+        if (backend === "niri")
+            Niri.focusOutput(name);
+        else if (backend === "hyprland")
+            HyprlandIpc.focusOutput(name);
     }
 
     // Ends the compositor session (log out)

@@ -24,10 +24,17 @@ Singleton {
                 urgent: ws.is_urgent
             }))
 
+    // Only one workspace across all outputs is focused; its output is the focused one
+    readonly property string focusedOutput: raw.find(ws => ws.is_focused)?.output ?? ""
+
     readonly property string socketPath: Quickshell.env("NIRI_SOCKET") ?? ""
 
     function focusWorkspace(id: int): void {
         send({ Action: { FocusWorkspace: { reference: { Id: id } } } });
+    }
+
+    function focusOutput(name: string): void {
+        send({ Action: { FocusMonitor: { output: name } } });
     }
 
     // skip_confirmation: else niri asks again after the click in the power view

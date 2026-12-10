@@ -4,12 +4,15 @@ import QtQuick.Effects
 import qs.theme
 import qs.island.views
 
-// The morphing shape. The header is the Rest notch or the bar: it takes size,
-// position and corner radii from its view and animates towards them. Under the
-// bar hangs a drawer with the dock at its top, which never moves; states with
-// more to show open their panel below the dock. Views cross-fade inside the
-// header and the panel.
-Item {
+// The morphing shape. The header is the Rest notch, a peek or the bar: it takes
+// size, position and corner radii from its view and animates towards them.
+// Under the bar hangs a drawer with the dock at its top, which never moves;
+// states with more to show open their panel below the dock. Views cross-fade
+// inside the header and the panel.
+// The root is the island's focus scope: it holds the keyboard focus whenever
+// no text field does (also after a focused field hides), and Escape that no
+// field took closes the island.
+FocusScope {
     id: root
 
     required property string output
@@ -26,7 +29,7 @@ Item {
             vpn: vpn,
             server: server
         })
-    readonly property IslandView header: IslandState.mode === "rest" ? rest : bar
+    readonly property IslandView header: IslandState.mode === "rest" ? rest : IslandState.mode === "peek" ? peek : bar
     readonly property IslandView panel: panels[IslandState.mode] ?? null
     readonly property bool wantsKeyboard: panel ? panel.wantsKeyboard : false
 
@@ -36,6 +39,9 @@ Item {
     readonly property real extent: Math.max(height, drawer.y + drawer.height)
 
     readonly property real topRadius: header.attached ? 0 : header.radius
+
+    focus: true
+    Keys.onEscapePressed: IslandState.close()
 
     width: header.implicitWidth
     height: header.implicitHeight
@@ -156,14 +162,31 @@ Item {
             }
         }
 
-        Dock {
-            id: dock
+        // Cut by the drawer while it folds up, and faded with the bar, so the
+        // icons don't hang below the island while it closes
+        Item {
+            anchors.fill: parent
+            clip: true
 
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.topMargin: Theme.panelTuck
-            separated: root.panel !== null
+            Dock {
+                id: dock
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.topMargin: Theme.panelTuck
+                separated: root.panel !== null
+                opacity: root.header === bar ? 1 : 0
+
+                // One duration both ways: a Behavior reads a duration bound to
+                // the same condition before it updates
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Theme.fadeOutDuration
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
         }
     }
 
@@ -225,6 +248,12 @@ Item {
             anchors.centerIn: parent
             output: root.output
             active: root.header === rest
+        }
+
+        PeekView {
+            id: peek
+            anchors.centerIn: parent
+            active: root.header === peek
         }
 
         BarView {

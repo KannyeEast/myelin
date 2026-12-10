@@ -45,21 +45,47 @@ decided.
 
 - One overlay layer surface per main output, exclusive zone 0 (reserving space was tried and dropped: even a
   thin strip gets in the way of browser tabs), fixed at the largest state's size and transparent elsewhere.
-- Input mask = the visible island only, so clicks elsewhere reach the windows below.
+- Input mask = the visible island only. At rest, during a peek and while the bar is hover-opened, clicks
+  elsewhere reach the windows below; while a state is pinned, the click catcher (below) takes them.
 - The morph is animated inside the surface; the surface itself does not resize per frame.
-- Keyboard focus off at rest, on-demand/exclusive while a text field is open (launcher, clipboard search,
-  Wi-Fi password and join form, Bluetooth pairing code).
-- Opened by: a compositor keybind → quickshell IPC, hovering the top edge, events (notification, media).
+- Opened by: a compositor keybind → quickshell IPC (`island open <state>`, `island toggle`), a dock icon (every
+  state has one), the synth (media), hovering the top edge (the bar), events (a peek).
+- **Pinned vs hover-opened.** A state opened on purpose (IPC, a dock or synth click, a click on a peek, a
+  Bluetooth pairing request) is pinned. Hovering the top edge opens the bar unpinned: it takes no keyboard and
+  closes 250 ms after the pointer leaves. A dock click on a hover-opened bar pins; `toggle` pins a hover-opened
+  bar or a peek as the bar, and closes anything pinned.
+- **Auto-close.** A pinned state closes `island.closeDelay` (setting, 3 s) after the pointer is off the
+  island, unless a text field is open (launcher, clipboard search, Wi-Fi password and join form, pairing code),
+  a Bluetooth pairing prompt waits, or a tray menu is open. Opened by keybind with the pointer elsewhere, the
+  time runs from the start; switching to another state restarts it; the pointer on the island stops it.
+- **Outside click.** Neither compositor tells a layer surface about clicks elsewhere (Hyprland's focus grab is
+  Hyprland-only, niri gives on-demand focus only on a click). So while a state is pinned, a transparent
+  overlay surface per monitor (`ClickCatcher`, namespace `myelin-catcher`) catches clicks; the main monitor's
+  has a hole where the island is. A click on it closes the island and does not reach the window below.
+  Unmapped when nothing is pinned, so it costs nothing at rest or over a fullscreen app. While a tray menu is
+  open it lets the island stay.
+- **Keyboard.** Off at rest, during a peek and while hover-opened; exclusive while a state is pinned (or a
+  text field is open). niri and Hyprland binds still fire. Escape closes the island: text fields take their own
+  Escape first (the Wi-Fi password field closes itself, the next Escape closes the island). niri gives
+  exclusive focus only on the focused output, so an IPC open moves the focus to the island's monitor when
+  another one has it (`Compositor.focusOutput`).
+- **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`island.peek.*`),
+  then closes: a volume or mute change of the default sink (not the first value, a sink switch or a PipeWire
+  restart), a track change in the current player (not a player switch), a new notification. Only over the
+  rest notch, never over something open; the pointer on it holds it (its time restarts when the pointer
+  leaves), a click opens the full state (sound, media, notifications) pinned. Brightness gets a peek with its real backend.
 - Lock screen is its own session-lock surface; it can look like the island.
 
 ## States (from the design draft "Island Shell v2")
 
-1. Rest: thin notch at the top edge (16px), workspace dots only
+1. Rest: thin notch at the top edge (16px), workspace dots only. Peek: a compact row in its place for one
+   event (see "How the island works")
 2. Normal bar: workspaces, clock in the centre, battery (only when there is one) and tray on the right. A
    faint LED dot matrix in the free space around the clock (always shown; its columns follow the output's
-   spectrum, from cava). No media title under the clock (owner: distracting); it is in the media state. Under
-   the bar hangs a compact dock with status icons that open their states (sound, network, notifications,
-   power, and VPN when enabled). Shown on hover; the keybind pins it
+   spectrum, from cava; a click on it opens media). No media title under the clock (owner: distracting); it
+   is in the media state. Under the bar hangs a compact dock with an icon per state (launcher, clipboard,
+   wallpaper, media, sound, network, VPN, server, notifications, power; VPN and server only when enabled,
+   once the optional modules get their switch). Shown on hover; the keybind pins it
 3. Launcher: search apps, ranked by how often they are launched
 4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume, brightness sliders
 5. Notifications: history

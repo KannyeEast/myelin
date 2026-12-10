@@ -4,8 +4,9 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// Status icons at the top of the drawer, right under the bar. A panel opens
-// below it, so the icons stay put whatever state is open.
+// Icons at the top of the drawer, right under the bar, one per state. A panel
+// opens below it, so the icons stay put whatever state is open. VPN and Server
+// are optional modules; until they get their off-switch they are always here.
 Item {
     id: root
 
@@ -36,6 +37,26 @@ Item {
         spacing: Theme.dockIconSpacing
 
         DockIcon {
+            mode: "launcher"
+            path: "M2.5 2.5h4v4h-4z M9.5 2.5h4v4h-4z M2.5 9.5h4v4h-4z M9.5 9.5h4v4h-4z"
+        }
+
+        DockIcon {
+            mode: "clipboard"
+            path: "M5.5 3h-1a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1h-1 M6 2h4v2.5H6z"
+        }
+
+        DockIcon {
+            mode: "wallpaper"
+            path: "M2.5 3.5h11v9h-11z M2.5 10.5l3.5-3.5 3 3 2-2 2.5 2.5"
+        }
+
+        DockIcon {
+            mode: "media"
+            path: "M6 12V3.5l7-1.5v8.5 M6 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M13 10.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0z"
+        }
+
+        DockIcon {
             mode: "sound"
             path: "M3 6.2v3.6h2.4L8.8 13V3L5.4 6.2H3z M11 5.6a3.4 3.4 0 0 1 0 4.8"
         }
@@ -56,6 +77,12 @@ Item {
             mode: "vpn"
             path: "M8 1.6l5.4 2v3.9c0 3.4-2.3 5.8-5.4 6.9-3.1-1.1-5.4-3.5-5.4-6.9V3.6z"
             color: Vpn.connected ? Theme.ok : Theme.textMuted
+        }
+
+        DockIcon {
+            mode: "server"
+            path: "M2.5 3h11v4h-11z M2.5 9h11v4h-11z M4.5 5h2 M4.5 11h2"
+            color: Server.reachable ? Theme.textDim : Theme.bad
         }
 
         DockIcon {

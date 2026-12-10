@@ -54,27 +54,79 @@ ShellRoot {
         }
     }
 
+    // A click on another monitor closes a pinned state too (the main
+    // monitor's catcher is in Island)
+    Variants {
+        model: root.sideScreens
+
+        ClickCatcher {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    // niri gives a layer surface exclusive keyboard focus only on the focused
+    // output, so a keybind pressed on another monitor moves the focus to the
+    // island's monitor; otherwise Escape and typing would go nowhere
+    function focusIsland(): void {
+        const name = mainScreen ? mainScreen.name : "";
+        if (IslandState.pinned && name !== "" && Compositor.focusedOutput !== "" && Compositor.focusedOutput !== name)
+            Compositor.focusOutput(name);
+    }
+
     // myelin ipc call island toggle
+    // Opened here, a state is pinned (see IslandState).
     IpcHandler {
         target: "island"
 
         function toggle(): void {
             IslandState.toggle();
+            root.focusIsland();
         }
+        // Any mode but peek (a peek only comes from events); rest closes
         function open(mode: string): void {
             IslandState.open(mode, false);
+            root.focusIsland();
         }
         function close(): void {
             IslandState.close();
         }
-        function next(): void {
-            IslandState.step(1);
-        }
-        function prev(): void {
-            IslandState.step(-1);
-        }
         function mode(): string {
             return IslandState.mode;
+        }
+    }
+
+    // Events peek: only over the rest notch (IslandState.peek), so never while
+    // the sound or media state is open
+    Connections {
+        target: Audio
+
+        function onAdjusted(volume: real, muted: bool): void {
+            IslandState.peek("volume", {
+                level: volume,
+                muted: muted
+            });
+        }
+    }
+
+    Connections {
+        target: Media
+
+        function onTrackStarted(title: string, artist: string): void {
+            IslandState.peek("media", {
+                title: title,
+                artist: artist
+            });
+        }
+    }
+
+    Connections {
+        target: Notifications
+
+        function onPosted(summary: string): void {
+            IslandState.peek("notification", {
+                summary: summary
+            });
         }
     }
 

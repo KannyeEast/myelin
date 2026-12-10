@@ -23,11 +23,23 @@ Singleton {
                 urgent: ws.urgent
             }))
 
+    // HyprlandMonitor.name is the connector name, same as ShellScreen.name
+    readonly property string focusedOutput: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
+
     // activate() picks the dispatcher syntax for a Lua or a classic config.
     function focusWorkspace(id: var): void {
         const target = Hyprland.workspaces.values.find(ws => ws.name === id);
         if (target)
             target.activate();
+    }
+
+    // The Lua form follows Quickshell's own hl.dsp.focus call for workspaces
+    // (HyprlandWorkspace::activate); not checked against Hyprland's Lua API
+    function focusOutput(name: string): void {
+        if (Hyprland.usingLua)
+            Hyprland.dispatch(`hl.dsp.focus({ monitor = "${name.replace(/["\\]/g, "\\$&")}" })`);
+        else
+            Hyprland.dispatch("focusmonitor " + name);
     }
 
     // A Lua config takes Lua dispatchers (as activate() does); a classic one

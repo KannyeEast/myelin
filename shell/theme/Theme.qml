@@ -63,6 +63,12 @@ Singleton {
     readonly property int barPadding: 18
     readonly property int barGroupGap: 14
 
+    // Peek: one compact row for one event (volume, track, notification)
+    readonly property int peekWidth: 300
+    readonly property int peekHeight: 34
+    readonly property int peekRadius: 17
+    readonly property int peekPadding: 14
+
     // The clock's part of the bar
     readonly property int clockWidth: 210
 

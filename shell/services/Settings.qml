@@ -46,6 +46,17 @@ Singleton {
                 // The shell is BlueZ's pairing agent (PIN, passkey, confirm,
                 // incoming pairing). Off for a system that runs its own agent.
                 agent: true
+            },
+            island: {
+                // A state opened on purpose (keybind, dock click) closes this
+                // many ms after the pointer left it, unless a text field is open
+                closeDelay: 3000,
+                // How long a peek (the compact view of one event) stays, in ms
+                peek: {
+                    volume: 1500,
+                    media: 4000,
+                    notification: 5000
+                }
             }
         })
 
@@ -58,6 +69,8 @@ Singleton {
     readonly property var palette: values.palette
     readonly property var fonts: values.fonts
     readonly property bool bluetoothAgent: values.bluetooth.agent
+    readonly property int islandCloseDelay: values.island.closeDelay
+    readonly property var peekDurations: values.island.peek
 
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/myelin/settings.json"
 

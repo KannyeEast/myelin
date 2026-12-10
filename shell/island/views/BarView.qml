@@ -5,8 +5,8 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// Normal bar: workspaces, clock over the synth, battery, tray. The status icons
-// live in the dock under it.
+// Normal bar: workspaces, clock over the synth, battery, tray. The state icons
+// live in the dock under it; a tap on the synth opens media.
 IslandView {
     id: root
 
@@ -17,21 +17,9 @@ IslandView {
     implicitHeight: Theme.barHeight
     radius: Theme.barRadius
 
-    // Scrolling over the bar walks through the states, one per wheel notch
-    property real wheelDelta: 0
-
-    WheelHandler {
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: event => {
-            root.wheelDelta += event.angleDelta.y;
-            if (Math.abs(root.wheelDelta) >= 120) {
-                IslandState.step(root.wheelDelta < 0 ? 1 : -1);
-                root.wheelDelta = 0;
-            }
-        }
-    }
-
     Synth {
+        id: synth
+
         // All the free space between the dots and the tray
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -40,10 +28,21 @@ IslandView {
         anchors.leftMargin: Theme.barGroupGap
         anchors.rightMargin: Theme.barGroupGap
         running: root.active
+
+        // A tap on the synth opens the media state; the clock on top of it
+        // keeps its own tap
+        TapHandler {
+            onTapped: eventPoint => {
+                if (!clock.contains(clock.mapFromItem(synth, eventPoint.position)))
+                    IslandState.open("media", false);
+            }
+        }
     }
 
     // Centred on the bar, whatever sits left and right of it
     Label {
+        id: clock
+
         anchors.centerIn: parent
         text: Clock.time + " · " + Clock.date
         font.weight: Font.DemiBold

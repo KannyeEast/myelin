@@ -3,8 +3,10 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 
+import qs.island
+
 // Tray icon: left click activates, middle click secondary-activates,
-// right click opens the item's menu.
+// right click opens the item's menu. The island stays open while the menu is.
 Item {
     id: root
 
@@ -33,6 +35,10 @@ Item {
         }
     }
 
+    // An item that goes away with its menu open doesn't hold the island
+    Component.onDestruction: if (menu.visible)
+        IslandState.trayMenuOpen = false
+
     // qmllint disable incompatible-type
     QsMenuAnchor {
         id: menu
@@ -41,6 +47,8 @@ Item {
         anchor.item: root
         anchor.edges: Edges.Bottom
         anchor.gravity: Edges.Bottom
+
+        onVisibleChanged: IslandState.trayMenuOpen = visible
     }
     // qmllint enable incompatible-type
 }
