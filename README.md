@@ -23,7 +23,7 @@ imports = [ inputs.myelin.nixosModules.default ];
 programs.myelin.enable = true;
 ```
 
-This installs `myelin` and runs it as a systemd user service in the graphical session
+This installs `myelin` (and `notify-send`, from libnotify) and runs it as a systemd user service in the graphical session
 (`graphical-session.target`, restarted on a crash, logs in `journalctl --user -u myelin`). The
 service keeps the system's `PATH`, so `nmcli`, `loginctl` and `systemctl` match the running
 system. It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other

@@ -25,7 +25,12 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = [ cfg.package ];
+    environment.systemPackages = [
+      cfg.package
+      # notify-send: myelin is the notification daemon, so scripts and the
+      # user expect the matching sender (the shell itself never calls it)
+      pkgs.libnotify
+    ];
 
     # The notification name is activated through myelin's unit, so a
     # notification sent before the session's target is up still lands here
