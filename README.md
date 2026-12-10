@@ -43,12 +43,30 @@ IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what i
 `myelin ipc call settings reload` re-reads the settings file.
 `myelin ipc call bluetooth <fn>` answers an open Bluetooth pairing request: `accept`, `reject`,
 `submit <code>` (a passkey or PIN).
+`myelin ipc call media <fn>` controls the media view's current player: `toggle`, `next`,
+`previous`.
 
 States for `open`: `bar`, `launcher`, `sound`, `network`, `notifications`, `clipboard`, `wallpaper`,
 `power`, `media`, `vpn`, `server`; `rest` closes. `mode` may also answer `peek`: the compact view of
 one event (a volume change, a new track, a notification) that closes on its own; `open peek` is
-refused. Every state has an icon in the dock under the bar; a click on the synth opens `media`,
-a click on the clock closes the island.
+refused. Every state has an icon in the dock under the bar; the bar itself takes no clicks
+(only its workspace dots and tray icons do).
+
+The sound view has the volume of the default output with a mute button, brightness, a list of
+the outputs to switch the default to (with more than one) and the apps playing audio, one row
+per app (a browser's tabs share one) with its own volume and mute. The media view shows the track with elapsed and total time; a click or
+drag on its bar seeks, when the player allows it. With more than one player, a list picks the one
+the view and `myelin ipc call media` control; it stays picked until that player goes away. Media
+keys stay compositor binds: `playerctl play-pause` keeps playerctl's own choice of player,
+`myelin ipc call media toggle` follows the view's. niri:
+
+```kdl
+binds {
+    XF86AudioPlay allow-when-locked=true { spawn "myelin" "ipc" "call" "media" "toggle"; }
+    XF86AudioNext allow-when-locked=true { spawn "myelin" "ipc" "call" "media" "next"; }
+    XF86AudioPrev allow-when-locked=true { spawn "myelin" "ipc" "call" "media" "previous"; }
+}
+```
 
 A state opened by IPC or a click is pinned: it takes the keyboard, closes on Escape or a click
 anywhere outside it, and closes on its own `island.closeDelay` after the pointer left it, unless a

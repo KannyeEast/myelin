@@ -9,6 +9,10 @@ ColumnLayout {
 
     required property string label
     required property real value
+    // A second, dimmer line under the label; hidden while empty
+    property string detail: ""
+    // Right of the label, e.g. "Muted" in place of the percentage
+    property string valueText: Math.round(value * 100) + "%"
 
     signal moved(value: real)
 
@@ -26,10 +30,18 @@ ColumnLayout {
         }
 
         Label {
-            text: Math.round(root.value * 100) + "%"
+            text: root.valueText
             color: Theme.textDim
             font.pixelSize: Theme.smallFontSize
         }
+    }
+
+    Label {
+        Layout.fillWidth: true
+        visible: root.detail !== ""
+        text: root.detail
+        color: Theme.textMuted
+        font.pixelSize: Theme.smallFontSize
     }
 
     Item {
@@ -50,7 +62,8 @@ ColumnLayout {
             color: Theme.hairline
 
             Rectangle {
-                width: parent.width * root.value
+                // A level boosted above 1 by another mixer fills the track
+                width: parent.width * Math.min(1, root.value)
                 height: parent.height
                 radius: 2
                 color: Theme.accent

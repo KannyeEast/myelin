@@ -1,5 +1,8 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Widgets
 
 import qs.island
@@ -7,9 +10,36 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// Media: now playing.
+// Media: now playing, with elapsed and total time and a bar to seek on (when
+// the player allows it). With more than one player, a list under it picks the
+// one this view and its buttons control.
 PanelView {
+    id: root
+
+    readonly property bool showPlayers: Media.players.length > 1
+    // Height for the player list: the panel's maximum less the row above it
+    // and its label, one gap each
+    readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - nowPlaying.implicitHeight - playersLabel.implicitHeight - 2 * spacing
+
+    // m:ss, or h:mm:ss from an hour on
+    function clock(seconds: real): string {
+        const s = Math.floor(seconds);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor(s / 60) % 60;
+        const ss = String(s % 60).padStart(2, "0");
+        return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+    }
+
+    // The position moves only while it is on screen
+    Binding {
+        target: Media
+        property: "watchPosition"
+        value: root.active
+    }
+
     RowLayout {
+        id: nowPlaying
+
         Layout.fillWidth: true
         spacing: 14
 
@@ -49,18 +79,22 @@ PanelView {
                 font.pixelSize: Theme.smallFontSize
             }
 
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 3
-                radius: 2
-                color: Theme.hairline
+            SeekBar {
+                id: seekBar
 
-                Rectangle {
-                    width: parent.width * Media.position
-                    height: parent.height
-                    radius: 2
-                    color: Theme.accent
-                }
+                Layout.fillWidth: true
+                value: Media.position
+                seekable: Media.canSeek
+                onSeeked: value => Media.seek(value * Media.length)
+            }
+
+            // Elapsed / total; while dragging, where the drag would land
+            Label {
+                Layout.fillWidth: true
+                visible: Media.timed
+                text: root.clock(seekBar.dragging ? seekBar.shown * Media.length : Media.elapsed) + " / " + root.clock(Media.length)
+                color: Theme.textMuted
+                font.pixelSize: Theme.smallFontSize
             }
         }
 
@@ -87,6 +121,45 @@ PanelView {
                 TapHandler {
                     onTapped: Media.next()
                 }
+            }
+        }
+    }
+
+    SectionLabel {
+        id: playersLabel
+
+        Layout.leftMargin: 6
+        visible: root.showPlayers
+        text: "PLAYERS"
+    }
+
+    // The current one is lit; a click makes another the current one
+    ListView {
+        id: playerList
+
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
+        visible: root.showPlayers
+        clip: true
+        spacing: 2
+        boundsBehavior: Flickable.StopAtBounds
+
+        model: ScriptModel {
+            values: root.showPlayers ? Media.players : []
+        }
+
+        delegate: ListRow {
+            id: playerRow
+
+            required property var modelData
+
+            width: playerList.width
+            selected: modelData === Media.player
+            onClicked: Media.select(modelData)
+
+            Label {
+                Layout.fillWidth: true
+                text: Media.playerLabel(playerRow.modelData)
             }
         }
     }

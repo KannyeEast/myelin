@@ -6,7 +6,7 @@ import qs.theme
 import qs.widgets
 
 // Normal bar: workspaces, clock over the synth, battery, tray. The state icons
-// live in the dock under it; a tap on the synth opens media.
+// live in the dock under it.
 IslandView {
     id: root
 
@@ -17,9 +17,9 @@ IslandView {
     implicitHeight: Theme.barHeight
     radius: Theme.barRadius
 
+    // The bar itself takes no clicks (owner): only the workspace dots and
+    // the tray icons do
     Synth {
-        id: synth
-
         // All the free space between the dots and the tray
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -28,28 +28,13 @@ IslandView {
         anchors.leftMargin: Theme.barGroupGap
         anchors.rightMargin: Theme.barGroupGap
         running: root.active
-
-        // A tap on the synth opens the media state; the clock on top of it
-        // keeps its own tap
-        TapHandler {
-            onTapped: eventPoint => {
-                if (!clock.contains(clock.mapFromItem(synth, eventPoint.position)))
-                    IslandState.open("media", false);
-            }
-        }
     }
 
     // Centred on the bar, whatever sits left and right of it
     Label {
-        id: clock
-
         anchors.centerIn: parent
         text: Clock.time + " · " + Clock.date
         font.weight: Font.DemiBold
-
-        TapHandler {
-            onTapped: IslandState.close()
-        }
     }
 
     Row {

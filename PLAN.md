@@ -49,8 +49,9 @@ decided.
   elsewhere reach the windows below; while a state is pinned, the click catcher (below) takes them.
 - The morph is animated inside the surface; the surface itself does not resize per frame.
 - Opened by: a compositor keybind → quickshell IPC (`island open <state>`, `island toggle`), a dock icon (every
-  state has one), the synth (media), hovering the top edge (the bar), events (a peek).
-- **Pinned vs hover-opened.** A state opened on purpose (IPC, a dock or synth click, a click on a peek, a
+  state has one), hovering the top edge (the bar), events (a peek). The bar itself takes no clicks, only its
+  workspace dots and tray icons.
+- **Pinned vs hover-opened.** A state opened on purpose (IPC, a dock click, a click on a peek, a
   Bluetooth pairing request) is pinned. Hovering the top edge opens the bar unpinned: it takes no keyboard and
   closes 250 ms after the pointer leaves. A dock click on a hover-opened bar pins; `toggle` pins a hover-opened
   bar or a peek as the bar, and closes anything pinned.
@@ -87,13 +88,21 @@ decided.
    wallpaper, media, sound, network, VPN, server, notifications, power; VPN and server only when enabled,
    once the optional modules get their switch). Shown on hover; the keybind pins it
 3. Launcher: search apps, ranked by how often they are launched
-4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume, brightness sliders
+4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume with mute, brightness sliders;
+   the outputs (default sink picker, with more than one) and the apps playing audio with their own volume
+   and mute (one row per app: all of a browser's tabs together), both in one list that scrolls within the
+   panel. App streams are bound (PwObjectTracker) only
+   while the sound view is open
 5. Notifications: history
 6. Clipboard: searchable history (cliphist), without password-manager copies
 7. Wallpaper: picker
 8. Power: lock, sleep, restart, shut down, log out (each on the first click); a profile switcher (power saver,
    balanced, performance) above them when power-profiles-daemon runs
-9. Media: now playing (MPRIS)
+9. Media: now playing (MPRIS), elapsed/total time, seek on the bar (click jumps, a drag seeks once on
+   release; only when the player can seek and reports a length). The position is polled only while the
+   view is open and playing. With more than one player a list picks the current one (`Media.select`); it
+   wins over the automatic choice (playing, else last played, else first) until that player goes away. IPC
+   `media toggle|next|previous` acts on it, for media keys that should follow the pick
 10. VPN (optional module): status, server switcher
 11. Server (optional module): status from a Prometheus URL, read-only
 
