@@ -3,13 +3,21 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Networking
+import Quickshell.Io
 
 // NetworkManager through Quickshell.Networking: wired state, Wi-Fi on/off,
 // scan, connect to saved, open and WPA/WPA2/WPA3-Personal networks (the key is
-// saved with the new profile), disconnect, forget. Not here yet (part 2, via
-// nmcli): new WPA-Enterprise (802.1X) profiles and hidden SSIDs; saved ones of
-// either connect normally. No secret agent: a prompt NetworkManager raises
-// later (key changed) shows up as a failed connect, and the view asks again.
+// saved with the new profile), disconnect, forget. Saved profiles of any type
+// (Enterprise, hidden) connect from here too. No secret agent: a prompt
+// NetworkManager raises later (key changed) shows up as a failed connect, and
+// the view asks again.
+//
+// New profiles Quickshell can't create (WPA/WPA2-Enterprise 802.1X, hidden
+// SSIDs) go through the system's nmcli (join()): it must match the running
+// NetworkManager, so it isn't bundled. `connection add` writes the profile
+// without secrets, `connection up ... passwd-file /dev/stdin` reads them from
+// the process's stdin and acts as a short-lived secret agent; NetworkManager
+// saves them into the profile. Secrets never go on a command line.
 //
 // Quickshell.Networking's enums stay in this file; views get bools and
 // strings. It also exports a type named Network, which views would get instead
@@ -43,6 +51,26 @@ Singleton {
     // SSID of the last attempt that failed; cleared when the next one starts
     property string failedName: ""
 
+    // Joining a new network through nmcli (join()), one at a time. Set by the
+    // check at start, and cleared when nmcli fails to start for a join.
+    property bool nmcliAvailable: false
+    property bool joinBusy: false
+    // Why the last join failed, for the form; empty while busy, after
+    // success and after a cancel
+    property string joinError: ""
+    // A join may start: nmcli is there, and neither a join nor an attempt of
+    // part 1 is running
+    readonly property bool canJoin: nmcliAvailable && !joinBusy && attempt === null
+    // Inner authentication (phase 2) per EAP method, as NetworkManager names
+    // them: PEAP carries EAP methods, TTLS the plain ones
+    readonly property var phase2Methods: ({
+            peap: ["mschapv2", "gtc"],
+            ttls: ["pap", "mschapv2", "mschap", "chap"]
+        })
+
+    // Ends every join that started, also a cancelled one (ok false, no error)
+    signal joinFinished(bool ok)
+
     // Wired
     readonly property bool hasWired: wiredDevice !== null
     readonly property bool wiredLink: wiredDevice ? wiredDevice.hasLink : false
@@ -60,6 +88,24 @@ Singleton {
     property bool attemptWithKey: false
     // The device whose scanner this file turned on
     property WifiDevice scanning: null
+
+    // The running join: its SSID, kind ("open", "psk", "eap"), profile UUID,
+    // nmcli step ("add", "up", "modify"), the `connection up` command and the
+    // text for its stdin (kept only until it is written). joinId tells a
+    // queued step of an ended join from the current one.
+    property string joinName: ""
+    property string joinKind: ""
+    property string joinUuid: ""
+    property string joinStage: ""
+    property var upCommand: []
+    property string pendingSecrets: ""
+    property int joinId: 0
+    property bool stepStarted: false
+    // Set by cancelJoin() and the timeout; abortError is what the form shows
+    property bool aborted: false
+    property string abortError: ""
+    // Profiles of failed joins still to delete, one nmcli run each
+    property var deleteQueue: []
 
     function pickDevice(type: int): var {
         const list = allDevices.filter(d => d.type === type);
@@ -87,9 +133,26 @@ Singleton {
         return n.security === WifiSecurityType.WpaPsk || n.security === WifiSecurityType.Wpa2Psk || n.security === WifiSecurityType.Sae;
     }
 
-    // Saved profiles connect whatever their type; new ones only open or Personal
+    // WPA/WPA2-Enterprise. WPA3 Suite-B 192 needs EAP-TLS (certificates),
+    // dynamic WEP and LEAP are obsolete: not offered.
+    function enterprise(n: var): bool {
+        return n.security === WifiSecurityType.Wpa2Eap || n.security === WifiSecurityType.WpaEap;
+    }
+
+    // A new Enterprise network: a click opens the join form
+    function joinable(n: var): bool {
+        return !n.known && enterprise(n) && nmcliAvailable;
+    }
+
+    // The row of the network being joined waits for the join
+    function joining(n: var): bool {
+        return joinBusy && n.name === joinName;
+    }
+
+    // Saved profiles connect whatever their type; new ones open, Personal, or
+    // Enterprise through the join form
     function supported(n: var): bool {
-        return n.known || n.security === WifiSecurityType.Open || n.security === WifiSecurityType.Owe || takesKey(n);
+        return n.known || n.security === WifiSecurityType.Open || n.security === WifiSecurityType.Owe || takesKey(n) || joinable(n);
     }
 
     function needsPassword(n: var): bool {
@@ -102,15 +165,27 @@ Singleton {
         return takesKey(n) && (!n.known || failedName === n.name);
     }
 
-    // WPA keys are 8-63 characters or 64 hex digits; SAE takes any length.
+    // WPA keys are 8-63 bytes or 64 hex digits; SAE takes any length.
     // NetworkManager refuses others without a state change.
     function keyValid(n: var, key: string): bool {
         if (n.security === WifiSecurityType.Sae)
             return key.length > 0;
-        return key.length >= 8 && key.length <= 63 || /^[0-9a-fA-F]{64}$/.test(key);
+        return pskValid(key);
+    }
+
+    function pskValid(key: string): bool {
+        const bytes = byteLength(key);
+        return bytes >= 8 && bytes <= 63 || /^[0-9a-fA-F]{64}$/.test(key);
+    }
+
+    // UTF-8 length: NetworkManager counts bytes, not characters
+    function byteLength(text: string): int {
+        return encodeURIComponent(text).replace(/%[0-9A-F]{2}/g, "x").length;
     }
 
     function stateText(n: var): string {
+        if (joining(n))
+            return "Joining…";
         if (n.connected)
             return "Connected";
         if (n.state === ConnectionState.Connecting)
@@ -120,9 +195,11 @@ Singleton {
         if (failedName === n.name)
             return takesKey(n) ? "Wrong password?" : "Failed";
         if (!supported(n))
-            return n.security === WifiSecurityType.Wpa2Eap || n.security === WifiSecurityType.WpaEap || n.security === WifiSecurityType.Wpa3SuiteB192 ? "802.1X: not yet" : "Not supported";
+            return enterprise(n) ? "802.1X: needs nmcli" : "Not supported";
         if (n.known)
             return "Saved";
+        if (enterprise(n))
+            return "802.1X";
         if (n.security === WifiSecurityType.Sae)
             return "WPA3";
         if (n.security === WifiSecurityType.Wpa2Psk)
@@ -144,14 +221,14 @@ Singleton {
     // Connecting or disconnecting an already connected or changing network
     // only logs an error in Quickshell, hence the state checks
     function connect(n: var): void {
-        if (!n || n.connected || n.stateChanging || !supported(n))
+        if (!n || joinBusy || n.connected || n.stateChanging || !supported(n))
             return;
         begin(n, false);
         n.connect();
     }
 
     function connectWithPassword(n: var, key: string): void {
-        if (!n || n.connected || n.stateChanging || !takesKey(n) || !keyValid(n, key))
+        if (!n || joinBusy || n.connected || n.stateChanging || !takesKey(n) || !keyValid(n, key))
             return;
         begin(n, true);
         n.connectWithPsk(key);
@@ -163,7 +240,7 @@ Singleton {
     }
 
     function forget(n: var): void {
-        if (n && n.known)
+        if (n && n.known && !joining(n))
             n.forget();
     }
 
@@ -188,6 +265,238 @@ Singleton {
             for (const s of n.nmSettings)
                 if (!settingsBefore.includes(s))
                     s.forget();
+    }
+
+    // Why a join can't start, for the form; empty when it can. Only what
+    // NetworkManager itself needs: an SSID of 1-32 bytes, a WPA key, a
+    // username and password for 802.1X, a CA file's absolute path.
+    function joinProblem(o: var): string {
+        const bytes = byteLength(o.ssid);
+        if (bytes === 0)
+            return "SSID missing";
+        if (bytes > 32)
+            return "SSID over 32 bytes";
+        if (networks.some(n => n.known && n.name === o.ssid))
+            return "Saved already: pick it in the list";
+        if (o.security === "psk" && !pskValid(o.password))
+            return "Password: 8–63 characters";
+        if (o.security === "eap") {
+            if (!(phase2Methods[o.eap] ?? []).includes(o.phase2))
+                return "Inner authentication missing";
+            if (o.identity === "")
+                return "Username missing";
+            if (o.password === "")
+                return "Password missing";
+            if (o.ca === "file" && !expandHome(o.caPath).startsWith("/"))
+                return "Certificate: absolute path";
+        }
+        return "";
+    }
+
+    function expandHome(path: string): string {
+        return path.startsWith("~/") ? Quickshell.env("HOME") + path.slice(1) : path;
+    }
+
+    // A value for nmcli's passwd-file: it unescapes backslashes and 3-digit
+    // octal, and strips unescaped whitespace at either end of the value
+    function passwdValue(value: string): string {
+        const octal = {
+            " ": "\\040",
+            "\t": "\\011",
+            "\n": "\\012",
+            "\v": "\\013",
+            "\f": "\\014",
+            "\r": "\\015"
+        };
+        return value.replace(/\\/g, "\\\\").replace(/[ \t\n\v\f\r]/g, c => octal[c]);
+    }
+
+    function newUuid(): string {
+        return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+            const r = Math.floor(Math.random() * 16);
+            return (c === "x" ? r : r & 3 | 8).toString(16);
+        });
+    }
+
+    // Joins a new network, on its own (hidden) or from the scan list:
+    // { ssid, hidden, security: "open" | "psk" | "eap", password,
+    // eap: "peap" | "ttls", phase2 (one of phase2Methods[eap]), identity,
+    // anonymousIdentity, ca: "system" | "file" | "none", caPath, domain }.
+    // Optional 802.1X fields are empty strings. Returns false if it didn't
+    // start; the result comes as joinFinished(), a failure with joinError.
+    //
+    // The profile is added with autoconnect off, or NetworkManager would try
+    // it without secrets and race `connection up`; it is turned on once up
+    // succeeds. Any failure or cancel deletes the profile: NetworkManager
+    // saves the secrets before it checks them, so a wrong one would stay.
+    function join(o: var): bool {
+        if (!canJoin || joinProblem(o) !== "")
+            return false;
+        failedName = "";
+        joinError = "";
+        joinId++;
+        joinName = o.ssid;
+        joinKind = o.security;
+        joinUuid = newUuid();
+        aborted = false;
+        abortError = "";
+
+        const add = ["nmcli", "connection", "add", "type", "wifi", "con-name", o.ssid, "ssid", o.ssid, "connection.uuid", joinUuid, "connection.autoconnect", "no"];
+        if (o.hidden)
+            add.push("wifi.hidden", "yes");
+        if (o.security === "psk") {
+            add.push("wifi-sec.key-mgmt", "wpa-psk");
+        } else if (o.security === "eap") {
+            add.push("wifi-sec.key-mgmt", "wpa-eap", "802-1x.eap", o.eap, "802-1x.phase2-auth", o.phase2, "802-1x.identity", o.identity);
+            if (o.anonymousIdentity !== "")
+                add.push("802-1x.anonymous-identity", o.anonymousIdentity);
+            if (o.domain !== "")
+                add.push("802-1x.domain-suffix-match", o.domain);
+            if (o.ca === "system")
+                add.push("802-1x.system-ca-certs", "yes");
+            else if (o.ca === "file")
+                add.push("802-1x.ca-cert", expandHome(o.caPath));
+        }
+
+        // nmcli's agent hands NetworkManager what the file holds; for
+        // PEAP/TTLS it asks for the identity too, and cancels without it
+        const up = ["nmcli", "connection", "up", "uuid", joinUuid];
+        if (wifiDevice && wifiDevice.name !== "")
+            up.push("ifname", wifiDevice.name);
+        if (o.security === "psk") {
+            pendingSecrets = `802-11-wireless-security.psk:${passwdValue(o.password)}\n`;
+        } else if (o.security === "eap") {
+            pendingSecrets = `802-1x.identity:${passwdValue(o.identity)}\n802-1x.password:${passwdValue(o.password)}\n`;
+        } else {
+            pendingSecrets = "";
+        }
+        if (pendingSecrets !== "")
+            up.push("passwd-file", "/dev/stdin");
+        upCommand = up;
+
+        joinBusy = true;
+        runStep("add", add);
+        return true;
+    }
+
+    function cancelJoin(): void {
+        abortJoin("");
+    }
+
+    function abortJoin(error: string): void {
+        if (!joinBusy || aborted)
+            return;
+        aborted = true;
+        abortError = error;
+        // SIGTERM; the step's exit ends the join. Between steps nothing runs.
+        if (step.running)
+            step.running = false;
+        else
+            endJoin(false, error);
+    }
+
+    function runStep(stage: string, command: var): void {
+        joinStage = stage;
+        stepStarted = false;
+        step.command = command;
+        step.stdinEnabled = stage === "up" && pendingSecrets !== "";
+        step.running = true;
+        // `connection up` has nmcli's own timeout (90 s, exit 3); add and
+        // modify may wait for a polkit prompt nobody answers
+        if (stage === "up")
+            stepTimeout.stop();
+        else
+            stepTimeout.restart();
+    }
+
+    // Queued with Qt.callLater, after the last step's Process has sent all
+    // its signals
+    function nextStep(id: int, stage: string): void {
+        if (id !== joinId || !joinBusy || aborted)
+            return;
+        if (stage === "up")
+            runStep("up", upCommand);
+        else
+            runStep("modify", ["nmcli", "connection", "modify", "uuid", joinUuid, "connection.autoconnect", "yes"]);
+    }
+
+    function stepExited(code: int, errors: string): void {
+        if (!joinBusy)
+            return;
+        stepTimeout.stop();
+        if (aborted) {
+            endJoin(false, abortError);
+        } else if (code !== 0) {
+            console.warn(`network: nmcli connection ${joinStage} failed (${code}): ${errorLine(errors)}`);
+            endJoin(false, joinErrorText(code, errors));
+        } else if (joinStage === "add") {
+            Qt.callLater(nextStep, joinId, "up");
+        } else if (joinStage === "up") {
+            Qt.callLater(nextStep, joinId, "modify");
+        } else {
+            endJoin(true, "");
+        }
+    }
+
+    function stepFailedToStart(): void {
+        if (!joinBusy)
+            return;
+        if (aborted) {
+            endJoin(false, abortError);
+            return;
+        }
+        nmcliAvailable = false;
+        endJoin(false, "nmcli not found");
+    }
+
+    function endJoin(ok: bool, error: string): void {
+        stepTimeout.stop();
+        pendingSecrets = "";
+        // Deleted even when add failed: it may have been refused after the
+        // profile was written. Exit 10 (not found) is fine.
+        if (!ok && (joinStage !== "add" || stepStarted))
+            deleteProfile(joinUuid);
+        joinStage = "";
+        joinError = error;
+        joinBusy = false;
+        joinFinished(ok);
+    }
+
+    // nmcli's error line ("Error: ..."), else its first line
+    function errorLine(errors: string): string {
+        const lines = errors.split("\n").map(l => l.trim()).filter(l => l !== "");
+        const line = lines.find(l => l.startsWith("Error:")) ?? lines[0] ?? "";
+        return line.replace(/^Error: */, "");
+    }
+
+    // nmcli runs with LC_ALL=C, so its messages are fixed English
+    function joinErrorText(code: int, errors: string): string {
+        if (/Insufficient privileges|Not authorized/.test(errors))
+            return "Not allowed (polkit)";
+        if (code === 8)
+            return "NetworkManager isn't running";
+        if (joinStage === "up") {
+            if (code === 3)
+                return "Timed out (wrong password?)";
+            if (/Wi-Fi network could not be found/.test(errors))
+                return "Network not found";
+            if (/Secrets were required|802\.1X supplicant/.test(errors))
+                return joinKind === "eap" ? "Wrong username or password?" : "Wrong password?";
+        }
+        return errorLine(errors) || `nmcli failed (exit ${code})`;
+    }
+
+    function deleteProfile(uuid: string): void {
+        deleteQueue = deleteQueue.concat([uuid]);
+        nextDelete();
+    }
+
+    function nextDelete(): void {
+        if (remover.running || deleteQueue.length === 0)
+            return;
+        remover.command = ["nmcli", "connection", "delete", "uuid", deleteQueue[0]];
+        deleteQueue = deleteQueue.slice(1);
+        remover.running = true;
     }
 
     function updateScanner(): void {
@@ -230,5 +539,78 @@ Singleton {
 
         interval: 60000
         onTriggered: root.finish(false)
+    }
+
+    // nmcli present? Checked once, like the profile check in Power.qml. A
+    // missing nmcli sends no exited(), so joining stays off.
+    Process {
+        running: true
+        command: ["nmcli", "--version"]
+        onExited: code => root.nmcliAvailable = code === 0
+    }
+
+    // One join step at a time: add, up, modify
+    Process {
+        id: step
+
+        // The linter types a JS object as QVariantMap, the property is a
+        // QVariantHash; QML converts it at runtime.
+        // qmllint disable incompatible-type
+        environment: ({
+                LC_ALL: "C"
+            })
+        // qmllint enable incompatible-type
+
+        // Secrets go to `connection up` on stdin; turning stdin off closes it
+        // once the buffer is written, and nmcli reads the file to EOF
+        onStarted: {
+            root.stepStarted = true;
+            if (root.joinStage === "up" && root.pendingSecrets !== "") {
+                step.write(root.pendingSecrets);
+                root.pendingSecrets = "";
+                step.stdinEnabled = false;
+            }
+        }
+        onExited: code => root.stepExited(code, stepErrors.text)
+        // A failed start (nmcli missing) sends no exited()
+        onRunningChanged: if (!running && !root.stepStarted)
+            root.stepFailedToStart()
+
+        stdout: StdioCollector {}
+        stderr: StdioCollector {
+            id: stepErrors
+        }
+    }
+
+    // A failed join's profile, with the secret NetworkManager saved
+    Process {
+        id: remover
+
+        // qmllint disable incompatible-type
+        environment: ({
+                LC_ALL: "C"
+            })
+        // qmllint enable incompatible-type
+
+        // 10: gone already
+        onExited: code => {
+            if (code !== 0 && code !== 10)
+                console.warn(`network: nmcli connection delete failed (${code}): ${root.errorLine(removerErrors.text)}`);
+        }
+        // Also after a failed start, which sends no exited()
+        onRunningChanged: if (!running)
+            Qt.callLater(root.nextDelete)
+
+        stdout: StdioCollector {}
+        stderr: StdioCollector {
+            id: removerErrors
+        }
+    }
+
+    Timer {
+        id: stepTimeout
+
+        interval: 90000
+        onTriggered: root.abortJoin("Timed out (permission prompt?)")
     }
 }

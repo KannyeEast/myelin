@@ -48,7 +48,7 @@ decided.
 - Input mask = the visible island only, so clicks elsewhere reach the windows below.
 - The morph is animated inside the surface; the surface itself does not resize per frame.
 - Keyboard focus off at rest, on-demand/exclusive while a text field is open (launcher, clipboard search,
-  Wi-Fi password, Bluetooth pairing code).
+  Wi-Fi password and join form, Bluetooth pairing code).
 - Opened by: a compositor keybind → quickshell IPC, hovering the top edge, events (notification, media).
 - Lock screen is its own session-lock surface; it can look like the island.
 
@@ -82,11 +82,25 @@ than the bar and tucked behind it.
   WPA/WPA2/WPA3-Personal networks (the key is saved with the new profile; a failed first attempt removes the
   profile it created), disconnect, forget. A saved network whose key changed asks for it again after a failed
   connect. Wi-Fi and Bluetooth lists open one at a time and scroll, so the panel fits the fixed surface.
-- Part 2 (open): nmcli for what Quickshell can't create: **WPA2/WPA3-Enterprise (802.1X)** profiles (form with
-  SSID, username, password, optional CA cert, EAP method PEAP/TTLS, anonymous identity) and hidden SSIDs.
-  Saved profiles of both already connect from part 1.
-- No secret agent: a prompt NetworkManager raises later shows up as a failed connect. The shell as secret agent
-  can come later.
+- Part 2 (built): the system's `nmcli` for what Quickshell can't create: **WPA/WPA2-Enterprise (802.1X)**
+  and hidden networks (`Network.join()`). nmcli is not bundled: it must match the running NetworkManager, like
+  the systemd tools; without it the join entries are hidden. A new Enterprise network in the list, or "Other
+  network…" under it, opens a form in place of the list (the other rows step aside): SSID and security (Open,
+  Personal, Enterprise) for "Other network"; for Enterprise PEAP or TTLS, inner authentication (PEAP: MSCHAPv2,
+  GTC; TTLS: PAP, MSCHAPv2, MSCHAP, CHAP), username, password, certificate (System by default, a CA file, or
+  None with a "server not verified" hint), optional domain (`domain-suffix-match`) and anonymous identity. Like
+  a phone's form: nothing NetworkManager accepts is refused. WPA3 Suite-B 192 (EAP-TLS), dynamic WEP and LEAP
+  stay unsupported. The form keeps its values while the panel is closed; a failure clears only the password.
+- How a join runs: `nmcli connection add` with a preset UUID and autoconnect off (else NetworkManager tries the
+  profile without secrets and races the next step), then `nmcli connection up uuid <U> passwd-file /dev/stdin`
+  with the secrets written to its stdin, which is closed after them; then autoconnect on. Secrets never go on a
+  command line, into a file or a log. NetworkManager saves them into the profile before it checks them, so any
+  failure or Cancel deletes the profile (`nmcli connection delete`). Profiles are system-wide like part 1's
+  (polkit `settings.modify.system`; NixOS gives the `networkmanager` group all NetworkManager actions); a
+  refusal shows as an error. A join killed by a shell exit or reload may leave a saved profile with
+  autoconnect off (and the secret it got); Forget removes it.
+- No secret agent of its own: a prompt NetworkManager raises later shows up as a failed connect. Only during a
+  join is there one, nmcli's, for that one `connection up`. The shell as secret agent can come later.
 - Bluetooth through Quickshell.Bluetooth (`services/Bluez.qml`): on/off, devices, connect, search, pair, cancel
   a pairing, forget, and "Visible" (discoverable for 3 minutes, so a phone can find the machine and pair from
   its side).

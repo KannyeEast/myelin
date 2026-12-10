@@ -12,7 +12,9 @@ nix run . -- ipc show                      # list IPC functions
 ```
 
 The bar's synth needs [cava](https://github.com/karlstav/cava) at runtime; the package puts it on
-`PATH`, `nix develop` provides it.
+`PATH`, `nix develop` provides it. Joining new WPA-Enterprise (802.1X) and hidden Wi-Fi networks
+needs `nmcli` on `PATH` from the system's NetworkManager; it isn't bundled, as it has to match the
+running NetworkManager. Without it those entries are hidden; everything else works.
 
 From a NixOS config: install `packages.default` and in niri's config
 

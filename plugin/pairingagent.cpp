@@ -111,8 +111,8 @@ public:
 
 	void submit(const QString& text) {
 		if (this->mRequest.kind == "pin") {
-			// BlueZ refuses longer PIN codes
-			if (text.isEmpty() || text.size() > 16) return;
+			// BlueZ refuses PIN codes over 16 bytes (strlen, not characters)
+			if (text.isEmpty() || text.toUtf8().size() > 16) return;
 			bus().send(this->mRequest.call.createReply(text));
 		} else if (this->mRequest.kind == "passkey") {
 			static const QRegularExpression digits(QStringLiteral("^[0-9]{1,6}$"));
