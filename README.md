@@ -101,12 +101,12 @@ without the keyboard; it closes shortly after the pointer leaves.
 
 A keybind pressed while another monitor has the focus moves the focus to the island's monitor (niri
 gives the island the keyboard only there), and the cursor with it: to that monitor's centre, or with
-niri's `warp-mouse-to-focus` to its window. When the island closes (Escape, a pick, auto-close, a
-click outside on the island's monitor) the focus and the cursor go back to the monitor and window
-that had the focus, so a clipboard paste lands there; an app started from the launcher opens on that monitor (niri opens a
-new window on the focused one). A click on another monitor, or a bind that moved the focus meanwhile,
-keeps the focus where it went. Off with `island.restoreFocus: false` (the focus stays on the island's
-monitor).
+niri's `warp-mouse-to-focus` to its window. When the island closes (Escape, a pick, a launch,
+auto-close, a click outside on the island's monitor) the focus and the cursor go back at once to the
+monitor and window that had the focus, so a clipboard paste lands there, and an app started from the
+launcher opens on that monitor (the island closes before the launch; niri opens a new window on the
+focused monitor). A click on another monitor, or a bind that moved the focus meanwhile, keeps the
+focus where it went. Off with `island.restoreFocus: false` (the focus stays on the island's monitor).
 
 A fullscreen window (a video, a game) on the island's monitor hides the rest notch: nothing to see,
 hovering the top edge opens nothing. Volume and brightness peeks still show, notification peeks wait until the

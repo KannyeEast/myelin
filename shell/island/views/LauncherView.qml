@@ -111,15 +111,23 @@ PanelView {
         select(rows.indexOf(app));
     }
 
+    // A launch comes after close(): the close sends the keyboard focus back
+    // to the monitor a keybind opened the island from, and niri opens a new
+    // window on the focused monitor (launched first, it opened on the
+    // island's). The view stays as it is until the next open, so row and
+    // runText still hold after close().
     function activate(row: var): void {
         if (!row)
             return;
         const kind = kindOf(row);
         if (kind === "app") {
+            IslandState.close();
             Apps.launch(row);
         } else if (kind === "action") {
+            IslandState.close();
             Apps.launchAction(row.app, row.action);
         } else if (kind === "run") {
+            IslandState.close();
             Apps.runCommand(runText);
         } else {
             const result = kind === "calc" ? Calculator.result : autoCalc.text;
@@ -127,8 +135,8 @@ PanelView {
                 return;
             // Before close(): the island still has the keyboard
             Clipboard.copyText(result);
+            IslandState.close();
         }
-        IslandState.close();
     }
 
     // Shift+Enter: the typed text as a command, with or without the $
@@ -138,8 +146,8 @@ PanelView {
         const cmd = query.replace(/^\$/, "").trim();
         if (cmd === "")
             return;
-        Apps.runCommand(cmd);
         IslandState.close();
+        Apps.runCommand(cmd);
     }
 
     // Tab and Shift+Tab under launcher.tab "mode": the next or previous mode,

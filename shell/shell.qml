@@ -1,5 +1,8 @@
 //@ pragma UseQApplication
 
+// Bound: the side catchers reach root.focusReturn
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -67,13 +70,15 @@ ShellRoot {
     }
 
     // A click on another monitor closes a pinned state too (the main
-    // monitor's catcher is in Island)
+    // monitor's catcher is in Island). niri has already focused the clicked
+    // monitor by then, so the focus stays there: no way back.
     Variants {
         model: root.sideScreens
 
         ClickCatcher {
             required property var modelData
             screen: modelData
+            onClosing: root.focusReturn = ""
         }
     }
 
@@ -93,9 +98,10 @@ ShellRoot {
     }
 
     // Pinned again (a keybind, dock or peek click, a pairing request) while
-    // the focus was on its way back: the island keeps the keyboard, and the
-    // way back is remembered for its next close. Without this the delayed
-    // restore would move the focus away from the open island.
+    // the focus was on its way back: the island takes the keyboard back, and
+    // the way back is remembered for its next close. Without this the focus
+    // would arrive on the other monitor and leave the open island without
+    // the keyboard.
     function keepFocus(): void {
         const back = Compositor.restoreTarget;
         if (back === "")
@@ -112,8 +118,9 @@ ShellRoot {
     // focusIsland took it from, and the compositor focuses that output's
     // active window, the one that had the focus. Without it the focus would
     // stay on the window under the island (and a paste would land there).
-    // Not when the focus left the island's monitor meanwhile (a bind, a click
-    // on another monitor) or that output is gone.
+    // Not after a click on another monitor (its catcher clears focusReturn),
+    // when a bind moved the focus off the island's monitor meanwhile, or when
+    // that output is gone.
     function returnFocus(): void {
         const back = focusReturn;
         focusReturn = "";

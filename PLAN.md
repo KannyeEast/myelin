@@ -94,11 +94,14 @@ decided.
   another one has it (`Compositor.focusOutput`) and remembers that output. When the pinned state ends (any
   way) and `island.restoreFocus` is on (default), `Compositor.restoreFocus` moves the focus back there; the
   compositor focuses that output's active window, which nothing could change while the island had the
-  keyboard. Only if the focus is still on the island's monitor 100 ms later (a click on another monitor
-  focuses that one, and niri can report it after the click reached the shell) and the output is still
-  connected. `Compositor.restoreTarget` is set until the focus arrived (or 1 s passed); a clipboard paste
-  waits for it. A launch then opens on that output. Hyprland's `focusmonitor` is assumed to act the same
-  (untested).
+  keyboard. The request goes out at once, from the close itself: niri moves the focus as soon as it reads
+  it, before the island's surface commits giving up the keyboard, so the island's monitor never shows a
+  focused window in between. Not after a click on another monitor (niri focused that one before the click
+  reached the shell; its `ClickCatcher` emits `closing` and shell.qml drops the way back), when the focus
+  left the island's monitor meanwhile (a bind), or when the output is gone. `Compositor.restoreTarget` is
+  set until the focus arrived (or 1 s passed); a clipboard paste waits for it. The launcher closes the
+  island before it launches, so the new window opens on the restored output (niri places it on the
+  focused one). Hyprland's `focusmonitor` is assumed to act the same (untested).
 - **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`island.peek.*`;
   a notification's from `notifications.timeout`, a critical one stays until clicked), then closes: a volume or
   mute change of the default sink (not the first value, a sink switch or a PipeWire restart), a

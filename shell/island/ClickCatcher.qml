@@ -19,6 +19,10 @@ PanelWindow {
     property int holeWidth: 0
     property int holeHeight: 0
 
+    // A press is about to close the island: emitted right before close(), so
+    // a handler runs before what reacts to the close (shell.qml's focus return)
+    signal closing
+
     anchors.top: true
     anchors.bottom: true
     anchors.left: true
@@ -51,7 +55,11 @@ PanelWindow {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
         // Not while a tray menu is open: the island stays under the menu
-        onPressed: if (!IslandState.trayMenuOpen)
-            IslandState.close()
+        onPressed: {
+            if (IslandState.trayMenuOpen)
+                return;
+            root.closing();
+            IslandState.close();
+        }
     }
 }

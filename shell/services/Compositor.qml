@@ -56,30 +56,24 @@ Singleton {
     // output has it (or the move gave up); "" when none is under way. A paste
     // waits for it (Clipboard).
     property string restoreTarget: ""
-    // The focused output when restoreFocus was called
-    property string restoreFrom: ""
 
     // Moves the keyboard focus back to the output `name` (after the island took
-    // it), unless the focus leaves the current output within the next moment.
-    // The check waits because a click that closes the island reaches the shell
-    // before the compositor's report that the click focused another output
-    // (niri writes its IPC events from a separate task, so they can arrive
-    // after the Wayland ones of the same cycle): checked at once, the
-    // move would pull the focus (and the cursor) away from where the user
-    // clicked.
+    // it). Sent at once, while the island still holds the keyboard: niri moves
+    // the focus to that output's window as soon as the request arrives, and
+    // the island's surface gives up the keyboard only with its next commit,
+    // so the island's own output never gets the focus in between (a waiting
+    // move showed that output's window focused for a frame or two).
     function restoreFocus(name: string): void {
         restoreTarget = name;
-        restoreFrom = focusedOutput;
-        restoreTimeout.stop();
-        restoreCheck.restart();
+        focusOutput(name);
+        restoreTimeout.restart();
     }
 
     // The island was pinned again while a restore was under way: drop it.
-    // Returns whether the move had already been sent (the caller then takes
-    // the focus back, since the compositor may not have reported it yet).
+    // Returns whether a move had been sent (the caller then takes the focus
+    // back, since the compositor may not have reported it yet).
     function cancelRestore(): bool {
-        const sent = restoreTimeout.running;
-        restoreCheck.stop();
+        const sent = restoreTarget !== "";
         restoreTimeout.stop();
         restoreTarget = "";
         return sent;
@@ -87,24 +81,8 @@ Singleton {
 
     onFocusedOutputChanged: {
         if (restoreTarget !== "" && focusedOutput === restoreTarget) {
-            restoreCheck.stop();
             restoreTimeout.stop();
             restoreTarget = "";
-        }
-    }
-
-    // 100 ms: the focus report comes from the same compositor cycle as the click
-    Timer {
-        id: restoreCheck
-
-        interval: 100
-        onTriggered: {
-            if (root.focusedOutput !== root.restoreFrom) {
-                root.restoreTarget = "";
-                return;
-            }
-            root.focusOutput(root.restoreTarget);
-            restoreTimeout.restart();
         }
     }
 
