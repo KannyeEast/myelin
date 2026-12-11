@@ -26,6 +26,10 @@
           packages = [
             pkgs.quickshell
             pkgs.cava # the synth's spectrum
+            pkgs.libqalculate # the launcher's calculator (qalc)
+            pkgs.cliphist # clipboard history, with wl-clipboard and wtype (paste)
+            pkgs.wl-clipboard
+            pkgs.wtype
             pkgs.kdePackages.qtdeclarative # qmllint, qmlls, qmlformat
             pkgs.nixfmt
           ];

@@ -139,13 +139,41 @@ Singleton {
                 run: true,
                 // Most results listed
                 maxResults: 50
+            },
+            clipboard: {
+                // The shell keeps the history itself (cliphist + wl-paste);
+                // off: no new entries, the panel still shows what is kept
+                watch: true,
+                // "session": in $XDG_RUNTIME_DIR, gone at logout or reboot;
+                // "persistent": in $XDG_STATE_HOME/myelin/. Pinned entries
+                // always persist.
+                history: "session",
+                maxItems: 750,
+                // Images are kept (with thumbnails in the panel); at most
+                // maxImages of them, the oldest go first. 0 keeps none.
+                images: true,
+                maxImages: 50,
+                // Enter on an entry: "paste" copies it and pastes it into the
+                // focused window, "copy" only copies; Shift+Enter does the other
+                onPick: "paste",
+                // Keys the paste sends: "auto" is Ctrl+Shift+V in the
+                // terminals below and Ctrl+V elsewhere (images always Ctrl+V)
+                pasteKeys: "auto",
+                // App ids (as the compositor reports them, any case)
+                terminals: ["Alacritty", "kitty", "foot", "footclient", "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "org.gnome.Console", "org.gnome.Ptyxis", "org.kde.konsole", "konsole", "xterm", "st", "st-256color", "com.raggesilver.BlackBox", "rio"],
+                // ms between the window getting the keyboard back and the keys
+                pasteDelay: 100,
+                // A program clearing the clipboard (empty text, e.g. a
+                // password manager after N seconds) removes its copy from
+                // the history
+                honorClear: true
             }
         })
 
     // Allowed values and ranges, by key path. A value outside them gets a
     // warning and the default, like a value of the wrong type.
-    // oneOf: the allowed strings; min: the smallest number; integer: whole
-    // numbers only; pattern + hint: a string format; element: the kind of an
+    // oneOf: the allowed strings; min: the smallest number; max: the largest
+    // number; integer: whole numbers only; pattern + hint: a string format; element: the kind of an
     // array's items (else the kind of the default's first item); nonEmpty:
     // an array needs at least one item.
     readonly property var rules: ({
@@ -206,6 +234,28 @@ Singleton {
             "launcher.maxResults": {
                 min: 1,
                 integer: true
+            },
+            "clipboard.history": {
+                oneOf: ["session", "persistent"]
+            },
+            "clipboard.maxItems": {
+                min: 1,
+                integer: true
+            },
+            "clipboard.maxImages": {
+                min: 0,
+                integer: true
+            },
+            "clipboard.onPick": {
+                oneOf: ["paste", "copy"]
+            },
+            "clipboard.pasteKeys": {
+                oneOf: ["auto", "ctrl-v", "ctrl-shift-v"]
+            },
+            "clipboard.pasteDelay": {
+                min: 0,
+                max: 2000,
+                integer: true
             }
         })
 
@@ -224,6 +274,7 @@ Singleton {
     readonly property string fullscreenNotifications: values.island.fullscreen.notifications
     readonly property var notifications: values.notifications
     readonly property var launcher: values.launcher
+    readonly property var clipboard: values.clipboard
 
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/myelin/settings.json"
 
@@ -279,6 +330,8 @@ Singleton {
             return `should be one of ${rule.oneOf.map(x => `"${x}"`).join(", ")}, not "${v}"`;
         if (rule.min !== undefined && v < rule.min)
             return `should be at least ${rule.min}, not ${v}`;
+        if (rule.max !== undefined && v > rule.max)
+            return `should be at most ${rule.max}, not ${v}`;
         if (rule.integer && !Number.isInteger(v))
             return `should be a whole number, not ${v}`;
         if (rule.pattern && !rule.pattern.test(v))

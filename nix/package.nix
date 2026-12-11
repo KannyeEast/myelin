@@ -5,6 +5,11 @@
   quickshell,
   cava,
   libqalculate,
+  cliphist,
+  wl-clipboard,
+  wtype,
+  coreutils,
+  gnugrep,
   myelin-bluez,
 }:
 
@@ -19,7 +24,10 @@ stdenvNoCC.mkDerivation {
   # `myelin` starts the shell; `myelin ipc call island toggle` talks to it.
   # QS_CONFIG_PATH selects this config for both, so no -p flag is needed.
   # cava feeds the synth (services/Spectrum.qml), qalc the launcher's
-  # calculator (services/Calculator.qml): both run from the shell itself, so
+  # calculator (services/Calculator.qml); cliphist, wl-clipboard (wl-paste,
+  # wl-copy) and wtype keep and paste the clipboard history
+  # (services/Clipboard.qml), whose helper script (services/clipboard.sh)
+  # also needs coreutils and grep. All of them run from the shell itself, so
   # they come with the package. QML_IMPORT_PATH finds the
   # pairing agent's QML module (plugin/, used by services/Bluez.qml); Qt reads
   # it, Quickshell adds no import paths of its own.
@@ -37,10 +45,17 @@ stdenvNoCC.mkDerivation {
     makeWrapper ${lib.getExe' quickshell "quickshell"} $out/bin/myelin \
       --run 'export MYELIN_ORIG=1; for v in QT_PLUGIN_PATH NIXPKGS_QT6_QML_IMPORT_PATH QML_IMPORT_PATH XDG_DATA_DIRS PATH; do if [ -n "''${!v+set}" ]; then export "MYELIN_ORIG_$v=''${!v}"; fi; done' \
       --set QS_CONFIG_PATH $out/share/myelin \
-      --prefix PATH : ${lib.makeBinPath [
-        cava
-        libqalculate
-      ]} \
+      --prefix PATH : ${
+        lib.makeBinPath [
+          cava
+          libqalculate
+          cliphist
+          wl-clipboard
+          wtype
+          coreutils
+          gnugrep
+        ]
+      } \
       --prefix QML_IMPORT_PATH : ${myelin-bluez}/lib/qt-6/qml
     runHook postInstall
   '';

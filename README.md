@@ -25,7 +25,7 @@ programs.myelin.enable = true;
 
 This installs `myelin` (and `notify-send`, from libnotify, `xdg-terminal-exec` for the
 launcher's terminal apps and `xdg-open` for links in notifications; the package itself brings
-cava and qalc) and runs it as a systemd user service in the graphical session
+cava, qalc, and cliphist, wl-clipboard and wtype for the clipboard history) and runs it as a systemd user service in the graphical session
 (`graphical-session.target`, restarted on a crash, logs in `journalctl --user -u myelin`). The
 service keeps the system's `PATH`, so `nmcli`, `loginctl` and `systemctl` match the running
 system. It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other
@@ -193,6 +193,51 @@ How often each app was launched is kept in `$XDG_STATE_HOME/myelin/launcher-usag
 days are dropped from it. A file that isn't valid JSON is never overwritten (a warning says so);
 delete it to start over.
 
+## Clipboard
+
+`myelin ipc call island open clipboard` (bind it to a key, e.g. Mod+V) opens the clipboard
+history: pinned entries first, then the history, newest first. Typing filters it (every word,
+any case). Images show as thumbnails with their format, dimensions and size.
+
+The shell keeps the history itself: it runs `wl-paste --watch` with
+[cliphist](https://github.com/sentriz/cliphist) (both come with the package). Remove other
+cliphist watchers, such as home-manager's `services.cliphist`, or every copy is stored twice
+in different places. Your own cliphist config and `CLIPHIST_*` variables don't affect it.
+
+- Enter pastes the entry into the window below: the island closes, the entry goes on the
+  clipboard and, once the window has the keyboard again, `wtype` presses Ctrl+V (Ctrl+Shift+V
+  in a terminal from `clipboard.terminals`; images always Ctrl+V). Shift+Enter only copies.
+  `clipboard.onPick: "copy"` swaps the two. A click does what Enter does.
+- Alt+P pins or unpins, Shift+Delete deletes the entry; hovering a row shows both as buttons.
+  "Clear history" (click twice within 3 s) empties the history; pinned entries stay.
+- Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Esc closes.
+
+Like Windows' clipboard history, the history lasts for the session: it lives in
+`$XDG_RUNTIME_DIR/myelin/clipboard.db` (in RAM, gone at logout or reboot; a restart of the
+shell keeps it). `clipboard.history: "persistent"` keeps it in
+`$XDG_STATE_HOME/myelin/clipboard.db` (else `~/.local/state/myelin/`) instead. Pinned entries
+are always kept, in `$XDG_STATE_HOME/myelin/clipboard-pinned.db`. Folders are made 0700, the
+databases 600. At most `clipboard.maxItems` entries (cliphist's 750), of them
+`clipboard.maxImages` images (they live in RAM too); thumbnails are decoded into
+`$XDG_RUNTIME_DIR/myelin/clipboard-images/` while shown.
+
+Passwords:
+
+- Copies a password manager marks as secret (`x-kde-passwordManagerHint`, e.g. KeePassXC) are
+  never stored.
+- A program that clears the clipboard after a while (it sets empty text, or a single NUL
+  character as Bitwarden does in Chromium) removes its own copy from the history
+  (`clipboard.honorClear`). Only its own: the entry is removed only when it is still the newest
+  and was stored by the copy right before the clear. A clear after a KeePassXC copy, after a
+  copy that wasn't stored, or after a newer copy removes nothing. In Bitwarden, set its
+  "Clear clipboard" option for this. A program that clears by just dropping its
+  copy (offering nothing) isn't seen; neither is a program that quits (its copy stays).
+- Copying a blank line or spaces stores nothing (cliphist skips them) and removes nothing.
+
+Each copy writes a line to the log (`journalctl --user -u myelin | grep clipboard:`): what
+happened (`stored`, `skipped`, `cleared`), the clipboard state, the byte count and the type,
+never the content.
+
 ## Settings
 
 Optional `$XDG_CONFIG_HOME/myelin/settings.json` (else `~/.config/myelin/settings.json`), reloaded on
@@ -232,6 +277,16 @@ The defaults:
   "launcher": {
     "terminal": ["xdg-terminal-exec"], "scope": true, "calculator": "prefix", "qalc": true,
     "run": true, "maxResults": 50
+  },
+  "clipboard": {
+    "watch": true, "history": "session", "maxItems": 750, "images": true, "maxImages": 50,
+    "onPick": "paste", "pasteKeys": "auto",
+    "terminals": [
+      "Alacritty", "kitty", "foot", "footclient", "org.wezfurlong.wezterm", "com.mitchellh.ghostty",
+      "org.gnome.Console", "org.gnome.Ptyxis", "org.kde.konsole", "konsole", "xterm", "st",
+      "st-256color", "com.raggesilver.BlackBox", "rio"
+    ],
+    "pasteDelay": 100, "honorClear": true
   }
 }
 ```
@@ -298,6 +353,22 @@ The defaults:
 - `launcher.qalc`: use qalc, when it is on `PATH`, for what the built-in calculator can't read.
 - `launcher.run`: `$` and Shift+Enter run commands.
 - `launcher.maxResults`: most apps listed (at least 1).
+- `clipboard.watch`: the shell stores what is copied (see Clipboard); `false` stores nothing
+  new, the panel still shows what is kept.
+- `clipboard.history`: `"session"` (until logout, in RAM) or `"persistent"` (on disk, across
+  reboots). Pinned entries persist either way.
+- `clipboard.maxItems`: most history entries (at least 1); the oldest go first.
+- `clipboard.images`: store copied images (png, jpeg, gif, bmp, tiff).
+- `clipboard.maxImages`: most images in the history (0 or more); the oldest go first.
+- `clipboard.onPick`: what Enter and a click do: `"paste"` (copy, then paste into the window
+  below) or `"copy"`; Shift+Enter does the other.
+- `clipboard.pasteKeys`: the keys a paste sends: `"auto"` (Ctrl+Shift+V in `terminals`, else
+  Ctrl+V), `"ctrl-v"` or `"ctrl-shift-v"`.
+- `clipboard.terminals`: app ids (as the compositor reports them, any case) that get
+  Ctrl+Shift+V. A list you set replaces the default list, so copy the defaults you want to keep.
+- `clipboard.pasteDelay`: ms between the window getting the keyboard back and the keys (0 to
+  2000).
+- `clipboard.honorClear`: a program clearing the clipboard removes its copy from the history.
 
 Colours take anything Qt reads as a colour (`#rrggbb`, `#aarrggbb`, names like `red`).
 
@@ -332,7 +403,8 @@ nix build .#plugin                         # the pairing agent's QML module alon
   search and ranking (with `AppUsage`, its usage file), `Launch` starts apps and commands in
   their own scope, `Calculator` (with `Calc.js`) the launcher's calculator; `Notifications` is the
   notification server (queue, Do not disturb, mutes, history), with `NotificationEntry` (one
-  notification) and `NotificationStore` (its files and image cache)
+  notification) and `NotificationStore` (its files and image cache); `Clipboard` is the
+  clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call)
 - `shell/widgets/`, `shell/theme/`: shared pieces, colours and sizes
 - `plugin/`: the QML module `Myelin.Bluez` (C++), the Bluetooth pairing agent; built by
   `nix/plugin.nix`, used only by `shell/services/Bluez.qml`

@@ -48,6 +48,11 @@ decided.
 - Sizes and motion come from the design draft and live in `shell/theme/Theme.qml`.
 - **No media peek.** A peek on a track change was built and dropped (owner, 2026-12-10): not even worth an
   option, an exception to "behaviour is a setting". The media state shows the track.
+- **Clipboard history like Windows' (owner, 2026-12-11):** the history lasts for the session (RAM, gone at
+  logout; `clipboard.history: "persistent"` keeps it on disk), pinned entries persist. Myelin runs the
+  watcher itself; picking an entry pastes it (copy-only is a setting); images are kept with thumbnails.
+  Password manager copies can't be blocked in general, so the shell skips what is marked secret and makes
+  programs' "clear clipboard" work: a clear removes that program's copy from the history.
 
 ## How the island works
 
@@ -116,7 +121,8 @@ decided.
    panel. App streams are bound (PwObjectTracker) only
    while the sound view is open
 5. Notifications: Do not disturb, muted apps, the history grouped by app (see "Notifications")
-6. Clipboard: searchable history (cliphist), without password-manager copies
+6. Clipboard: searchable history (cliphist) with pinned entries, pastes into the focused window; password
+   manager copies skipped or removed by their clear (see "Clipboard")
 7. Wallpaper: picker
 8. Power: lock, sleep, restart, shut down, log out (each on the first click); a profile switcher (power saver,
    balanced, performance) above them when power-profiles-daemon runs
@@ -237,6 +243,42 @@ than the bar and tucked behind it.
 - Keys: the search field takes them all in one handler before TextInput (Enter with and without Shift,
   Tab and Backtab so the focus stays); Right opens actions only at the end of the text with nothing
   selected, Left goes back only while actions show, else both move the cursor.
+
+## Clipboard
+
+- Built: `services/Clipboard.qml` with `services/clipboard.sh`. One watcher, `wl-paste --watch sh
+  clipboard.sh watch …`, restarted 1 s after it ends (backing off to a minute while it keeps failing; one
+  warning; not found: one warning, no retries). wl-paste runs the script once per selection change and
+  waits for it, so events are serial. The script asks `wl-paste --list-types`: a `text/plain*` type
+  offered stores stdin (wl-paste gave text/plain;charset=utf-8 first); else the first of image/png, jpeg,
+  gif, bmp, tiff is fetched with `wl-paste --type` (stdin, some other type, is discarded); else nothing.
+  After an image, images beyond `clipboard.maxImages` are deleted (tmpfs).
+- Clear rule: a `data` event whose text is 0 bytes or one NUL (Chromium's Bitwarden writes "\u0000")
+  deletes the newest history entry only if that is the id the last event stored. The script reads the
+  newest id before and after each store and records it in `$XDG_RUNTIME_DIR/myelin/clipboard-last` only
+  if it changed; `sensitive` (x-kde-passwordManagerHint), `nil` (the source exited: never deletes), a store
+  cliphist skipped (over 5 MB, whitespace only), NUL-only text, images off and unknown types record
+  "skipped", and so does a clear. Whitespace-only text is no clear (copying a blank line deletes nothing).
+  Open: what Zen sends for Bitwarden's clear on Wayland (empty text or `nil`) is checked on hardware; with
+  `nil` the rule gets revisited.
+- Every cliphist call goes through the script: `umask 077`, `-config-path=` (empty: no config file),
+  explicit `-db-path`, `-max-dedupe-search 100`, `-min-store-length 0` (and `-max-items` on store), the
+  `CLIPHIST_*` variables unset. Ids and paths are positional arguments, never part of a command string.
+  Pins: decode from the history db, store into the pinned db (`-max-items` 10^9).
+- Copy: decode into a temp file in `$XDG_RUNTIME_DIR/myelin` (umask 077, removed by a trap), fail on an
+  empty or missing entry (an empty clipboard would look like a clear), then `wl-copy --type
+  text/plain;charset=utf-8` or `image/<fmt>`. On failure the panel refreshes and nothing is pasted.
+- Paste: the island closes first; after the copy, the service waits (at most 1 s) for the island's window
+  to lose the keyboard (`Window.active` of the view, bound into `Clipboard.islandFocused`), then
+  `clipboard.pasteDelay`, then `wtype` (zwp_virtual_keyboard_v1). `ToplevelManager.activeToplevel` gives
+  the app id for the terminal check only.
+- Lists: `cliphist list -preview-width 400` for both dbs on open and 150 ms after a stored or cleared event
+  while open; entries keep their objects while id and preview are unchanged (ListView over a ScriptModel by
+  identity). Only "please store something first" means empty; another failure keeps the entries and
+  retries once after 300 ms. A history text entry with the same (uncut) preview as a pinned one is hidden.
+- Thumbnails: decoded per visible image row, one at a time, to `$XDG_RUNTIME_DIR/myelin/clipboard-images/
+  <db>-<id>.<fmt>` (600); emptied at start, files of entries gone are removed after each list. Images load
+  asynchronously at twice the shown height.
 
 ## Design files
 

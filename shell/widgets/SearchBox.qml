@@ -8,7 +8,8 @@ import qs.theme
 // PageUp/PageDown by a page, Enter accepts (Shift+Enter is its own signal), Esc
 // cancels. Right at the end of the text (nothing selected) goes `forward`;
 // Left goes `back` only while `backOnLeft` is set. Otherwise the field keeps
-// Left and Right for moving the cursor.
+// Left and Right for moving the cursor. A panel's own keys go to `keyFilter`
+// first.
 ColumnLayout {
     id: root
 
@@ -17,6 +18,9 @@ ColumnLayout {
     readonly property string text: input.text
     // Left goes to the list instead of the cursor (a sub-list is open)
     property bool backOnLeft: false
+    // function(event): true when the panel took the key (e.g. Alt+P); it runs
+    // before the keys above
+    property var keyFilter: null
 
     signal moved(delta: int)
     signal paged(delta: int)
@@ -66,6 +70,8 @@ ColumnLayout {
                 const ctrl = event.modifiers & Qt.ControlModifier;
                 const shift = event.modifiers & Qt.ShiftModifier;
                 event.accepted = true;
+                if (root.keyFilter && root.keyFilter(event))
+                    return;
                 if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || ctrl && event.key === Qt.Key_P)
                     root.moved(-1);
                 else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || ctrl && event.key === Qt.Key_N)
