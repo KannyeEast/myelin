@@ -121,6 +121,14 @@ Singleton {
             // notifications view empties the queue right after (markSeen)
             queue = [e, ...queue];
             break;
+        case "clicked":
+            // Its action ran or its state opened: seen, and done peeking
+            e.seen = true;
+            if (!e.inHistory)
+                removeEntry(e, "dismiss");
+            else
+                saveHistory();
+            break;
         case "timeout":
             if (!e.inHistory)
                 removeEntry(e, "expire");
@@ -171,6 +179,18 @@ Singleton {
         e.seen = true;
         action.invoke();
         return true;
+    }
+
+    // The state a click on the peek of `e` opens when it has no actions: the
+    // `open` of the first notifications.clickOpens rule whose app (appName) and
+    // summary match, whole text and any case (a rule without one matches any
+    // value of it); "" when none does. IslandState checks the name.
+    function clickTarget(e: NotificationEntry): string {
+        if (e === null)
+            return "";
+        const same = (want, have) => want === undefined || want.toLowerCase() === have.toLowerCase();
+        const rule = config.clickOpens.find(r => same(r.app, e.appName) && same(r.summary, e.summary));
+        return rule ? rule.open : "";
     }
 
     // The notifications view opened: all seen, nothing left to peek

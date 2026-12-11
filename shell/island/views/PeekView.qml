@@ -9,7 +9,9 @@ import qs.widgets
 // Peek: one row with only what changed (volume, a notification),
 // shown for a moment instead of the bar. A click opens the full state behind
 // it; on a notification with actions it runs the default (else the first)
-// action instead. A right-click dismisses.
+// action instead, one without actions opens the state its
+// notifications.clickOpens rule names (else the history). A right-click
+// dismisses.
 IslandView {
     id: root
 
@@ -30,7 +32,7 @@ IslandView {
         if (kind === "notification" && Notifications.invoke(entry, ""))
             IslandState.closeWith("clicked");
         else
-            IslandState.openPeekTarget();
+            IslandState.openPeekTarget(kind === "notification" ? Notifications.clickTarget(entry) : "");
     }
 
     function rightClicked(): void {

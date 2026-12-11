@@ -88,8 +88,9 @@ decided.
   mute change of the default sink (not the first value, a sink switch or a PipeWire restart), a new
   notification (queued, see "Notifications"). Only over the
   rest notch, never over something open; the pointer on it holds it (its time restarts when the pointer
-  leaves), a click opens the full state (sound, media, notifications) pinned; on a notification with actions it
-  runs the default one instead, and a right-click dismisses. Brightness gets a peek with its real backend.
+  leaves), a click opens the full state (sound, notifications) pinned; on a notification with actions it
+  runs the default one instead, one without actions opens what its `notifications.clickOpens` rule names
+  (default: niri's screenshot notification opens the clipboard), and a right-click dismisses. Brightness gets a peek with its real backend.
 - **Fullscreen.** A fullscreen window (a video) on the island's output hides the rest notch
   (`island.fullscreen.hide`, on by default): not drawn, no input, the top edge opens nothing. Volume peeks still
   show; notification peeks wait in the queue until the window is gone (`island.fullscreen.notifications`:
@@ -194,7 +195,10 @@ than the bar and tucked behind it.
   `respectAppTimeout`; critical ones keep the critical timeout, 0: until clicked). `IslandState.peekEnded`
   (one place, with a reason: timeout, clicked, dismissed, replaced, opened) tells `Notifications.peekDone`; a
   notification pushed away by another peek or an opened state goes back to the front of the queue, unless the
-  notifications view opened (all seen, queue emptied). Peek timeout under `history.keep: "dismissed"` does not
+  notifications view opened (all seen, queue emptied). A click ends the peek as "clicked" (the action ran or
+  `IslandState.openPeekTarget` opened its state directly, not through `open()`, whose "opened" would requeue
+  it): seen, done. Which state a click opens comes from `Notifications.clickTarget` (rules matched on app name
+  and summary); the service returns a name only, IslandState checks it and falls back to the history. Peek timeout under `history.keep: "dismissed"` does not
   expire the D-Bus object, so replaces_id and actions keep working while it is in the history.
 - Rules: Do not disturb (critical ones pass, timed ones end on the clock's minute tick, not a long timer that
   stops in suspend), per-app mute (state, not a setting), stack tags replace, repeats within a window are
@@ -243,6 +247,11 @@ than the bar and tucked behind it.
 - Keys: the search field takes them all in one handler before TextInput (Enter with and without Shift,
   Tab and Backtab so the focus stays); Right opens actions only at the end of the text with nothing
   selected, Left goes back only while actions show, else both move the cursor.
+- Modes (owner 2026-12-11): Tab cycles apps, `=` calculator, `$` command (Shift+Tab backwards) by rewriting
+  the prefix of the typed text, so a mode is still just its prefix and typing `=` or `$` works as before.
+  Modes turned off are skipped; with only apps Tab does nothing. The launcher's `keyFilter` takes Tab
+  first; in an app's actions it leaves Tab to the field (moves). `launcher.tab: "next"` keeps the earlier
+  Tab = move. The field's square shows the mode's prefix; the apps placeholder lists the other modes.
 
 ## Clipboard
 
@@ -256,11 +265,10 @@ than the bar and tucked behind it.
 - Clear rule: a `data` event whose text is 0 bytes or one NUL (Chromium's Bitwarden writes "\u0000")
   deletes the newest history entry only if that is the id the last event stored. The script reads the
   newest id before and after each store and records it in `$XDG_RUNTIME_DIR/myelin/clipboard-last` only
-  if it changed; `sensitive` (x-kde-passwordManagerHint), `nil` (the source exited: never deletes), a store
-  cliphist skipped (over 5 MB, whitespace only), NUL-only text, images off and unknown types record
-  "skipped", and so does a clear. Whitespace-only text is no clear (copying a blank line deletes nothing).
-  Open: what Zen sends for Bitwarden's clear on Wayland (empty text or `nil`) is checked on hardware; with
-  `nil` the rule gets revisited.
+  if it changed; `sensitive` (x-kde-passwordManagerHint), a store cliphist skipped (over 5 MB, whitespace
+  only), NUL-only text, images off and unknown types record "skipped", and so does a clear. `nil` (selection
+  gone) never deletes and leaves the record alone: Zen clears Bitwarden's copy as `nil` followed by 0-byte
+  text (seen on hardware 2026-12-11), so the clear must still match the stored id after a `nil`. Whitespace-only text is no clear (copying a blank line deletes nothing).
 - Every cliphist call goes through the script: `umask 077`, `-config-path=` (empty: no config file),
   explicit `-db-path`, `-max-dedupe-search 100`, `-min-store-length 0` (and `-max-items` on store), the
   `CLIPHIST_*` variables unset. Ids and paths are positional arguments, never part of a command string.

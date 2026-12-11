@@ -9,12 +9,15 @@ import qs.theme
 // cancels. Right at the end of the text (nothing selected) goes `forward`;
 // Left goes `back` only while `backOnLeft` is set. Otherwise the field keeps
 // Left and Right for moving the cursor. A panel's own keys go to `keyFilter`
-// first.
+// first (the launcher takes Tab and Shift+Tab there to switch its mode).
 ColumnLayout {
     id: root
 
     property string placeholder: ""
     property string countText: ""
+    // Shown in the square before the text instead of its outline (the
+    // launcher's mode: "=" calculator, "$" command); "" keeps the outline
+    property string glyph: ""
     readonly property string text: input.text
     // Left goes to the list instead of the cursor (a sub-list is open)
     property bool backOnLeft: false
@@ -30,6 +33,12 @@ ColumnLayout {
     signal forward
     signal back
 
+    // Replaces the text, cursor at its end (the launcher's mode switch)
+    function setText(t: string): void {
+        input.text = t;
+        input.cursorPosition = input.length;
+    }
+
     function reset(): void {
         input.text = "";
         input.forceActiveFocus();
@@ -44,13 +53,27 @@ ColumnLayout {
         Layout.rightMargin: 6
         spacing: 10
 
-        Rectangle {
+        Item {
             implicitWidth: 14
             implicitHeight: 14
-            radius: 4
-            color: "transparent"
-            border.width: 1.5
-            border.color: Theme.textDim
+
+            Rectangle {
+                anchors.fill: parent
+                visible: root.glyph === ""
+                radius: 4
+                color: "transparent"
+                border.width: 1.5
+                border.color: Theme.textDim
+            }
+
+            Label {
+                anchors.centerIn: parent
+                visible: root.glyph !== ""
+                text: root.glyph
+                color: Theme.accent
+                font.pixelSize: 15
+                font.weight: Font.Bold
+            }
         }
 
         TextInput {

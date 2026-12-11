@@ -21,9 +21,12 @@
 # is empty (0 bytes) or a single NUL byte (Chromium's Bitwarden extension
 # writes "\u0000"). That removes the newest history entry, but only when it is
 # the one the last event stored: after a password manager copy (`sensitive`,
-# not stored), a selection gone with its program (`nil`) or a store cliphist
-# skipped (too big, only whitespace, images off), the state file says
-# "skipped" and a clear removes nothing. Copying a blank line is not a clear.
+# not stored) or a store cliphist skipped (too big, only whitespace, images
+# off), the state file says "skipped" and a clear removes nothing. Copying a
+# blank line is not a clear. A selection that is gone (`nil`: its program
+# exited, or it was cleared) leaves the state file as it is and deletes
+# nothing itself: Firefox/Zen clear (Bitwarden's "Clear clipboard") as `nil`
+# followed by empty text, and the empty text must still find the copy.
 
 set -u
 umask 077
@@ -121,7 +124,7 @@ watch() {
         fi
         ;;
     esac
-    printf '%s\n' "$record" >"$state"
+    [ "$ev" = nil ] || printf '%s\n' "$record" >"$state"
     printf '%s state=%s bytes=%s type=%s%s\n' "$action" "$ev" "$bytes" "$type" "${pruned:+ pruned=$pruned}"
 }
 

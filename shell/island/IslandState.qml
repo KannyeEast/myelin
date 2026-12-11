@@ -34,9 +34,11 @@ Singleton {
     // ms the current peek shows; 0 = until clicked or dismissed
     property int peekDuration: 0
 
-    // A peek ended: its kind and data, and why: "timeout", "clicked",
-    // "dismissed" (right-click, close, Escape), "replaced" (another peek took
-    // its place) or "opened" (a state opened over it: open, toggle, a click).
+    // A peek ended: its kind and data, and why: "timeout", "clicked" (its
+    // action ran, or a click opened its state: openPeekTarget), "dismissed"
+    // (right-click, close, Escape), "replaced" (another peek took its place)
+    // or "opened" (a state opened over it: open, toggle, IPC, a pairing
+    // request).
     // Sent before the mode changes, from endPeek() only.
     signal peekEnded(kind: string, data: var, reason: string)
 
@@ -47,7 +49,8 @@ Singleton {
     // A tray item's menu is open: the island stays open under it (TrayItem sets it)
     property bool trayMenuOpen: false
 
-    // The state a click on a peek opens
+    // The state a click on a peek opens (a notification's rules may name
+    // another: Notifications.clickTarget)
     readonly property var peekTargets: ({
             volume: "sound",
             notification: "notifications"
@@ -158,10 +161,21 @@ Singleton {
             restartPeek();
     }
 
-    // A click on the peek: the full state behind it, pinned
-    function openPeekTarget(): void {
-        if (mode === "peek")
-            open(peekTargets[peekKind], false);
+    // A click on the peek: `target` pinned, or with "" the full state behind
+    // it (peekTargets). Not through open(): its "opened" would put a clicked
+    // notification back in the queue to peek again.
+    function openPeekTarget(target: string): void {
+        if (mode !== "peek")
+            return;
+        const own = peekTargets[peekKind];
+        let m = target || own;
+        if (!modes.includes(m) || m === "rest" || m === "peek") {
+            console.warn("island: a peek click can't open", m, "- opening", own);
+            m = own;
+        }
+        endPeek("clicked");
+        mode = m;
+        pinned = true;
     }
 
     Timer {

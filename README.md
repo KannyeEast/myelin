@@ -121,8 +121,10 @@ which should answer `('quickshell', 'quickshell', …)`.
   while something is open waits until the island is back at rest, and one pushed away by a
   volume peek comes back after it. Over a fullscreen window they wait (see above); after a long
   video they come one after another, at most `notifications.queueMax` of them. The pointer on the peek holds it. A click runs the
-  notification's default action (else its first); without actions it opens the notifications
-  view. A right-click dismisses. Critical ones stay until clicked or dismissed.
+  notification's default action (else its first); without actions it opens the state its
+  `notifications.clickOpens` rule names (niri's screenshot notification: the clipboard, where
+  the image is), else the notifications view. A clicked notification is seen and doesn't peek
+  again. A right-click dismisses. Critical ones stay until clicked or dismissed.
 - Everything goes to the history (the notifications view), also while a peek isn't shown. The
   dock's bell counts what hasn't been seen; opening the view marks all as seen and drops the
   peeks still waiting. The view groups by app (a group shows its newest entry until opened),
@@ -163,8 +165,12 @@ start, a word's start, anywhere, the letters in order, a small typo), then the g
 launched often rank higher among similar matches, never above a much better one; an empty field
 lists the most launched first.
 
-- Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Enter starts the app
-  and closes the island, Esc closes.
+- Up/Down, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Enter starts the app and closes the
+  island, Esc closes.
+- Tab switches the mode, keeping what is typed: apps, `=` calculator, `$` command, then apps
+  again (Shift+Tab the other way); a mode turned off (`launcher.calculator`, `launcher.run`) is
+  skipped. The square before the text shows `=` or `$` in those modes. In an app's actions Tab
+  and Shift+Tab move like Down and Up. `launcher.tab: "next"` makes them move everywhere.
 - Right (at the end of the text), or a click on `›`, lists the app's actions ("New private
   window"); Enter runs one, Left or Esc goes back.
 - `=` calculates: `=2*(3+4)` shows 14, Enter copies it. The built-in knows numbers, `+ - * /`,
@@ -268,6 +274,7 @@ The defaults:
     "timeout": { "low": 5000, "normal": 5000, "critical": 0 },
     "stickyNormal": "cap", "repeekOnUpdate": "summary", "dedupeWindow": 3000,
     "stackTags": true, "progress": true,
+    "clickOpens": [{ "app": "niri", "summary": "Screenshot captured", "open": "clipboard" }],
     "dnd": { "allowCritical": true, "morning": "08:00" },
     "history": {
       "keep": "dismissed", "persist": true, "maxCount": 100, "maxAgeDays": 7,
@@ -276,7 +283,7 @@ The defaults:
   },
   "launcher": {
     "terminal": ["xdg-terminal-exec"], "scope": true, "calculator": "prefix", "qalc": true,
-    "run": true, "maxResults": 50
+    "run": true, "tab": "mode", "maxResults": 50
   },
   "clipboard": {
     "watch": true, "history": "session", "maxItems": 750, "images": true, "maxImages": 50,
@@ -334,6 +341,15 @@ The defaults:
   (the peek showing it gets its time again); 0: off.
 - `notifications.stackTags`: the same stack tag from the same app replaces the earlier one.
 - `notifications.progress`: a progress bar from the `value` hint.
+- `notifications.clickOpens`: what a click on the peek of a notification without actions opens,
+  as rules `{ "app": …, "summary": …, "open": … }`. `app` is the app name the notification
+  carries (niri's own: `"niri"`), `summary` its title; each is compared as the whole text, any
+  case, and one left out matches anything (a rule needs at least one of them). The first rule
+  that matches opens its `open` state (a name as for `island open`); without a match the
+  notifications view opens, and so it does with a name that isn't a state (a warning in the
+  log). A list you set replaces the default list, so copy the default rule to keep it; an
+  invalid rule (an unknown key, an empty or non-text `app`/`summary`, no `open`) makes the whole
+  list fall back to the default, with a warning. `[]`: no rules.
 - `notifications.dnd.allowCritical`: critical ones still peek during Do not disturb.
 - `notifications.dnd.morning`: `HH:MM` where "until morning" ends (the next one).
 - `notifications.history.keep`: `"dismissed"` (an entry stays until dismissed or cleared) or
@@ -352,6 +368,8 @@ The defaults:
   is a calculation, its result above the apps; qalc only after `=`) or `"off"`.
 - `launcher.qalc`: use qalc, when it is on `PATH`, for what the built-in calculator can't read.
 - `launcher.run`: `$` and Shift+Enter run commands.
+- `launcher.tab`: `"mode"` (Tab switches between apps, calculator and command, Shift+Tab back)
+  or `"next"` (Tab and Shift+Tab move the selection like Down and Up).
 - `launcher.maxResults`: most apps listed (at least 1).
 - `clipboard.watch`: the shell stores what is copied (see Clipboard); `false` stores nothing
   new, the panel still shows what is kept.

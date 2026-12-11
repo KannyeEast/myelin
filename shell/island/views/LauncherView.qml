@@ -12,11 +12,14 @@ import qs.widgets
 
 // Launcher: type to search apps (best match first; an empty field lists the
 // most launched), Enter starts the selected one and closes the island.
-// Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P and PageUp/PageDown move; Right (or a
-// click on ›) lists the app's actions ("New private window"), Left or Esc
-// goes back. "=" starts a calculation (Enter copies the result), "$" a
-// command to run; Shift+Enter runs the typed text as a command
-// (launcher.calculator, launcher.run).
+// Up/Down, Ctrl+N/Ctrl+P and PageUp/PageDown move; Right (or a click on ›)
+// lists the app's actions ("New private window"), Left or Esc goes back.
+// "=" starts a calculation (Enter copies the result), "$" a command to run;
+// Shift+Enter runs the typed text as a command (launcher.calculator,
+// launcher.run). Tab switches the mode by rewriting that prefix: apps, then
+// calculator, then command, then apps (Shift+Tab backwards; modes turned off
+// are skipped). launcher.tab "next" makes Tab/Shift+Tab move instead; in an
+// app's actions they always move.
 PanelView {
     id: root
 
@@ -26,6 +29,15 @@ PanelView {
     readonly property bool runMode: config.run && query.startsWith("$")
     readonly property string calcText: calcMode ? query.substring(1).trim() : ""
     readonly property string runText: runMode ? query.substring(1).trim() : ""
+
+    // The modes Tab steps through, in order: "apps" (no prefix), "calc" (=),
+    // "run" ($); only the ones turned on
+    readonly property var modes: ["apps"].concat(config.calculator !== "off" ? ["calc"] : [], config.run ? ["run"] : [])
+    readonly property var prefixes: ({
+            apps: "",
+            calc: "=",
+            run: "$"
+        })
 
     readonly property var apps: calcMode || runMode ? [] : Apps.search(query)
     // "auto": a calculation typed without the prefix shows its result first
@@ -130,6 +142,28 @@ PanelView {
         IslandState.close();
     }
 
+    // Tab and Shift+Tab under launcher.tab "mode": the next or previous mode,
+    // keeping what is typed after the prefix. Taken even when apps is the only
+    // mode, so they never move the selection there. In an app's actions they
+    // stay with the search field and move like Down/Up.
+    function keys(event: var): bool {
+        if (config.tab !== "mode" || actionsOf !== null)
+            return false;
+        if (event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab)
+            return false;
+        stepMode(event.key === Qt.Key_Backtab ? -1 : 1);
+        return true;
+    }
+
+    function stepMode(step: int): void {
+        if (modes.length < 2)
+            return;
+        const current = calcMode ? "calc" : runMode ? "run" : "apps";
+        const text = current === "apps" ? query : query.substring(1);
+        const next = modes[(modes.indexOf(current) + step + modes.length) % modes.length];
+        search.setText(prefixes[next] + text);
+    }
+
     function iconSource(icon: string): string {
         if (icon.startsWith("/"))
             return "file://" + icon;
@@ -160,9 +194,12 @@ PanelView {
     SearchBox {
         id: search
 
-        placeholder: "Search apps"
+        // The other modes, while Tab switches to them
+        placeholder: root.config.tab === "mode" && root.modes.length > 1 ? "Search apps · Tab: " + root.modes.slice(1).map(m => root.prefixes[m] + " " + m).join(", ") : "Search apps"
+        glyph: root.calcMode || root.runMode ? root.prefixes[root.calcMode ? "calc" : "run"] : ""
         countText: root.actionsOf ? "" : root.calcMode || root.runMode ? "" : root.apps.length + " / " + Apps.entries.length
         backOnLeft: root.actionsOf !== null
+        keyFilter: event => root.keys(event)
         onMoved: delta => root.select(root.selected + delta)
         onPaged: delta => root.select(root.selected + delta * root.pageRows())
         onAccepted: root.activate(root.rows[root.selected])

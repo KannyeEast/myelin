@@ -100,6 +100,18 @@ Singleton {
                 stackTags: true,
                 // A progress bar from the "value" hint
                 progress: true,
+                // A click on the peek of a notification without actions
+                // opens the state of the first rule that matches (app name
+                // and summary: whole text, any case; one left out matches
+                // any), else the notifications view. niri's screenshot
+                // notification: the image is in the clipboard.
+                clickOpens: [
+                    {
+                        app: "niri",
+                        summary: "Screenshot captured",
+                        open: "clipboard"
+                    }
+                ],
                 dnd: {
                     // Critical ones still peek during Do not disturb
                     allowCritical: true,
@@ -137,6 +149,10 @@ Singleton {
                 qalc: true,
                 // "$ cmd" runs a command; Shift+Enter runs the typed text
                 run: true,
+                // "mode": Tab switches between apps, calculator and command
+                // (Shift+Tab backwards); "next": Tab and Shift+Tab move the
+                // selection like Down and Up
+                tab: "mode",
                 // Most results listed
                 maxResults: 50
             },
@@ -175,7 +191,8 @@ Singleton {
     // oneOf: the allowed strings; min: the smallest number; max: the largest
     // number; integer: whole numbers only; pattern + hint: a string format; element: the kind of an
     // array's items (else the kind of the default's first item); nonEmpty:
-    // an array needs at least one item.
+    // an array needs at least one item; each: function(item) giving what is
+    // wrong with one array item, or "" (one bad item drops the whole array).
     readonly property var rules: ({
             "island.closeDelay": {
                 min: 0
@@ -211,6 +228,23 @@ Singleton {
             "notifications.dedupeWindow": {
                 min: 0
             },
+            "notifications.clickOpens": {
+                each: r => {
+                    for (const k of Object.keys(r)) {
+                        if (!["app", "summary", "open"].includes(k))
+                            return `unknown key ${k}`;
+                    }
+                    for (const k of ["app", "summary"]) {
+                        if (r[k] !== undefined && (typeof r[k] !== "string" || r[k] === ""))
+                            return `${k} should be a non-empty string`;
+                    }
+                    if (r.app === undefined && r.summary === undefined)
+                        return "needs app or summary";
+                    if (typeof r.open !== "string" || r.open === "")
+                        return "needs open, a state name";
+                    return "";
+                }
+            },
             "notifications.dnd.morning": {
                 pattern: /^([01][0-9]|2[0-3]):[0-5][0-9]$/,
                 hint: "HH:MM"
@@ -230,6 +264,9 @@ Singleton {
             },
             "launcher.calculator": {
                 oneOf: ["prefix", "auto", "off"]
+            },
+            "launcher.tab": {
+                oneOf: ["mode", "next"]
             },
             "launcher.maxResults": {
                 min: 1,
@@ -324,6 +361,11 @@ Singleton {
             const bad = want === "" ? -1 : v.findIndex(x => kind(x) !== want);
             if (bad >= 0)
                 return `should hold only ${want} values, not ${kind(v[bad])}`;
+            for (let i = 0; rule.each && i < v.length; i++) {
+                const problem = rule.each(v[i]);
+                if (problem !== "")
+                    return `item ${i + 1}: ${problem}`;
+            }
             return rule.nonEmpty && v.length === 0 ? "should not be empty" : "";
         }
         if (rule.oneOf && !rule.oneOf.includes(v))
