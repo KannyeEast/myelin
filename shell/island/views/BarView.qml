@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 
 import qs.island
@@ -5,71 +7,129 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// Normal bar: workspaces, clock over the synth, battery, tray. The state icons
-// live in the dock under it.
+// Normal bar: three zones of parts (bar.left, bar.center, bar.right: the
+// workspace dots, the clock, the battery, the tray) over the synth. The state
+// icons live in the dock under it.
 IslandView {
     id: root
 
     required property string output
 
-    // The clock stays centred, so the wider side sets the width on both sides
-    implicitWidth: Math.max(Theme.barMinWidth, Theme.clockWidth + 2 * (Math.max(leftGroup.implicitWidth, rightGroup.implicitWidth) + Theme.barPadding))
+    // The parts by their names in the settings
+    readonly property var parts: ({
+            workspaces: workspacesPart,
+            clock: clockPart,
+            battery: batteryPart,
+            tray: trayPart
+        })
+
+    // The centre zone stays centred, so the wider side sets the width on both sides
+    implicitWidth: Math.max(Theme.barMinWidth, Math.max(Theme.clockWidth, centerZone.implicitWidth) + 2 * (Math.max(leftZone.implicitWidth, rightZone.implicitWidth) + Theme.barPadding))
     implicitHeight: Theme.barHeight
     radius: Theme.barRadius
+
+    // A loaded part that has something to show (`shown`); a battery without
+    // a battery, dots without workspaces and an empty tray take no room.
+    // Takes var: the parts' own `shown` is unknown to the linter on Item.
+    function shown(part: var): bool {
+        return part !== null && part.shown;
+    }
+
+    // One zone: its parts in a row, in the order of the settings
+    component Zone: Row {
+        id: zone
+
+        required property var names
+
+        anchors.verticalCenter: parent.verticalCenter
+
+        Repeater {
+            model: zone.names
+
+            Loader {
+                required property string modelData
+
+                anchors.verticalCenter: parent.verticalCenter
+                sourceComponent: root.parts[modelData]
+                visible: root.shown(item)
+            }
+        }
+    }
 
     // The bar itself takes no clicks (owner): only the workspace dots and
     // the tray icons do
     Synth {
-        // All the free space between the dots and the tray
+        // All the free space between the left and right zones
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.left: leftGroup.right
-        anchors.right: rightGroup.left
+        anchors.left: leftZone.right
+        anchors.right: rightZone.left
         anchors.leftMargin: Theme.barGroupGap
         anchors.rightMargin: Theme.barGroupGap
-        running: root.active
+        // Off: hidden, and cava doesn't run
+        visible: Settings.bar.synth
+        running: root.active && Settings.bar.synth
     }
 
     // Centred on the bar, whatever sits left and right of it
-    Label {
-        anchors.centerIn: parent
-        text: Clock.time + " · " + Clock.date
-        font.weight: Font.DemiBold
+    Zone {
+        id: centerZone
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: Theme.barGroupGap
+        names: Settings.bar.center
     }
 
-    Row {
-        id: leftGroup
+    Zone {
+        id: leftZone
 
         anchors.left: parent.left
         anchors.leftMargin: Theme.barPadding
-        anchors.verticalCenter: parent.verticalCenter
         spacing: 14
-
-        WorkspaceDots {
-            anchors.verticalCenter: parent.verticalCenter
-            output: root.output
-            interactive: true
-            visible: count > 0
-        }
-
+        names: Settings.bar.left
     }
 
-    Row {
-        id: rightGroup
+    Zone {
+        id: rightZone
 
         anchors.right: parent.right
         anchors.rightMargin: Theme.barPadding
-        anchors.verticalCenter: parent.verticalCenter
         spacing: 10
+        names: Settings.bar.right
+    }
 
-        // Only with a laptop battery: green on AC, red when low on battery
+    Component {
+        id: workspacesPart
+
+        WorkspaceDots {
+            readonly property bool shown: count > 0
+
+            output: root.output
+            interactive: true
+        }
+    }
+
+    Component {
+        id: clockPart
+
+        Label {
+            readonly property bool shown: true
+
+            text: Clock.bar
+            font.weight: Font.DemiBold
+        }
+    }
+
+    // Only with a laptop battery: green on AC, red when low on battery
+    Component {
+        id: batteryPart
+
         Row {
             id: battery
 
+            readonly property bool shown: Power.hasBattery
             readonly property color tint: Power.batteryLow ? Theme.bad : Power.charging ? Theme.ok : Theme.textDim
 
-            anchors.verticalCenter: parent.verticalCenter
-            visible: Power.hasBattery
             spacing: 4
 
             Icon {
@@ -95,13 +155,26 @@ IslandView {
                 font.pixelSize: Theme.smallFontSize
             }
         }
+    }
 
-        Repeater {
-            model: Tray.items
+    // The tray icons, 10 apart like the right zone's parts
+    Component {
+        id: trayPart
 
-            TrayItem {
-                required property var modelData
-                item: modelData
+        Row {
+            readonly property bool shown: icons.count > 0
+
+            spacing: 10
+
+            Repeater {
+                id: icons
+
+                model: Tray.shown
+
+                TrayItem {
+                    required property var modelData
+                    item: modelData
+                }
             }
         }
     }

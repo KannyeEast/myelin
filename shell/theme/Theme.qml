@@ -73,7 +73,7 @@ Singleton {
     readonly property int notificationPeekHeight: 46
     readonly property int notificationPeekRadius: 18
 
-    // The clock's part of the bar
+    // The bar's centre zone (the clock) is at least this wide
     readonly property int clockWidth: 210
 
     // Compact until a panel opens, then as wide as the panel
@@ -110,6 +110,4 @@ Singleton {
     readonly property int fadeOutDuration: 60
     // Small things inside a view: dots, toggles, row highlights
     readonly property int quickDuration: 100
-    readonly property int hoverOpenDelay: 40
-    readonly property int hoverCloseDelay: 250
 }

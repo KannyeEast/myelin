@@ -157,7 +157,8 @@ ShellRoot {
             IslandState.toggle();
             root.focusIsland();
         }
-        // Any mode but peek (a peek only comes from events); rest closes
+        // Any mode but peek (a peek only comes from events) and states that
+        // are off (IslandState.enabled); rest closes
         function open(mode: string): void {
             IslandState.open(mode, false);
             root.focusIsland();
@@ -317,6 +318,17 @@ ShellRoot {
         }
         function previous(): void {
             Media.previous();
+        }
+    }
+
+    // myelin ipc call tray list
+    // One line per tray item, "id<TAB>title" (hidden ones too), the names
+    // tray.hide takes.
+    IpcHandler {
+        target: "tray"
+
+        function list(): string {
+            return Tray.list();
         }
     }
 

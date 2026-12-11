@@ -12,7 +12,7 @@ nix run . -- ipc show                      # list IPC functions
 ```
 
 The bar's synth needs [cava](https://github.com/karlstav/cava) at runtime; the package puts it on
-`PATH`, `nix develop` provides it. Joining new WPA-Enterprise (802.1X) and hidden Wi-Fi networks
+`PATH`, `nix develop` provides it (with `bar.synth: false` cava never runs). Joining new WPA-Enterprise (802.1X) and hidden Wi-Fi networks
 needs `nmcli` on `PATH` from the system's NetworkManager; it isn't bundled, as it has to match the
 running NetworkManager. Without it those entries are hidden; everything else works.
 
@@ -68,6 +68,8 @@ Brightness.
 `myelin ipc call wallpaper <fn>`: `set <path>`, `next`, `previous`, `random`, `get` (the image's
 path), `setOutput <path> <output>` (only with `wallpaper.perOutput`); see Wallpaper.
 `myelin ipc call lock <fn>`: `lock`, `isLocked`; there is no unlock (see Lock).
+`myelin ipc call tray list`: one line per tray item, its id and title separated by a tab, the
+names `tray.hide` takes (hidden items too).
 `myelin ipc call idle <fn>`: `keepAwake` (no idle stage runs until `allowSleep` or a restart),
 `allowSleep`, `toggle`; see Idle.
 `myelin ipc call notifications <fn>`: `dismissLatest`, `invokeLatest` (its default action, else
@@ -78,8 +80,11 @@ else the newest in the history.
 States for `open`: `bar`, `launcher`, `sound`, `network`, `notifications`, `clipboard`, `wallpaper`,
 `power`, `media`, `vpn`, `server`; `rest` closes. `mode` may also answer `peek`: the compact view of
 one event (a volume or brightness key, a notification) that closes on its own (a notification
-without a timeout stays until clicked or dismissed); `open peek` is refused. Every state has an icon in the dock under the bar; the bar itself takes no clicks
-(only its workspace dots and tray icons do).
+without a timeout stays until clicked or dismissed); `open peek` is refused. A state that is off
+(`island.states`; VPN and Server with `vpn.enable` and `server.enable`, off by default: their views
+show sample data until those modules are built) is refused with a warning in the log and has no
+dock icon. Every state that is on has an icon in the dock under the bar (`dock.items` sets which
+and their order); the bar itself takes no clicks (only its workspace dots and tray icons do).
 
 The sound view has the volume of the default output with a mute button, a brightness slider per
 display and one for the keyboard light (see Brightness), a list of
@@ -101,7 +106,9 @@ binds {
 A state opened by IPC or a click is pinned: it takes the keyboard, closes on Escape or a click
 anywhere outside it, and closes on its own `island.closeDelay` after the pointer left it, unless a
 text field, a Bluetooth pairing prompt or a tray menu is open. Hovering the top edge opens the bar
-without the keyboard; it closes shortly after the pointer leaves.
+without the keyboard (`island.hover.openDelay` ms after the pointer got there); it closes
+`island.hover.closeDelay` ms after the pointer leaves. With `island.hover.open: false` the pointer
+opens nothing: only keybinds, IPC and peeks open the island.
 
 A keybind pressed while another monitor has the focus moves the focus to the island's monitor (niri
 gives the island the keyboard only there), and the cursor with it: to that monitor's centre, or with
@@ -115,7 +122,7 @@ focus where it went. Off with `island.restoreFocus: false` (the focus stays on t
 A fullscreen window (a video, a game) on the island's monitor hides the rest notch: nothing to see,
 hovering the top edge opens nothing. Volume and brightness peeks still show, notification peeks wait until the
 window leaves fullscreen (critical ones show at once), and a keybind or a Bluetooth pairing request
-opens the island as usual; once closed it is hidden again. A side monitor's notch hides the same way.
+(when the network view is on) opens the island as usual; once closed it is hidden again. A side monitor's notch hides the same way.
 On niri this follows the window that last had the focus on that monitor: a floating window focused
 over the fullscreen one shows the notch, and windowed fullscreen (`toggle-windowed-fullscreen`)
 counts as fullscreen. Off with `island.fullscreen.hide: false`.
@@ -471,6 +478,11 @@ values replace. A value of the wrong type, a colour Qt can't read, a value outsi
 (below) or an unknown key gets a warning in the log and the default; a file that isn't valid JSON
 gets a warning and the last good settings stay.
 
+The bar has three zones, `bar.left`, `bar.center` (in the middle of the bar) and `bar.right`, each
+a list of parts in the order shown: `workspaces` (the dots), `clock`, `battery` (only with a laptop
+battery) and `tray`. The states that can open are the ones `island.states` lists (rest, the bar
+and peeks always can); VPN and Server have their own switches, `vpn.enable` and `server.enable`.
+
 The defaults:
 
 ```json
@@ -484,11 +496,29 @@ The defaults:
   "fonts": { "ui": "sans-serif", "uiSize": 11, "mono": "monospace", "monoSize": 11 },
   "bluetooth": { "agent": true },
   "island": {
+    "states": [
+      "launcher", "sound", "network", "notifications", "clipboard", "wallpaper", "media", "power"
+    ],
+    "hover": { "open": true, "openDelay": 40, "closeDelay": 250 },
     "closeDelay": 3000,
     "restoreFocus": true,
     "peek": { "volume": 1500, "brightness": 1500, "keyboard": 1500 },
     "fullscreen": { "hide": true, "notifications": "wait" }
   },
+  "bar": {
+    "left": ["workspaces"], "center": ["clock"], "right": ["battery", "tray"], "synth": true
+  },
+  "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
+  "dock": {
+    "items": [
+      "launcher", "clipboard", "wallpaper", "media", "sound", "network", "vpn", "server",
+      "notifications", "power"
+    ]
+  },
+  "tray": { "hide": [] },
+  "battery": { "low": 0.15 },
+  "vpn": { "enable": false },
+  "server": { "enable": false },
   "notifications": {
     "popups": "queue", "queueMax": 32, "respectAppTimeout": true,
     "timeout": { "low": 5000, "normal": 5000, "critical": 0 },
@@ -551,7 +581,18 @@ The defaults:
 - `fonts.ui`, `fonts.uiSize`, `fonts.monoSize`: not used by the shell yet.
 - `bluetooth.agent`: the shell is BlueZ's pairing agent (codes, devices pairing from their side,
   service requests). `false` for a system that runs its own agent (e.g. blueman); without any
-  agent only devices that need no code pair.
+  agent only devices that need no code pair. Also off while `network` is left out of
+  `island.states` (the prompts live in the network view).
+- `island.states`: the states that can open (by keybind, IPC, the dock, a peek click); one left
+  out has no dock icon and a request to open it gets a warning. Names: `launcher`, `sound`,
+  `network`, `notifications`, `clipboard`, `wallpaper`, `media`, `power`. A state turned off while
+  open closes. A click on a peek whose state is off opens the peek's own state (sound for volume
+  and brightness, notifications for a notification), or nothing when that one is off too.
+- `island.hover.open`: the pointer at the top edge opens the bar; `false`: it can't (keybinds, IPC
+  and peeks only).
+- `island.hover.openDelay`, `island.hover.closeDelay`: ms the pointer rests on the notch before
+  the bar opens, and ms after it left a hover-opened bar until it closes (whole numbers, 0 or
+  more).
 - `island.closeDelay`: ms after the pointer left a pinned state until it closes.
 - `island.restoreFocus`: a keybind on another monitor moved the focus to the island's; when the
   island closes, the focus goes back to that monitor's window. `false`: it stays on the island's
@@ -565,6 +606,23 @@ The defaults:
 - `island.fullscreen.notifications`: while the notch is hidden, `"wait"` keeps notification peeks
   in the queue until the fullscreen window is gone (critical ones still show), `"show"` peeks them
   as usual.
+- `bar.left`, `bar.center`, `bar.right`: the parts in each zone of the bar, in order: `workspaces`,
+  `clock`, `battery`, `tray`. A list may be empty and may name a part twice; an unknown name drops
+  that list to its default.
+- `bar.synth`: the LED panel in the bar's free space, following the spectrum; `false` hides it and
+  cava doesn't run.
+- `clock.time`, `clock.date`: Qt date formats (as `Qt.formatDateTime` takes them, not empty) for
+  the bar and the lock screen, e.g. `"h:mm AP"`, `"dddd d MMMM"`; text in single quotes stays as
+  it is. A format with seconds (`s`) makes the clock tick every second.
+- `clock.bar`: the bar's clock text; `{time}` and `{date}` stand for the two formats above.
+- `dock.items`: the dock's icons, in order: `launcher`, `clipboard`, `wallpaper`, `media`,
+  `sound`, `network`, `vpn`, `server`, `notifications`, `power`. A state that is off has no icon
+  whatever this says; an unknown name drops the list to its default.
+- `tray.hide`: tray items not shown, by id or title (any case; `myelin ipc call tray list` shows
+  both).
+- `battery.low`: below this charge (0 to 1) on battery, the bar's battery turns red.
+- `vpn.enable`, `server.enable`: the VPN and Server states, their dock icons and their rows in the
+  network view. Off by default: both show sample data until their modules are built.
 - `notifications.popups`: `"queue"` (one peek at a time, the others wait) or `"replace"` (a new
   one replaces the one showing; a non-critical one never replaces a critical one).
 - `notifications.queueMax`: most peeks waiting (at least 1); when full, the oldest non-critical
@@ -719,8 +777,9 @@ rebuild it.
 - `nix/locktest.nix`, `nix/locktest/`: `nix run .#locktest`
 
 Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in
-`IslandBody.panels` plus the view itself in the drawer, its name in `IslandState.modes`, and an
-icon in `Dock`.
+`IslandBody.panels` plus the view itself in the drawer, its name in `IslandState.modes`, an icon
+in `Dock` (a component in `Dock.icons`), and its name in the defaults and rules of `island.states`
+and `dock.items` in `Settings`.
 
 ## License
 

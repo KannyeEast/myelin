@@ -28,7 +28,8 @@ Singleton {
     // On AC rather than "Charging": a charge threshold holds the battery in
     // PendingCharge while plugged in
     readonly property bool charging: hasBattery && !UPower.onBattery
-    readonly property bool batteryLow: hasBattery && UPower.onBattery && batteryLevel < 0.15
+    // Red in the bar below battery.low
+    readonly property bool batteryLow: hasBattery && UPower.onBattery && batteryLevel < Settings.battery.low
 
     // Set once at start by the check below. PowerProfiles is only touched when
     // true: without the daemon it would log a warning on first use.

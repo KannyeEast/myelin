@@ -49,6 +49,20 @@ Singleton {
                 agent: true
             },
             island: {
+                // The states that can open (keybind, IPC, dock, a peek click);
+                // one left out has no dock icon. Rest, the bar and peeks
+                // always exist; VPN and Server have their own vpn.enable and
+                // server.enable.
+                states: ["launcher", "sound", "network", "notifications", "clipboard", "wallpaper", "media", "power"],
+                hover: {
+                    // The pointer at the top edge opens the bar; false: only
+                    // keybinds, IPC and peeks open the island
+                    open: true,
+                    // ms the pointer rests on the notch before the bar opens,
+                    // and after it left the hover-opened bar before it closes
+                    openDelay: 40,
+                    closeDelay: 250
+                },
                 // A state opened on purpose (keybind, dock click) closes this
                 // many ms after the pointer left it, unless a text field is open
                 closeDelay: 3000,
@@ -75,6 +89,51 @@ Singleton {
                     // ones still show); "show" peeks them as usual
                     notifications: "wait"
                 }
+            },
+            bar: {
+                // What the bar shows in each zone, in order: "workspaces"
+                // (the dots), "clock", "battery" (only with a laptop
+                // battery), "tray". The centre zone sits in the middle of
+                // the bar; a name may appear more than once.
+                left: ["workspaces"],
+                center: ["clock"],
+                right: ["battery", "tray"],
+                // The LED panel following the spectrum (cava) in the free
+                // space; off: cava doesn't run
+                synth: true
+            },
+            clock: {
+                // Qt date formats (HH:mm, h:mm AP, ddd d MMM, …); text in
+                // single quotes stays as it is. The clock ticks every second
+                // while a format shows seconds (s).
+                time: "HH:mm",
+                date: "ddd d MMM",
+                // The bar's clock: {time} and {date} stand for the two above
+                bar: "{time} · {date}"
+            },
+            dock: {
+                // The icons under the bar, in order; a state that is off
+                // (island.states, vpn.enable, server.enable) has none
+                items: ["launcher", "clipboard", "wallpaper", "media", "sound", "network", "vpn", "server", "notifications", "power"]
+            },
+            tray: {
+                // Tray items not shown, by id or title (any case);
+                // `myelin ipc call tray list` lists both
+                hide: []
+            },
+            battery: {
+                // Below this charge (0..1) on battery, the bar's battery is red
+                low: 0.15
+            },
+            vpn: {
+                // The VPN state, its dock icon and its row in the network
+                // view (sample data until the VPN module is built)
+                enable: false
+            },
+            server: {
+                // The Server state, its dock icon and its row in the network
+                // view (sample data until the Server module is built)
+                enable: false
             },
             notifications: {
                 // "queue": one peek at a time, the others wait their turn.
@@ -287,6 +346,17 @@ Singleton {
     // function(item) giving what is wrong with one array item, or "" (one bad
     // item drops the whole array).
     readonly property var rules: ({
+            "island.states": {
+                each: among(["launcher", "sound", "network", "notifications", "clipboard", "wallpaper", "media", "power"])
+            },
+            "island.hover.openDelay": {
+                min: 0,
+                integer: true
+            },
+            "island.hover.closeDelay": {
+                min: 0,
+                integer: true
+            },
             "island.closeDelay": {
                 min: 0
             },
@@ -301,6 +371,33 @@ Singleton {
             },
             "island.fullscreen.notifications": {
                 oneOf: ["wait", "show"]
+            },
+            "bar.left": {
+                each: among(barParts)
+            },
+            "bar.center": {
+                each: among(barParts)
+            },
+            "bar.right": {
+                each: among(barParts)
+            },
+            "clock.time": {
+                pattern: /./,
+                hint: "a Qt time format (e.g. HH:mm)"
+            },
+            "clock.date": {
+                pattern: /./,
+                hint: "a Qt date format (e.g. ddd d MMM)"
+            },
+            "dock.items": {
+                each: among(["launcher", "clipboard", "wallpaper", "media", "sound", "network", "vpn", "server", "notifications", "power"])
+            },
+            "tray.hide": {
+                element: "string"
+            },
+            "battery.low": {
+                min: 0,
+                max: 1
             },
             "notifications.popups": {
                 oneOf: ["queue", "replace"]
@@ -479,6 +576,14 @@ Singleton {
             }
         })
 
+    // What the bar's zones can hold (bar.left, bar.center, bar.right)
+    readonly property list<string> barParts: ["workspaces", "clock", "battery", "tray"]
+
+    // An `each` rule for a list of names from a fixed set
+    function among(names: var): var {
+        return x => names.includes(x) ? "" : `unknown name "${x}" (known: ${names.join(", ")})`;
+    }
+
     // What the file set, as parsed (for the settings page later)
     property var file: ({})
     // The defaults with the file's valid values merged over them
@@ -488,11 +593,20 @@ Singleton {
     readonly property var palette: values.palette
     readonly property var fonts: values.fonts
     readonly property bool bluetoothAgent: values.bluetooth.agent
+    readonly property var islandStates: values.island.states
+    readonly property var hover: values.island.hover
     readonly property int islandCloseDelay: values.island.closeDelay
     readonly property bool islandRestoreFocus: values.island.restoreFocus
     readonly property var peekDurations: values.island.peek
     readonly property bool fullscreenHide: values.island.fullscreen.hide
     readonly property string fullscreenNotifications: values.island.fullscreen.notifications
+    readonly property var bar: values.bar
+    readonly property var clock: values.clock
+    readonly property var dock: values.dock
+    readonly property var tray: values.tray
+    readonly property var battery: values.battery
+    readonly property var vpn: values.vpn
+    readonly property var server: values.server
     readonly property var notifications: values.notifications
     readonly property var launcher: values.launcher
     readonly property var clipboard: values.clipboard

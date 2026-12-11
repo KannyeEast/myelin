@@ -7,8 +7,9 @@ import qs.services
 
 // What the island shows. IPC, hover and events only go through here.
 //
-// A state is either pinned (opened on purpose: keybind/IPC, a dock click, the
-// synth) or hover-opened (the bar, shown while the pointer is over the notch).
+// A state is either pinned (opened on purpose: keybind/IPC, a dock click, a
+// peek click) or hover-opened (the bar, shown while the pointer is over the
+// notch, island.hover).
 // A pinned state takes the keyboard, closes on Escape and on a click outside,
 // and closes on its own a while after the pointer left it (Island.qml). A
 // hover-opened bar closes shortly after the pointer leaves. A peek is neither:
@@ -69,6 +70,24 @@ Singleton {
     // once they close, the island is hidden again.
     readonly property bool hidden: fullscreen && mode === "rest"
 
+    // A state that can open: rest, peek and the bar always; the others when
+    // island.states lists them, VPN and Server with vpn.enable and
+    // server.enable
+    function enabled(m: string): bool {
+        if (m === "rest" || m === "peek" || m === "bar")
+            return true;
+        if (m === "vpn")
+            return Settings.vpn.enable;
+        if (m === "server")
+            return Settings.server.enable;
+        return Settings.islandStates.includes(m);
+    }
+
+    // The setting that turns a state on, for warnings
+    function switchOf(m: string): string {
+        return m === "vpn" || m === "server" ? m + ".enable" : "island.states";
+    }
+
     function open(m: string, byHover: bool): void {
         if (m === "peek") {
             console.warn("island: peek opens on events only, not by open()");
@@ -76,6 +95,10 @@ Singleton {
         }
         if (!modes.includes(m)) {
             console.warn("island: unknown mode", m);
+            return;
+        }
+        if (!enabled(m)) {
+            console.warn(`island: ${m} is off (${switchOf(m)})`);
             return;
         }
         if (m === "rest") {
@@ -166,19 +189,40 @@ Singleton {
 
     // A click on the peek: `target` pinned, or with "" the full state behind
     // it (peekTargets). Not through open(): its "opened" would put a clicked
-    // notification back in the queue to peek again.
+    // notification back in the queue to peek again. A target that is off
+    // falls back to the peek's own state; with that off too the peek just
+    // ends.
     function openPeekTarget(target: string): void {
         if (mode !== "peek")
             return;
         const own = peekTargets[peekKind];
         let m = target || own;
-        if (!modes.includes(m) || m === "rest" || m === "peek") {
-            console.warn("island: a peek click can't open", m, "- opening", own);
-            m = own;
+        if (!modes.includes(m) || m === "rest" || m === "peek" || !enabled(m)) {
+            const fallback = enabled(own) ? own : "";
+            // The peek's own state being off is the user's choice: no warning
+            if (m !== own) {
+                const off = modes.includes(m) && !enabled(m) ? `, it is off (${switchOf(m)})` : "";
+                console.warn(`island: a peek click can't open ${m}${off} - ${fallback !== "" ? "opening " + fallback : "closing"}`);
+            }
+            m = fallback;
+        }
+        if (m === "") {
+            closeWith("clicked");
+            return;
         }
         endPeek("clicked");
         mode = m;
         pinned = true;
+    }
+
+    // A state turned off while it is open closes
+    Connections {
+        target: Settings
+
+        function onValuesChanged(): void {
+            if (!root.enabled(root.mode))
+                root.close();
+        }
     }
 
     Timer {

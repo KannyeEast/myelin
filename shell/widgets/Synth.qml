@@ -4,9 +4,10 @@ import qs.services
 import qs.theme
 
 // Decoration behind the bar's clock: an LED panel of small dots, lit from the
-// middle row outwards. Always shown; each column's height follows the output's
-// spectrum (Spectrum, from cava): low frequencies in the centre, high ones at
-// the edges, the left channel on the left. Silent: dim dots, middle row faintly lit.
+// middle row outwards. Shown with bar.synth; each column's height follows the
+// output's spectrum (Spectrum, from cava): low frequencies in the centre, high
+// ones at the edges, the left channel on the left. Silent: dim dots, middle row
+// faintly lit.
 Canvas {
     id: root
 

@@ -3,13 +3,36 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
+// The time and date in the formats of clock.time and clock.date (the bar, the
+// lock screen), and the bar's text from clock.bar.
 Singleton {
-    readonly property date now: clock.date
-    readonly property string time: Qt.formatDateTime(clock.date, "HH:mm")
-    readonly property string date: Qt.formatDateTime(clock.date, "ddd d MMM")
+    id: root
+
+    // A format shows seconds: the clock then ticks every second
+    readonly property bool seconds: showsSeconds(Settings.clock.time) || showsSeconds(Settings.clock.date)
+
+    // For "x min ago" texts (notifications): changes once a minute, also
+    // while the clock ticks seconds, so those texts aren't redone every second
+    readonly property date now: seconds ? minutes.date : clock.date
+    readonly property string time: Qt.formatDateTime(clock.date, Settings.clock.time)
+    readonly property string date: Qt.formatDateTime(clock.date, Settings.clock.date)
+    // clock.bar with {time} and {date} filled in
+    readonly property string bar: Settings.clock.bar.split("{time}").join(time).split("{date}").join(date)
+
+    // An `s` outside quoted text (Qt prints text in single quotes as it is)
+    function showsSeconds(format: string): bool {
+        return format.replace(/'[^']*'/g, "").includes("s");
+    }
 
     SystemClock {
         id: clock
+        precision: root.seconds ? SystemClock.Seconds : SystemClock.Minutes
+    }
+
+    // The minute clock behind `now` while the one above ticks seconds
+    SystemClock {
+        id: minutes
+        enabled: root.seconds
         precision: SystemClock.Minutes
     }
 }

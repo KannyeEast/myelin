@@ -179,7 +179,9 @@ Singleton {
     PairingAgent {
         id: agent
 
-        active: Settings.bluetoothAgent
+        // Only with a place to show its prompts (the network view): without
+        // it another agent (bluetoothctl, blueman) answers the requests
+        active: Settings.bluetoothAgent && Settings.islandStates.includes("network")
         onFinished: (path, ok) => {
             const d = root.pairingDevice;
             if (d && d.dbusPath === path && !d.paired) {

@@ -46,7 +46,13 @@ decided.
   the file (hand-written or written by the Nix module) < the settings page's changes in `~/.local/state/myelin/`.
   Reloaded on change. The page never writes into the file (it may be a read-only Nix store link).
 - **Optional modules, off by default:** VPN (NetworkManager or a configurable CLI) and Server (any Prometheus
-  URL plus queries). Built after the core; until then their mock views are always shown.
+  URL plus queries). Built after the core; until then their mock views, dock icons and network rows show only
+  with `vpn.enable` / `server.enable` (off: since 2026-12-11 they are gone with an empty settings file).
+- **Configurability, round 1 (2026-12-11):** the bar's zones and parts (`bar.left/center/right`), the synth
+  (`bar.synth`, off: no cava), the clock's formats (`clock.*`), which states exist (`island.states`), the dock's
+  icons and order (`dock.items`), hidden tray items (`tray.hide`), hover opening and its delays
+  (`island.hover.*`) and the low-battery threshold (`battery.low`) are settings; the defaults are the look
+  before. Theme sizes and timings come in a later round.
 - **Fonts:** the island's own text uses the monospace font setting. The UI font setting is for the other apps.
 - Sizes and motion come from the design draft and live in `shell/theme/Theme.qml`.
 - **No media peek.** A peek on a track change was built and dropped (owner, 2026-12-10): not even worth an
@@ -74,11 +80,12 @@ decided.
   elsewhere reach the windows below; while a state is pinned, the click catcher (below) takes them.
 - The morph is animated inside the surface; the surface itself does not resize per frame.
 - Opened by: a compositor keybind → quickshell IPC (`island open <state>`, `island toggle`), a dock icon (every
-  state has one), hovering the top edge (the bar), events (a peek). The bar itself takes no clicks, only its
+  state that is on has one), hovering the top edge (the bar; `island.hover.open`), events (a peek). A state
+  that is off (`island.states`, `vpn.enable`, `server.enable`) opens by none of them and closes when turned off. The bar itself takes no clicks, only its
   workspace dots and tray icons.
 - **Pinned vs hover-opened.** A state opened on purpose (IPC, a dock click, a click on a peek, a
   Bluetooth pairing request) is pinned. Hovering the top edge opens the bar unpinned: it takes no keyboard and
-  closes 250 ms after the pointer leaves. A dock click on a hover-opened bar pins; `toggle` pins a hover-opened
+  closes 250 ms (`island.hover.closeDelay`) after the pointer leaves. A dock click on a hover-opened bar pins; `toggle` pins a hover-opened
   bar or a peek as the bar, and closes anything pinned.
 - **Auto-close.** A pinned state closes `island.closeDelay` (setting, 3 s) after the pointer is off the
   island, unless a text field is open (launcher, clipboard search, Wi-Fi password and join form, pairing code),
@@ -132,12 +139,13 @@ decided.
 
 1. Rest: thin notch at the top edge (16px), workspace dots only. Peek: a compact row in its place for one
    event (see "How the island works")
-2. Normal bar: workspaces, clock in the centre, battery (only when there is one) and tray on the right. A
-   faint LED dot matrix in the free space around the clock (always shown; its columns follow the output's
-   spectrum, from cava; a click on it opens media). No media title under the clock (owner: distracting); it
-   is in the media state. Under the bar hangs a compact dock with an icon per state (launcher, clipboard,
-   wallpaper, media, sound, network, VPN, server, notifications, power; VPN and server only when enabled,
-   once the optional modules get their switch). Shown on hover; the keybind pins it
+2. Normal bar: workspaces, clock in the centre, battery (only when there is one) and tray on the right (the
+   default zones, `bar.left/center/right`). A faint LED dot matrix in the free space around the clock (on by
+   default, `bar.synth`; its columns follow the output's spectrum, from cava; it takes no clicks). No media
+   title under the clock (owner: distracting); it is in the media state. Under the bar hangs a compact dock
+   with an icon per state (launcher, clipboard, wallpaper, media, sound, network, VPN, server, notifications,
+   power; `dock.items`; VPN and server only with `vpn.enable` / `server.enable`). Shown on hover; the keybind
+   pins it
 3. Launcher: search apps, ranked by how often they are launched; their actions; a calculator (`=`) and
    a command runner (`$`, Shift+Enter). See "Launcher"
 4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume with mute, a brightness slider

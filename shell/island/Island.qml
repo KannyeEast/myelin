@@ -70,20 +70,21 @@ PanelWindow {
         holeHeight: hitArea.height
     }
 
-    // Hovering the notch opens the bar; leaving closes it if hover opened it.
-    // A peek under the pointer stays as it is (so a click on it lands) and
-    // waits until the pointer leaves. Not while hidden: a peek over a
-    // fullscreen window that ended under the pointer would open the bar.
+    // Hovering the notch opens the bar (island.hover.open); leaving closes it
+    // if hover opened it. A peek under the pointer stays as it is (so a click
+    // on it lands) and waits until the pointer leaves. Not while hidden: a
+    // peek over a fullscreen window that ended under the pointer would open
+    // the bar.
     Timer {
         id: hoverOpen
-        interval: Theme.hoverOpenDelay
-        onTriggered: if (hover.hovered && IslandState.mode === "rest" && !IslandState.hidden)
+        interval: Settings.hover.openDelay
+        onTriggered: if (Settings.hover.open && hover.hovered && IslandState.mode === "rest" && !IslandState.hidden)
             IslandState.open("bar", true)
     }
 
     Timer {
         id: hoverClose
-        interval: Theme.hoverCloseDelay
+        interval: Settings.hover.closeDelay
         onTriggered: if (!hover.hovered && IslandState.hoverOpened && !IslandState.trayMenuOpen)
             IslandState.close()
     }
