@@ -27,8 +27,9 @@ Singleton {
     property bool pinned: false
     readonly property bool hoverOpened: expanded && mode !== "peek" && !pinned
 
-    // What the peek shows: "volume" { level, muted }, "notification" { entry }
-    // (a NotificationEntry, live while it shows)
+    // What the peek shows: "volume" { level, muted }, "brightness" { level }
+    // (a brightness key), "keyboard" { level } (a keyboard light key),
+    // "notification" { entry } (a NotificationEntry, live while it shows)
     property string peekKind: ""
     property var peekData: ({})
     // ms the current peek shows; 0 = until clicked or dismissed
@@ -53,6 +54,8 @@ Singleton {
     // another: Notifications.clickTarget)
     readonly property var peekTargets: ({
             volume: "sound",
+            brightness: "sound",
+            keyboard: "sound",
             notification: "notifications"
         })
 

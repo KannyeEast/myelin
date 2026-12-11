@@ -9,18 +9,22 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// Sound: volume with mute and brightness sliders; under them the outputs to
-// pick from (with more than one) and the apps playing audio, each with its own
-// volume and mute. The two lists scroll within what is left of the panel's
-// height, so the panel always fits the surface.
+// Sound: volume with mute, a brightness slider per display (Brightness: the
+// built-in panel, DDC monitors) and one for the keyboard light; under them
+// the outputs to pick from (with more than one) and the apps playing audio,
+// each with its own volume and mute. The two lists scroll within what is
+// left of the panel's height, so the panel always fits the surface.
 PanelView {
     id: root
 
     readonly property bool showSinks: Audio.sinks.length > 1
     readonly property bool showApps: Audio.readyStreams.length > 0
+    // Not `brightness.visible`: that reads false while the view itself is
+    // hidden (opacity 0 before its fade-in), though the column still counts it
+    readonly property bool showBrightness: Brightness.displays.length > 0 || Brightness.keyboard !== null
     // Height for the lists: the panel's maximum less the sliders above them
     // and one gap each
-    readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - volumeRow.implicitHeight - brightness.implicitHeight - 2 * spacing
+    readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - volumeRow.implicitHeight - (showBrightness ? brightness.implicitHeight + spacing : 0) - spacing
 
     // A speaker, struck out while muted; a click toggles
     component MuteButton: Icon {
@@ -46,6 +50,13 @@ PanelView {
         value: root.active
     }
 
+    // DDC monitors are read again when the view opens (they aren't polled)
+    Binding {
+        target: Brightness
+        property: "viewing"
+        value: root.active
+    }
+
     RowLayout {
         id: volumeRow
 
@@ -68,14 +79,40 @@ PanelView {
         }
     }
 
-    LevelSlider {
+    // One slider per display ("Brightness" alone with one, else with the
+    // display's name), then the keyboard light; none without any. A drag
+    // is sent as fast as the display takes it (Brightness coalesces).
+    ColumnLayout {
         id: brightness
 
+        Layout.fillWidth: true
         Layout.leftMargin: 6
         Layout.rightMargin: 6
-        label: "Brightness"
-        value: Brightness.level
-        onMoved: value => Brightness.setLevel(value)
+        visible: root.showBrightness
+        spacing: 10
+
+        Repeater {
+            model: ScriptModel {
+                values: Brightness.displays
+            }
+
+            LevelSlider {
+                id: display
+
+                required property var modelData
+
+                label: Brightness.displays.length > 1 ? "Brightness · " + display.modelData.label : "Brightness"
+                value: display.modelData.level
+                onMoved: value => Brightness.setLevel(display.modelData, value)
+            }
+        }
+
+        LevelSlider {
+            visible: Brightness.keyboard !== null
+            label: "Keyboard light"
+            value: Brightness.keyboard?.level ?? 0
+            onMoved: value => Brightness.setLevel(Brightness.keyboard, value)
+        }
     }
 
     Flickable {

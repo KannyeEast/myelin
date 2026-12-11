@@ -38,6 +38,11 @@ in
       pkgs.xdg-utils
     ];
 
+    # External monitors' brightness (ddcutil, DDC/CI) needs read/write access
+    # to /dev/i2c-*: this loads i2c-dev and gives the seat's user access
+    # (udev uaccess). Without it, no DDC sliders. Set it to false to opt out.
+    hardware.i2c.enable = lib.mkDefault true;
+
     # The notification name is activated through myelin's unit, so a
     # notification sent before the session's target is up still lands here
     # (and no other daemon's activation file takes the name)

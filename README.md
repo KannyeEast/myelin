@@ -25,11 +25,13 @@ programs.myelin.enable = true;
 
 This installs `myelin` (and `notify-send`, from libnotify, `xdg-terminal-exec` for the
 launcher's terminal apps and `xdg-open` for links in notifications; the package itself brings
-cava, qalc, and cliphist, wl-clipboard and wtype for the clipboard history, and the Qt image
-plugins for webp, tiff, avif, jxl and heif wallpapers) and runs it as a systemd user service in the graphical session
+cava, qalc, and cliphist, wl-clipboard and wtype for the clipboard history, the Qt image
+plugins for webp, tiff, avif, jxl and heif wallpapers, and ddcutil for external monitors'
+brightness) and runs it as a systemd user service in the graphical session
 (`graphical-session.target`, restarted on a crash, logs in `journalctl --user -u myelin`). The
-service keeps the system's `PATH`, so `nmcli`, `loginctl` and `systemctl` match the running
-system. It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other
+service keeps the system's `PATH`, so `nmcli`, `loginctl`, `systemctl` and `busctl` match the
+running system. It also turns on `hardware.i2c.enable` (access to `/dev/i2c-*` for ddcutil, see
+Brightness; `hardware.i2c.enable = false;` opts out). It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other
 notification daemons (mako, dunst, swaync) including their D-Bus activation files
 (`services.dbus.packages`). Settings stay a file, `~/.config/myelin/settings.json`. Without the
 module, install `packages.default` and add `spawn-at-startup "myelin"` to niri.
@@ -60,6 +62,8 @@ IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what i
 `submit <code>` (a passkey or PIN).
 `myelin ipc call media <fn>` controls the media view's current player: `toggle`, `next`,
 `previous`.
+`myelin ipc call brightness <fn>`: `up`, `down`, `set <percent>`, `kbdUp`, `kbdDown`, `get`; see
+Brightness.
 `myelin ipc call wallpaper <fn>`: `set <path>`, `next`, `previous`, `random`, `get` (the image's
 path), `setOutput <path> <output>` (only with `wallpaper.perOutput`); see Wallpaper.
 `myelin ipc call notifications <fn>`: `dismissLatest`, `invokeLatest` (its default action, else
@@ -69,11 +73,12 @@ else the newest in the history.
 
 States for `open`: `bar`, `launcher`, `sound`, `network`, `notifications`, `clipboard`, `wallpaper`,
 `power`, `media`, `vpn`, `server`; `rest` closes. `mode` may also answer `peek`: the compact view of
-one event (a volume change, a notification) that closes on its own (a notification
+one event (a volume or brightness key, a notification) that closes on its own (a notification
 without a timeout stays until clicked or dismissed); `open peek` is refused. Every state has an icon in the dock under the bar; the bar itself takes no clicks
 (only its workspace dots and tray icons do).
 
-The sound view has the volume of the default output with a mute button, brightness, a list of
+The sound view has the volume of the default output with a mute button, a brightness slider per
+display and one for the keyboard light (see Brightness), a list of
 the outputs to switch the default to (with more than one) and the apps playing audio, one row
 per app (a browser's tabs share one) with its own volume and mute. The media view shows the track with elapsed and total time; a click or
 drag on its bar seeks, when the player allows it. With more than one player, a list picks the one
@@ -95,7 +100,7 @@ text field, a Bluetooth pairing prompt or a tray menu is open. Hovering the top 
 without the keyboard; it closes shortly after the pointer leaves.
 
 A fullscreen window (a video, a game) on the island's monitor hides the rest notch: nothing to see,
-hovering the top edge opens nothing. Volume peeks still show, notification peeks wait until the
+hovering the top edge opens nothing. Volume and brightness peeks still show, notification peeks wait until the
 window leaves fullscreen (critical ones show at once), and a keybind or a Bluetooth pairing request
 opens the island as usual; once closed it is hidden again. A side monitor's notch hides the same way.
 On niri this follows the window that last had the focus on that monitor: a floating window focused
@@ -315,6 +320,57 @@ layout {
 }
 ```
 
+## Brightness
+
+The sound view has a brightness slider per display (the laptop's panel and every external monitor
+that answers DDC/CI; with more than one, each named) and one for the keyboard light, when there is
+one. The brightness keys call myelin, which sets the level and peeks it (replacing `brightnessctl`
+binds). niri:
+
+```kdl
+binds {
+    XF86MonBrightnessUp allow-when-locked=true { spawn "myelin" "ipc" "call" "brightness" "up"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "myelin" "ipc" "call" "brightness" "down"; }
+    XF86KbdBrightnessUp allow-when-locked=true { spawn "myelin" "ipc" "call" "brightness" "kbdUp"; }
+    XF86KbdBrightnessDown allow-when-locked=true { spawn "myelin" "ipc" "call" "brightness" "kbdDown"; }
+}
+```
+
+Hyprland (`bindel`: repeats while held, works while locked):
+
+```ini
+bindel = , XF86MonBrightnessUp, exec, myelin ipc call brightness up
+bindel = , XF86MonBrightnessDown, exec, myelin ipc call brightness down
+bindel = , XF86KbdBrightnessUp, exec, myelin ipc call brightness kbdUp
+bindel = , XF86KbdBrightnessDown, exec, myelin ipc call brightness kbdDown
+```
+
+IPC (`myelin ipc call brightness <fn>`): `up` and `down` step by `brightness.step` percent, `set
+<percent>` sets a level; they change every display, or with `brightness.keys: "focused"` only the
+one on the focused output (every display when that output has none). `kbdUp` and `kbdDown` step the
+keyboard light (one step when it has at most 10, else `brightness.step` percent). `get` prints
+each display's level and the keyboard light's (`Keyboard N%`).
+
+- The laptop's panel: one backlight from `/sys/class/backlight` (firmware before platform before
+  raw), set through logind (the system's `busctl`), so no udev rule or group is needed; this works
+  only while your session is the one in the foreground. Its levels follow `brightness.curve`:
+  `"exponential"` like `brightnessctl -e` (exponent 4: finer steps when dark) or `"linear"`. It
+  never goes below `brightness.min` (raw units; 1 like `brightnessctl -n`), so it never goes
+  black.
+- External monitors: DDC/CI through ddcutil (it comes with the package), linear (a monitor's own
+  scale). They need read and write access to `/dev/i2c-*`: on NixOS `hardware.i2c.enable = true`,
+  which the module sets (`nixos-rebuild switch` loads the `i2c-dev` module; if the slider is
+  still missing after a switch, reboot); without it the log says so once and
+  monitors get no slider. A monitor whose DDC/CI is off in its menu, or one that doesn't answer,
+  gets none either. DDC is slow (a tenth of a second or more per change): a drag sends the newest
+  value whenever the monitor is free. A monitor plugged in shows up about 2 s later (one more
+  look after 10 s). The `ddcci` kernel driver (ddcci-driver-linux) holds the monitors' DDC
+  address: ddcutil then sees them busy, and myelin skips that driver's backlights; use one or the
+  other. `brightness.ddc: false` leaves monitors alone.
+- Changes made elsewhere (another tool, a firmware key) move the sliders but don't peek: the
+  panel's and the keyboard light's files are watched and read every `brightness.poll` ms,
+  monitors are read again when the sound view opens.
+
 ## Settings
 
 Optional `$XDG_CONFIG_HOME/myelin/settings.json` (else `~/.config/myelin/settings.json`), reloaded on
@@ -337,7 +393,7 @@ The defaults:
   "bluetooth": { "agent": true },
   "island": {
     "closeDelay": 3000,
-    "peek": { "volume": 1500 },
+    "peek": { "volume": 1500, "brightness": 1500, "keyboard": 1500 },
     "fullscreen": { "hide": true, "notifications": "wait" }
   },
   "notifications": {
@@ -370,6 +426,10 @@ The defaults:
     "enable": true, "dir": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
     "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
     "perOutput": false
+  },
+  "brightness": {
+    "keys": "all", "curve": "exponential", "exponent": 4, "min": 1, "step": 5, "ddc": true,
+    "poll": 1000
   }
 }
 ```
@@ -394,6 +454,8 @@ The defaults:
 - `island.closeDelay`: ms after the pointer left a pinned state until it closes.
 - `island.peek.volume`: ms a peek of a volume change stays (a notification's comes from
   `notifications.timeout`).
+- `island.peek.brightness`, `island.peek.keyboard`: ms a peek of a brightness key or a keyboard
+  light key stays.
 - `island.fullscreen.hide`: a fullscreen window hides the rest notch on its monitor (and a side
   monitor's notch).
 - `island.fullscreen.notifications`: while the notch is hidden, `"wait"` keeps notification peeks
@@ -476,6 +538,17 @@ The defaults:
   Wallpaper).
 - `wallpaper.interval`: minutes between timed changes (1 to 10080, a week).
 - `wallpaper.perOutput`: each monitor its own image (see Wallpaper).
+- `brightness.keys`: what the brightness keys change: `"all"` displays or the one on the
+  `"focused"` output (all when that output has none).
+- `brightness.curve`: the laptop panel's levels: `"exponential"` (like `brightnessctl -e`) or
+  `"linear"`; external monitors and the keyboard light are always linear.
+- `brightness.exponent`: the exponential curve's exponent (1 to 10; brightnessctl's `-e` is 4).
+- `brightness.min`: the lowest raw value the panel is set to (a whole number, 0 or more; 0 allows
+  off).
+- `brightness.step`: percent per key press (1 to 50).
+- `brightness.ddc`: external monitors over DDC/CI (ddcutil).
+- `brightness.poll`: ms between reads of the panel's and the keyboard light's files, for changes
+  their watch misses (0 to 60000; 0: off; below 200 counts as 200).
 
 Colours take anything Qt reads as a colour (`#rrggbb`, `#aarrggbb`, names like `red`).
 
@@ -513,7 +586,8 @@ nix build .#plugin                         # the pairing agent's QML module alon
   notification server (queue, Do not disturb, mutes, history), with `NotificationEntry` (one
   notification) and `NotificationStore` (its files and image cache); `Clipboard` is the
   clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call);
-  `Wallpapers` lists the wallpaper folder and keeps the picks
+  `Wallpapers` lists the wallpaper folder and keeps the picks; `Brightness` is the panel's
+  backlight, the keyboard light (both through logind) and external monitors (ddcutil)
 - `shell/wallpaper/`: `WallpaperWindow`, the wallpaper surface of one monitor (not part of the
   island)
 - `shell/widgets/`, `shell/theme/`: shared pieces, colours and sizes

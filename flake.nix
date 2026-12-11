@@ -30,6 +30,7 @@
             pkgs.cliphist # clipboard history, with wl-clipboard and wtype (paste)
             pkgs.wl-clipboard
             pkgs.wtype
+            pkgs.ddcutil # brightness of external monitors (DDC/CI)
             pkgs.kdePackages.qtdeclarative # qmllint, qmlls, qmlformat
             pkgs.nixfmt
           ];

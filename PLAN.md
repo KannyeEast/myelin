@@ -57,6 +57,11 @@ decided.
   Picker: a carousel; a pick applies on Enter; no rotation; the same image on every monitor. The other ways
   are settings: `wallpaper.preview`, `wallpaper.rotate` (timed, login), `wallpaper.perOutput`. A grid
   picker is left for the design pass.
+- **Brightness keys call myelin (owner, 2026-12-11):** `myelin ipc call brightness up|down|kbdUp|kbdDown`
+  sets the level and peeks; no brightnessctl. External monitors over DDC/CI (ddcutil) are included, a
+  slider each; the keyboard light too. Keys change every display (`brightness.keys: "focused"` only the
+  focused output's); the panel's curve is exponential like `brightnessctl -e` (`brightness.curve:
+  "linear"`), never below `brightness.min`. Changes made elsewhere move the sliders, never peek.
 
 ## How the island works
 
@@ -89,15 +94,16 @@ decided.
   another one has it (`Compositor.focusOutput`).
 - **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`island.peek.*`;
   a notification's from `notifications.timeout`, a critical one stays until clicked), then closes: a volume or
-  mute change of the default sink (not the first value, a sink switch or a PipeWire restart), a new
+  mute change of the default sink (not the first value, a sink switch or a PipeWire restart), a
+  brightness or keyboard light key (IPC `brightness`, not changes made elsewhere), a new
   notification (queued, see "Notifications"). Only over the
   rest notch, never over something open; the pointer on it holds it (its time restarts when the pointer
   leaves), a click opens the full state (sound, notifications) pinned; on a notification with actions it
   runs the default one instead, one without actions opens what its `notifications.clickOpens` rule names
-  (default: niri's screenshot notification opens the clipboard), and a right-click dismisses. Brightness gets a peek with its real backend.
+  (default: niri's screenshot notification opens the clipboard), and a right-click dismisses.
 - **Fullscreen.** A fullscreen window (a video) on the island's output hides the rest notch
-  (`island.fullscreen.hide`, on by default): not drawn, no input, the top edge opens nothing. Volume peeks still
-  show; notification peeks wait in the queue until the window is gone (`island.fullscreen.notifications`:
+  (`island.fullscreen.hide`, on by default): not drawn, no input, the top edge opens nothing. Volume and
+  brightness peeks still show; notification peeks wait in the queue until the window is gone (`island.fullscreen.notifications`:
   `"wait"`, or `"show"`), critical ones still show. States opened on purpose (keybind, a pairing request) open
   as usual and end hidden again. A side monitor's notch is unmapped while its output shows a fullscreen window.
   Detection is per output in the compositor layer (`Compositor.fullscreenOn`): Hyprland reports it per
@@ -120,7 +126,8 @@ decided.
    once the optional modules get their switch). Shown on hover; the keybind pins it
 3. Launcher: search apps, ranked by how often they are launched; their actions; a calculator (`=`) and
    a command runner (`$`, Shift+Enter). See "Launcher"
-4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume with mute, brightness sliders;
+4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume with mute, a brightness slider
+   per display and one for the keyboard light (see "Brightness");
    the outputs (default sink picker, with more than one) and the apps playing audio with their own volume
    and mute (one row per app: all of a browser's tabs together), both in one list that scrolls within the
    panel. App streams are bound (PwObjectTracker) only
@@ -322,6 +329,37 @@ than the bar and tucked behind it.
   `$XDG_RUNTIME_DIR/myelin/`, so a restart or (with lingering) a new login in the same boot keeps the image.
 - niri's overview backdrop: myelin can't set it; README gives the layer rule plus the transparent workspace
   background it needs.
+
+## Brightness
+
+- Built: `services/Brightness.qml`. Displays: one backlight from `/sys/class/backlight` (type firmware
+  before platform before raw, max 0 and the ddcci driver's `ddcci*` skipped; its output is the first
+  monitor named eDP*, LVDS* or DSI*) and every monitor `ddcutil detect --terse` lists as "Display N"
+  (invalid, busy, phantom blocks skipped; output from the DRM connector minus `cardN-`). The keyboard
+  light: the first `/sys/class/leds/*::kbd_backlight`. The sysfs list is one inline `sh` run.
+- Writes: backlight and keyboard light through logind `Session.SetBrightness` on
+  `/org/freedesktop/login1/session/auto` (busctl, the system's: no udev rule or group, works only while
+  the session is in the foreground; that refusal is quiet, other errors warn once); DDC with
+  `ddcutil --bus N --noverify setvcp 10` (ddcutil with the package; the module sets
+  `hardware.i2c.enable` with `mkDefault`). One write per device at a time, only the newest value waits;
+  the value asked for (`wanted`) shows at once and is where the next key step starts. Reads are dropped
+  while a write runs or waits and when a change came after they started (a generation counter); a
+  failed write drops `wanted` and reads again.
+- DDC jobs (getvcp, setvcp) run one at a time per bus, buses in parallel; `detect` waits for every bus
+  to be idle and holds new jobs until it ends. A failed read keeps the display and its value, quietly
+  (a monitor in standby doesn't answer); a failed write warns once per bus. Reads: at start, after a
+  detect, when the sound view opens, after a failed write; never polled (slow bus).
+- Reading sysfs: the file (`actual_brightness`, a LED's `brightness`) is watched (inotify; the kernel
+  notifies `actual_brightness` on writes and hotkeys) and read every `brightness.poll` ms; FileView
+  with `preload: false` and `blockAllReads`, so `reload()` + `text()` reads right then.
+- Curve: brightnessctl's formulas (`val_to_percent`, `percent_to_val`, relative steps through percent
+  space, a step that changes nothing moves one raw unit, then the clamp to `[min, max]`); compared
+  against its compiled C in the tests. Two deliberate differences: a negative percent stops at 0
+  (brightnessctl raises it to an even power, so "down" near 0 can go up), and doubles instead of
+  floats (±1 raw on maxima above ~10000). Only the backlight uses the curve.
+- Rescans: 2 s after `Quickshell.screens` changes, once more 10 s later while a monitor has no
+  display, and when `brightness.ddc` changes. IPC `brightness` lives in shell.qml, which turns what
+  the service returns into the peek; the service never imports the island.
 
 ## Design files
 

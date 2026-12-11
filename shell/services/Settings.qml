@@ -55,7 +55,10 @@ Singleton {
                 // How long a peek (the compact view of one event) stays, in ms.
                 // A notification's peek takes its time from notifications.timeout.
                 peek: {
-                    volume: 1500
+                    volume: 1500,
+                    // A brightness key (displays) and a keyboard light key
+                    brightness: 1500,
+                    keyboard: 1500
                 },
                 fullscreen: {
                     // A fullscreen window on the island's output (a video)
@@ -210,6 +213,27 @@ Singleton {
                 // the island's monitor only, the others keep theirs (a
                 // monitor without one shows the shared one)
                 perOutput: false
+            },
+            brightness: {
+                // The brightness keys (IPC brightness up/down/set) change
+                // "all" displays, or only the one on the "focused" output
+                // (all when that one has none)
+                keys: "all",
+                // The built-in panel's levels: "exponential" like
+                // brightnessctl -e (finer steps when dark), or "linear".
+                // External monitors and the keyboard light are linear.
+                curve: "exponential",
+                exponent: 4,
+                // Lowest raw value the built-in panel is set to (like
+                // brightnessctl -n), so it never goes black; 0 allows off
+                min: 1,
+                // Percent per key press
+                step: 5,
+                // External monitors over DDC/CI (ddcutil)
+                ddc: true,
+                // ms between reads of the built-in panel and the keyboard
+                // light, for changes their file watch misses; 0 = off
+                poll: 1000
             }
         })
 
@@ -227,6 +251,12 @@ Singleton {
                 min: 0
             },
             "island.peek.volume": {
+                min: 0
+            },
+            "island.peek.brightness": {
+                min: 0
+            },
+            "island.peek.keyboard": {
                 min: 0
             },
             "island.fullscreen.notifications": {
@@ -345,6 +375,31 @@ Singleton {
                 // Minutes; a Timer's interval is an int of ms (max ~35791 min)
                 min: 1,
                 max: 10080
+            },
+            "brightness.keys": {
+                oneOf: ["all", "focused"]
+            },
+            "brightness.curve": {
+                oneOf: ["exponential", "linear"]
+            },
+            "brightness.exponent": {
+                min: 1,
+                max: 10
+            },
+            "brightness.min": {
+                min: 0,
+                integer: true
+            },
+            "brightness.step": {
+                min: 1,
+                max: 50,
+                integer: true
+            },
+            "brightness.poll": {
+                // 1 to 199 count as 200 (Brightness.qml)
+                min: 0,
+                max: 60000,
+                integer: true
             }
         })
 
@@ -365,6 +420,7 @@ Singleton {
     readonly property var launcher: values.launcher
     readonly property var clipboard: values.clipboard
     readonly property var wallpaper: values.wallpaper
+    readonly property var brightness: values.brightness
 
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/myelin/settings.json"
 
