@@ -23,7 +23,8 @@ imports = [ inputs.myelin.nixosModules.default ];
 programs.myelin.enable = true;
 ```
 
-This installs `myelin` (and `notify-send`, from libnotify) and runs it as a systemd user service in the graphical session
+This installs `myelin` (and `notify-send`, from libnotify, and `xdg-terminal-exec` for the
+launcher's terminal apps) and runs it as a systemd user service in the graphical session
 (`graphical-session.target`, restarted on a crash, logs in `journalctl --user -u myelin`). The
 service keeps the system's `PATH`, so `nmcli`, `loginctl` and `systemctl` match the running
 system. It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other
@@ -124,7 +125,8 @@ which should answer `('quickshell', 'quickshell', …)`.
 - Everything goes to the history (the notifications view), also while a peek isn't shown. The
   dock's bell counts what hasn't been seen; opening the view marks all as seen and drops the
   peeks still waiting. The view groups by app (a group shows its newest entry until opened),
-  shows the text with its links (http, https, mailto open), age, progress, and while the app's
+  shows the text with its links (http, https, mailto open with `xdg-open`, started like a
+  launched app, see Launcher), age, progress, and while the app's
   notification lives its actions; a click on an entry runs its default action. Per entry and
   group: dismiss, mute the app. Clear all.
 - Do not disturb (toggle in the view, or IPC): for 1 hour, until the morning
@@ -150,6 +152,45 @@ Files (they hold message texts: codes, chats). The folders are made 0700 and the
 - `$XDG_CACHE_HOME/myelin/notification-images/` (else `~/.cache/myelin/`): a 96 px copy of each
   entry's image, saved when it arrives (image data dies with the notification, screenshot tools
   overwrite their file); deleted with its entry.
+
+## Launcher
+
+`myelin ipc call island open launcher` (bind it to a key, see above) opens a search over the
+installed apps (their desktop entries; hidden ones left out). It matches the name first (its
+start, a word's start, anywhere, the letters in order, a small typo), then the generic name
+("browser"), keywords, desktop id, comment and categories, case and accents ignored. Apps
+launched often rank higher among similar matches, never above a much better one; an empty field
+lists the most launched first.
+
+- Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Enter starts the app
+  and closes the island, Esc closes.
+- Right (at the end of the text), or a click on `›`, lists the app's actions ("New private
+  window"); Enter runs one, Left or Esc goes back.
+- `=` calculates: `=2*(3+4)` shows 14, Enter copies it. The built-in knows numbers, `+ - * /`,
+  `^` (power, `-2^2` is -4, `2^3^2` is 512), `%` (remainder) and parentheses. With
+  [qalc](https://qalculate.github.io/) on `PATH` it answers the rest (`=5 km to mi`,
+  `=sqrt(2)`); text with `command`, `export`, `load`, `plot`, a quote or a backslash never goes
+  to qalc, as those can run commands or touch files.
+- `$` runs a command: `$ notify-send hi`, Enter runs it with `sh -c` in `$HOME`. Shift+Enter
+  runs whatever is typed as a command, with or without the `$`.
+
+Every launch runs in a systemd scope of its own under `app.slice` (`systemd-run --user
+--scope`, unit `app-myelin-<desktop id>-<random>.scope`), so apps outlive a restart or crash of
+the shell; links from notifications start the same way. The app gets the environment the shell
+was started with, without what the package's wrapper adds for the shell itself (Qt plugin and
+QML paths, `XDG_DATA_DIRS`, `PATH`, `QS_CONFIG_PATH`). Without `systemd-run` apps start as the
+shell's children and end with it (a warning in the log). The log lists every launch's command
+line.
+
+Apps that need a terminal (`Terminal=true`, e.g. htop) start in `launcher.terminal`, by default
+[xdg-terminal-exec](https://github.com/Vladimir-csp/xdg-terminal-exec) (the NixOS module
+installs it), which picks the terminal from `~/.config/xdg-terminals.list` (one desktop id per
+line, e.g. `Alacritty.desktop`): create that file if the system doesn't set one.
+
+How often each app was launched is kept in `$XDG_STATE_HOME/myelin/launcher-usage.json` (else
+`~/.local/state/myelin/`; folder 0700, file 600). Apps that are gone and weren't launched for 90
+days are dropped from it. A file that isn't valid JSON is never overwritten (a warning says so);
+delete it to start over.
 
 ## Settings
 
@@ -186,6 +227,10 @@ The defaults:
       "keep": "dismissed", "persist": true, "maxCount": 100, "maxAgeDays": 7,
       "transient": false, "group": true
     }
+  },
+  "launcher": {
+    "terminal": ["xdg-terminal-exec"], "scope": true, "calculator": "prefix", "qalc": true,
+    "run": true, "maxResults": 50
   }
 }
 ```
@@ -243,6 +288,15 @@ The defaults:
   limit): older entries go.
 - `notifications.history.transient`: keep transient notifications in the history too.
 - `notifications.history.group`: group the history by app.
+- `launcher.terminal`: the command (a list, not empty) an app with `Terminal=true` runs in; the
+  app's command is appended, e.g. `["alacritty", "-e"]`.
+- `launcher.scope`: start each launch in its own systemd scope (see Launcher); `false` starts
+  apps as the shell's children (a shell restart ends them).
+- `launcher.calculator`: `"prefix"` (calculate after `=`), `"auto"` (also any typed text that
+  is a calculation, its result above the apps; qalc only after `=`) or `"off"`.
+- `launcher.qalc`: use qalc, when it is on `PATH`, for what the built-in calculator can't read.
+- `launcher.run`: `$` and Shift+Enter run commands.
+- `launcher.maxResults`: most apps listed (at least 1).
 
 Colours take anything Qt reads as a colour (`#rrggbb`, `#aarrggbb`, names like `red`).
 
@@ -273,7 +327,9 @@ nix build .#plugin                         # the pairing agent's QML module alon
 - `shell/services/`: backends as singletons with small interfaces; a real backend replaces
   a mock by keeping the file's interface. `Compositor` is the compositor layer (workspaces,
   focused output, fullscreen), with the backends `Niri` and `HyprlandIpc`; `Spectrum` runs cava (with `cava.conf`) for the synth;
-  `Bluez` is Bluetooth (the name `Bluetooth` is Quickshell's singleton); `Notifications` is the
+  `Bluez` is Bluetooth (the name `Bluetooth` is Quickshell's singleton); `Apps` is the launcher's
+  search and ranking (with `AppUsage`, its usage file), `Launch` starts apps and commands in
+  their own scope, `Calculator` (with `Calc.js`) the launcher's calculator; `Notifications` is the
   notification server (queue, Do not disturb, mutes, history), with `NotificationEntry` (one
   notification) and `NotificationStore` (its files and image cache)
 - `shell/widgets/`, `shell/theme/`: shared pieces, colours and sizes

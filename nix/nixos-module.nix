@@ -30,6 +30,9 @@ in
       # notify-send: myelin is the notification daemon, so scripts and the
       # user expect the matching sender (the shell itself never calls it)
       pkgs.libnotify
+      # The launcher's default launcher.terminal: starts apps that need a
+      # terminal (Terminal=true) in the user's preferred one
+      pkgs.xdg-terminal-exec
     ];
 
     # The notification name is activated through myelin's unit, so a

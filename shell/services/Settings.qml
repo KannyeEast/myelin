@@ -121,6 +121,24 @@ Singleton {
                     // One group per app
                     group: true
                 }
+            },
+            launcher: {
+                // Runs an app whose desktop entry asks for a terminal
+                // (Terminal=true): this command, then the app's command
+                terminal: ["xdg-terminal-exec"],
+                // Each launch gets its own systemd scope under app.slice
+                // (systemd-run), so it lives on when the shell restarts
+                scope: true,
+                // "prefix": "=2*(3+4)" calculates; "auto": anything typed
+                // that is a calculation; "off"
+                calculator: "prefix",
+                // With the = prefix, qalc (when on PATH) answers what the
+                // built-in can't: units, functions, conversions
+                qalc: true,
+                // "$ cmd" runs a command; Shift+Enter runs the typed text
+                run: true,
+                // Most results listed
+                maxResults: 50
             }
         })
 
@@ -128,7 +146,8 @@ Singleton {
     // warning and the default, like a value of the wrong type.
     // oneOf: the allowed strings; min: the smallest number; integer: whole
     // numbers only; pattern + hint: a string format; element: the kind of an
-    // array's items (else the kind of the default's first item).
+    // array's items (else the kind of the default's first item); nonEmpty:
+    // an array needs at least one item.
     readonly property var rules: ({
             "island.closeDelay": {
                 min: 0
@@ -177,6 +196,16 @@ Singleton {
             },
             "notifications.history.maxAgeDays": {
                 min: 0
+            },
+            "launcher.terminal": {
+                nonEmpty: true
+            },
+            "launcher.calculator": {
+                oneOf: ["prefix", "auto", "off"]
+            },
+            "launcher.maxResults": {
+                min: 1,
+                integer: true
             }
         })
 
@@ -194,6 +223,7 @@ Singleton {
     readonly property bool fullscreenHide: values.island.fullscreen.hide
     readonly property string fullscreenNotifications: values.island.fullscreen.notifications
     readonly property var notifications: values.notifications
+    readonly property var launcher: values.launcher
 
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/myelin/settings.json"
 
@@ -241,7 +271,9 @@ Singleton {
         if (kind(v) === "array") {
             const want = rule.element ?? (d.length > 0 ? kind(d[0]) : "");
             const bad = want === "" ? -1 : v.findIndex(x => kind(x) !== want);
-            return bad < 0 ? "" : `should hold only ${want} values, not ${kind(v[bad])}`;
+            if (bad >= 0)
+                return `should hold only ${want} values, not ${kind(v[bad])}`;
+            return rule.nonEmpty && v.length === 0 ? "should not be empty" : "";
         }
         if (rule.oneOf && !rule.oneOf.includes(v))
             return `should be one of ${rule.oneOf.map(x => `"${x}"`).join(", ")}, not "${v}"`;

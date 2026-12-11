@@ -105,7 +105,8 @@ decided.
    is in the media state. Under the bar hangs a compact dock with an icon per state (launcher, clipboard,
    wallpaper, media, sound, network, VPN, server, notifications, power; VPN and server only when enabled,
    once the optional modules get their switch). Shown on hover; the keybind pins it
-3. Launcher: search apps, ranked by how often they are launched
+3. Launcher: search apps, ranked by how often they are launched; their actions; a calculator (`=`) and
+   a command runner (`$`, Shift+Enter). See "Launcher"
 4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume with mute, brightness sliders;
    the outputs (default sink picker, with more than one) and the apps playing audio with their own volume
    and mute (one row per app: all of a browser's tabs together), both in one list that scrolls within the
@@ -195,6 +196,44 @@ than the bar and tucked behind it.
   touches them. Images are saved at arrival as 96 px PNGs: an Image in a 1x1 transparent layer surface, mapped
   only while images wait, and grabToImage (image-data URLs die with the notification, so it has to happen while
   it lives).
+
+## Launcher
+
+- Built: `services/Apps.qml` over Quickshell's DesktopEntries (Type=Application, not Hidden/NoDisplay,
+  rescanned live). A search index (lowercase, accents dropped) is built once per scan, not per keystroke;
+  items stay the same objects, so the list (a ListView over a ScriptModel compared by identity) keeps its
+  rows while typing. Ranking: name (whole, start, word start, inside, letters in order, a typo of one edit,
+  two from 8 letters), then generic name, keywords, desktop id, comment (3+ letters), categories. Usage adds
+  a bonus capped at 150, below the 300 between a name-start and a name-inside match, so frequency reorders
+  similar matches only. Empty query: most launched, then by name; `launcher.maxResults` rows.
+- Usage counts (`services/AppUsage.qml`): `launcher-usage.json` in the state folder, 0700/600 like the
+  notification files. Never written before it was read (a launch before that is merged afterwards); an
+  empty file is a fresh start; broken JSON or another format is never overwritten. Pruning only on save
+  and only for ids missing from a non-empty app list that weren't launched for 90 days. Actions count for
+  their app; typed commands don't count.
+- Launching (`services/Launch.qml`, also for links in notifications via `xdg-open`): `systemd-run --user
+  --scope --slice=app.slice --unit=app-myelin-<escaped id>-<random>.scope` (systemd's desktop environment
+  naming; no `--unit` past 255 characters), so a launched app is not in myelin.service's cgroup and lives
+  through a shell restart. `launcher.scope` off, or no systemd-run on PATH (warned once): a plain detached
+  child. Quickshell's `execDetached` has no XDG activation token in 0.3.2, so a compositor may not focus
+  the new window on its own. Terminal apps run in `launcher.terminal` (default `xdg-terminal-exec`, which
+  the NixOS module installs); actions follow their app's Terminal key.
+- Environment: the package's wrapper and Quickshell's prefix (not set) Qt plugin and QML paths,
+  `XDG_DATA_DIRS` and `PATH`; unsetting them would also wipe the session's own values (qt6ct, icon
+  themes). So the wrapper's first line saves them as `MYELIN_ORIG_<name>` (only where set, so unset and
+  empty stay apart; `MYELIN_ORIG=1` marks the snapshot), and a launch restores each (unset where it was
+  unset) and drops the `MYELIN_ORIG*` variables and `QS_CONFIG_PATH`. A run from source has no snapshot
+  and leaves them as they are.
+- Calculator (`services/Calculator.qml`, `Calc.js`): a recursive-descent parser, no eval; `^` right-
+  associative and above a sign, `%` remainder, division by zero an error row. What it can't parse goes to
+  `qalc -t -- <text>` (`launcher.qalc`, only with the `=` prefix, not in "auto"): 150 ms debounce, one
+  process, stopped on new input and after 2 s. qalc's command(), export(), load() and plot() run commands or
+  touch files, also as `2export(` or via `\u` escapes, so text containing those names, a quote or a
+  backslash never goes to it. The result is copied through `Clipboard.copyText` (Quickshell.clipboardText)
+  before the island closes, while it still has the keyboard.
+- Keys: the search field takes them all in one handler before TextInput (Enter with and without Shift,
+  Tab and Backtab so the focus stays); Right opens actions only at the end of the text with nothing
+  selected, Left goes back only while actions show, else both move the cursor.
 
 ## Design files
 

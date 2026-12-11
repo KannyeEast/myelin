@@ -2,79 +2,278 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Widgets
 
 import qs.island
 import qs.services
 import qs.theme
 import qs.widgets
 
-// Launcher: type to search apps, arrows and Enter to start one.
+// Launcher: type to search apps (best match first; an empty field lists the
+// most launched), Enter starts the selected one and closes the island.
+// Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P and PageUp/PageDown move; Right (or a
+// click on ›) lists the app's actions ("New private window"), Left or Esc
+// goes back. "=" starts a calculation (Enter copies the result), "$" a
+// command to run; Shift+Enter runs the typed text as a command
+// (launcher.calculator, launcher.run).
 PanelView {
     id: root
 
-    readonly property var results: Apps.search(search.text)
+    readonly property var config: Settings.launcher
+    readonly property string query: search.text
+    readonly property bool calcMode: config.calculator !== "off" && query.startsWith("=")
+    readonly property bool runMode: config.run && query.startsWith("$")
+    readonly property string calcText: calcMode ? query.substring(1).trim() : ""
+    readonly property string runText: runMode ? query.substring(1).trim() : ""
+
+    readonly property var apps: calcMode || runMode ? [] : Apps.search(query)
+    // "auto": a calculation typed without the prefix shows its result first
+    readonly property var autoCalc: !calcMode && !runMode && config.calculator === "auto" && Calculator.looksLikeMath(query) ? Calculator.evaluate(query) : null
+
+    // The app whose actions are listed instead of the results, else null
+    property var actionsOf: null
+    readonly property var actionRows: actionsOf ? actionsOf.actions.map(a => ({
+                kind: "action",
+                app: actionsOf,
+                action: a
+            })) : []
+
+    // The rows that aren't apps; always the same objects, so the list keeps
+    // their delegates while typing
+    readonly property var calcRow: ({
+            kind: "calc"
+        })
+    readonly property var autoRow: ({
+            kind: "auto"
+        })
+    readonly property var runRow: ({
+            kind: "run"
+        })
+
+    // What the list shows. Apps are Apps' own items (no `kind`).
+    readonly property var rows: {
+        if (actionsOf)
+            return actionRows;
+        if (calcMode)
+            return calcText === "" ? [] : [calcRow];
+        if (runMode)
+            return runText === "" ? [] : [runRow];
+        return autoCalc ? [autoRow].concat(apps) : apps;
+    }
     property int selected: 0
 
-    function launch(entry: var): void {
-        Apps.launch(entry);
+    // Height for the list: the panel's maximum less the search field and the
+    // label over the actions, one gap each
+    readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - search.implicitHeight - spacing - (actionsLabel.visible ? actionsLabel.implicitHeight + spacing : 0)
+
+    function kindOf(row: var): string {
+        return row.kind ?? "app";
+    }
+
+    function select(index: int): void {
+        if (rows.length === 0)
+            return;
+        selected = Math.max(0, Math.min(rows.length - 1, index));
+        list.positionViewAtIndex(selected, ListView.Contain);
+    }
+
+    // Rows that fit the list's height, for PageUp/PageDown
+    function pageRows(): int {
+        const row = list.itemAtIndex(selected);
+        const h = row ? row.height + list.spacing : 44;
+        return Math.max(1, Math.floor(list.height / h));
+    }
+
+    function openActions(item: var): void {
+        if (!item || kindOf(item) !== "app" || item.actions.length === 0)
+            return;
+        actionsOf = item;
+        select(0);
+    }
+
+    // Back from the actions to the results, on the app they belong to
+    function closeActions(): void {
+        const app = actionsOf;
+        actionsOf = null;
+        select(rows.indexOf(app));
+    }
+
+    function activate(row: var): void {
+        if (!row)
+            return;
+        const kind = kindOf(row);
+        if (kind === "app") {
+            Apps.launch(row);
+        } else if (kind === "action") {
+            Apps.launchAction(row.app, row.action);
+        } else if (kind === "run") {
+            Apps.runCommand(runText);
+        } else {
+            const result = kind === "calc" ? Calculator.result : autoCalc.text;
+            if (result === "")
+                return;
+            // Before close(): the island still has the keyboard
+            Clipboard.copyText(result);
+        }
         IslandState.close();
     }
 
+    // Shift+Enter: the typed text as a command, with or without the $
+    function runTyped(): void {
+        if (!config.run)
+            return;
+        const cmd = query.replace(/^\$/, "").trim();
+        if (cmd === "")
+            return;
+        Apps.runCommand(cmd);
+        IslandState.close();
+    }
+
+    function iconSource(icon: string): string {
+        if (icon.startsWith("/"))
+            return "file://" + icon;
+        return Quickshell.iconPath(icon !== "" ? icon : "application-x-executable", "application-x-executable");
+    }
+
     wantsKeyboard: true
-    onActiveChanged: if (active) search.reset()
-    onResultsChanged: selected = 0
+    onActiveChanged: {
+        if (active) {
+            actionsOf = null;
+            search.reset();
+        }
+    }
+    // Typing goes back to the results
+    onQueryChanged: actionsOf = null
+    onRowsChanged: {
+        selected = 0;
+        list.positionViewAtBeginning();
+    }
+
+    // The calculator works only while its row can show
+    Binding {
+        target: Calculator
+        property: "expression"
+        value: root.active && root.calcMode ? root.calcText : ""
+    }
 
     SearchBox {
         id: search
 
         placeholder: "Search apps"
-        countText: root.results.length + " / " + Apps.entries.length
-        onMoved: delta => root.selected = Math.max(0, Math.min(root.results.length - 1, root.selected + delta))
-        onAccepted: if (root.results.length > 0) root.launch(root.results[root.selected])
-        onCancelled: IslandState.close()
+        countText: root.actionsOf ? "" : root.calcMode || root.runMode ? "" : root.apps.length + " / " + Apps.entries.length
+        backOnLeft: root.actionsOf !== null
+        onMoved: delta => root.select(root.selected + delta)
+        onPaged: delta => root.select(root.selected + delta * root.pageRows())
+        onAccepted: root.activate(root.rows[root.selected])
+        onShiftAccepted: root.runTyped()
+        onForward: root.openActions(root.rows[root.selected])
+        onBack: root.closeActions()
+        onCancelled: root.actionsOf ? root.closeActions() : IslandState.close()
     }
 
-    ColumnLayout {
+    SectionLabel {
+        id: actionsLabel
+
+        Layout.leftMargin: 6
+        visible: root.actionsOf !== null
+        text: root.actionsOf ? root.actionsOf.name.toUpperCase() : ""
+    }
+
+    ListView {
+        id: list
+
         Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
+        clip: true
         spacing: 2
+        boundsBehavior: Flickable.StopAtBounds
+        currentIndex: root.selected
 
-        Repeater {
-            model: root.results
+        // The rows are stable objects: compared by identity, a row stays
+        // while the query changes and only moves
+        model: ScriptModel {
+            values: root.rows
+            comparisonMode: ObjectComparison.Identity
+        }
 
-            ListRow {
-                id: row
+        delegate: ListRow {
+            id: row
 
-                required property var modelData
-                required property int index
+            required property var modelData
+            required property int index
 
-                selected: index === root.selected
-                onClicked: root.launch(modelData)
+            readonly property string kind: root.kindOf(modelData)
+            readonly property bool hasActions: kind === "app" && modelData.actions.length > 0
 
-                Rectangle {
-                    implicitWidth: 26
-                    implicitHeight: 26
-                    radius: 7
-                    color: row.modelData.color
+            width: list.width
+            selected: index === root.selected
+            onClicked: if (!chipHover.hovered)
+                root.activate(modelData)
 
-                    Label {
-                        anchors.centerIn: parent
-                        text: row.modelData.name[0]
-                        color: "#1b100b"
-                        font.pixelSize: Theme.smallFontSize
-                        font.weight: Font.Bold
+            Item {
+                implicitWidth: 26
+                implicitHeight: 26
+
+                IconImage {
+                    anchors.fill: parent
+                    visible: row.kind === "app" || row.kind === "action"
+                    asynchronous: true
+                    source: row.kind === "app" ? root.iconSource(row.modelData.icon) : row.kind === "action" ? root.iconSource(row.modelData.action.icon || row.modelData.app.icon) : ""
+                }
+
+                Label {
+                    anchors.centerIn: parent
+                    visible: !(row.kind === "app" || row.kind === "action")
+                    text: row.kind === "run" ? "$" : "="
+                    color: Theme.accent
+                    font.pixelSize: 15
+                    font.weight: Font.Bold
+                }
+            }
+
+            Label {
+                Layout.fillWidth: true
+                font.pixelSize: 13
+                textFormat: Text.PlainText
+                color: row.kind === "calc" && Calculator.result === "" || row.kind === "auto" && !(root.autoCalc?.ok ?? false) ? Theme.textMuted : Theme.text
+                text: {
+                    switch (row.kind) {
+                    case "app":
+                        return row.modelData.name;
+                    case "action":
+                        return row.modelData.action.name;
+                    case "run":
+                        return "Run: " + root.runText;
+                    case "auto":
+                        return root.autoCalc ? root.autoCalc.ok ? root.autoCalc.text : root.autoCalc.error : "";
+                    default:
+                        return Calculator.result !== "" ? Calculator.result : Calculator.pending ? "…" : Calculator.error;
                     }
                 }
+            }
 
-                Label {
-                    Layout.fillWidth: true
-                    text: row.modelData.name
-                    font.pixelSize: 13
+            Label {
+                visible: text !== ""
+                color: Theme.textMuted
+                font.pixelSize: Theme.smallFontSize
+                textFormat: Text.PlainText
+                text: row.kind === "app" ? row.modelData.generic : row.kind === "calc" && Calculator.result !== "" || row.kind === "auto" && (root.autoCalc?.ok ?? false) ? "Enter copies" : ""
+            }
+
+            // The app's actions; Right does the same
+            Label {
+                visible: row.hasActions
+                text: "›"
+                color: chipHover.hovered ? Theme.accent : Theme.textDim
+                font.pixelSize: 15
+
+                HoverHandler {
+                    id: chipHover
                 }
 
-                Label {
-                    text: row.modelData.category
-                    color: Theme.textMuted
-                    font.pixelSize: Theme.smallFontSize
+                TapHandler {
+                    onTapped: root.openActions(row.modelData)
                 }
             }
         }

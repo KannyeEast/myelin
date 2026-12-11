@@ -20,11 +20,19 @@ stdenvNoCC.mkDerivation {
   # cava feeds the synth (services/Spectrum.qml). QML_IMPORT_PATH finds the
   # pairing agent's QML module (plugin/, used by services/Bluez.qml); Qt reads
   # it, Quickshell adds no import paths of its own.
+  #
+  # The first line saves the variables this wrapper and Quickshell's own one
+  # (which runs after it) prefix, as MYELIN_ORIG_<name>, set only where the
+  # variable was set (so unset and empty stay apart), plus MYELIN_ORIG=1.
+  # Apps the launcher starts get them back (services/Launch.qml); otherwise
+  # they would inherit the shell's Qt plugin and QML paths, and a Qt app
+  # could load plugins of another Qt build.
   installPhase = ''
     runHook preInstall
     mkdir -p $out/share/myelin
     cp -r . $out/share/myelin
     makeWrapper ${lib.getExe' quickshell "quickshell"} $out/bin/myelin \
+      --run 'export MYELIN_ORIG=1; for v in QT_PLUGIN_PATH NIXPKGS_QT6_QML_IMPORT_PATH QML_IMPORT_PATH XDG_DATA_DIRS PATH; do if [ -n "''${!v+set}" ]; then export "MYELIN_ORIG_$v=''${!v}"; fi; done' \
       --set QS_CONFIG_PATH $out/share/myelin \
       --prefix PATH : ${lib.makeBinPath [ cava ]} \
       --prefix QML_IMPORT_PATH : ${myelin-bluez}/lib/qt-6/qml

@@ -249,10 +249,15 @@ Singleton {
         return markup.replace(/<img\b[^>]*>/gi, "").replace(/\n/g, "<br>");
     }
 
-    // Links in a body open only for these schemes
+    // Links in a body open only for these schemes, with xdg-open in a scope
+    // of their own (Launch), so a browser started by the click outlives a
+    // restart of the shell
     function openLink(url: string): void {
         if (/^(https?|mailto):/i.test(url))
-            Qt.openUrlExternally(url);
+            Launch.run(["xdg-open", url], {
+                id: "xdg-open",
+                name: "xdg-open"
+            });
     }
 
     // ---- Inside ----
