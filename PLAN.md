@@ -91,7 +91,14 @@ decided.
   text field is open). niri and Hyprland binds still fire. Escape closes the island: text fields take their own
   Escape first (the Wi-Fi password field closes itself, the next Escape closes the island). niri gives
   exclusive focus only on the focused output, so an IPC open moves the focus to the island's monitor when
-  another one has it (`Compositor.focusOutput`).
+  another one has it (`Compositor.focusOutput`) and remembers that output. When the pinned state ends (any
+  way) and `island.restoreFocus` is on (default), `Compositor.restoreFocus` moves the focus back there; the
+  compositor focuses that output's active window, which nothing could change while the island had the
+  keyboard. Only if the focus is still on the island's monitor 100 ms later (a click on another monitor
+  focuses that one, and niri can report it after the click reached the shell) and the output is still
+  connected. `Compositor.restoreTarget` is set until the focus arrived (or 1 s passed); a clipboard paste
+  waits for it. A launch then opens on that output. Hyprland's `focusmonitor` is assumed to act the same
+  (untested).
 - **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`island.peek.*`;
   a notification's from `notifications.timeout`, a critical one stays until clicked), then closes: a volume or
   mute change of the default sink (not the first value, a sink switch or a PipeWire restart), a
@@ -288,9 +295,10 @@ than the bar and tucked behind it.
   empty or missing entry (an empty clipboard would look like a clear), then `wl-copy --type
   text/plain;charset=utf-8` or `image/<fmt>`. On failure the panel refreshes and nothing is pasted.
 - Paste: the island closes first; after the copy, the service waits (at most 1 s) for the island's window
-  to lose the keyboard (`Window.active` of the view, bound into `Clipboard.islandFocused`), then
-  `clipboard.pasteDelay`, then `wtype` (zwp_virtual_keyboard_v1). `ToplevelManager.activeToplevel` gives
-  the app id for the terminal check only.
+  to lose the keyboard (`Window.active` of the view, bound into `Clipboard.islandFocused`) and for a focus
+  restore to end (`Compositor.restoreTarget` empty, see "Keyboard"), then `clipboard.pasteDelay`, then
+  `wtype` (zwp_virtual_keyboard_v1). `ToplevelManager.activeToplevel` gives the app id for the terminal
+  check only.
 - Lists: `cliphist list -preview-width 400` for both dbs on open and 150 ms after a stored or cleared event
   while open; entries keep their objects while id and preview are unchanged (ListView over a ScriptModel by
   identity). Only "please store something first" means empty; another failure keeps the entries and

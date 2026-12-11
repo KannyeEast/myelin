@@ -77,13 +77,49 @@ ShellRoot {
         }
     }
 
+    // The output focusIsland took the keyboard focus from; "" when it took none
+    property string focusReturn: ""
+
     // niri gives a layer surface exclusive keyboard focus only on the focused
     // output, so a keybind pressed on another monitor moves the focus to the
-    // island's monitor; otherwise Escape and typing would go nowhere
+    // island's monitor; otherwise Escape and typing would go nowhere. That
+    // output is remembered for the way back (returnFocus).
     function focusIsland(): void {
         const name = mainScreen ? mainScreen.name : "";
-        if (IslandState.pinned && name !== "" && Compositor.focusedOutput !== "" && Compositor.focusedOutput !== name)
+        if (IslandState.pinned && name !== "" && Compositor.focusedOutput !== "" && Compositor.focusedOutput !== name) {
+            focusReturn = Compositor.focusedOutput;
             Compositor.focusOutput(name);
+        }
+    }
+
+    // Pinned again (a keybind, dock or peek click, a pairing request) while
+    // the focus was on its way back: the island keeps the keyboard, and the
+    // way back is remembered for its next close. Without this the delayed
+    // restore would move the focus away from the open island.
+    function keepFocus(): void {
+        const back = Compositor.restoreTarget;
+        if (back === "")
+            return;
+        const sent = Compositor.cancelRestore();
+        focusReturn = back;
+        const name = mainScreen ? mainScreen.name : "";
+        if (sent && name !== "")
+            Compositor.focusOutput(name);
+    }
+
+    // The pinned island closed (Escape, a pick, a launch, auto-close, a click
+    // outside): with island.restoreFocus the focus goes back to the output
+    // focusIsland took it from, and the compositor focuses that output's
+    // active window, the one that had the focus. Without it the focus would
+    // stay on the window under the island (and a paste would land there).
+    // Not when the focus left the island's monitor meanwhile (a bind, a click
+    // on another monitor) or that output is gone.
+    function returnFocus(): void {
+        const back = focusReturn;
+        focusReturn = "";
+        const name = mainScreen ? mainScreen.name : "";
+        if (back !== "" && Settings.islandRestoreFocus && Compositor.focusedOutput === name && hasOutput(back))
+            Compositor.restoreFocus(back);
     }
 
     // myelin ipc call island toggle
@@ -206,6 +242,12 @@ ShellRoot {
     Connections {
         target: IslandState
 
+        function onPinnedChanged(): void {
+            if (!IslandState.pinned)
+                root.returnFocus();
+            else
+                root.keepFocus();
+        }
         function onModeChanged(): void {
             if (IslandState.mode === "rest")
                 Qt.callLater(root.peekNotification);

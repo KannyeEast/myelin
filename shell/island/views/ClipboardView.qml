@@ -53,7 +53,8 @@ PanelView {
     }
 
     // Copies (and with `withPaste` pastes) the entry; the island closes first,
-    // so the window below gets the keyboard back for the paste
+    // so the keyboard goes back to a window for the paste: the one it was
+    // taken from (Compositor.restoreTarget), else the one below
     function pick(entry: var, withPaste: bool): void {
         if (!entry)
             return;

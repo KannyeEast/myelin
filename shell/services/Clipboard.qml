@@ -30,7 +30,9 @@ import Quickshell.Wayland
 // next refresh; copying one that is gone fails and refreshes.
 //
 // Paste: the entry is copied (wl-copy), then once the island has given the
-// keyboard back (islandFocused false, at most 1 s), after
+// keyboard back (islandFocused false, at most 1 s) and the focus is back on
+// the monitor a keybind opened the island from (Compositor.restoreTarget
+// empty, the restore gives up by itself after 1 s), after
 // clipboard.pasteDelay ms, wtype sends Ctrl+V (or Ctrl+Shift+V in a
 // terminal) to the focused window.
 Singleton {
@@ -520,7 +522,10 @@ Singleton {
         }
     }
 
-    // Waits for the island to give the keyboard back to a window
+    // Waits for the island to give the keyboard back to a window, and for
+    // the focus to be back on the window that had it before the island (else
+    // the paste and its terminal check would go to the window under the
+    // island). Only the island's part counts towards the 1 s.
     Timer {
         id: focusWait
 
@@ -529,6 +534,8 @@ Singleton {
         triggeredOnStart: true
         onTriggered: {
             if (!root.islandFocused) {
+                if (Compositor.restoreTarget !== "")
+                    return;
                 stop();
                 pasteTimer.interval = root.config.pasteDelay;
                 pasteTimer.start();

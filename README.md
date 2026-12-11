@@ -99,6 +99,15 @@ anywhere outside it, and closes on its own `island.closeDelay` after the pointer
 text field, a Bluetooth pairing prompt or a tray menu is open. Hovering the top edge opens the bar
 without the keyboard; it closes shortly after the pointer leaves.
 
+A keybind pressed while another monitor has the focus moves the focus to the island's monitor (niri
+gives the island the keyboard only there), and the cursor with it: to that monitor's centre, or with
+niri's `warp-mouse-to-focus` to its window. When the island closes (Escape, a pick, auto-close, a
+click outside on the island's monitor) the focus and the cursor go back to the monitor and window
+that had the focus, so a clipboard paste lands there; an app started from the launcher opens on that monitor (niri opens a
+new window on the focused one). A click on another monitor, or a bind that moved the focus meanwhile,
+keeps the focus where it went. Off with `island.restoreFocus: false` (the focus stays on the island's
+monitor).
+
 A fullscreen window (a video, a game) on the island's monitor hides the rest notch: nothing to see,
 hovering the top edge opens nothing. Volume and brightness peeks still show, notification peeks wait until the
 window leaves fullscreen (critical ones show at once), and a keybind or a Bluetooth pairing request
@@ -393,6 +402,7 @@ The defaults:
   "bluetooth": { "agent": true },
   "island": {
     "closeDelay": 3000,
+    "restoreFocus": true,
     "peek": { "volume": 1500, "brightness": 1500, "keyboard": 1500 },
     "fullscreen": { "hide": true, "notifications": "wait" }
   },
@@ -452,6 +462,9 @@ The defaults:
   service requests). `false` for a system that runs its own agent (e.g. blueman); without any
   agent only devices that need no code pair.
 - `island.closeDelay`: ms after the pointer left a pinned state until it closes.
+- `island.restoreFocus`: a keybind on another monitor moved the focus to the island's; when the
+  island closes, the focus goes back to that monitor's window. `false`: it stays on the island's
+  monitor.
 - `island.peek.volume`: ms a peek of a volume change stays (a notification's comes from
   `notifications.timeout`).
 - `island.peek.brightness`, `island.peek.keyboard`: ms a peek of a brightness key or a keyboard

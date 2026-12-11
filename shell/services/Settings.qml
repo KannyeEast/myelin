@@ -52,6 +52,11 @@ Singleton {
                 // A state opened on purpose (keybind, dock click) closes this
                 // many ms after the pointer left it, unless a text field is open
                 closeDelay: 3000,
+                // A keybind pressed on another monitor moves the keyboard focus
+                // to the island's; when the island closes, the focus goes back
+                // to that monitor (its window). false: it stays on the
+                // island's monitor.
+                restoreFocus: true,
                 // How long a peek (the compact view of one event) stays, in ms.
                 // A notification's peek takes its time from notifications.timeout.
                 peek: {
@@ -413,6 +418,7 @@ Singleton {
     readonly property var fonts: values.fonts
     readonly property bool bluetoothAgent: values.bluetooth.agent
     readonly property int islandCloseDelay: values.island.closeDelay
+    readonly property bool islandRestoreFocus: values.island.restoreFocus
     readonly property var peekDurations: values.island.peek
     readonly property bool fullscreenHide: values.island.fullscreen.hide
     readonly property string fullscreenNotifications: values.island.fullscreen.notifications
