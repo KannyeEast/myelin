@@ -1,0 +1,439 @@
+{
+  "sets": {
+    "laptop": {
+      "power": { "battery": { "level": 0.72, "charging": false } },
+      "brightness": { "displays": [{ "label": "eDP-1", "level": 0.55 }], "keyboard": { "level": 0.33 } }
+    },
+    "manyWorkspaces": {
+      "compositor": { "workspaces": [{ "id": 1 }, { "id": 2 }, { "id": 3, "urgent": true }, { "id": 4 }, { "id": 5, "active": true }, { "id": 6 }, { "id": 7 }, { "id": 8 }, { "id": 9 }, { "id": 10 }] }
+    },
+    "manyTray": {
+      "tray": [
+        { "id": "nm-applet", "title": "Network", "icon": "@/images/tray-01.png" },
+        { "id": "steam", "title": "Steam", "icon": "@/images/tray-02.png" },
+        { "id": "nextcloud", "title": "Nextcloud", "icon": "@/images/tray-03.png" },
+        { "id": "keepassxc", "title": "KeePassXC", "icon": "@/images/tray-04.png" },
+        { "id": "discord", "title": "Discord", "icon": "@/images/tray-05.png" },
+        { "id": "syncthing", "title": "Syncthing", "icon": "@/images/tray-06.png" },
+        { "id": "blueman", "title": "Bluetooth", "icon": "@/images/tray-07.png" },
+        { "id": "udiskie", "title": "udiskie", "icon": "@/images/tray-08.png" },
+        { "id": "flameshot", "title": "Flameshot", "icon": "@/images/tray-09.png" },
+        { "id": "telegram", "title": "Telegram", "icon": "@/images/tray-10.png" },
+        { "id": "solaar", "title": "Solaar", "icon": "@/images/tray-11.png" },
+        { "id": "copyq", "title": "CopyQ", "icon": "@/images/tray-12.png" }
+      ]
+    },
+    "manyNetworks": {
+      "network": {
+        "networks": [
+          { "name": "Home", "signal": 0.86, "security": "wpa2", "known": true, "connected": true },
+          { "name": "Home-5G", "signal": 0.7, "security": "sae", "known": true },
+          { "name": "Cafe Lumen", "signal": 0.55, "security": "wpa2" },
+          { "name": "Campus", "signal": 0.4, "security": "eap" },
+          { "name": "FreeWifi", "signal": 0.3, "security": "open" },
+          { "name": "Library-Guest", "signal": 0.62, "security": "open" },
+          { "name": "Neighbour_2.4", "signal": 0.25, "security": "wpa2" },
+          { "name": "Vodafone-7F3A", "signal": 0.45, "security": "wpa2" },
+          { "name": "FRITZ!Box 7590 XY", "signal": 0.5, "security": "wpa2" },
+          { "name": "DIRECT-48-HP OfficeJet", "signal": 0.35, "security": "wpa2" },
+          { "name": "Hotel Lobby", "signal": 0.2, "security": "open" },
+          { "name": "eduroam", "signal": 0.58, "security": "eap" },
+          { "name": "Train WiFi", "signal": 0.15, "security": "owe" },
+          { "name": "Office", "signal": 0.66, "security": "eap", "known": true },
+          { "name": "TP-Link_5E1C", "signal": 0.28, "security": "wpa" },
+          { "name": "Telekom_FON", "signal": 0.32, "security": "open" },
+          { "name": "Pixel hotspot", "signal": 0.74, "security": "sae" },
+          { "name": "Printer-Setup", "signal": 0.1, "security": "open" },
+          { "name": "Old router", "signal": 0.22, "security": "wep" },
+          { "name": "A very long network name that goes on and on and on", "signal": 0.4, "security": "wpa2" }
+        ]
+      }
+    },
+    "manyDevices": {
+      "bluetooth": {
+        "devices": [
+          { "name": "WH-1000XM4", "connected": true, "paired": true, "battery": 0.8 },
+          { "name": "MX Master 3", "connected": true, "paired": true, "battery": 0.45 },
+          { "name": "Pixel 8", "paired": true },
+          { "name": "Keychron K3", "paired": true },
+          { "name": "Car audio", "paired": true },
+          { "name": "JBL Flip 6", "paired": true, "state": "connecting" },
+          { "name": "Galaxy Buds2", "paired": false },
+          { "name": "LE-Bose QC45", "paired": false },
+          { "name": "[TV] Samsung 7 Series (55)", "paired": false },
+          { "name": "Xbox Wireless Controller", "paired": false },
+          { "name": "Apple Watch", "paired": false },
+          { "name": "Unknown speaker with a long name", "paired": false }
+        ]
+      }
+    },
+    "manyStreams": {
+      "audio": {
+        "streams": [
+          { "app": "Firefox", "media": "Lo-fi beats to relax to", "volume": 0.8 },
+          { "app": "Spotify", "media": "Weightless", "volume": 1 },
+          { "app": "mpv", "media": "holiday-2025.mkv", "volume": 0.6 },
+          { "app": "Discord", "media": "Voice", "volume": 0.9 },
+          { "app": "Steam", "media": "", "volume": 0.5 },
+          { "app": "Signal", "media": "Call", "volume": 1, "muted": true },
+          { "app": "Zoom", "media": "Meeting", "volume": 0.7 },
+          { "app": "OBS", "media": "Desktop Audio", "volume": 0.4 },
+          { "app": "Chromium", "media": "YouTube", "volume": 0.65 },
+          { "app": "VLC", "media": "podcast-episode-142.mp3", "volume": 0.55 },
+          { "app": "Thunderbird", "media": "", "volume": 0.3 },
+          { "app": "System sounds", "media": "", "volume": 0.2 }
+        ]
+      }
+    },
+    "manySinks": {
+      "audio": {
+        "sink": 1,
+        "sinks": [
+          { "name": "alsa_output.pci-0000_00_1f.3.analog-stereo", "description": "Built-in Audio Analog Stereo" },
+          { "name": "bluez_output.WH-1000XM4", "description": "WH-1000XM4" },
+          { "name": "alsa_output.usb-Focusrite", "description": "Scarlett 2i2 USB" },
+          { "name": "alsa_output.pci-0000_01_00.1.hdmi-stereo", "description": "GA102 High Definition Audio Controller Digital Stereo (HDMI)" }
+        ]
+      }
+    },
+    "manyDisplays": {
+      "brightness": {
+        "displays": [{ "label": "eDP-1", "level": 0.55 }, { "label": "DELL U2720Q", "level": 0.7 }, { "label": "LG HDR 4K", "level": 0.3 }],
+        "keyboard": { "level": 0.66 }
+      }
+    },
+    "manyNotifications": {
+      "notifications": {
+        "history": [
+          { "app": "Signal", "desktop": "signal-desktop", "summary": "Alex", "body": "Are we still on for lunch at 12?", "age": 2, "image": "@/images/avatar.png", "actions": [{ "id": "default", "text": "Open" }, { "id": "reply", "text": "Reply" }] },
+          { "app": "Signal", "desktop": "signal-desktop", "summary": "Alex", "body": "I can book the table", "age": 3, "image": "@/images/avatar.png" },
+          { "app": "Signal", "desktop": "signal-desktop", "summary": "Family", "body": "Mum: photos from Sunday are in the shared album", "age": 21, "image": "@/images/avatar-2.png" },
+          { "app": "Signal", "desktop": "signal-desktop", "summary": "Sam", "body": "Sent a photo", "age": 190, "image": "@/images/avatar-2.png", "seen": true },
+          { "app": "Thunderbird", "desktop": "thunderbird", "summary": "3 new messages", "body": "Invoice December · Team meeting notes · Re: Holiday plans", "age": 14 },
+          { "app": "Thunderbird", "desktop": "thunderbird", "summary": "Reminder: Dentist", "body": "Tomorrow 08:30", "age": 300, "urgency": "low", "seen": true },
+          { "app": "Firefox", "desktop": "firefox", "summary": "Download complete", "body": "nixos-minimal-26.11-x86_64-linux.iso", "age": 38, "seen": true },
+          { "app": "Firefox", "desktop": "firefox", "summary": "Downloading", "body": "blender-4.4-linux-x64.tar.xz", "age": 1, "progress": 63 },
+          { "app": "niri", "summary": "Screenshot captured", "body": "You can paste the image from the clipboard.", "age": 65, "image": "@/images/clip-shot.png", "seen": true },
+          { "app": "UPower", "summary": "Battery low", "body": "8% left, about 12 minutes. Plug in the charger.", "age": 5, "urgency": "critical" },
+          { "app": "Syncthing", "summary": "Folder synced", "body": "Photos (2 341 files)", "age": 1600, "urgency": "low", "seen": true },
+          { "app": "Steam", "desktop": "steam", "summary": "Your download is complete", "body": "Hades II is ready to play.", "age": 4200, "seen": true },
+          { "app": "Calendar", "summary": "Stand-up in 5 minutes", "body": "Room 2.13 · <a href=\"https://meet.example.org/standup\">meet.example.org/standup</a>", "age": 8, "actions": [{ "id": "default", "text": "Join" }, { "id": "snooze", "text": "Snooze" }, { "id": "dismiss", "text": "Dismiss" }] },
+          { "app": "System", "summary": "Updates available", "body": "12 packages can be updated.", "age": 9000, "seen": true }
+        ]
+      }
+    },
+    "longNotifications": {
+      "notifications": {
+        "history": [
+          { "app": "Thunderbird", "desktop": "thunderbird", "summary": "Re: Planning the move of the build infrastructure to the new data centre before the end of the quarter", "body": "Hi all,\nfollowing up on yesterday: we agreed to move the runners first, then the cache, then the remaining services. Please check the attached schedule and add the dates you can't make. If anything blocks you, write to me before Friday so we can still shift the plan. Thanks!", "age": 4 },
+          { "app": "A messenger app with a very long name indeed", "summary": "Someone with a long display name", "body": "short", "age": 30 }
+        ]
+      }
+    },
+    "manyClipboard": {
+      "clipboard": {
+        "history": [
+          "https://github.com/quickshell-mirror/quickshell",
+          "[[ binary data 212 KiB png 800x500 ]]",
+          "nix flake check path:$PWD",
+          "Meeting moved to Thursday 14:00, room 2.13",
+          "[[ binary data 1 MiB png 1200x800 ]]",
+          "ssh deploy@build-01.example.org",
+          "#8aa2ff",
+          "The quick brown fox jumps over the lazy dog",
+          "journalctl --user -u myelin -f",
+          "[[ binary data 88 KiB png 400x900 ]]",
+          "SELECT id, name FROM users WHERE active = 1 ORDER BY name;",
+          "42",
+          "https://wiki.nixos.org/wiki/Niri",
+          "Thanks, see you tomorrow!",
+          "~/Pictures/Wallpapers",
+          "0x7ffd5e8c",
+          "export EDITOR=hx",
+          "Invoice-2026-12.pdf",
+          "#ff6b7a",
+          "myelin ipc call island toggle",
+          "ffmpeg -i in.mkv -c:v libx264 -crf 20 out.mp4",
+          "192.168.178.24",
+          "Order no. 304-1189-22",
+          "lorem ipsum dolor sit amet",
+          "git rebase -i HEAD~3",
+          "The end."
+        ]
+      }
+    },
+    "manyPlayers": {
+      "media": {
+        "players": [
+          { "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "art": "@/images/art-1.png", "playing": true, "length": 485, "position": 143 },
+          { "identity": "Firefox", "title": "Lo-fi beats to relax to", "artist": "YouTube", "art": "@/images/art-2.png", "playing": false, "length": 0, "position": 0 },
+          { "identity": "mpv", "title": "holiday-2025.mkv", "artist": "", "playing": false, "length": 3725, "position": 1201 },
+          { "identity": "mpv", "title": "talk-recording.webm", "artist": "", "playing": false, "length": 2400, "position": 60 },
+          { "identity": "VLC", "title": "podcast-episode-142.mp3", "artist": "Some Podcast", "art": "@/images/art-3.png", "playing": false, "length": 5400, "position": 300 },
+          { "identity": "Chromium", "title": "", "artist": "", "playing": false },
+          { "identity": "Rhythmbox", "title": "Clair de Lune", "artist": "Debussy", "playing": false, "length": 300, "position": 10 },
+          { "identity": "Strawberry", "title": "Song 2", "artist": "Blur", "playing": false, "length": 122, "position": 30 }
+        ]
+      }
+    },
+    "manyWallpapers": {
+      "wallpapers": {
+        "current": 4,
+        "items": [
+          { "name": "aurora.jpg", "image": "@/images/wall-01.jpg" }, { "name": "dunes.jpg", "image": "@/images/wall-02.jpg" },
+          { "name": "evening-hills.jpg", "image": "@/images/wall-03.jpg" }, { "name": "fjord.jpg", "image": "@/images/wall-04.jpg" },
+          { "name": "meadow.jpg", "image": "@/images/wall-05.jpg" }, { "name": "nebula.jpg", "image": "@/images/wall-06.jpg" },
+          { "name": "ocean.jpg", "image": "@/images/wall-07.jpg" }, { "name": "peaks.jpg", "image": "@/images/wall-08.jpg" },
+          { "name": "rain.jpg", "image": "@/images/wall-09.jpg" }, { "name": "sunset.jpg", "image": "@/images/wall-10.jpg" },
+          { "name": "tundra.jpg", "image": "@/images/wall-11.jpg" }, { "name": "valley.jpg", "image": "@/images/wall-12.jpg" },
+          { "name": "2024-01-holiday-001.jpg", "image": "@/images/wall-01.jpg" }, { "name": "2024-01-holiday-002.jpg", "image": "@/images/wall-02.jpg" },
+          { "name": "2024-01-holiday-003.jpg", "image": "@/images/wall-03.jpg" }, { "name": "2024-01-holiday-004.jpg", "image": "@/images/wall-04.jpg" },
+          { "name": "2024-01-holiday-005.jpg", "image": "@/images/wall-05.jpg" }, { "name": "2024-01-holiday-006.jpg", "image": "@/images/wall-06.jpg" },
+          { "name": "abstract-blue.png", "image": "@/images/wall-07.jpg" }, { "name": "abstract-green.png", "image": "@/images/wall-08.jpg" },
+          { "name": "abstract-red.png", "image": "@/images/wall-09.jpg" }, { "name": "city-night.webp", "image": "@/images/wall-10.jpg" },
+          { "name": "forest.avif", "image": "@/images/wall-11.jpg" }, { "name": "gradient-01.png", "image": "@/images/wall-12.jpg" },
+          { "name": "gradient-02.png", "image": "@/images/wall-01.jpg" }, { "name": "gradient-03.png", "image": "@/images/wall-02.jpg" },
+          { "name": "lake.jpg", "image": "@/images/wall-03.jpg" }, { "name": "lighthouse.jpg", "image": "@/images/wall-04.jpg" },
+          { "name": "minimal-dark.png", "image": "@/images/wall-05.jpg" }, { "name": "mountains-4k.jpg", "image": "@/images/wall-06.jpg" },
+          { "name": "northern-lights.jpg", "image": "@/images/wall-07.jpg" }, { "name": "pattern.png", "image": "@/images/wall-08.jpg" },
+          { "name": "river.jpg", "image": "@/images/wall-09.jpg" }, { "name": "sand.jpg", "image": "@/images/wall-10.jpg" },
+          { "name": "snow.jpg", "image": "@/images/wall-11.jpg" }, { "name": "space.jpg", "image": "@/images/wall-12.jpg" },
+          { "name": "stars.jpg", "image": "@/images/wall-01.jpg" }, { "name": "street.jpg", "image": "@/images/wall-02.jpg" },
+          { "name": "waves.jpg", "image": "@/images/wall-03.jpg" }, { "name": "zen.jpg", "image": "@/images/wall-04.jpg" }
+        ]
+      }
+    },
+    "unreadMany": {
+      "notifications": {
+        "history": [
+          { "app": "Signal", "desktop": "signal-desktop", "summary": "Group chat", "body": "1", "age": 1 }, { "app": "Signal", "desktop": "signal-desktop", "summary": "Group chat", "body": "2", "age": 2 },
+          { "app": "Signal", "desktop": "signal-desktop", "summary": "Group chat", "body": "3", "age": 3 }, { "app": "Signal", "desktop": "signal-desktop", "summary": "Group chat", "body": "4", "age": 4 },
+          { "app": "Signal", "desktop": "signal-desktop", "summary": "Group chat", "body": "5", "age": 5 }, { "app": "Signal", "desktop": "signal-desktop", "summary": "Group chat", "body": "6", "age": 6 },
+          { "app": "Signal", "desktop": "signal-desktop", "summary": "Group chat", "body": "7", "age": 7 }, { "app": "Signal", "desktop": "signal-desktop", "summary": "Group chat", "body": "8", "age": 8 },
+          { "app": "Signal", "desktop": "signal-desktop", "summary": "Group chat", "body": "9", "age": 9 }, { "app": "Signal", "desktop": "signal-desktop", "summary": "Group chat", "body": "10", "age": 10 },
+          { "app": "Signal", "desktop": "signal-desktop", "summary": "Group chat", "body": "11", "age": 11 }, { "app": "Signal", "desktop": "signal-desktop", "summary": "Group chat", "body": "12", "age": 12 }
+        ]
+      }
+    },
+    "airplane": {
+      "network": { "enabled": false, "online": false },
+      "bluetooth": { "enabled": false }
+    }
+  },
+
+  "scenarios": [
+    { "name": "rest/default", "desc": "The notch at rest: one dot per workspace, the active one a wider accent pill." },
+    { "name": "rest/urgent", "desc": "An urgent workspace (brighter dot).", "world": { "compositor": { "workspaces": [{ "id": 1 }, { "id": 2, "active": true }, { "id": 3, "urgent": true }, { "id": 4 }] } } },
+    { "name": "rest/one-workspace", "desc": "A single workspace.", "world": { "compositor": { "workspaces": [{ "id": 1, "active": true }] } } },
+    { "name": "rest/many-workspaces", "desc": "Ten workspaces, one urgent.", "use": ["manyWorkspaces"] },
+    { "name": "rest/no-workspaces", "desc": "No compositor workspaces (e.g. not niri or Hyprland): an empty notch.", "world": { "compositor": { "workspaces": [] } } },
+    { "name": "rest/context", "desc": "Full screen: the rest notch over the wallpaper and a window (the notch hangs into niri's top gap).", "target": "screen", "context": true },
+    { "name": "rest/fullscreen-hidden", "desc": "Full screen: a fullscreen window (a video) covers the output, the notch is not drawn (island.fullscreen.hide).", "target": "screen", "context": true, "fullscreenWindow": true, "world": { "compositor": { "fullscreen": true } } },
+
+    { "name": "side/default", "desc": "Side monitors: a smaller passive strip with that monitor's workspaces.", "target": "side" },
+    { "name": "side/urgent", "desc": "Side strip with an urgent workspace.", "target": "side", "world": { "compositor": { "workspaces": [{ "id": 1, "active": true }, { "id": 2, "urgent": true }, { "id": 3 }] } } },
+    { "name": "side/many", "desc": "Side strip with ten workspaces.", "target": "side", "use": ["manyWorkspaces"] },
+
+    { "name": "peek/volume", "desc": "Volume key: icon, level bar, percentage.", "steps": [["peek", "volume", { "level": 0.62, "muted": false }]] },
+    { "name": "peek/volume-muted", "desc": "Volume peek while muted: struck-out speaker, grey bar, \"Muted\".", "steps": [["peek", "volume", { "level": 0.62, "muted": true }]] },
+    { "name": "peek/volume-zero", "desc": "Volume at 0%.", "steps": [["peek", "volume", { "level": 0, "muted": false }]] },
+    { "name": "peek/volume-full", "desc": "Volume at 100% (a level above 100% fills the bar too).", "steps": [["peek", "volume", { "level": 1.0, "muted": false }]] },
+    { "name": "peek/brightness", "desc": "Brightness key: sun icon.", "steps": [["peek", "brightness", { "level": 0.45 }]] },
+    { "name": "peek/keyboard", "desc": "Keyboard light key: keyboard icon.", "steps": [["peek", "keyboard", { "level": 0.66 }]] },
+    { "name": "peek/notification", "desc": "A notification: picture, \"app · summary\", one line of the body.", "steps": [["peek", "notification", { "entry": 0 }]] },
+    { "name": "peek/notification-no-image", "desc": "A notification without a picture or app icon: the bell.", "steps": [["peek", "notification", { "entry": 1 }]] },
+    { "name": "peek/notification-long", "desc": "Long summary and body: both elide to one line.", "use": ["longNotifications"], "steps": [["peek", "notification", { "entry": 0 }]] },
+    { "name": "peek/notification-no-body", "desc": "Summary only, no body line; no app name.", "world": { "notifications": { "history": [{ "app": "", "summary": "Timer finished", "body": "", "age": 0 }] } }, "steps": [["peek", "notification", { "entry": 0 }]] },
+    { "name": "peek/notification-progress", "desc": "A notification with progress (the value hint): a bar at the end.", "world": { "notifications": { "history": [{ "app": "Firefox", "summary": "Downloading", "body": "blender-4.4-linux-x64.tar.xz", "progress": 63, "age": 0 }] } }, "steps": [["peek", "notification", { "entry": 0 }]] },
+    { "name": "peek/notification-critical", "desc": "A critical notification: the summary in red; it stays until clicked.", "world": { "notifications": { "history": [{ "app": "UPower", "summary": "Battery low", "body": "8% left, about 12 minutes. Plug in the charger.", "urgency": "critical", "age": 0 }] } }, "steps": [["peek", "notification", { "entry": 0 }]] },
+    { "name": "peek/context-volume", "desc": "Full screen: the volume peek over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["peek", "volume", { "level": 0.62, "muted": false }]] },
+    { "name": "peek/context-notification", "desc": "Full screen: a notification peek.", "target": "screen", "context": true, "steps": [["peek", "notification", { "entry": 0 }]] },
+    { "name": "peek/over-fullscreen", "desc": "Full screen: a volume peek over a fullscreen window (the notch itself is hidden there).", "target": "screen", "context": true, "fullscreenWindow": true, "world": { "compositor": { "fullscreen": true } }, "steps": [["peek", "volume", { "level": 0.4, "muted": false }]] },
+
+    { "name": "bar/default", "desc": "The bar (desktop): workspace dots, clock in the middle, tray; the synth's LED panel in the free space; the dock under it.", "steps": [["open", "bar"]] },
+    { "name": "bar/silent", "desc": "The synth while nothing plays: dim dots, middle row faintly lit.", "world": { "spectrum": [] }, "steps": [["open", "bar"]] },
+    { "name": "bar/synth-off", "desc": "bar.synth off: no LED panel.", "settings": { "bar": { "synth": false } }, "steps": [["open", "bar"]] },
+    { "name": "bar/battery", "desc": "Laptop on battery: battery icon and percentage before the tray.", "use": ["laptop"], "steps": [["open", "bar"]] },
+    { "name": "bar/battery-charging", "desc": "Laptop on AC: battery in green.", "use": ["laptop"], "world": { "power": { "battery": { "level": 0.43, "charging": true } } }, "steps": [["open", "bar"]] },
+    { "name": "bar/battery-low", "desc": "Laptop below battery.low on battery: red.", "use": ["laptop"], "world": { "power": { "battery": { "level": 0.09, "charging": false } } }, "steps": [["open", "bar"]] },
+    { "name": "bar/tray-none", "desc": "No tray items: the right zone takes no room.", "world": { "tray": [] }, "steps": [["open", "bar"]] },
+    { "name": "bar/tray-many", "desc": "Twelve tray items: the bar grows on both sides to keep the clock centred.", "use": ["manyTray"], "steps": [["open", "bar"]] },
+    { "name": "bar/workspaces-many", "desc": "Ten workspaces, one urgent.", "use": ["manyWorkspaces"], "steps": [["open", "bar"]] },
+    { "name": "bar/everything", "desc": "Laptop, ten workspaces, twelve tray items: wider than the island's 900 px surface, so it is cut at the surface's edges (as on screen).", "use": ["laptop", "manyWorkspaces", "manyTray"], "steps": [["open", "bar"]] },
+    { "name": "bar/clock-long", "desc": "A long clock (clock.time HH:mm:ss, clock.date dddd d MMMM yyyy, clock.bar \"{date} · {time}\").", "settings": { "clock": { "time": "HH:mm:ss", "date": "dddd d MMMM yyyy", "bar": "{date} · {time}" } }, "steps": [["open", "bar"]] },
+    { "name": "bar/clock-12h", "desc": "A 12-hour clock without the date (clock.time h:mm AP, clock.bar \"{time}\").", "settings": { "clock": { "time": "h:mm AP", "bar": "{time}" } }, "steps": [["open", "bar"]] },
+    { "name": "bar/zones-swapped", "desc": "Other zones: clock left, workspaces centre, tray and battery right (bar.left/center/right).", "use": ["laptop"], "settings": { "bar": { "left": ["clock"], "center": ["workspaces"], "right": ["tray", "battery"] } }, "steps": [["open", "bar"]] },
+    { "name": "bar/zones-empty-centre", "desc": "Nothing in the centre zone (bar.center []).", "settings": { "bar": { "left": ["workspaces", "clock"], "center": [], "right": ["battery", "tray"] } }, "steps": [["open", "bar"]] },
+    { "name": "bar/dock-all", "desc": "Every state on, VPN and Server too: ten dock icons.", "settings": { "vpn": { "enable": true }, "server": { "enable": true } }, "steps": [["open", "bar"]] },
+    { "name": "bar/dock-few", "desc": "Only three states on (island.states): three dock icons.", "settings": { "island": { "states": ["launcher", "sound", "network"] } }, "steps": [["open", "bar"]] },
+    { "name": "bar/dock-badge-many", "desc": "The notifications icon's unread count with two digits.", "use": ["unreadMany"], "steps": [["open", "bar"]] },
+    { "name": "bar/dock-badge-none", "desc": "Nothing unread: no badge.", "world": { "notifications": { "history": [] } }, "steps": [["open", "bar"]] },
+    { "name": "bar/dock-hover", "desc": "The pointer on a dock icon (sound): round highlight.", "steps": [["open", "bar"], ["settle"], ["hover", { "prop": "mode", "value": "sound" }]] },
+    { "name": "bar/dock-net-wired", "desc": "Network icon on wired only: a plug.", "world": { "network": { "wired": { "link": true, "connected": true }, "networks": [{ "name": "Home", "signal": 0.8, "security": "wpa2", "known": true }] } }, "steps": [["open", "bar"]] },
+    { "name": "bar/dock-net-offline", "desc": "Network icon offline: struck-out arcs, muted.", "world": { "network": { "online": false, "networks": [{ "name": "Home", "signal": 0.8, "security": "wpa2", "known": true }] } }, "steps": [["open", "bar"]] },
+    { "name": "bar/dock-net-limited", "desc": "Network icon with limited access or a captive portal: red.", "world": { "network": { "limited": true } }, "steps": [["open", "bar"]] },
+    { "name": "bar/dock-vpn-server-down", "desc": "VPN disconnected (muted shield) and Server unreachable (red).", "settings": { "vpn": { "enable": true }, "server": { "enable": true } }, "world": { "vpn": { "connected": false }, "server": { "reachable": false } }, "steps": [["open", "bar"]] },
+    { "name": "bar/context", "desc": "Full screen: the bar and dock over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "bar"]] },
+
+    { "name": "launcher/empty", "desc": "Launcher just opened: focused search field with caret, the most launched apps first, count \"n / total\".", "steps": [["open", "launcher"]] },
+    { "name": "launcher/query", "desc": "A query (\"fi\"): best matches first, generic names right.", "steps": [["open", "launcher"], ["type", "fi"]] },
+    { "name": "launcher/query-one", "desc": "A query with one match.", "steps": [["open", "launcher"], ["type", "inksc"]] },
+    { "name": "launcher/no-match", "desc": "A query without a match: an empty list, \"0 / 24\".", "steps": [["open", "launcher"], ["type", "zzzz"]] },
+    { "name": "launcher/selected", "desc": "The fourth row selected (Up/Down).", "steps": [["open", "launcher"], ["settle"], ["set", "launcher", "selected", 3]] },
+    { "name": "launcher/scrolled", "desc": "The full list scrolled to its end.", "steps": [["open", "launcher"], ["settle"], ["scroll", "launcher", "end"]] },
+    { "name": "launcher/hover", "desc": "The pointer on a row (Thunderbird, one with actions: the › chip).", "steps": [["open", "launcher"], ["settle"], ["hover", { "text": "Thunderbird" }]] },
+    { "name": "launcher/actions", "desc": "An app's actions (Right or ›): the app's name as a label, its actions as rows.", "steps": [["open", "launcher"], ["type", "firefox"], ["settle"], ["callWith", "launcher", "openActions", "rows", 0]] },
+    { "name": "launcher/long-names", "desc": "Long app and generic names elide.", "world": { "apps": [{ "id": "long", "name": "An application with a really very long name for testing", "generic": "And an even longer generic name that never ends", "icon": "@/images/app-08.png" }, { "id": "gimp", "name": "GNU Image Manipulation Program", "generic": "Image Editor", "icon": "@/images/app-08.png" }] }, "steps": [["open", "launcher"]] },
+    { "name": "launcher/calc", "desc": "\"=\" calculator: the glyph in the field, the result row, \"Enter copies\".", "steps": [["open", "launcher"], ["type", "=2*(3+4)^2"]] },
+    { "name": "launcher/calc-qalc", "desc": "A calculation only qalc reads (units): its answer.", "steps": [["open", "launcher"], ["type", "=5 km to mi"]] },
+    { "name": "launcher/calc-pending", "desc": "Waiting for qalc: \"…\".", "world": { "calculator": { "pending": true } }, "steps": [["open", "launcher"], ["type", "=5 km to mi"]] },
+    { "name": "launcher/calc-error", "desc": "An incomplete calculation: the parser's error, muted.", "world": { "calculator": { "qalc": false } }, "steps": [["open", "launcher"], ["type", "=2*(3+"]] },
+    { "name": "launcher/calc-no-result", "desc": "qalc found no result: \"no result\".", "steps": [["open", "launcher"], ["type", "=foo bar"]] },
+    { "name": "launcher/calc-empty", "desc": "Just \"=\": the glyph, no rows yet.", "steps": [["open", "launcher"], ["type", "="]] },
+    { "name": "launcher/calc-auto", "desc": "launcher.calculator \"auto\": a calculation typed without \"=\" shows its result above the apps.", "settings": { "launcher": { "calculator": "auto" } }, "steps": [["open", "launcher"], ["type", "12*7"]] },
+    { "name": "launcher/run", "desc": "\"$\" command: \"Run: …\".", "steps": [["open", "launcher"], ["type", "$htop -d 5"]] },
+    { "name": "launcher/modes-off", "desc": "Calculator and run off: the placeholder without the Tab hint.", "settings": { "launcher": { "calculator": "off", "run": false } }, "steps": [["open", "launcher"]] },
+    { "name": "launcher/context", "desc": "Full screen: the launcher over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "launcher"]] },
+
+    { "name": "sound/default", "desc": "Sound: volume with mute, one display's brightness, the apps playing (one).", "steps": [["open", "sound"]] },
+    { "name": "sound/muted", "desc": "Muted: \"Muted\" and the struck-out speaker.", "world": { "audio": { "muted": true } }, "steps": [["open", "sound"]] },
+    { "name": "sound/no-audio", "desc": "No default output (PipeWire not ready): volume 0, no mute button, no apps.", "world": { "audio": { "ready": false, "streams": [] } }, "steps": [["open", "sound"]] },
+    { "name": "sound/apps-none", "desc": "Nothing playing: no APPS list.", "world": { "audio": { "streams": [] } }, "steps": [["open", "sound"]] },
+    { "name": "sound/apps-few", "desc": "Three apps, one with two streams (\"2 streams\"), one muted.", "world": { "audio": { "streams": [{ "app": "Firefox", "media": "Lo-fi beats to relax to", "volume": 0.8 }, { "app": "Firefox", "media": "Podcast", "volume": 0.5 }, { "app": "Spotify", "media": "Weightless", "volume": 1 }, { "app": "Signal", "media": "Call", "volume": 1, "muted": true }] } }, "steps": [["open", "sound"]] },
+    { "name": "sound/apps-many", "desc": "Twelve apps: the list scrolls within the panel's height.", "use": ["manyStreams"], "steps": [["open", "sound"]] },
+    { "name": "sound/apps-many-scrolled", "desc": "Twelve apps, scrolled to the end.", "use": ["manyStreams"], "steps": [["open", "sound"], ["settle"], ["scroll", "sound", "end"]] },
+    { "name": "sound/sinks", "desc": "Several outputs: OUTPUT list, the one in use lit.", "use": ["manySinks"], "steps": [["open", "sound"]] },
+    { "name": "sound/sinks-hover", "desc": "Several outputs, the pointer on one.", "use": ["manySinks"], "steps": [["open", "sound"], ["settle"], ["hover", { "text": "Scarlett 2i2 USB" }]] },
+    { "name": "sound/brightness-none", "desc": "No display brightness (no backlight, no DDC monitor): no sliders.", "world": { "brightness": { "displays": [] } }, "steps": [["open", "sound"]] },
+    { "name": "sound/laptop", "desc": "Laptop: the panel's brightness and the keyboard light.", "use": ["laptop"], "steps": [["open", "sound"]] },
+    { "name": "sound/displays-three", "desc": "Three displays and the keyboard light: \"Brightness · name\" each.", "use": ["manyDisplays"], "steps": [["open", "sound"]] },
+    { "name": "sound/keyboard-only", "desc": "Only a keyboard light.", "world": { "brightness": { "displays": [], "keyboard": { "level": 1 } } }, "steps": [["open", "sound"]] },
+    { "name": "sound/everything", "desc": "Four outputs, twelve apps, three displays and keyboard: the lists share the rest of the height.", "use": ["manySinks", "manyStreams", "manyDisplays"], "steps": [["open", "sound"]] },
+    { "name": "sound/context", "desc": "Full screen: the sound panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "sound"]] },
+
+    { "name": "media/playing", "desc": "Media: cover, title, artist, seek bar, elapsed / total, previous/pause/next.", "steps": [["open", "media"]] },
+    { "name": "media/paused", "desc": "Paused: the play icon.", "world": { "media": { "players": [{ "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "art": "@/images/art-1.png", "playing": false, "length": 485, "position": 143 }] } }, "steps": [["open", "media"]] },
+    { "name": "media/none", "desc": "No player: \"Nothing playing\", a plain tile.", "world": { "media": { "players": [] } }, "steps": [["open", "media"]] },
+    { "name": "media/no-art", "desc": "No cover art: the plain tile.", "world": { "media": { "players": [{ "identity": "mpv", "title": "holiday-2025.mkv", "artist": "", "playing": true, "length": 3725, "position": 1201 }] } }, "steps": [["open", "media"]] },
+    { "name": "media/long-title", "desc": "Long title and artist elide; a track over an hour (h:mm:ss).", "world": { "media": { "players": [{ "identity": "VLC", "title": "Symphony No. 9 in D minor, Op. 125 'Choral': IV. Presto – Allegro assai – Presto (Live at the Concert Hall)", "artist": "A Philharmonic Orchestra and a Chorus with a long name", "art": "@/images/art-3.png", "playing": true, "length": 4200, "position": 3790 }] } }, "steps": [["open", "media"]] },
+    { "name": "media/no-length", "desc": "A stream without a length: no time line, the bar empty and not seekable.", "world": { "media": { "players": [{ "identity": "Firefox", "title": "Live radio", "artist": "Radio Station", "art": "@/images/art-2.png", "playing": true, "length": 0, "position": 0 }] } }, "steps": [["open", "media"]] },
+    { "name": "media/players-two", "desc": "Two players: PLAYERS list, the current one lit.", "world": { "media": { "players": [{ "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "art": "@/images/art-1.png", "playing": true, "length": 485, "position": 143 }, { "identity": "Firefox", "title": "Lo-fi beats to relax to", "artist": "YouTube", "art": "@/images/art-2.png", "playing": false, "length": 0 }] } }, "steps": [["open", "media"]] },
+    { "name": "media/players-many", "desc": "Eight players: the list scrolls.", "use": ["manyPlayers"], "steps": [["open", "media"]] },
+    { "name": "media/players-hover", "desc": "Two players, the pointer on the other one.", "world": { "media": { "players": [{ "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "art": "@/images/art-1.png", "playing": true, "length": 485, "position": 143 }, { "identity": "Firefox", "title": "Lo-fi beats to relax to", "artist": "YouTube", "art": "@/images/art-2.png", "playing": false, "length": 0 }] } }, "steps": [["open", "media"], ["settle"], ["hover", { "text": "Firefox · Lo-fi beats to relax to" }]] },
+    { "name": "media/context", "desc": "Full screen: the media panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "media"]] },
+
+    { "name": "network/default", "desc": "Network: Wi-Fi row with switch, the list open (signal bars, lock for secured, state, Disconnect/Forget), Bluetooth row, \"Other network…\".", "steps": [["open", "network"]] },
+    { "name": "network/scanning", "desc": "No networks yet: \"Scanning…\".", "world": { "network": { "networks": [] } }, "steps": [["open", "network"]] },
+    { "name": "network/wifi-off", "desc": "Wi-Fi off: no list.", "world": { "network": { "enabled": false } }, "steps": [["open", "network"]] },
+    { "name": "network/wifi-hardware-off", "desc": "Wi-Fi blocked by a hardware switch: the switch dimmed.", "world": { "network": { "enabled": false, "hardware": false } }, "steps": [["open", "network"]] },
+    { "name": "network/wired", "desc": "Wired connected and Wi-Fi: a Wired row on top.", "world": { "network": { "wired": { "link": true, "connected": true } } }, "steps": [["open", "network"]] },
+    { "name": "network/wired-no-cable", "desc": "Wired without a cable.", "world": { "network": { "wired": { "link": false, "connected": false } } }, "steps": [["open", "network"]] },
+    { "name": "network/wired-only", "desc": "A desktop without Wi-Fi: Wired, then Bluetooth with its list open by default.", "world": { "network": { "wifi": false, "wired": { "link": true, "connected": true } } }, "steps": [["open", "network"]] },
+    { "name": "network/many", "desc": "Twenty networks: the list scrolls; one unsupported (WEP), long names elide.", "use": ["manyNetworks"], "steps": [["open", "network"]] },
+    { "name": "network/many-scrolled", "desc": "Twenty networks, scrolled to the end.", "use": ["manyNetworks"], "steps": [["open", "network"], ["settle"], ["scroll", "network", "end"]] },
+    { "name": "network/states", "desc": "Row states: connecting, disconnecting, a failed key (\"Wrong password?\"), 802.1X without nmcli.", "world": { "network": { "nmcli": false, "failed": "Cafe Lumen", "networks": [{ "name": "Home", "signal": 0.86, "security": "wpa2", "known": true, "connected": true, "state": "disconnecting" }, { "name": "Home-5G", "signal": 0.7, "security": "sae", "known": true, "state": "connecting" }, { "name": "Cafe Lumen", "signal": 0.55, "security": "wpa2" }, { "name": "Campus", "signal": 0.4, "security": "eap" }, { "name": "Old router", "signal": 0.3, "security": "wep" }] } }, "steps": [["open", "network"]] },
+    { "name": "network/joining-row", "desc": "A join running with the form closed: the row says \"Joining…\".", "world": { "network": { "joinBusy": true, "joinName": "Campus" } }, "steps": [["open", "network"]] },
+    { "name": "network/hover", "desc": "The pointer on a network row.", "steps": [["open", "network"], ["settle"], ["hover", { "text": "Cafe Lumen" }]] },
+    { "name": "network/hover-action", "desc": "The pointer on a row's Forget.", "steps": [["open", "network"], ["settle"], ["hover", { "text": "Forget" }]] },
+    { "name": "network/password", "desc": "A new secured network clicked: \"Password for …\" with a focused field, the hint for a too short key.", "steps": [["open", "network"], ["call", "network", "openPassword", "Cafe Lumen"], ["type", "abc"]] },
+    { "name": "network/password-empty", "desc": "The password row just opened (caret, no hint).", "steps": [["open", "network"], ["call", "network", "openPassword", "Cafe Lumen"]] },
+    { "name": "network/other", "desc": "\"Other network…\": the join form for a hidden network (SSID, Security), what is still missing.", "steps": [["open", "network"], ["call", "network", "openJoin", ""]] },
+    { "name": "network/other-filled", "desc": "Hidden network form with the SSID typed: the password is still missing.", "steps": [["open", "network"], ["call", "network", "openJoin", ""], ["type", "Hidden-Net"]] },
+    { "name": "network/other-open", "desc": "Hidden network, security Open: no password line.", "steps": [["open", "network"], ["call", "network", "openJoin", ""], ["set", "network", "joinSecurity", "open"], ["type", "Guest"]] },
+    { "name": "network/enterprise", "desc": "An Enterprise network clicked: Method, Inner auth, Username, Password, Certificate, Domain, Anonymous id.", "steps": [["open", "network"], ["call", "network", "openJoin", "Campus"]] },
+    { "name": "network/enterprise-ttls-file", "desc": "Enterprise with TTLS and a CA file: the CA file line.", "steps": [["open", "network"], ["call", "network", "openJoin", "Campus"], ["call", "network", "pickEap", "ttls"], ["set", "network", "joinCa", "file"], ["type", "student42"]] },
+    { "name": "network/enterprise-no-ca", "desc": "Enterprise with no certificate: \"Server not verified\".", "steps": [["open", "network"], ["call", "network", "openJoin", "Campus"], ["set", "network", "joinCa", "none"]] },
+    { "name": "network/join-busy", "desc": "A join running: \"Connecting…\", fields read-only.", "world": { "network": { "joinBusy": true, "joinName": "Campus" } }, "steps": [["open", "network"], ["call", "network", "openJoin", "Campus"]] },
+    { "name": "network/join-error", "desc": "A join failed: the reason in red.", "steps": [["open", "network"], ["call", "network", "openJoin", "Campus"], ["set", "network", "joinMessage", "Wrong username or password (802.1X authentication failed)"]] },
+    { "name": "network/join-no-nmcli", "desc": "The join form without nmcli: \"nmcli not found\".", "world": { "network": { "nmcli": false } }, "steps": [["open", "network"], ["call", "network", "openJoin", ""]] },
+    { "name": "network/bluetooth", "desc": "The Bluetooth list open (Wi-Fi list closed): devices with state, battery, Forget; Visible and Search.", "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/bluetooth-many", "desc": "Twelve devices: the list scrolls; one connecting.", "use": ["manyDevices"], "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/bluetooth-none", "desc": "Bluetooth on, no devices: \"No devices\".", "world": { "bluetooth": { "devices": [] } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/bluetooth-searching", "desc": "Searching and visible: \"Searching…\", Visible lit.", "world": { "bluetooth": { "searching": true, "visible": true } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/bluetooth-off", "desc": "Bluetooth off.", "world": { "bluetooth": { "enabled": false } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/bluetooth-blocked", "desc": "Bluetooth blocked (rfkill): the switch dimmed.", "world": { "bluetooth": { "enabled": false, "blocked": true } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/no-bluetooth", "desc": "No Bluetooth adapter: no Bluetooth row.", "world": { "bluetooth": { "available": false } }, "steps": [["open", "network"]] },
+    { "name": "network/closed", "desc": "Both lists closed (a click on an open row closes it).", "steps": [["open", "network"], ["set", "network", "section", ""]] },
+    { "name": "network/airplane", "desc": "Wi-Fi and Bluetooth off.", "use": ["airplane"], "steps": [["open", "network"]] },
+    { "name": "network/pair-confirm", "desc": "Pairing: confirm the code the device shows (Reject / Pair).", "world": { "bluetooth": { "devices": [{ "name": "Pixel 8", "paired": false }], "request": { "kind": "confirm", "name": "Pixel 8", "code": "482913" } } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/pair-display-passkey", "desc": "Pairing: type the shown passkey on the keyboard, digits typed so far.", "world": { "bluetooth": { "devices": [{ "name": "Keychron K3", "paired": false }], "request": { "kind": "displayPasskey", "name": "Keychron K3", "code": "019283", "entered": 3 } } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/pair-display-pin", "desc": "Pairing: type the shown PIN on the device (Cancel only).", "world": { "bluetooth": { "devices": [{ "name": "Old keyboard", "paired": false }], "request": { "kind": "displayPin", "name": "Old keyboard", "code": "0000" } } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/pair-passkey", "desc": "Pairing: enter the code shown on the device (focused field).", "world": { "bluetooth": { "devices": [{ "name": "Smart TV", "paired": false }], "request": { "kind": "passkey", "name": "Smart TV" } } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"], ["settle"], ["type", "4821"]] },
+    { "name": "network/pair-passkey-invalid", "desc": "Pairing code with a letter: \"Up to 6 digits\".", "world": { "bluetooth": { "devices": [{ "name": "Smart TV", "paired": false }], "request": { "kind": "passkey", "name": "Smart TV" } } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"], ["settle"], ["type", "48a"]] },
+    { "name": "network/pair-pin", "desc": "Pairing: enter a PIN for the device.", "world": { "bluetooth": { "devices": [{ "name": "Car audio", "paired": false }], "request": { "kind": "pin", "name": "Car audio" } } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/pair-authorize", "desc": "A device asks to pair (Reject / Allow).", "world": { "bluetooth": { "devices": [{ "name": "Pixel 8", "paired": false }], "request": { "kind": "authorize", "name": "Pixel 8" } } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/pair-service", "desc": "A paired device asks for a service.", "world": { "bluetooth": { "request": { "kind": "service", "name": "Pixel 8" } } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/pair-list-closed", "desc": "A pairing prompt shows with the Bluetooth list closed too.", "world": { "bluetooth": { "devices": [{ "name": "Pixel 8", "paired": false }], "request": { "kind": "confirm", "name": "Pixel 8", "code": "482913" } } }, "steps": [["open", "network"], ["set", "network", "section", ""]] },
+    { "name": "network/vpn-server", "desc": "VPN and Server rows (vpn.enable, server.enable).", "settings": { "vpn": { "enable": true }, "server": { "enable": true } }, "steps": [["open", "network"]] },
+    { "name": "network/vpn-server-down", "desc": "VPN disconnected, Server unreachable.", "settings": { "vpn": { "enable": true }, "server": { "enable": true } }, "world": { "vpn": { "connected": false }, "server": { "reachable": false } }, "steps": [["open", "network"], ["set", "network", "section", ""]] },
+    { "name": "network/context", "desc": "Full screen: the network panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "network"]] },
+
+    { "name": "notifications/default", "desc": "Notifications: Do not disturb, its quick choices, the history grouped by app (newest entry per app, \"· n more\").", "steps": [["open", "notifications"]] },
+    { "name": "notifications/empty", "desc": "Empty history: \"Nothing new\", no Clear all.", "world": { "notifications": { "history": [] } }, "steps": [["open", "notifications"]] },
+    { "name": "notifications/many", "desc": "Fourteen entries in eight groups: progress, a critical one, actions, a link; scrolls.", "use": ["manyNotifications"], "steps": [["open", "notifications"]] },
+    { "name": "notifications/many-scrolled", "desc": "The same, scrolled to the end.", "use": ["manyNotifications"], "steps": [["open", "notifications"], ["settle"], ["scroll", "notifications", "end"]] },
+    { "name": "notifications/group-open", "desc": "A group opened (a click on its header): all its entries.", "use": ["manyNotifications"], "steps": [["open", "notifications"], ["call", "notifications", "toggleGroup", "signal-desktop"]] },
+    { "name": "notifications/flat", "desc": "notifications.history.group off: one flat list, app name and Mute per entry.", "use": ["manyNotifications"], "settings": { "notifications": { "history": { "group": false } } }, "steps": [["open", "notifications"]] },
+    { "name": "notifications/long", "desc": "Long summary and a body cut after four lines.", "use": ["longNotifications"], "steps": [["open", "notifications"]] },
+    { "name": "notifications/dnd-on", "desc": "Do not disturb on until turned off.", "world": { "notifications": { "dnd": true } }, "steps": [["open", "notifications"]] },
+    { "name": "notifications/dnd-until", "desc": "Do not disturb for an hour: \"On until HH:mm\".", "world": { "notifications": { "dnd": true, "dndMinutes": 60 } }, "steps": [["open", "notifications"]] },
+    { "name": "notifications/dnd-tomorrow", "desc": "Do not disturb until tomorrow: \"On until ddd HH:mm\".", "world": { "notifications": { "dnd": true, "dndMinutes": 1400 } }, "steps": [["open", "notifications"]] },
+    { "name": "notifications/muted", "desc": "Muted apps: the MUTED list with Unmute.", "world": { "notifications": { "muted": ["discord", "org.telegram.desktop", "Slack"] } }, "steps": [["open", "notifications"]] },
+    { "name": "notifications/hover", "desc": "The pointer on an entry.", "steps": [["open", "notifications"], ["settle"], ["hover", { "text": "Are we still on for lunch at 12?" }]] },
+    { "name": "notifications/context", "desc": "Full screen: the notifications panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "notifications"]] },
+
+    { "name": "clipboard/default", "desc": "Clipboard: search field, PINNED and HISTORY, image rows with thumbnails, the footer with keys and Clear history.", "steps": [["open", "clipboard"]] },
+    { "name": "clipboard/empty", "desc": "Nothing copied yet.", "world": { "clipboard": { "history": [], "pinned": [] } }, "steps": [["open", "clipboard"]] },
+    { "name": "clipboard/history-only", "desc": "History without pinned entries: no section labels.", "world": { "clipboard": { "pinned": [] } }, "steps": [["open", "clipboard"]] },
+    { "name": "clipboard/many", "desc": "Twenty-six entries: the list scrolls.", "use": ["manyClipboard"], "steps": [["open", "clipboard"]] },
+    { "name": "clipboard/many-scrolled", "desc": "The same, scrolled to the end.", "use": ["manyClipboard"], "steps": [["open", "clipboard"], ["settle"], ["scroll", "clipboard", "end"]] },
+    { "name": "clipboard/search", "desc": "A search (\"http\"): matching entries, the count.", "steps": [["open", "clipboard"], ["type", "http"]] },
+    { "name": "clipboard/no-match", "desc": "A search without a match: \"No match\".", "steps": [["open", "clipboard"], ["type", "zzzz"]] },
+    { "name": "clipboard/selected", "desc": "The fourth entry selected.", "steps": [["open", "clipboard"], ["settle"], ["call", "clipboard", "select", 3]] },
+    { "name": "clipboard/hover", "desc": "The pointer on a row: Pin and × instead of the pin marker.", "steps": [["open", "clipboard"], ["settle"], ["hover", { "text": "nix flake check path:$PWD" }]] },
+    { "name": "clipboard/hover-pinned", "desc": "The pointer on a pinned row: Unpin and ×.", "steps": [["open", "clipboard"], ["settle"], ["hover", { "text": "git log --oneline --graph --all" }]] },
+    { "name": "clipboard/long-text", "desc": "A long entry: one line, elided.", "world": { "clipboard": { "history": ["Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.", "short"], "pinned": [] } }, "steps": [["open", "clipboard"]] },
+    { "name": "clipboard/confirm-clear", "desc": "\"Clear history\" clicked once: \"Click again to clear\" in red.", "steps": [["open", "clipboard"], ["call", "clipboard", "clearHistory"]] },
+    { "name": "clipboard/copy-mode", "desc": "clipboard.onPick \"copy\": the footer's keys swap.", "settings": { "clipboard": { "onPick": "copy" } }, "steps": [["open", "clipboard"]] },
+    { "name": "clipboard/watch-off", "desc": "clipboard.watch off: \"Not recording\" in the footer; kept entries still listed.", "settings": { "clipboard": { "watch": false } }, "steps": [["open", "clipboard"]] },
+    { "name": "clipboard/watch-off-empty", "desc": "clipboard.watch off and nothing kept: \"Clipboard history is off\".", "settings": { "clipboard": { "watch": false } }, "world": { "clipboard": { "history": [], "pinned": [] } }, "steps": [["open", "clipboard"]] },
+    { "name": "clipboard/context", "desc": "Full screen: the clipboard panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "clipboard"]] },
+
+    { "name": "wallpaper/default", "desc": "Wallpaper picker: the selected image large in the middle, previous and next at the sides, its name and \"n / total\", key hints.", "steps": [["open", "wallpaper"]] },
+    { "name": "wallpaper/one", "desc": "One image: only the middle frame.", "world": { "wallpapers": { "current": 0, "items": [{ "name": "aurora.jpg", "image": "@/images/wall-01.jpg" }] } }, "steps": [["open", "wallpaper"]] },
+    { "name": "wallpaper/two", "desc": "Two images: the middle and the next.", "world": { "wallpapers": { "current": 0, "items": [{ "name": "aurora.jpg", "image": "@/images/wall-01.jpg" }, { "name": "dunes.jpg", "image": "@/images/wall-02.jpg" }] } }, "steps": [["open", "wallpaper"]] },
+    { "name": "wallpaper/many", "desc": "Forty images: \"n / 40\".", "use": ["manyWallpapers"], "steps": [["open", "wallpaper"]] },
+    { "name": "wallpaper/long-name", "desc": "A long file name elides in the middle.", "world": { "wallpapers": { "current": 0, "items": [{ "name": "a-really-long-wallpaper-file-name-from-some-download-site-3840x2160-final-v2.jpg", "image": "@/images/wall-05.jpg" }, { "name": "dunes.jpg", "image": "@/images/wall-02.jpg" }, { "name": "fjord.jpg", "image": "@/images/wall-04.jpg" }] } }, "steps": [["open", "wallpaper"]] },
+    { "name": "wallpaper/moved", "desc": "Moved two to the right (arrow keys).", "steps": [["open", "wallpaper"], ["call", "wallpaper", "move", 2]] },
+    { "name": "wallpaper/empty-folder", "desc": "An empty folder: \"No images in …\".", "world": { "wallpapers": { "items": [] } }, "steps": [["open", "wallpaper"]] },
+    { "name": "wallpaper/missing-folder", "desc": "The folder doesn't exist.", "world": { "wallpapers": { "exists": false, "dir": "/home/user/Pictures/Walls" } }, "steps": [["open", "wallpaper"]] },
+    { "name": "wallpaper/context", "desc": "Full screen: the picker over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "wallpaper"]] },
+
+    { "name": "power/default", "desc": "Power: profile switcher (power-profiles-daemon), Lock, Sleep, Restart, Shut down (accent), Log out.", "steps": [["open", "power"]] },
+    { "name": "power/no-profiles", "desc": "Without power-profiles-daemon: actions only.", "world": { "power": { "profiles": false } }, "steps": [["open", "power"]] },
+    { "name": "power/no-performance", "desc": "No performance profile: Saver and Balanced.", "world": { "power": { "performance": false, "profile": "saver" } }, "steps": [["open", "power"]] },
+    { "name": "power/hover", "desc": "The pointer on Shut down.", "steps": [["open", "power"], ["settle"], ["hover", { "text": "Shut down" }]] },
+    { "name": "power/context", "desc": "Full screen: the power panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "power"]] },
+
+    { "name": "vpn/connected", "desc": "VPN (sample data until its module exists): status, kill switch, servers.", "settings": { "vpn": { "enable": true } }, "steps": [["open", "vpn"]] },
+    { "name": "vpn/disconnected", "desc": "VPN disconnected, kill switch off.", "settings": { "vpn": { "enable": true } }, "world": { "vpn": { "connected": false, "killSwitch": false } }, "steps": [["open", "vpn"]] },
+    { "name": "vpn/hover", "desc": "The pointer on a server.", "settings": { "vpn": { "enable": true } }, "steps": [["open", "vpn"], ["settle"], ["hover", { "text": "Frankfurt" }]] },
+    { "name": "server/default", "desc": "Server (sample data until its module exists): status line, services.", "settings": { "server": { "enable": true } }, "steps": [["open", "server"]] },
+    { "name": "server/unreachable", "desc": "Server unreachable, services stopped.", "settings": { "server": { "enable": true } }, "world": { "server": { "reachable": false, "services": [{ "name": "web", "running": false }, { "name": "db", "running": false }] } }, "steps": [["open", "server"]] },
+
+    { "name": "lock/idle", "desc": "Lock screen (palette background): clock, date, the ring, no message.", "target": "screen", "lock": "main" },
+    { "name": "lock/typing", "desc": "Typing: a lit arc on the ring for each key.", "target": "screen", "lock": "main", "world": { "lock": { "state": "typing", "buffer": "secret", "strokes": 6 } }, "late": [["ring", { "angle": 0.9, "lit": true }]] },
+    { "name": "lock/backspace", "desc": "Backspace: the arc in red.", "target": "screen", "lock": "main", "world": { "lock": { "state": "typing", "buffer": "secre", "strokes": 7, "lastBackspace": true } }, "late": [["ring", { "angle": 2.4, "lit": true }]] },
+    { "name": "lock/verifying", "desc": "Checking the password: accent ring, \"Verifying\".", "target": "screen", "lock": "main", "world": { "lock": { "state": "verifying" } } },
+    { "name": "lock/wrong", "desc": "Wrong password: red ring, \"Wrong\".", "target": "screen", "lock": "main", "world": { "lock": { "state": "wrong" } } },
+    { "name": "lock/cleared", "desc": "Escape cleared the input: \"Cleared\".", "target": "screen", "lock": "main", "world": { "lock": { "state": "cleared" } } },
+    { "name": "lock/message", "desc": "A PAM prompt or info under the ring.", "target": "screen", "lock": "main", "world": { "lock": { "message": "Place your finger on the fingerprint reader" } } },
+    { "name": "lock/error", "desc": "A PAM error under the ring (red).", "target": "screen", "lock": "main", "world": { "lock": { "state": "wrong", "message": "Authentication service cannot retrieve authentication info", "error": true } } },
+    { "name": "lock/no-clock", "desc": "lock.clock off: the ring alone.", "target": "screen", "lock": "main", "settings": { "lock": { "clock": false } } },
+    { "name": "lock/wallpaper", "desc": "lock.background \"wallpaper\": the wallpaper dimmed behind.", "target": "screen", "lock": "main", "settings": { "lock": { "background": "wallpaper" } } },
+    { "name": "lock/second-monitor", "desc": "Another monitor while locked: only the background.", "target": "screen", "lock": "side" },
+    { "name": "lock/second-monitor-wallpaper", "desc": "Another monitor with lock.background \"wallpaper\".", "target": "screen", "lock": "side", "settings": { "lock": { "background": "wallpaper" } } },
+
+    { "name": "idle/dim", "desc": "The idle dim (idle.dim) at its end, over the desktop and the notch.", "target": "screen", "context": true, "dim": true }
+  ]
+}

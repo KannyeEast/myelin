@@ -24,6 +24,10 @@
         locktest = pkgs.callPackage ./nix/locktest.nix {
           myelin = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
         };
+        # `nix run .#gallery`: every state rendered to PNGs for the design pass
+        gallery = pkgs.callPackage ./nix/gallery.nix {
+          myelin = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        };
       });
 
       devShells = forAllSystems (pkgs: {
@@ -66,6 +70,18 @@
             { nativeBuildInputs = [ pkgs.kdePackages.qtdeclarative ]; }
             ''
               bash ${./nix/qmllint.sh} ${self.packages.${pkgs.stdenv.hostPlatform.system}.locktest.config} \
+                ${pkgs.quickshell}/lib/qt-6/qml \
+                ${pkgs.kdePackages.qtdeclarative}/lib/qt-6/qml \
+                ${pluginQml pkgs}
+              touch $out
+            '';
+        # The gallery's config (`nix run .#gallery`): the package's shell with
+        # the fixture services; a fixture missing a member the views use
+        # fails here
+        qmllint-gallery =
+          pkgs.runCommand "myelin-qmllint-gallery" { nativeBuildInputs = [ pkgs.kdePackages.qtdeclarative ]; }
+            ''
+              bash ${./nix/qmllint.sh} ${self.packages.${pkgs.stdenv.hostPlatform.system}.gallery.config} \
                 ${pkgs.quickshell}/lib/qt-6/qml \
                 ${pkgs.kdePackages.qtdeclarative}/lib/qt-6/qml \
                 ${pluginQml pkgs}

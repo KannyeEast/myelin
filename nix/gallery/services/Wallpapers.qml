@@ -1,0 +1,59 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+
+// Gallery fixture for services/Wallpapers.qml: the world's folder and
+// images (generated ones); nothing is set or saved.
+//
+// world.wallpapers: { dir (as shown), exists, items: [{ name, image }],
+// current (index of the image showing) }
+Singleton {
+    id: root
+
+    readonly property var data: Fixture.world.wallpapers ?? {}
+
+    readonly property string dir: data.dir ?? ""
+    readonly property bool dirExists: data.exists ?? true
+    readonly property var items: dirExists ? (data.items ?? []).map(i => ({
+                path: i.image,
+                name: i.name
+            })) : []
+    readonly property string path: items[data.current ?? 0]?.path ?? ""
+
+    function expand(p: string): string {
+        return p;
+    }
+
+    // Same as the real one
+    function url(p: string): string {
+        return p === "" ? "" : "file://" + p.split("/").map(encodeURIComponent).join("/");
+    }
+
+    function pathFor(output: string): string {
+        return path;
+    }
+
+    function shownFor(output: string): string {
+        return path;
+    }
+
+    function warnOnce(key: string, text: string): void {
+    }
+
+    function set(p: string, output: string): string {
+        return "ok";
+    }
+
+    function step(delta: int, output: string): void {
+    }
+
+    function random(output: string): void {
+    }
+
+    function preview(p: string, output: string): void {
+    }
+
+    function stopPreview(): void {
+    }
+}

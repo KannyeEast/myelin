@@ -1,0 +1,191 @@
+{
+  "screen": { "width": 1920, "height": 1080 },
+  "clock": { "now": "2026-12-11T09:41:00" },
+  "window": {
+    "lines": [
+      "~/src/myelin $ git status",
+      "On branch main",
+      "Changes not staged for commit:",
+      "  modified:   shell/island/views/BarView.qml",
+      "  modified:   shell/theme/Theme.qml",
+      "",
+      "~/src/myelin $ nix flake check",
+      "checking flake output 'checks'...",
+      "all checks passed",
+      "~/src/myelin $ _"
+    ]
+  },
+  "compositor": {
+    "focusedOutput": "GALLERY-1",
+    "fullscreen": false,
+    "workspaces": [
+      { "id": 1 },
+      { "id": 2, "active": true },
+      { "id": 3 },
+      { "id": 4 }
+    ]
+  },
+  "power": { "battery": null, "profiles": true, "profile": "balanced", "performance": true },
+  "tray": [
+    { "id": "nm-applet", "title": "Network", "icon": "@/images/tray-01.png" },
+    { "id": "steam", "title": "Steam", "icon": "@/images/tray-02.png" },
+    { "id": "nextcloud", "title": "Nextcloud", "icon": "@/images/tray-03.png" },
+    { "id": "keepassxc", "title": "KeePassXC", "icon": "@/images/tray-04.png" }
+  ],
+  "spectrum": [0.62, 0.71, 0.55, 0.48, 0.4, 0.36, 0.31, 0.27, 0.22, 0.2, 0.17, 0.15, 0.12, 0.1, 0.08, 0.06, 0.62, 0.68, 0.58, 0.45, 0.42, 0.33, 0.3, 0.24, 0.2, 0.18, 0.14, 0.13, 0.1, 0.09, 0.07, 0.05],
+  "audio": {
+    "ready": true,
+    "volume": 0.62,
+    "muted": false,
+    "sink": 0,
+    "sinks": [
+      { "name": "alsa_output.pci-0000_00_1f.3.analog-stereo", "description": "Built-in Audio Analog Stereo" }
+    ],
+    "streams": [
+      { "app": "Firefox", "media": "Lo-fi beats to relax to", "volume": 0.8 }
+    ]
+  },
+  "brightness": {
+    "displays": [{ "label": "DELL U2720Q", "level": 0.7 }],
+    "keyboard": null
+  },
+  "media": {
+    "players": [
+      { "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "art": "@/images/art-1.png", "playing": true, "length": 485, "position": 143, "canSeek": true }
+    ]
+  },
+  "network": {
+    "wifi": true,
+    "enabled": true,
+    "hardware": true,
+    "wired": null,
+    "online": true,
+    "limited": false,
+    "nmcli": true,
+    "failed": "",
+    "joinBusy": false,
+    "joinName": "",
+    "joinError": "",
+    "networks": [
+      { "name": "Home", "signal": 0.86, "security": "wpa2", "known": true, "connected": true },
+      { "name": "Home-5G", "signal": 0.7, "security": "sae", "known": true },
+      { "name": "Cafe Lumen", "signal": 0.55, "security": "wpa2" },
+      { "name": "Campus", "signal": 0.4, "security": "eap" },
+      { "name": "FreeWifi", "signal": 0.3, "security": "open" }
+    ]
+  },
+  "bluetooth": {
+    "available": true,
+    "enabled": true,
+    "blocked": false,
+    "searching": false,
+    "visible": false,
+    "devices": [
+      { "name": "WH-1000XM4", "connected": true, "paired": true, "battery": 0.8 },
+      { "name": "MX Master 3", "paired": true },
+      { "name": "Pixel 8", "paired": true }
+    ],
+    "request": { "kind": "" }
+  },
+  "vpn": {
+    "connected": true,
+    "location": "Amsterdam",
+    "killSwitch": true,
+    "servers": [
+      { "name": "Amsterdam", "latency": "12ms" },
+      { "name": "Frankfurt", "latency": "18ms" },
+      { "name": "New York", "latency": "84ms" }
+    ]
+  },
+  "server": {
+    "name": "server",
+    "reachable": true,
+    "uptime": "14d",
+    "cpu": 22,
+    "disk": 61,
+    "services": [
+      { "name": "web", "running": true },
+      { "name": "db", "running": true },
+      { "name": "backup", "running": true },
+      { "name": "metrics", "running": false }
+    ]
+  },
+  "notifications": {
+    "dnd": false,
+    "dndMinutes": 0,
+    "muted": [],
+    "history": [
+      { "app": "Signal", "desktop": "signal-desktop", "summary": "Alex", "body": "Are we still on for lunch at 12?", "age": 2, "image": "@/images/avatar.png", "actions": [{ "id": "default", "text": "Open" }, { "id": "reply", "text": "Reply" }] },
+      { "app": "Thunderbird", "desktop": "thunderbird", "summary": "3 new messages", "body": "Invoice December · Team meeting notes · Re: Holiday plans", "age": 14 },
+      { "app": "Firefox", "desktop": "firefox", "summary": "Download complete", "body": "nixos-minimal-26.11-x86_64-linux.iso", "age": 38, "seen": true },
+      { "app": "niri", "summary": "Screenshot captured", "body": "You can paste the image from the clipboard.", "age": 65, "image": "@/images/clip-shot.png", "seen": true },
+      { "app": "Signal", "desktop": "signal-desktop", "summary": "Sam", "body": "Sent a photo", "age": 190, "image": "@/images/avatar-2.png", "seen": true }
+    ]
+  },
+  "apps": [
+    { "id": "firefox", "name": "Firefox", "generic": "Web Browser", "icon": "@/images/app-01.png", "keywords": ["internet", "www"], "categories": ["Network"], "actions": [{ "name": "New Window" }, { "name": "New Private Window" }, { "name": "Open the Profile Manager" }] },
+    { "id": "org.gnome.Nautilus", "name": "Files", "generic": "File Manager", "icon": "@/images/app-02.png", "keywords": ["folder", "explorer"], "actions": [{ "name": "New Window" }] },
+    { "id": "Alacritty", "name": "Alacritty", "generic": "Terminal", "icon": "@/images/app-03.png", "keywords": ["shell", "console"], "actions": [{ "name": "New Terminal" }] },
+    { "id": "thunderbird", "name": "Thunderbird", "generic": "Mail Client", "icon": "@/images/app-04.png", "keywords": ["email"], "actions": [{ "name": "Compose New Message" }, { "name": "Contacts" }] },
+    { "id": "signal-desktop", "name": "Signal", "generic": "Messenger", "icon": "@/images/app-05.png", "keywords": ["chat"] },
+    { "id": "code", "name": "Visual Studio Code", "generic": "Text Editor", "icon": "@/images/app-06.png", "keywords": ["vscode", "editor"], "actions": [{ "name": "New Empty Window" }] },
+    { "id": "org.gnome.Calculator", "name": "Calculator", "generic": "Calculator", "icon": "@/images/app-07.png", "keywords": ["math"] },
+    { "id": "gimp", "name": "GNU Image Manipulation Program", "generic": "Image Editor", "icon": "@/images/app-08.png", "keywords": ["photo", "paint"] },
+    { "id": "inkscape", "name": "Inkscape", "generic": "Vector Graphics Editor", "icon": "@/images/app-09.png" },
+    { "id": "libreoffice-writer", "name": "LibreOffice Writer", "generic": "Word Processor", "icon": "@/images/app-10.png", "keywords": ["text", "document"] },
+    { "id": "libreoffice-calc", "name": "LibreOffice Calc", "generic": "Spreadsheet", "icon": "@/images/app-11.png", "keywords": ["table"] },
+    { "id": "mpv", "name": "mpv Media Player", "generic": "Multimedia player", "icon": "@/images/app-12.png", "keywords": ["video", "movie"] },
+    { "id": "spotify", "name": "Spotify", "generic": "Music Player", "icon": "@/images/app-13.png", "keywords": ["music"] },
+    { "id": "steam", "name": "Steam", "generic": "Game Store", "icon": "@/images/app-14.png", "keywords": ["games"] },
+    { "id": "obsidian", "name": "Obsidian", "generic": "Notes", "icon": "@/images/app-15.png", "keywords": ["markdown"] },
+    { "id": "org.keepassxc.KeePassXC", "name": "KeePassXC", "generic": "Password Manager", "icon": "@/images/app-16.png", "keywords": ["password", "vault"] },
+    { "id": "pavucontrol", "name": "Volume Control", "generic": "Sound Settings", "icon": "@/images/app-17.png", "keywords": ["pulseaudio", "audio"] },
+    { "id": "blender", "name": "Blender", "generic": "3D modeller", "icon": "@/images/app-18.png", "keywords": ["3d", "render"] },
+    { "id": "org.gnome.Settings", "name": "Settings", "generic": "System Settings", "icon": "@/images/app-19.png", "keywords": ["preferences"] },
+    { "id": "transmission-gtk", "name": "Transmission", "generic": "BitTorrent Client", "icon": "@/images/app-20.png" },
+    { "id": "zathura", "name": "Zathura", "generic": "Document Viewer", "icon": "@/images/app-21.png", "keywords": ["pdf"] },
+    { "id": "btop", "name": "btop++", "generic": "System Monitor", "icon": "@/images/app-22.png", "keywords": ["top", "process"] },
+    { "id": "org.gnome.Weather", "name": "Weather", "generic": "Weather Forecast", "icon": "@/images/app-23.png" },
+    { "id": "virt-manager", "name": "Virtual Machine Manager", "generic": "Virtualization", "icon": "@/images/app-24.png", "keywords": ["vm", "qemu"] }
+  ],
+  "calculator": {
+    "qalc": true,
+    "pending": false,
+    "answers": {
+      "5 km to mi": "3.1069 mi",
+      "sqrt(2)": "1.4142136"
+    }
+  },
+  "clipboard": {
+    "history": [
+      "https://github.com/quickshell-mirror/quickshell",
+      "[[ binary data 212 KiB png 800x500 ]]",
+      "nix flake check path:$PWD",
+      "Meeting moved to Thursday 14:00, room 2.13",
+      "[[ binary data 1 MiB png 1200x800 ]]",
+      "ssh deploy@build-01.example.org",
+      "#8aa2ff",
+      "The quick brown fox jumps over the lazy dog"
+    ],
+    "pinned": ["git log --oneline --graph --all", "Guest Wi-Fi code: 4719-2286"],
+    "thumbnails": {
+      "[[ binary data 212 KiB png 800x500 ]]": "@/images/clip-shot.png",
+      "[[ binary data 1 MiB png 1200x800 ]]": "@/images/clip-photo.png",
+      "[[ binary data 88 KiB png 400x900 ]]": "@/images/clip-tall.png"
+    }
+  },
+  "wallpapers": {
+    "dir": "~/Pictures/Wallpapers",
+    "exists": true,
+    "current": 1,
+    "items": [
+      { "name": "aurora.jpg", "image": "@/images/wall-01.jpg" },
+      { "name": "dunes.jpg", "image": "@/images/wall-02.jpg" },
+      { "name": "evening-hills.jpg", "image": "@/images/wall-03.jpg" },
+      { "name": "fjord.jpg", "image": "@/images/wall-04.jpg" },
+      { "name": "meadow.jpg", "image": "@/images/wall-05.jpg" },
+      { "name": "nebula.jpg", "image": "@/images/wall-06.jpg" }
+    ]
+  },
+  "lock": { "state": "idle", "buffer": "", "message": "", "error": false, "strokes": 0, "lastBackspace": false }
+}

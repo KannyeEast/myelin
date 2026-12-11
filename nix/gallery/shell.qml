@@ -1,0 +1,599 @@
+//@ pragma UseQApplication
+
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtTest
+import Quickshell
+import Quickshell.Io
+
+import qs.island
+import qs.lock
+import qs.services
+import qs.theme
+import qs.widgets
+
+// The gallery's shell (`nix run .#gallery`, nix/gallery.nix): renders every
+// scenario of gallery/scenarios.json to a PNG and quits. The services are
+// fixtures (gallery/world.json, a scenario's `world` merged over it); the
+// island, its views, the side strip and the lock screen are the shell's own
+// files. One window holds a "screen" (Fixture-sized, by default 1920x1080):
+// the island's surface at its top centre, and for some scenarios the
+// wallpaper and a window behind it, the idle dim or the lock screen.
+//
+// Not the real Island.qml: no layer surface, hover, auto-close or click
+// catcher, so nothing changes the state while it renders; peeks are held
+// (duration 0). The device pixel ratio comes from QT_SCALE_FACTOR (2x).
+//
+// A scenario: { name ("<state>/<scenario>"), desc, use (names of `sets`,
+// world fragments merged in order), world, settings (merged
+// over the settings file for this one), target ("island", "screen" or
+// "side"), context (wallpaper and window behind), fullscreenWindow (that
+// window covers the screen), dim (the idle dim over it), lock ("main" or
+// "side": the lock screen of the island's monitor or of another one), steps,
+// late }. Steps run
+// in order once the island is back at rest:
+//   ["open", mode]                   IslandState.open
+//   ["peek", kind, data]             a held peek; for "notification" data is
+//                                    { entry: <index in the history> }
+//   ["call", view, fn, args...]      a function of a view (IslandBody.panels
+//                                    name, or "header")
+//   ["callWith", view, fn, prop, i]  view.fn(view.prop[i]) (a row object)
+//   ["set", view, prop, value]       a property of a view
+//   ["type", text]                   text into the focused field
+//   ["hover", { text } | { prop, value }]
+//                                    the pointer onto the first visible item
+//                                    with that text (or property value)
+//   ["scroll", view, y | "end"]      the view's first scrollable list
+//   ["ring", { angle, lit }]         the lock ring's arc (it lights at a
+//                                    random angle on a key press)
+//   ["settle"]                       waits for animations and images
+//   ["wait", ms]
+// `late` steps run after the last settle, right before the grab (things
+// with their own timers, like the lock ring's lit arc).
+//
+// Environment: GALLERY_OUT (run dir: raw/<name with / as __>.png, run.json,
+// tokens.json), GALLERY_ONLY (one scenario name, or a prefix ending in /),
+// GALLERY_HOLD=1 (no walk; IPC `gallery` shows scenarios for a look).
+ShellRoot {
+    id: root
+
+    readonly property string outDir: Quickshell.env("GALLERY_OUT") ?? ""
+    readonly property string only: Quickshell.env("GALLERY_ONLY") ?? ""
+    readonly property bool hold: Quickshell.env("GALLERY_HOLD") === "1"
+    readonly property string outputName: "GALLERY-1"
+
+    readonly property var file: Fixture.parse(scenarioFile.text())
+    readonly property var scenarios: file.scenarios ?? []
+    // Named world fragments that scenarios `use` (merged in order, then
+    // the scenario's own `world`)
+    readonly property var sets: file.sets ?? {}
+    // The settings file as the shell read it at start; scenarios merge theirs over it
+    property var baseSettings: ({})
+    property string appliedSettings: ""
+
+    // The scenario on screen and how it is drawn
+    property var current: null
+    property bool context: false
+    property bool fullscreenWindow: false
+    property bool dim: false
+    property string lockView: ""
+    property bool sideStrip: false
+
+    // Walk state
+    property var queue: []
+    property int index: -1
+    property var results: []
+    property var pending: []
+    property var onSettled: null
+    property int settleWaited: 0
+    property int typeTries: 0
+
+    FileView {
+        id: scenarioFile
+
+        path: Quickshell.shellPath("gallery/scenarios.json")
+        blockLoading: true
+    }
+
+    FileView {
+        id: runFile
+
+        printErrors: false
+        path: root.outDir + "/run.json"
+        blockWrites: true
+    }
+
+    FileView {
+        id: tokensFile
+
+        printErrors: false
+        path: root.outDir + "/tokens.json"
+        blockWrites: true
+    }
+
+    Component.onCompleted: Qt.callLater(start)
+
+    function start(): void {
+        baseSettings = Settings.file;
+        writeTokens();
+        if (hold)
+            return;
+        queue = scenarios.filter(s => only === "" || s.name === only || only.endsWith("/") && s.name.startsWith(only));
+        if (queue.length === 0) {
+            console.error(`gallery: no scenario matches "${only}"`);
+            Qt.quit();
+            return;
+        }
+        console.info(`gallery: ${queue.length} scenarios`);
+        next();
+    }
+
+    function next(): void {
+        index++;
+        if (index >= queue.length) {
+            runFile.setText(JSON.stringify({
+                results: results
+            }, null, 1));
+            console.info("gallery: done");
+            Qt.quit();
+            return;
+        }
+        show(queue[index], () => grab(queue[index]));
+    }
+
+    // Puts a scenario on screen, then calls `done`
+    function show(s: var, done: var): void {
+        current = s;
+        body.active = false;
+        sideLoader.active = false;
+        IslandState.close();
+        IslandState.holdPeek(false);
+        screen.x = 0;
+        screen.y = 0;
+        pointer.mouseMove(screen, -40, -40);
+
+        const settings = JSON.stringify(Fixture.merge(baseSettings, s.settings ?? {}));
+        if (settings !== appliedSettings) {
+            appliedSettings = settings;
+            Settings.load(settings);
+        }
+        const world = (s.use ?? []).reduce((w, name) => {
+            if (!(name in sets))
+                console.error(`gallery: ${s.name}: no set named ${name}`);
+            return Fixture.merge(w, sets[name] ?? {});
+        }, {});
+        Fixture.apply(Fixture.merge(world, s.world ?? {}));
+        IslandState.output = outputName;
+
+        context = s.context ?? false;
+        fullscreenWindow = s.fullscreenWindow ?? false;
+        dim = s.dim ?? false;
+        lockView = s.lock ?? "";
+        sideStrip = s.target === "side";
+        body.active = true;
+        sideLoader.active = sideStrip;
+
+        pending = (s.steps ?? []).concat([["settle"]], s.late ?? [], [["frames"]]);
+        onSettled = done;
+        stepTimer.interval = 80;
+        stepTimer.restart();
+    }
+
+    // Runs the next step; each one says how long to wait before the one after it
+    function step(): void {
+        if (pending.length === 0) {
+            const done = onSettled;
+            onSettled = null;
+            if (done)
+                done();
+            return;
+        }
+        const st = pending[0];
+        pending = pending.slice(1);
+        let wait = 30;
+        try {
+            wait = run(st);
+        } catch (e) {
+            console.error(`gallery: ${current.name}: step ${JSON.stringify(st)} failed: ${e}`);
+        }
+        if (wait < 0)
+            return;
+        stepTimer.interval = Math.max(1, wait);
+        stepTimer.restart();
+    }
+
+    function view(name: string): var {
+        const b = body.item;
+        if (!b)
+            return null;
+        return name === "header" ? b.header : b.panels[name] ?? null;
+    }
+
+    function run(st: var): int {
+        const op = st[0];
+        if (op === "open") {
+            IslandState.open(st[1], false);
+            return 30;
+        }
+        if (op === "peek") {
+            let data = st[2] ?? {};
+            if (st[1] === "notification")
+                data = {
+                    entry: Notifications.history[data.entry ?? 0] ?? null
+                };
+            IslandState.peek(st[1], data, 0);
+            return 30;
+        }
+        if (op === "call") {
+            const v = view(st[1]);
+            v[st[2]](...st.slice(3));
+            return 30;
+        }
+        if (op === "callWith") {
+            const v = view(st[1]);
+            v[st[2]](v[st[3]][st[4]]);
+            return 30;
+        }
+        if (op === "set") {
+            view(st[1])[st[2]] = st[3];
+            return 30;
+        }
+        if (op === "type") {
+            const field = find(screen, it => it instanceof TextInput && it.activeFocus);
+            // A field focused while its view was still faded out gets the
+            // focus once the view shows
+            if (!field && typeTries < 20) {
+                typeTries++;
+                pending = [st].concat(pending);
+                return 50;
+            }
+            typeTries = 0;
+            if (!field)
+                throw new Error("no focused text field");
+            field.text = st[1];
+            field.cursorPosition = field.length;
+            return 30;
+        }
+        if (op === "scroll") {
+            const list = find(view(st[1]), it => it instanceof Flickable && it.visible && it.contentHeight > it.height);
+            if (!list)
+                throw new Error("nothing to scroll");
+            const end = list.contentHeight - list.height;
+            list.contentY = st[2] === "end" ? end : Math.min(end, st[2]);
+            return 30;
+        }
+        if (op === "hover") {
+            const spec = st[1];
+            const target = find(screen, it => spec.text !== undefined ? it.text === spec.text && it instanceof Text : it[spec.prop] === spec.value);
+            if (!target)
+                throw new Error("nothing to hover");
+            // The pointer only reaches what is inside the window: move the
+            // screen so the target sits in the window's middle
+            const p = target.mapToItem(null, target.width / 2, target.height / 2);
+            if (p.x < 0 || p.y < 0 || p.x >= win.width || p.y >= win.height) {
+                screen.x += win.width / 2 - p.x;
+                screen.y += win.height / 2 - p.y;
+            }
+            hoverTarget = target;
+            return 50;
+        }
+        if (op === "ring") {
+            const ring = find(screen, it => it.lit !== undefined && it.angle !== undefined);
+            if (!ring)
+                throw new Error("no lock ring");
+            ring.angle = st[1].angle;
+            ring.lit = st[1].lit;
+            return 30;
+        }
+        if (op === "settle") {
+            settleWaited = 0;
+            settleTimer.restart();
+            return -1;
+        }
+        if (op === "frames")
+            return 50;
+        if (op === "wait")
+            return st[1];
+        throw new Error("unknown step");
+    }
+
+    // Set by a hover step; the move happens a frame later, once the screen
+    // has moved
+    property var hoverTarget: null
+    onHoverTargetChanged: if (hoverTarget)
+        Qt.callLater(() => {
+            pointer.mouseMove(hoverTarget, hoverTarget.width / 2, hoverTarget.height / 2);
+            hoverTarget = null;
+        })
+
+    // Depth first, visible items only
+    function find(top: var, pred: var): var {
+        if (!top || !top.visible)
+            return null;
+        if (pred(top))
+            return top;
+        for (const c of top.children) {
+            const hit = find(c, pred);
+            if (hit)
+                return hit;
+        }
+        return null;
+    }
+
+    function loadingImages(top: var): int {
+        let n = 0;
+        const walk = it => {
+            if (!it.visible)
+                return;
+            if (it instanceof Image && it.status === Image.Loading)
+                n++;
+            for (const c of it.children)
+                walk(c);
+        };
+        walk(top);
+        return n;
+    }
+
+    function grabItem(s: var): var {
+        if (s.target === "screen")
+            return screen;
+        if (s.target === "side") {
+            const w = sideLoader.item;
+            return w ? find(w.contentItem, it => it instanceof Rectangle) : null;
+        }
+        return islandStage;
+    }
+
+    function fileOf(s: var): string {
+        return s.name.replace(/\//g, "__") + ".png";
+    }
+
+    function grab(s: var): void {
+        // A focused field's caret blinks: show it now, the grab is a frame away
+        const field = find(screen, it => it instanceof TextInput && it.activeFocus);
+        if (field) {
+            field.cursorVisible = false;
+            field.cursorVisible = true;
+        }
+        const item = grabItem(s);
+        const record = {
+            name: s.name,
+            desc: s.desc ?? "",
+            target: s.target ?? "island",
+            file: fileOf(s),
+            ok: false
+        };
+        if (!item) {
+            console.error(`gallery: ${s.name}: nothing to grab`);
+            results = results.concat([record]);
+            Qt.callLater(next);
+            return;
+        }
+        const ok = item.grabToImage(r => {
+            record.ok = r.saveToFile(outDir + "/raw/" + record.file);
+            if (!record.ok)
+                console.error(`gallery: ${s.name}: saving the grab failed`);
+            results = results.concat([record]);
+            Qt.callLater(next);
+        });
+        if (!ok) {
+            console.error(`gallery: ${s.name}: grabToImage refused`);
+            results = results.concat([record]);
+            Qt.callLater(next);
+        }
+    }
+
+    // Theme, palette, fonts as rendered, and the settings that shape the
+    // layout, for tokens.md
+    function writeTokens(): void {
+        const theme = {};
+        for (const k in Theme) {
+            const v = Theme[k];
+            if (typeof v === "function" || k === "objectName" || k === "reloadableId" || k === "children")
+                continue;
+            theme[k] = typeof v === "object" ? String(v) : v;
+        }
+        tokensFile.setText(JSON.stringify({
+            theme: theme,
+            palette: Settings.palette,
+            fonts: Settings.fonts,
+            resolvedFonts: {
+                mono: monoProbe.fontInfo.family,
+                ui: uiProbe.fontInfo.family
+            },
+            settings: Settings.values,
+            defaults: Settings.defaults,
+            screen: {
+                width: screen.width,
+                height: screen.height,
+                scale: win.devicePixelRatio
+            }
+        }, null, 1));
+    }
+
+    Timer {
+        id: stepTimer
+
+        onTriggered: root.step()
+    }
+
+    // Twice the longest of the island's motions (morph, fade out then in),
+    // then until no image loads (at most 3 s more)
+    Timer {
+        id: settleTimer
+
+        interval: 2 * Math.max(Theme.morphDuration, Theme.fadeOutDuration + Theme.fadeInDuration, Theme.quickDuration) + 40
+        onTriggered: {
+            if (root.loadingImages(screen) > 0 && root.settleWaited < 3000) {
+                root.settleWaited += 100;
+                interval = 100;
+                restart();
+                return;
+            }
+            interval = 2 * Math.max(Theme.morphDuration, Theme.fadeOutDuration + Theme.fadeInDuration, Theme.quickDuration) + 40;
+            stepTimer.interval = 30;
+            stepTimer.restart();
+        }
+    }
+
+    FloatingWindow {
+        id: win
+
+        implicitWidth: 1600
+        implicitHeight: 1000
+        color: Settings.palette.background
+        title: "myelin gallery"
+
+        TestCase {
+            id: pointer
+
+            name: "gallery"
+            when: false
+        }
+
+        Text {
+            id: monoProbe
+
+            visible: false
+            text: "x"
+            font.family: Theme.font
+        }
+
+        Text {
+            id: uiProbe
+
+            visible: false
+            text: "x"
+            font.family: Settings.fonts.ui
+        }
+
+        // The screen of the scenarios; moves only to bring a hover target
+        // into the window
+        Item {
+            id: screen
+
+            width: Fixture.world.screen?.width ?? 1920
+            height: Fixture.world.screen?.height ?? 1080
+
+            // Context: the wallpaper and a window under the island
+            Item {
+                anchors.fill: parent
+                visible: root.context
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Settings.wallpaper.color
+                }
+
+                Image {
+                    anchors.fill: parent
+                    source: Wallpapers.url(Wallpapers.path)
+                    fillMode: Image.PreserveAspectCrop
+                    sourceSize.width: width
+                    sourceSize.height: height
+                    asynchronous: true
+                }
+
+                // A terminal-like window in niri's gaps, wide enough to
+                // reach under the island's left half (its text shows
+                // through the island's alpha), or fullscreen
+                Rectangle {
+                    x: root.fullscreenWindow ? 0 : 16
+                    y: root.fullscreenWindow ? 0 : 16
+                    width: root.fullscreenWindow ? parent.width : Math.round(parent.width * 0.6)
+                    height: parent.height - 2 * y
+                    radius: root.fullscreenWindow ? 0 : 12
+                    color: "#16171f"
+                    border.width: root.fullscreenWindow ? 0 : 2
+                    border.color: Settings.palette.accent
+
+                    Column {
+                        x: 28
+                        y: 22
+                        spacing: 6
+
+                        Repeater {
+                            model: Fixture.world.window?.lines ?? []
+
+                            Label {
+                                required property string modelData
+
+                                text: modelData
+                                color: Settings.palette.text
+                                font.pixelSize: 15
+                            }
+                        }
+                    }
+                }
+            }
+
+            // The island's layer surface: its size, centred at the top
+            Item {
+                id: islandStage
+
+                x: (parent.width - width) / 2
+                width: Theme.surfaceWidth
+                height: Theme.surfaceHeight
+
+                Loader {
+                    id: body
+
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    active: false
+                    focus: true
+
+                    sourceComponent: IslandBody {
+                        output: root.outputName
+                    }
+                }
+            }
+
+            // The idle dim at its end (lock/DimWindow.qml fades to it)
+            Rectangle {
+                anchors.fill: parent
+                visible: root.dim
+                color: "black"
+                opacity: Settings.idle.dimOpacity
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: root.lockView !== ""
+
+                sourceComponent: LockContent {
+                    output: root.outputName
+                    main: root.lockView === "main"
+                }
+            }
+        }
+    }
+
+    // The side monitors' strip, a window of its own
+    Loader {
+        id: sideLoader
+
+        active: false
+
+        sourceComponent: SideStrip {
+            screen: Quickshell.screens[0] ?? null
+        }
+    }
+
+    // For a look at one scenario with GALLERY_HOLD=1:
+    // myelin ipc -p <gallery config> --any-display call gallery show sound/apps-many
+    IpcHandler {
+        target: "gallery"
+
+        function show(name: string): string {
+            const s = root.scenarios.find(x => x.name === name);
+            if (!s)
+                return "unknown scenario";
+            root.show(s, null);
+            return "ok";
+        }
+        function list(): string {
+            return root.scenarios.map(s => s.name).join("\n");
+        }
+    }
+}

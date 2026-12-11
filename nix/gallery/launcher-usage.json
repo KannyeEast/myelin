@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "apps": {
+    "firefox": { "count": 214, "lastUsed": 1797000000000, "name": "Firefox" },
+    "Alacritty": { "count": 180, "lastUsed": 1797000000000, "name": "Alacritty" },
+    "org.gnome.Nautilus": { "count": 62, "lastUsed": 1797000000000, "name": "Files" },
+    "signal-desktop": { "count": 41, "lastUsed": 1797000000000, "name": "Signal" },
+    "thunderbird": { "count": 33, "lastUsed": 1797000000000, "name": "Thunderbird" },
+    "code": { "count": 20, "lastUsed": 1797000000000, "name": "Visual Studio Code" },
+    "spotify": { "count": 12, "lastUsed": 1797000000000, "name": "Spotify" }
+  }
+}

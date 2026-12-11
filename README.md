@@ -740,11 +740,36 @@ quickshell -p shell                        # runs from source, reloads on save
 bash nix/qmllint.sh shell $QML_DIRS        # same lint as `nix flake check`
 nix build .#plugin                         # the native QML modules alone
 nix run .#locktest                         # the lock screen in a nested niri (see Lock)
+nix run .#gallery                          # every state as PNGs for the design pass (below)
 ```
 
 `nix develop` builds the plugin and sets `QML_IMPORT_PATH` to it, so `quickshell -p shell` finds
 `Myelin.Bluez` and `Myelin.Logind`; after a change in `plugin/`, leave and re-enter the shell to
 rebuild it.
+
+### Gallery
+
+`nix run .#gallery` renders every view and state (the scenarios in `nix/gallery/scenarios.json`)
+at 2x in a nested niri and writes `~/myelin-gallery/myelin-gallery-<date>/` (cropped PNGs per
+`<state>/<scenario>`, `index.html`, `tokens.md` with the Theme values, palette, fonts and layout
+settings, `coverage.md`) and a zip of it next to it. Keep the pointer out of the nested window
+while it runs. The views are the package's own; the services are fixtures
+(`nix/gallery/services/`, same interface, data from `nix/gallery/world.json` plus each scenario's
+overrides), so the run reads and changes nothing of the session (own XDG folders, own session bus,
+no system bus).
+
+```sh
+nix run .#gallery -- --only bar/default    # one scenario first (no zip)
+nix run .#gallery                          # all of them, then the zip
+nix run .#gallery -- --settings ~/.config/myelin/settings.json   # with your settings
+nix run .#gallery -- --list                # the scenario names
+nix run .#gallery -- --hold                # open the gallery shell, show scenarios by hand (prints the command)
+```
+
+`--offscreen` renders without Wayland and with the software renderer (no transparency, no rounded
+image clipping): a draft for smoke tests, never zipped. A view that gains a state needs a scenario
+and a line in `nix/gallery/coverage.json`; a service that gains a member the views use needs it in
+its fixture too (the flake check lints the gallery config and fails on a missing one).
 
 ## Layout
 
@@ -775,6 +800,9 @@ rebuild it.
   Bluetooth pairing agent, used only by `shell/services/Bluez.qml`; `Myelin.Logind`, the logind
   session (lock and unlock requests, sleep, LockedHint), used only by `shell/services/Lock.qml`
 - `nix/locktest.nix`, `nix/locktest/`: `nix run .#locktest`
+- `nix/gallery.nix`, `nix/gallery/`: `nix run .#gallery` (gallery shell, fixture services,
+  world and scenarios, coverage table, image generator, `patch.py` with every edit the gallery
+  makes to the shell's files, `finish.py` for the crop, index and zip)
 
 Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in
 `IslandBody.panels` plus the view itself in the drawer, its name in `IslandState.modes`, an icon

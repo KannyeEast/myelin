@@ -1,0 +1,95 @@
+# Builds the gallery's shell config (nix/gallery.nix) from the package's
+# shell: the gallery shell.qml in place of the real one, the fixture services
+# (nix/gallery/services/) in place of the backend-facing ones, and the few
+# edits the fixtures need in shipped files. Every edit is counted: a source
+# change that moves its anchor fails the build instead of rendering stale
+# code.
+#
+# Usage: patch.py [--offscreen] <package shell dir> <out> <nix/gallery dir> <images dir>
+#
+# --offscreen: also the edits for the sandbox's smoke run (no Wayland, the
+# software renderer): the side strip as a FloatingWindow, ClippingRectangle
+# (a shader the software renderer doesn't draw) as a clipped Rectangle.
+import os
+import shutil
+import sys
+
+args = sys.argv[1:]
+offscreen = args[0] == "--offscreen"
+if offscreen:
+    args = args[1:]
+src, out, gallery, images = args
+
+shutil.copytree(src, out)
+for root, dirs, files in os.walk(out):
+    os.chmod(root, 0o755)
+    for f in files:
+        os.chmod(os.path.join(root, f), 0o644)
+
+
+def edit(path, old, new, count=1):
+    p = os.path.join(out, path)
+    s = open(p).read()
+    n = s.count(old)
+    assert n == count, f"{path}: {n} x {old!r}, expected {count}"
+    open(p, "w").write(s.replace(old, new))
+
+
+# The fixture services replace these files (same name, same interface)
+fixtures = sorted(f for f in os.listdir(os.path.join(gallery, "services")) if f.endswith(".qml"))
+for f in fixtures:
+    target = os.path.join(out, "services", f)
+    assert f == "Fixture.qml" or os.path.exists(target), f"services/{f}: no such service in the shell"
+    shutil.copy(os.path.join(gallery, "services", f), target)
+    os.chmod(target, 0o644)
+
+# Backends only the replaced services used
+for f in ["Niri.qml", "HyprlandIpc.qml", "NotificationStore.qml"]:
+    os.remove(os.path.join(out, "services", f))
+
+# The fixture tray items are plain objects
+edit("widgets/TrayItem.qml", "    required property SystemTrayItem item", "    required property var item")
+edit("widgets/TrayItem.qml", "import Quickshell.Services.SystemTray\n", "")
+
+# Fixture notifications have actions without a live notification
+edit(
+    "services/NotificationEntry.qml",
+    "    readonly property var actions: notif ? notif.actions : []",
+    "    property var fixtureActions: []\n    readonly property var actions: notif ? notif.actions : fixtureActions",
+)
+
+# The real Apps (search and ranking) over the fixture's desktop entries
+edit(
+    "services/Apps.qml",
+    "    readonly property var applications: DesktopEntries.applications.values",
+    "    readonly property var applications: Fixture.apps",
+)
+
+# The gallery's own shell.qml and data
+shutil.copy(os.path.join(gallery, "shell.qml"), os.path.join(out, "shell.qml"))
+os.makedirs(os.path.join(out, "gallery"))
+for f in ["world.json", "scenarios.json", "launcher-usage.json"]:
+    shutil.copy(os.path.join(gallery, f), os.path.join(out, "gallery", f))
+shutil.copytree(images, os.path.join(out, "gallery", "images"))
+for root, dirs, files in os.walk(out):
+    os.chmod(root, 0o755)
+    for f in files:
+        os.chmod(os.path.join(root, f), 0o644)
+
+if offscreen:
+    p = os.path.join(out, "island/SideStrip.qml")
+    s = open(p).read()
+    for old, new in [
+        ("PanelWindow {", "FloatingWindow {"),
+        ("    anchors.top: true\n", ""),
+        ("    exclusionMode: ExclusionMode.Ignore\n", ""),
+        ('    WlrLayershell.layer: WlrLayer.Overlay\n', ""),
+        ('    WlrLayershell.namespace: "myelin-side"\n', ""),
+        ("    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None\n", ""),
+        ("    mask: Region {}\n", ""),
+    ]:
+        assert s.count(old) == 1, f"island/SideStrip.qml: {old!r}"
+        s = s.replace(old, new)
+    open(p, "w").write(s)
+    edit("island/views/MediaView.qml", "        ClippingRectangle {\n", "        Rectangle {\n            clip: true\n")
+    edit("island/views/WallpaperView.qml", "    component Frame: ClippingRectangle {\n", "    component Frame: Rectangle {\n        clip: true\n")
