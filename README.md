@@ -23,8 +23,9 @@ imports = [ inputs.myelin.nixosModules.default ];
 programs.myelin.enable = true;
 ```
 
-This installs `myelin` (and `notify-send`, from libnotify, and `xdg-terminal-exec` for the
-launcher's terminal apps) and runs it as a systemd user service in the graphical session
+This installs `myelin` (and `notify-send`, from libnotify, `xdg-terminal-exec` for the
+launcher's terminal apps and `xdg-open` for links in notifications; the package itself brings
+cava and qalc) and runs it as a systemd user service in the graphical session
 (`graphical-session.target`, restarted on a crash, logs in `journalctl --user -u myelin`). The
 service keeps the system's `PATH`, so `nmcli`, `loginctl` and `systemctl` match the running
 system. It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other
@@ -167,8 +168,8 @@ lists the most launched first.
 - Right (at the end of the text), or a click on `›`, lists the app's actions ("New private
   window"); Enter runs one, Left or Esc goes back.
 - `=` calculates: `=2*(3+4)` shows 14, Enter copies it. The built-in knows numbers, `+ - * /`,
-  `^` (power, `-2^2` is -4, `2^3^2` is 512), `%` (remainder) and parentheses. With
-  [qalc](https://qalculate.github.io/) on `PATH` it answers the rest (`=5 km to mi`,
+  `^` (power, `-2^2` is -4, `2^3^2` is 512), `%` (remainder) and parentheses. 
+  [qalc](https://qalculate.github.io/) (part of the package) answers the rest (`=5 km to mi`,
   `=sqrt(2)`); text with `command`, `export`, `load`, `plot`, a quote or a backslash never goes
   to qalc, as those can run commands or touch files.
 - `$` runs a command: `$ notify-send hi`, Enter runs it with `sh -c` in `$HOME`. Shift+Enter

@@ -33,6 +33,9 @@ in
       # The launcher's default launcher.terminal: starts apps that need a
       # terminal (Terminal=true) in the user's preferred one
       pkgs.xdg-terminal-exec
+      # xdg-open: opens links from notifications. Launched programs get the
+      # user's PATH (not the package's), so tools they run are installed here
+      pkgs.xdg-utils
     ];
 
     # The notification name is activated through myelin's unit, so a

@@ -12,6 +12,9 @@ decided.
 - Behaviour is a setting too. Where the owner picks between ways something can work (how long a peek shows,
   queue or replace, how long history keeps things, Do-not-disturb), the pick is the default and the other
   ways stay selectable through settings.
+- Every tool a feature uses comes with myelin: tools the shell runs itself are on the package's `PATH`,
+  tools a launched program runs are installed by the NixOS module. Only tools that must match the running
+  system (`nmcli`, `systemctl`, `loginctl`, `busctl`, `systemd-run`) come from the system.
 - One floating panel, the island, on the main output (a setting, else the largest monitor). At rest it is a
   small notch at the top edge that reserves no space. When used it hovers over windows.
 - Everything comes from the island: launcher, menus, notifications, media, … The same panel morphs into
