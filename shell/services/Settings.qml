@@ -183,16 +183,45 @@ Singleton {
                 // password manager after N seconds) removes its copy from
                 // the history
                 honorClear: true
+            },
+            wallpaper: {
+                // The shell draws the wallpaper (a background layer surface
+                // per monitor); off for another wallpaper tool
+                enable: true,
+                // The picker's images ("~" is the home folder)
+                dir: "~/Pictures/Wallpapers",
+                // Shown while nothing has been picked yet; "" = only the colour
+                default: "",
+                // "fill" covers the monitor (cropping), "fit" shows all of it,
+                // "stretch", "center" (native size), "tile"
+                fit: "fill",
+                // Behind the image, and alone while there is none
+                color: "#000000",
+                // ms of the crossfade to a new image; 0 = at once
+                transition: 400,
+                // The desktop shows the image selected in the picker before
+                // Enter; closing the picker without Enter goes back
+                preview: false,
+                // "off"; "timed": a random other image every `interval`
+                // minutes; "login": one at the first start of a session
+                rotate: "off",
+                interval: 30,
+                // Each monitor its own image: the picker and IPC set change
+                // the island's monitor only, the others keep theirs (a
+                // monitor without one shows the shared one)
+                perOutput: false
             }
         })
 
     // Allowed values and ranges, by key path. A value outside them gets a
     // warning and the default, like a value of the wrong type.
     // oneOf: the allowed strings; min: the smallest number; max: the largest
-    // number; integer: whole numbers only; pattern + hint: a string format; element: the kind of an
-    // array's items (else the kind of the default's first item); nonEmpty:
-    // an array needs at least one item; each: function(item) giving what is
-    // wrong with one array item, or "" (one bad item drops the whole array).
+    // number; integer: whole numbers only; pattern + hint: a string format;
+    // color: a colour Qt can read (the palette's keys are checked so without a
+    // rule); element: the kind of an array's items (else the kind of the
+    // default's first item); nonEmpty: an array needs at least one item; each:
+    // function(item) giving what is wrong with one array item, or "" (one bad
+    // item drops the whole array).
     readonly property var rules: ({
             "island.closeDelay": {
                 min: 0
@@ -293,6 +322,29 @@ Singleton {
                 min: 0,
                 max: 2000,
                 integer: true
+            },
+            "wallpaper.dir": {
+                pattern: /^(~$|~\/|\/)/,
+                hint: "an absolute path or ~/…"
+            },
+            "wallpaper.fit": {
+                oneOf: ["fill", "fit", "stretch", "center", "tile"]
+            },
+            "wallpaper.color": {
+                color: true
+            },
+            "wallpaper.transition": {
+                min: 0,
+                max: 5000,
+                integer: true
+            },
+            "wallpaper.rotate": {
+                oneOf: ["off", "timed", "login"]
+            },
+            "wallpaper.interval": {
+                // Minutes; a Timer's interval is an int of ms (max ~35791 min)
+                min: 1,
+                max: 10080
             }
         })
 
@@ -312,6 +364,7 @@ Singleton {
     readonly property var notifications: values.notifications
     readonly property var launcher: values.launcher
     readonly property var clipboard: values.clipboard
+    readonly property var wallpaper: values.wallpaper
 
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/myelin/settings.json"
 
@@ -378,6 +431,8 @@ Singleton {
             return `should be a whole number, not ${v}`;
         if (rule.pattern && !rule.pattern.test(v))
             return `should look like ${rule.hint}, not "${v}"`;
+        if (rule.color && !isColor(v))
+            return `is not a colour: ${v}`;
         return "";
     }
 

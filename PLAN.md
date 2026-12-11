@@ -53,6 +53,10 @@ decided.
   watcher itself; picking an entry pastes it (copy-only is a setting); images are kept with thumbnails.
   Password manager copies can't be blocked in general, so the shell skips what is marked secret and makes
   programs' "clear clipboard" work: a clear removes that program's copy from the history.
+- **Wallpaper drawn by the shell (owner, 2026-12-11):** no swaybg; a background layer surface per monitor.
+  Picker: a carousel; a pick applies on Enter; no rotation; the same image on every monitor. The other ways
+  are settings: `wallpaper.preview`, `wallpaper.rotate` (timed, login), `wallpaper.perOutput`. A grid
+  picker is left for the design pass.
 
 ## How the island works
 
@@ -124,7 +128,7 @@ decided.
 5. Notifications: Do not disturb, muted apps, the history grouped by app (see "Notifications")
 6. Clipboard: searchable history (cliphist) with pinned entries, pastes into the focused window; password
    manager copies skipped or removed by their clear (see "Clipboard")
-7. Wallpaper: picker
+7. Wallpaper: a carousel picker over the wallpaper folder (see "Wallpaper")
 8. Power: lock, sleep, restart, shut down, log out (each on the first click); a profile switcher (power saver,
    balanced, performance) above them when power-profiles-daemon runs
 9. Media: now playing (MPRIS), elapsed/total time, seek on the bar (click jumps, a drag seeks once on
@@ -287,6 +291,37 @@ than the bar and tucked behind it.
 - Thumbnails: decoded per visible image row, one at a time, to `$XDG_RUNTIME_DIR/myelin/clipboard-images/
   <db>-<id>.<fmt>` (600); emptied at start, files of entries gone are removed after each list. Images load
   asynchronously at twice the shown height.
+
+## Wallpaper
+
+- Built: `services/Wallpapers.qml` lists `wallpaper.dir` with a FolderListModel (not recursive, watched;
+  only the formats the package's Qt image plugins read: jpg, png, webp, bmp, gif, tiff, avif, jxl,
+  heic/heif, svg, any case). Whether the folder exists is a `test -d` at start and on a change of the
+  setting: FolderListModel lists the shell's own folder for a missing one at start and stays empty and
+  never ready for one set later.
+- The picks are in `wallpaper.json` in the state folder (`{ path, outputs }`, 0700/600 like the other
+  files; never written before it was read; broken JSON is never overwritten). A pick from the picker, IPC
+  or rotation is decoded small first (a hidden Image) and saved only when it loads; IPC `set` checks the
+  path (absolute, a listed format) at once and answers. Rotation, the login pick and the IPC actions
+  wait until the file was read and the folder listed.
+- `wallpaper/WallpaperWindow.qml` (one per monitor, from shell.qml; a window of its own, not part of the
+  island): background layer, namespace `myelin-wallpaper`, all edges, no exclusive zone, no keyboard,
+  empty input mask, `wallpaper.color` behind. Two Images: the new one loads hidden and crossfades in
+  (`wallpaper.transition`; none for the first image), then the old one's source is emptied, so a monitor
+  holds one full-size image. fill/fit/stretch decode at the window's size in device pixels, center and
+  tile at the image's own. A failed load keeps what is shown; with nothing shown yet it tries
+  `wallpaper.default`, then leaves the colour; one warning per path.
+- Picker (`island/views/WallpaperView.qml`): keys through a focused item in the island's focus scope; no
+  `wantsKeyboard` (the pinned island has the keyboard, and it would stop the auto-close). With
+  `wallpaper.preview` the selection is shown on the desktop after 150 ms; the view going inactive (any
+  close, another state) ends the preview; after Enter the preview stays until the pick is checked, so the
+  desktop doesn't flash back.
+- `wallpaper.perOutput`: picks per output name; the service takes output names as arguments (shell.qml
+  passes the island's), it never reads IslandState. Rotation with it gives every connected output its own
+  random image and changes the shared one too. `"login"` rotation: a marker with the boot id in
+  `$XDG_RUNTIME_DIR/myelin/`, so a restart or (with lingering) a new login in the same boot keeps the image.
+- niri's overview backdrop: myelin can't set it; README gives the layer rule plus the transparent workspace
+  background it needs.
 
 ## Design files
 

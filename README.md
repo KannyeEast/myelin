@@ -25,7 +25,8 @@ programs.myelin.enable = true;
 
 This installs `myelin` (and `notify-send`, from libnotify, `xdg-terminal-exec` for the
 launcher's terminal apps and `xdg-open` for links in notifications; the package itself brings
-cava, qalc, and cliphist, wl-clipboard and wtype for the clipboard history) and runs it as a systemd user service in the graphical session
+cava, qalc, and cliphist, wl-clipboard and wtype for the clipboard history, and the Qt image
+plugins for webp, tiff, avif, jxl and heif wallpapers) and runs it as a systemd user service in the graphical session
 (`graphical-session.target`, restarted on a crash, logs in `journalctl --user -u myelin`). The
 service keeps the system's `PATH`, so `nmcli`, `loginctl` and `systemctl` match the running
 system. It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other
@@ -59,6 +60,8 @@ IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what i
 `submit <code>` (a passkey or PIN).
 `myelin ipc call media <fn>` controls the media view's current player: `toggle`, `next`,
 `previous`.
+`myelin ipc call wallpaper <fn>`: `set <path>`, `next`, `previous`, `random`, `get` (the image's
+path), `setOutput <path> <output>` (only with `wallpaper.perOutput`); see Wallpaper.
 `myelin ipc call notifications <fn>`: `dismissLatest`, `invokeLatest` (its default action, else
 its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not disturb), `dndOn
 <minutes>` (0: until turned off), `dndOff`, `dndStatus`. "Latest" is the notification on the peek,
@@ -244,6 +247,74 @@ Each copy writes a line to the log (`journalctl --user -u myelin | grep clipboar
 happened (`stored`, `skipped`, `cleared`), the clipboard state, the byte count and the type,
 never the content.
 
+## Wallpaper
+
+Myelin draws the wallpaper itself, on every monitor (a background layer surface, namespace
+`myelin-wallpaper`, that takes no input), so swaybg (or swww, hyprpaper) goes: remove it from
+the compositor's startup. `wallpaper.enable: false` leaves the wallpaper to such a tool.
+
+`myelin ipc call island open wallpaper` (or the dock's picture icon) opens the picker over the
+images in `wallpaper.dir` (`~/Pictures/Wallpapers`; not its subfolders): the selected one in the
+middle, the previous and next at its sides, its name and number under it. Files added to the
+folder show up while the shell runs.
+
+- Left/Right, Up/Down, Tab/Shift+Tab move by one, PageUp/PageDown by 5, Home/End to the first
+  and last; moving wraps around. A click on a side image moves there.
+- Enter, or a click on the middle image, sets it on every monitor and closes the island. Esc
+  closes without a change.
+- With `wallpaper.preview` on, the desktop shows the selected image after a short pause; closing
+  the picker any other way than Enter (Esc, a click outside, the island closing on its own,
+  another state) goes back to the image before.
+
+Readable formats: jpg, png, webp, bmp, gif (its first frame), tiff, avif, jxl, heic/heif, svg
+(any case in the file name); others aren't listed. A new image fades in over
+`wallpaper.transition` ms. `fill` (the default) covers the monitor like `swaybg -m fill`; images
+are decoded at the monitor's size, except for `center` and `tile`, which need the image's own
+size. An image that can't be loaded (gone, broken, or a PNG above Qt's 256 MB image limit) gets a
+warning in the log; the monitor keeps what it shows, or at start shows `wallpaper.default`, else
+only `wallpaper.color`.
+
+The pick is kept in `$XDG_STATE_HOME/myelin/wallpaper.json` (else `~/.local/state/myelin/`;
+folder 0700, file 600) and comes back after a restart; the settings file is never written. A
+file that isn't valid JSON is never overwritten (a warning says so); picks then last until the
+shell exits. To start with the image swaybg showed, set `wallpaper.default` to it, or pick it
+once.
+
+IPC (`myelin ipc call wallpaper <fn>`): `set <path>` (any image file, also outside the folder;
+`~` works) answers `ok` or what is wrong with the path (not absolute, not a readable format); a
+file that then doesn't load gets a warning in the log and changes nothing. `next` and `previous`
+go through the folder (from an image outside it: the first or the last), `random` picks another
+one, `get` prints the path. `next`, `previous` and `random` wait until the shell has read its file
+and the folder; `get` answers at once (empty before that).
+
+- `wallpaper.rotate: "timed"` changes to a random other image every `wallpaper.interval`
+  minutes, `"login"` once per login: the first start in a boot (a marker in
+  `$XDG_RUNTIME_DIR/myelin/` with the boot id; a restart of the shell, or a new login in the same
+  boot with lingering on, keeps the image).
+- `wallpaper.perOutput: true` gives each monitor its own image: the picker and `set`, `next`,
+  `previous`, `random` and `get` act on the island's monitor, `setOutput <path> <output>` on
+  any (by output name, e.g. `DP-1`); a monitor without its own shows the shared one. Rotation
+  then gives every monitor its own random image. Turned off again, every monitor shows the
+  shared one; the monitors' own picks are kept for next time.
+- A `wallpaper.dir` that doesn't exist when the shell starts (or when the setting changes)
+  lists nothing; created later, it shows up after a restart of the shell.
+
+niri's overview shows the workspaces over its own backdrop colour. To see the wallpaper there
+too, put it into the backdrop and make the workspaces' background transparent (both are needed:
+the first alone hides the wallpaper behind the workspaces). The wallpaper then stays still while
+switching workspaces:
+
+```kdl
+layer-rule {
+    match namespace="^myelin-wallpaper$"
+    place-within-backdrop true
+}
+
+layout {
+    background-color "transparent"
+}
+```
+
 ## Settings
 
 Optional `$XDG_CONFIG_HOME/myelin/settings.json` (else `~/.config/myelin/settings.json`), reloaded on
@@ -294,6 +365,11 @@ The defaults:
       "st-256color", "com.raggesilver.BlackBox", "rio"
     ],
     "pasteDelay": 100, "honorClear": true
+  },
+  "wallpaper": {
+    "enable": true, "dir": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
+    "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
+    "perOutput": false
   }
 }
 ```
@@ -387,6 +463,19 @@ The defaults:
 - `clipboard.pasteDelay`: ms between the window getting the keyboard back and the keys (0 to
   2000).
 - `clipboard.honorClear`: a program clearing the clipboard removes its copy from the history.
+- `wallpaper.enable`: the shell draws the wallpaper; `false` for another wallpaper tool.
+- `wallpaper.dir`: the picker's folder, an absolute path or `~/…` (`~` is the home folder).
+- `wallpaper.default`: the image shown while nothing has been picked (and when the pick can't be
+  loaded at start); `""`: only the colour.
+- `wallpaper.fit`: `"fill"` (cover the monitor, cropping), `"fit"` (the whole image, bars in
+  the colour), `"stretch"`, `"center"` (native size) or `"tile"`.
+- `wallpaper.color`: behind the image, and alone while there is none.
+- `wallpaper.transition`: ms of the crossfade to a new image (0 to 5000; 0: at once).
+- `wallpaper.preview`: the desktop shows the image selected in the picker before Enter.
+- `wallpaper.rotate`: `"off"`, `"timed"` (every `interval` minutes) or `"login"` (see
+  Wallpaper).
+- `wallpaper.interval`: minutes between timed changes (1 to 10080, a week).
+- `wallpaper.perOutput`: each monitor its own image (see Wallpaper).
 
 Colours take anything Qt reads as a colour (`#rrggbb`, `#aarrggbb`, names like `red`).
 
@@ -409,7 +498,8 @@ nix build .#plugin                         # the pairing agent's QML module alon
 
 ## Layout
 
-- `shell/shell.qml`: picks the main monitor, IPC handler, hands queued notifications to the peek
+- `shell/shell.qml`: picks the main monitor, a wallpaper window per monitor, IPC handler, hands
+  queued notifications to the peek
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, peeks), `Island`
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing shape, Escape),
   `ClickCatcher` (closes a pinned state on a click outside), `views/` (one file per state);
@@ -422,7 +512,10 @@ nix build .#plugin                         # the pairing agent's QML module alon
   their own scope, `Calculator` (with `Calc.js`) the launcher's calculator; `Notifications` is the
   notification server (queue, Do not disturb, mutes, history), with `NotificationEntry` (one
   notification) and `NotificationStore` (its files and image cache); `Clipboard` is the
-  clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call)
+  clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call);
+  `Wallpapers` lists the wallpaper folder and keeps the picks
+- `shell/wallpaper/`: `WallpaperWindow`, the wallpaper surface of one monitor (not part of the
+  island)
 - `shell/widgets/`, `shell/theme/`: shared pieces, colours and sizes
 - `plugin/`: the QML module `Myelin.Bluez` (C++), the Bluetooth pairing agent; built by
   `nix/plugin.nix`, used only by `shell/services/Bluez.qml`

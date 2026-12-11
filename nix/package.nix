@@ -10,6 +10,7 @@
   wtype,
   coreutils,
   gnugrep,
+  kdePackages,
   myelin-bluez,
 }:
 
@@ -28,9 +29,13 @@ stdenvNoCC.mkDerivation {
   # wl-copy) and wtype keep and paste the clipboard history
   # (services/Clipboard.qml), whose helper script (services/clipboard.sh)
   # also needs coreutils and grep. All of them run from the shell itself, so
-  # they come with the package. QML_IMPORT_PATH finds the
-  # pairing agent's QML module (plugin/, used by services/Bluez.qml); Qt reads
-  # it, Quickshell adds no import paths of its own.
+  # they come with the package. The wallpaper (services/Wallpapers.qml,
+  # wallpaper/) reads webp and tiff through qtimageformats' Qt image plugins
+  # and avif, jxl and heif through kimageformats' (both built against the
+  # same qtbase as quickshell); without them those files fail to load.
+  # QML_IMPORT_PATH finds the pairing agent's QML module (plugin/, used by
+  # services/Bluez.qml); Qt reads it, Quickshell adds no import paths of its
+  # own.
   #
   # The first line saves the variables this wrapper and Quickshell's own one
   # (which runs after it) prefix, as MYELIN_ORIG_<name>, set only where the
@@ -56,6 +61,8 @@ stdenvNoCC.mkDerivation {
           gnugrep
         ]
       } \
+      --prefix QT_PLUGIN_PATH : ${kdePackages.qtimageformats}/lib/qt-6/plugins \
+      --prefix QT_PLUGIN_PATH : ${kdePackages.kimageformats}/lib/qt-6/plugins \
       --prefix QML_IMPORT_PATH : ${myelin-bluez}/lib/qt-6/qml
     runHook postInstall
   '';

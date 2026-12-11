@@ -37,6 +37,9 @@
           QML_DIRS = "${pkgs.quickshell}/lib/qt-6/qml ${pkgs.kdePackages.qtdeclarative}/lib/qt-6/qml ${pluginQml pkgs}";
           # `quickshell -p shell` finds Myelin.Bluez (the package's wrapper sets the same)
           QML_IMPORT_PATH = pluginQml pkgs;
+          # The wallpaper's image formats (webp, tiff, avif, jxl, heif), as in
+          # the package's wrapper; quickshell's own wrapper prefixes its dirs
+          QT_PLUGIN_PATH = "${pkgs.kdePackages.qtimageformats}/lib/qt-6/plugins:${pkgs.kdePackages.kimageformats}/lib/qt-6/plugins";
         };
       });
 

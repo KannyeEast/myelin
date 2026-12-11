@@ -6,6 +6,7 @@ import Quickshell.Io
 
 import qs.island
 import qs.services
+import qs.wallpaper
 
 ShellRoot {
     id: root
@@ -49,6 +50,17 @@ ShellRoot {
         model: root.sideScreens
 
         SideStrip {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    // The wallpaper on every monitor (none with wallpaper.enable off, for
+    // another wallpaper tool)
+    Variants {
+        model: Settings.wallpaper.enable ? Quickshell.screens : []
+
+        WallpaperWindow {
             required property var modelData
             screen: modelData
         }
@@ -239,6 +251,47 @@ ShellRoot {
             if (!Notifications.dnd)
                 return "off";
             return Notifications.dndUntil > 0 ? "on until " + Qt.formatDateTime(new Date(Notifications.dndUntil), "yyyy-MM-dd HH:mm") : "on";
+        }
+    }
+
+    // A connected monitor has this output name
+    function hasOutput(name: string): bool {
+        for (const s of Quickshell.screens) {
+            if (s.name === name)
+                return true;
+        }
+        return false;
+    }
+
+    // myelin ipc call wallpaper set ~/Pictures/Wallpapers/a.jpg
+    // With wallpaper.perOutput, set, next, previous, random and get act on
+    // the island's monitor (setOutput names one); otherwise on every monitor.
+    // set and setOutput answer "ok" or what is wrong with the path; a file
+    // that turns out not to load gets a warning in the log and changes nothing.
+    IpcHandler {
+        target: "wallpaper"
+
+        function set(path: string): string {
+            return Wallpapers.set(path, IslandState.output);
+        }
+        function setOutput(path: string, output: string): string {
+            if (!Settings.wallpaper.perOutput)
+                return "wallpaper.perOutput is off: use set";
+            if (!root.hasOutput(output))
+                return `no output named ${output}`;
+            return Wallpapers.set(path, output);
+        }
+        function next(): void {
+            Wallpapers.step(1, IslandState.output);
+        }
+        function previous(): void {
+            Wallpapers.step(-1, IslandState.output);
+        }
+        function random(): void {
+            Wallpapers.random(IslandState.output);
+        }
+        function get(): string {
+            return Wallpapers.pathFor(IslandState.output);
         }
     }
 
