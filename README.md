@@ -438,7 +438,8 @@ locks again when it starts and finds logind's LockedHint set (niri sets it when 
 1. `systemctl --user restart myelin`, then go back (Ctrl+Alt+F1 or the console niri runs on) and
    type the password: myelin locks again from LockedHint. If it doesn't lock again (it crashed
    before the lock was complete, so no hint was set: niri stays red), also run
-   `myelin ipc call lock lock` from the console, then type the password.
+   `myelin ipc --any-display call lock lock` from the console (a console has no display, and
+   myelin only answers its own display's calls without that flag), then type the password.
 2. If the password is never accepted (PAM broken): `loginctl unlock-sessions` (myelin must be
    running).
 3. If `systemctl --user status myelin` says the unit hit its start limit: `systemctl --user

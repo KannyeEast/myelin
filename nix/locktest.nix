@@ -66,7 +66,9 @@ writeShellApplication {
     spawn-at-startup "$dir/shell"
     EOF
 
-    ipc() { "$myelin" ipc -p "$cfg" call locktest "$@"; }
+    # --any-display: the test shell runs on the nested niri's display, this
+    # script on the session's, and quickshell matches instances by display
+    ipc() { "$myelin" ipc -p "$cfg" --any-display call locktest "$@"; }
     state() { ipc state 2>/dev/null || echo "(test shell not answering)"; }
     wait_up() {
       for _ in $(seq 50); do
