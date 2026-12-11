@@ -31,7 +31,8 @@ brightness) and runs it as a systemd user service in the graphical session
 (`graphical-session.target`, restarted on a crash, logs in `journalctl --user -u myelin`). The
 service keeps the system's `PATH`, so `nmcli`, `loginctl`, `systemctl` and `busctl` match the
 running system. It also turns on `hardware.i2c.enable` (access to `/dev/i2c-*` for ddcutil, see
-Brightness; `hardware.i2c.enable = false;` opts out). It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other
+Brightness; `hardware.i2c.enable = false;` opts out). It creates the PAM service `myelin` the lock
+screen checks passwords with (see Lock). It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other
 notification daemons (mako, dunst, swaync) including their D-Bus activation files
 (`services.dbus.packages`). Settings stay a file, `~/.config/myelin/settings.json`. Without the
 module, install `packages.default` and add `spawn-at-startup "myelin"` to niri.
@@ -66,6 +67,9 @@ IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what i
 Brightness.
 `myelin ipc call wallpaper <fn>`: `set <path>`, `next`, `previous`, `random`, `get` (the image's
 path), `setOutput <path> <output>` (only with `wallpaper.perOutput`); see Wallpaper.
+`myelin ipc call lock <fn>`: `lock`, `isLocked`; there is no unlock (see Lock).
+`myelin ipc call idle <fn>`: `keepAwake` (no idle stage runs until `allowSleep` or a restart),
+`allowSleep`, `toggle`; see Idle.
 `myelin ipc call notifications <fn>`: `dismissLatest`, `invokeLatest` (its default action, else
 its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not disturb), `dndOn
 <minutes>` (0: until turned off), `dndOff`, `dndStatus`. "Latest" is the notification on the peek,
@@ -380,6 +384,84 @@ each display's level and the keyboard light's (`Keyboard N%`).
   panel's and the keyboard light's files are watched and read every `brightness.poll` ms,
   monitors are read again when the sound view opens.
 
+## Lock
+
+The shell is the session's lock screen (ext-session-lock; it replaces swaylock): every monitor shows
+`palette.background` (`lock.background: "wallpaper"`: the wallpaper, dimmed), and the island's
+monitor the clock, the date and swaylock's ring. Type on any monitor (niri gives the keyboard to the
+lock surface under the cursor); dead keys and compose work. Each key lights a piece of the ring
+(`palette.accent`, a removed one `palette.urgent`); Enter checks the password ("Verifying"), a
+wrong one turns the ring red ("Wrong"); Escape clears what was typed and gives up a check that is
+still running. Text from PAM (e.g. a locked account) shows under the ring.
+
+What locks: `myelin ipc call lock lock`, the power view's Lock, `loginctl lock-session` (logind
+asks the session's locker), the idle stage (see Idle), and the system going to sleep
+(`lock.beforeSleep`: myelin holds a logind sleep delay and lets the sleep go ahead once the lock
+is up; logind waits at most `InhibitDelayMaxSec`, 5 s). What unlocks: the password, and logind's
+Unlock (`loginctl unlock-session`, `loginctl unlock-sessions`; only you and root can send it;
+`lock.logindUnlock: false` ignores it). Nothing else, no IPC: an error, a crash or a refused lock
+never unlocks. If the compositor ends the lock on its own (another locker holds the session, a
+surface failed), the log says so and myelin tries once more a second later.
+
+niri (`loginctl lock-session` reaches myelin through logind; `myelin ipc call lock lock` works too):
+
+```kdl
+binds {
+    Super+Alt+L { spawn "loginctl" "lock-session"; }
+}
+```
+
+Hyprland: `bind = SUPER ALT, L, exec, loginctl lock-session`, and `misc:allow_session_lock_restore
+= true` in its config, so a restarted myelin can take over the lock of the one that died.
+
+Remove swaylock and swayidle (and any `before-sleep` hook) in the same switch: while swaylock holds
+the lock, the compositor refuses myelin's, and swayidle would lock as well.
+
+The password goes to PAM service `myelin`: the NixOS module makes `/etc/pam.d/myelin` (pam_unix;
+fingerprint login stays out even with fprintd's PAM on: `security.pam.services.myelin.fprintAuth`
+defaults to `false`). Without that file the package's own `pam/myelin` (pam_unix) is used, and
+`lock.pam.directory` / `lock.pam.service` pick another file; one that doesn't exist falls back the
+same way, with a warning, never to PAM's `other`. Check the service after the switch, before you
+rely on it: `nix run nixpkgs#pamtester -- myelin $USER authenticate`.
+
+Try it in a window first: `nix run .#locktest` starts a nested niri (a window in your session) with
+only the lock screen and locks it; the menu in the terminal locks again, hot-reloads the test shell
+while locked (the lock has to stay) and kills it with `kill -9` (niri shows its red screen until a
+new lock replaces the dead one). The test shell leaves logind alone (no LockedHint, no sleep delay).
+`MYELIN_LOCKTEST_XKB=de nix run .#locktest` sets the keyboard layout, e.g. for a dead-key password.
+
+A crash or restart while locked keeps the session locked (niri shows a dark red screen); myelin
+locks again when it starts and finds logind's LockedHint set (niri sets it when started with
+`niri-session`; myelin sets it too). If you are stuck at the lock screen, from a text console
+(Ctrl+Alt+F2, log in as yourself), in this order:
+
+1. `systemctl --user restart myelin`, then go back (Ctrl+Alt+F1 or the console niri runs on) and
+   type the password: myelin locks again from LockedHint. If it doesn't lock again (it crashed
+   before the lock was complete, so no hint was set: niri stays red), also run
+   `myelin ipc call lock lock` from the console, then type the password.
+2. If the password is never accepted (PAM broken): `loginctl unlock-sessions` (myelin must be
+   running).
+3. If `systemctl --user status myelin` says the unit hit its start limit: `systemctl --user
+   reset-failed myelin` first, then 1.
+4. Last resort: `loginctl terminate-session <id>` (`loginctl list-sessions`): ends the session,
+   unsaved work is lost.
+
+## Idle
+
+After a while without input (ext-idle-notify; replaces swayidle), each a time in seconds, 0 = off:
+`idle.lock` (900) locks, `idle.monitorsOff` (1200) powers the monitors off (niri's
+`power-off-monitors`, Hyprland's `dpms off`; input powers them on again), `idle.suspend` (0)
+suspends (`systemctl suspend`), and `idle.dim` (0) dims the screens that many seconds before the
+lock stage, to `idle.dimOpacity` black; input brings them back. Together with `lock.beforeSleep`
+the defaults do what `swayidle -w timeout 900 'swaylock -f' timeout 1200 'niri msg action
+power-off-monitors' before-sleep 'swaylock -f'` did.
+
+Apps that inhibit idle (a playing video, the compositor's `org.freedesktop.ScreenSaver` users)
+hold every stage off; with `idle.inhibitWhenPlaying` a playing media player does too, also one
+that doesn't inhibit by itself. `myelin ipc call idle keepAwake` holds them off until `allowSleep`
+(or a restart); `toggle` switches. While locked only the lock screen is shown, so apps' inhibitors
+stop counting: the monitors still go off.
+
 ## Settings
 
 Optional `$XDG_CONFIG_HOME/myelin/settings.json` (else `~/.config/myelin/settings.json`), reloaded on
@@ -440,16 +522,24 @@ The defaults:
   "brightness": {
     "keys": "all", "curve": "exponential", "exponent": 4, "min": 1, "step": 5, "ddc": true,
     "poll": 1000
+  },
+  "lock": {
+    "background": "color", "clock": true, "beforeSleep": true, "logindUnlock": true,
+    "pam": { "directory": "", "service": "myelin" }
+  },
+  "idle": {
+    "lock": 900, "monitorsOff": 1200, "dim": 0, "dimOpacity": 0.6, "suspend": 0,
+    "inhibitWhenPlaying": false
   }
 }
 ```
 
 - `outputs.main`: the monitor that carries the island, by output name (e.g. `DP-1`) or a part of the
   model name. Empty: the largest monitor.
-- `palette.background`: panels, side notches, text on an accent fill.
-- `palette.surface`: the bar.
+- `palette.background`: panels, side notches, text on an accent fill, the lock screen.
+- `palette.surface`: the bar, the inside of the lock screen's ring.
 - `palette.selection`: row highlight.
-- `palette.muted`: borders.
+- `palette.muted`: borders, the lock screen's ring.
 - `palette.text`: secondary text.
 - `palette.textBright`: main text.
 - `palette.accent`: accent.
@@ -562,6 +652,19 @@ The defaults:
 - `brightness.ddc`: external monitors over DDC/CI (ddcutil).
 - `brightness.poll`: ms between reads of the panel's and the keyboard light's files, for changes
   their watch misses (0 to 60000; 0: off; below 200 counts as 200).
+- `lock.background`: `"color"` (`palette.background`) or `"wallpaper"` (the wallpaper of each
+  monitor, dimmed; it loads after the first frame).
+- `lock.clock`: the clock and date above the ring.
+- `lock.beforeSleep`: lock before the system sleeps (see Lock).
+- `lock.logindUnlock`: logind's Unlock (`loginctl unlock-session(s)`) unlocks.
+- `lock.pam.directory`: where the PAM service file is, an absolute path; `""` is `/etc/pam.d`.
+- `lock.pam.service`: the PAM service's file name. A missing file falls back to
+  `/etc/pam.d/<service>`, then to the package's own `pam/myelin`.
+- `idle.lock`, `idle.monitorsOff`, `idle.suspend`: seconds without input until the screen locks,
+  the monitors go off, the system suspends (whole numbers; 0: off).
+- `idle.dim`: seconds before `idle.lock` that the screens dim (0: off; needs `idle.lock`).
+- `idle.dimOpacity`: how dark the dim gets (0 to 1).
+- `idle.inhibitWhenPlaying`: a playing media player holds the idle stages off.
 
 Colours take anything Qt reads as a colour (`#rrggbb`, `#aarrggbb`, names like `red`).
 
@@ -576,16 +679,18 @@ as a symlink (for example by home-manager).
 nix develop
 quickshell -p shell                        # runs from source, reloads on save
 bash nix/qmllint.sh shell $QML_DIRS        # same lint as `nix flake check`
-nix build .#plugin                         # the pairing agent's QML module alone
+nix build .#plugin                         # the native QML modules alone
+nix run .#locktest                         # the lock screen in a nested niri (see Lock)
 ```
 
 `nix develop` builds the plugin and sets `QML_IMPORT_PATH` to it, so `quickshell -p shell` finds
-`Myelin.Bluez`; after a change in `plugin/`, leave and re-enter the shell to rebuild it.
+`Myelin.Bluez` and `Myelin.Logind`; after a change in `plugin/`, leave and re-enter the shell to
+rebuild it.
 
 ## Layout
 
-- `shell/shell.qml`: picks the main monitor, a wallpaper window per monitor, IPC handler, hands
-  queued notifications to the peek
+- `shell/shell.qml`: the lock screen (its first child), picks the main monitor, a wallpaper window
+  and an idle dim per monitor, IPC handler, hands queued notifications to the peek
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, peeks), `Island`
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing shape, Escape),
   `ClickCatcher` (closes a pinned state on a click outside), `views/` (one file per state);
@@ -600,12 +705,17 @@ nix build .#plugin                         # the pairing agent's QML module alon
   notification) and `NotificationStore` (its files and image cache); `Clipboard` is the
   clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call);
   `Wallpapers` lists the wallpaper folder and keeps the picks; `Brightness` is the panel's
-  backlight, the keyboard light (both through logind) and external monitors (ddcutil)
+  backlight, the keyboard light (both through logind) and external monitors (ddcutil); `Lock`
+  is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages
 - `shell/wallpaper/`: `WallpaperWindow`, the wallpaper surface of one monitor (not part of the
   island)
+- `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor, `Ring`) and
+  `DimWindow` (the idle dim); not part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/widgets/`, `shell/theme/`: shared pieces, colours and sizes
-- `plugin/`: the QML module `Myelin.Bluez` (C++), the Bluetooth pairing agent; built by
-  `nix/plugin.nix`, used only by `shell/services/Bluez.qml`
+- `plugin/`: the native QML modules (C++), built by `nix/plugin.nix`: `Myelin.Bluez`, the
+  Bluetooth pairing agent, used only by `shell/services/Bluez.qml`; `Myelin.Logind`, the logind
+  session (lock and unlock requests, sleep, LockedHint), used only by `shell/services/Lock.qml`
+- `nix/locktest.nix`, `nix/locktest/`: `nix run .#locktest`
 
 Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in
 `IslandBody.panels` plus the view itself in the drawer, its name in `IslandState.modes`, and an

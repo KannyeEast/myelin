@@ -113,6 +113,15 @@ Singleton {
         send({ Action: { FocusMonitor: { output: name } } });
     }
 
+    // Also allowed while the session is locked
+    function powerOffMonitors(): void {
+        send({ Action: { PowerOffMonitors: {} } });
+    }
+
+    function powerOnMonitors(): void {
+        send({ Action: { PowerOnMonitors: {} } });
+    }
+
     // skip_confirmation: else niri asks again after the click in the power view
     function quit(): void {
         send({ Action: { Quit: { skip_confirmation: true } } });

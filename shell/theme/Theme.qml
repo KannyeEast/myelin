@@ -91,6 +91,18 @@ Singleton {
     // Tallest a panel can be: what the fixed surface leaves under the bar and the dock
     readonly property int panelMaxHeight: surfaceHeight - floatGap - barHeight - dockHeight
 
+    // Lock screen (shell/lock/): swaylock's ring, the clock above it
+    readonly property int lockRingSize: 120
+    readonly property int lockRingWidth: 10
+    readonly property int lockTextSize: 14
+    readonly property int lockClockSize: 64
+    readonly property int lockDateSize: 16
+    readonly property int lockGap: 24
+    // Over the wallpaper with lock.background "wallpaper"
+    readonly property color lockDim: Qt.rgba(0, 0, 0, 0.5)
+    // The idle dim's fade to idle.dimOpacity
+    readonly property int idleDimDuration: 1000
+
     // Motion
     readonly property int morphDuration: 170
     readonly property int morphEasing: Easing.OutQuart

@@ -34,11 +34,14 @@ decided.
   Everything else uses Wayland protocols both support (layer-shell, ext-session-lock, ext-idle-notify).
 - **Clean seams.** Each backend is its own component with a small, fixed interface the island uses, e.g.
   `services/Audio.qml`. Swapping a backend = replacing that one file. No plugin system.
-- **One native QML module, `plugin/` (`Myelin.Bluez`): the Bluetooth pairing agent.** BlueZ asks an agent over
-  D-Bus and waits for its answer; QML and Quickshell can't export such an object, and the agent must sit on the
-  same system-bus connection as Quickshell.Bluetooth (BlueZ hands a pairing to the agent of the bus name that
-  started it). C++, public QtDBus/QtQml API only, built by `nix/plugin.nix`; the package puts it on
-  `QML_IMPORT_PATH`. `services/Bluez.qml` is its only user. Anything else stays QML.
+- **Native code only where Quickshell has no API (owner, 2026-12-11): `plugin/`**, C++, public QtDBus/QtQml
+  API only, built by `nix/plugin.nix`; the package puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
+  user: `Myelin.Bluez`, the Bluetooth pairing agent (`services/Bluez.qml`): BlueZ asks an agent over D-Bus and
+  waits for its answer; QML and Quickshell can't export such an object, and the agent must sit on the same
+  system-bus connection as Quickshell.Bluetooth (BlueZ hands a pairing to the agent of the bus name that
+  started it). `Myelin.Logind`, the logind session (`services/Lock.qml`): its Lock and Unlock signals,
+  PrepareForSleep, LockedHint and a sleep delay lock (a file descriptor held over D-Bus); Quickshell 0.3.2 has
+  no D-Bus API for these. Everything else stays QML.
 - **Settings: one schema, JSON**, at `~/.config/myelin/settings.json`. Layers, later wins: built-in defaults <
   the file (hand-written or written by the Nix module) < the settings page's changes in `~/.local/state/myelin/`.
   Reloaded on change. The page never writes into the file (it may be a read-only Nix store link).
@@ -122,7 +125,8 @@ decided.
   The island's own focus (pinned) and focus on another monitor change nothing; another workspace on the output
   takes its focused window anew. niri limits: a floating window focused over the video shows the notch, and
   windowed fullscreen (`toggle-windowed-fullscreen`) hides it over a tile.
-- Lock screen is its own session-lock surface; it can look like the island.
+- The lock screen is its own session-lock surface per monitor (`shell/lock/`, see "Lock and idle"), not part of
+  the island.
 
 ## States (from the design draft "Island Shell v2")
 
@@ -371,6 +375,43 @@ than the bar and tucked behind it.
 - Rescans: 2 s after `Quickshell.screens` changes, once more 10 s later while a monitor has no
   display, and when `brightness.ddc` changes. IPC `brightness` lives in shell.qml, which turns what
   the service returns into the peek; the service never imports the island.
+
+## Lock and idle
+
+- Built (owner's picks 2026-12-11, the other ways are settings): swaylock's look (solid `palette.background`,
+  the ring in palette colours), clock and date and the ring only on the island's monitor, password only (no
+  fingerprint), idle as swayidle did (lock 15 min, monitors off 20 min, lock before sleep, no suspend; dim and
+  suspend exist, off).
+- `services/Lock.qml` keeps the wish (`wanted`) apart from the real lock: `lock/LockScreen.qml` binds the
+  WlSessionLock to the wish and reports `active` (the shell holds the lock) and `secure` (the compositor
+  confirmed it) back. Quickshell 0.3.2 signals the end of a lock only through secureStateChanged, while the
+  lock object still exists, so that report is read a moment later; an acquire failure sends nothing, so the
+  report also runs right after every change of the wish. When the real lock ends while wanted (compositor
+  `finished`, another locker, a surface that failed), the wish follows and one retry runs after a second.
+  Unlock only on PAM success or logind's Unlock (`lock.logindUnlock`), and only once secure (smithay kills a
+  client that unlocks before; a success before that waits). Nothing unlocks on an error. No IPC unlock.
+- Hot reload: the new WlSessionLock keeps the old lock only if its own `locked` is true when it reloads, and
+  children reload in order, matched by position. So the wish is a PersistentProperties declared before the
+  WlSessionLock, and LockScreen is shell.qml's first child (singletons reload after the root tree: too late).
+  A second PersistentProperties after it reports the adopted lock. Crash or restart: logind's LockedHint
+  (set when secure, cleared on unlock; niri sets it too) makes the next start lock at once; niri replaces the
+  dead lock (its red screen) with the new one.
+- Keys: a hidden TextInput per surface (NoEcho, sensitive input-method hints) so dead keys and compose work;
+  every surface feeds the one buffer. Enter answers PAM's first hidden prompt with it (respond() leaves
+  responseRequired set, so the answer is tracked); a further prompt is answered by the next Enter; info and
+  error texts show under the ring. Escape clears, and gives up a running check (a hung module can't trap the
+  user). The password is never logged.
+- PAM: service `myelin` (the NixOS module's, `fprintAuth` mkDefault false), else the package's `pam/myelin`
+  (pam_unix from Quickshell's own linux-pam, which runs `/run/wrappers/bin/unix_chkpwd`); a missing file is
+  skipped with a warning, so PAM never falls to `other`.
+- Before sleep: a logind delay lock is held from the start; PrepareForSleep(true) locks and releases it once
+  secure (logind's 5 s max as the backstop); PrepareForSleep(false) takes it again. Release drops every copy
+  of the descriptor (the reply message too).
+- `services/Idle.qml`: one IdleMonitor per stage (respectInhibitors), `Idle.keepAwake` (IPC) and optionally a
+  playing MPRIS player hold them off; monitors off through `Compositor.powerOffMonitors` (niri action,
+  Hyprland `dpms`); the dim is a `lock/DimWindow` per monitor from shell.qml while `Idle.dimmed`.
+- Tested: offscreen with a fake compositor lock, the real plugin against a fake logind on a private bus, PAM
+  through test services; `nix run .#locktest` (nested niri) before the real session.
 
 ## Design files
 

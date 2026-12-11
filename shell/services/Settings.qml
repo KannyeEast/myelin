@@ -239,6 +239,41 @@ Singleton {
                 // ms between reads of the built-in panel and the keyboard
                 // light, for changes their file watch misses; 0 = off
                 poll: 1000
+            },
+            lock: {
+                // Behind the lock screen: "color" (palette.background) or
+                // "wallpaper" (the current wallpaper, dimmed)
+                background: "color",
+                // Clock and date above the password ring
+                clock: true,
+                // Lock before the system sleeps (holds logind's sleep delay
+                // until the lock is up)
+                beforeSleep: true,
+                // logind's Unlock (loginctl unlock-session(s), only the same
+                // user or root can send it) unlocks
+                logindUnlock: true,
+                // The PAM service that checks the password: the file `service`
+                // in `directory`; "" is /etc/pam.d (the NixOS module makes
+                // /etc/pam.d/myelin), and without that file the package's own
+                // (pam_unix). A missing file falls back the same way.
+                pam: {
+                    directory: "",
+                    service: "myelin"
+                }
+            },
+            idle: {
+                // Seconds without input until each stage; 0 = off. Apps that
+                // inhibit idle (a playing video) hold them all off.
+                lock: 900,
+                monitorsOff: 1200,
+                // Seconds before the lock stage the screens dim (fading to
+                // dimOpacity black); input brings them back
+                dim: 0,
+                dimOpacity: 0.6,
+                suspend: 0,
+                // A playing media player (MPRIS) holds the stages off too,
+                // also for players that don't inhibit idle themselves
+                inhibitWhenPlaying: false
             }
         })
 
@@ -405,6 +440,42 @@ Singleton {
                 min: 0,
                 max: 60000,
                 integer: true
+            },
+            "lock.background": {
+                oneOf: ["color", "wallpaper"]
+            },
+            "lock.pam.directory": {
+                pattern: /^(\/.*)?$/,
+                hint: "an absolute path or \"\""
+            },
+            "lock.pam.service": {
+                pattern: /^[^\/]+$/,
+                hint: "a file name"
+            },
+            // Seconds; IdleMonitor turns them into ms in an int (below 2^31)
+            "idle.lock": {
+                min: 0,
+                max: 2000000,
+                integer: true
+            },
+            "idle.monitorsOff": {
+                min: 0,
+                max: 2000000,
+                integer: true
+            },
+            "idle.dim": {
+                min: 0,
+                max: 2000000,
+                integer: true
+            },
+            "idle.dimOpacity": {
+                min: 0,
+                max: 1
+            },
+            "idle.suspend": {
+                min: 0,
+                max: 2000000,
+                integer: true
             }
         })
 
@@ -427,6 +498,8 @@ Singleton {
     readonly property var clipboard: values.clipboard
     readonly property var wallpaper: values.wallpaper
     readonly property var brightness: values.brightness
+    readonly property var lock: values.lock
+    readonly property var idle: values.idle
 
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/myelin/settings.json"
 

@@ -8,11 +8,19 @@ import Quickshell
 import Quickshell.Io
 
 import qs.island
+import qs.lock
 import qs.services
 import qs.wallpaper
 
 ShellRoot {
     id: root
+
+    // The session lock. The first child, and it stays first: a hot reload
+    // matches the old and new children by position, and the lock is only
+    // kept when LockScreen meets its old self (see LockScreen).
+    LockScreen {
+        mainOutput: root.mainScreen ? root.mainScreen.name : ""
+    }
 
     // Settings.mainOutput by output name or model, else the largest monitor
     readonly property ShellScreen mainScreen: {
@@ -64,6 +72,17 @@ ShellRoot {
         model: Settings.wallpaper.enable ? Quickshell.screens : []
 
         WallpaperWindow {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    // The idle dim (idle.dim) on every monitor, from the dim stage until the
+    // next input
+    Variants {
+        model: Idle.dimmed ? Quickshell.screens : []
+
+        DimWindow {
             required property var modelData
             screen: modelData
         }
@@ -394,6 +413,37 @@ ShellRoot {
         }
         function submit(code: string): void {
             Bluez.submit(code);
+        }
+    }
+
+    // myelin ipc call lock lock
+    // Locks the session (as loginctl lock-session does). There is no unlock:
+    // only the password (or loginctl unlock-session) unlocks.
+    IpcHandler {
+        target: "lock"
+
+        function lock(): void {
+            Lock.lock();
+        }
+        function isLocked(): bool {
+            return Lock.active;
+        }
+    }
+
+    // myelin ipc call idle keepAwake
+    // keepAwake holds every idle stage off (lock, monitors off, dim,
+    // suspend) until allowSleep or a restart; toggle switches.
+    IpcHandler {
+        target: "idle"
+
+        function keepAwake(): void {
+            Idle.keepAwake = true;
+        }
+        function allowSleep(): void {
+            Idle.keepAwake = false;
+        }
+        function toggle(): void {
+            Idle.keepAwake = !Idle.keepAwake;
         }
     }
 }

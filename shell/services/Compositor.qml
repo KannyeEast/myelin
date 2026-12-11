@@ -5,8 +5,9 @@ import Quickshell
 
 // The one place that knows which compositor runs. Everything else asks this file
 // for workspaces, the focused output, which outputs show a fullscreen window,
-// to focus an output (and give the focus back to one) and to log out; the
-// backends (Niri, HyprlandIpc) are used only here.
+// to focus an output (and give the focus back to one), to power the monitors
+// off and on and to log out; the backends (Niri, HyprlandIpc) are used only
+// here.
 //
 // Workspace: { id, index, name, output, active, focused, urgent }
 // id is what focusWorkspace takes, index the order on its output, output the
@@ -93,6 +94,22 @@ Singleton {
 
         interval: 1000
         onTriggered: root.restoreTarget = ""
+    }
+
+    // Powers every monitor off (the idle stage) and on again; niri also
+    // powers them on by itself at the next input
+    function powerOffMonitors(): void {
+        if (backend === "niri")
+            Niri.powerOffMonitors();
+        else if (backend === "hyprland")
+            HyprlandIpc.powerOffMonitors();
+    }
+
+    function powerOnMonitors(): void {
+        if (backend === "niri")
+            Niri.powerOnMonitors();
+        else if (backend === "hyprland")
+            HyprlandIpc.powerOnMonitors();
     }
 
     // Ends the compositor session (log out)

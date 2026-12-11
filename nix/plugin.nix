@@ -6,10 +6,11 @@
   qt6,
 }:
 
-# The QML module Myelin.Bluez (plugin/): the shell's BlueZ pairing agent.
-# Built against the same Qt as nixpkgs' quickshell, which loads it.
+# The shell's native QML modules (plugin/): Myelin.Bluez, the BlueZ pairing
+# agent, and Myelin.Logind, the logind session's lock requests and sleep.
+# Built against the same Qt as nixpkgs' quickshell, which loads them.
 stdenv.mkDerivation {
-  pname = "myelin-bluez";
+  pname = "myelin-plugin";
   version = "0.1.0";
 
   src = ../plugin;
@@ -28,7 +29,7 @@ stdenv.mkDerivation {
   dontWrapQtApps = true;
 
   meta = {
-    description = "BlueZ pairing agent for myelin, as a QML module";
+    description = "myelin's native QML modules: BlueZ pairing agent, logind session";
     license = lib.licenses.gpl3Only;
     platforms = lib.platforms.linux;
   };

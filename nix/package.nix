@@ -12,7 +12,7 @@
   gnugrep,
   ddcutil,
   kdePackages,
-  myelin-bluez,
+  myelin-plugin,
 }:
 
 stdenvNoCC.mkDerivation {
@@ -36,8 +36,9 @@ stdenvNoCC.mkDerivation {
   # wallpaper/) reads webp and tiff through qtimageformats' Qt image plugins
   # and avif, jxl and heif through kimageformats' (both built against the
   # same qtbase as quickshell); without them those files fail to load.
-  # QML_IMPORT_PATH finds the pairing agent's QML module (plugin/, used by
-  # services/Bluez.qml); Qt reads it, Quickshell adds no import paths of its
+  # QML_IMPORT_PATH finds the shell's native QML modules (plugin/: the
+  # pairing agent used by services/Bluez.qml, the logind session used by
+  # services/Lock.qml); Qt reads it, Quickshell adds no import paths of its
   # own.
   #
   # The first line saves the variables this wrapper and Quickshell's own one
@@ -67,7 +68,7 @@ stdenvNoCC.mkDerivation {
       } \
       --prefix QT_PLUGIN_PATH : ${kdePackages.qtimageformats}/lib/qt-6/plugins \
       --prefix QT_PLUGIN_PATH : ${kdePackages.kimageformats}/lib/qt-6/plugins \
-      --prefix QML_IMPORT_PATH : ${myelin-bluez}/lib/qt-6/qml
+      --prefix QML_IMPORT_PATH : ${myelin-plugin}/lib/qt-6/qml
     runHook postInstall
   '';
 

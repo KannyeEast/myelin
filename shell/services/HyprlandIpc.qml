@@ -46,6 +46,16 @@ Singleton {
             Hyprland.dispatch("focusmonitor " + name);
     }
 
+    // The Lua form is a guess after the forms above, not checked against
+    // Hyprland's Lua API
+    function powerOffMonitors(): void {
+        Hyprland.dispatch(Hyprland.usingLua ? 'hl.dsp.dpms({ action = "off" })' : "dpms off");
+    }
+
+    function powerOnMonitors(): void {
+        Hyprland.dispatch(Hyprland.usingLua ? 'hl.dsp.dpms({ action = "on" })' : "dpms on");
+    }
+
     // A Lua config takes Lua dispatchers (as activate() does); a classic one
     // the plain name
     function quit(): void {

@@ -1,6 +1,7 @@
 # NixOS module: installs myelin and runs it as a systemd user service in the
-# graphical session. Settings stay a file (~/.config/myelin/settings.json),
-# written by hand or by the user's dotfiles; typed settings options come later.
+# graphical session, with the lock screen's PAM service. Settings stay a file
+# (~/.config/myelin/settings.json), written by hand or by the user's
+# dotfiles; typed settings options come later.
 self:
 {
   config,
@@ -42,6 +43,12 @@ in
     # to /dev/i2c-*: this loads i2c-dev and gives the seat's user access
     # (udev uaccess). Without it, no DDC sliders. Set it to false to opt out.
     hardware.i2c.enable = lib.mkDefault true;
+
+    # The lock screen checks the password through PAM service "myelin"
+    # (/etc/pam.d/myelin): pam_unix, plus fprintd first when the system turns
+    # on fingerprint PAM, which the lock screen leaves out by default
+    # (password only; it shows no fingerprint prompt).
+    security.pam.services.myelin.fprintAuth = lib.mkDefault false;
 
     # The notification name is activated through myelin's unit, so a
     # notification sent before the session's target is up still lands here

@@ -64,9 +64,12 @@ PanelView {
                 // Same width for every entry, whatever its label
                 Layout.preferredWidth: 1
                 sidePadding: 6
+                // Close first: the focus goes back to where it was taken from
+                // before the lock (niri refuses focus moves while locked)
                 onClicked: {
-                    Power.run(modelData.id);
+                    const id = modelData.id;
                     IslandState.close();
+                    Power.run(id);
                 }
 
                 Label {

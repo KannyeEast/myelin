@@ -1,0 +1,5 @@
+# The lock screen's fallback PAM service, used when /etc/pam.d has no
+# `myelin` (the NixOS module creates that one) and lock.pam names none that
+# exists. Password only, through pam_unix from the PAM library Quickshell is
+# built with (its unix_chkpwd helper checks the password for a normal user).
+auth required pam_unix.so

@@ -5,8 +5,9 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 
-// Power actions over logind (loginctl, systemctl) and the compositor (log out),
-// the battery from UPower, the power profile from power-profiles-daemon.
+// Power actions: the shell's own lock screen (Lock), logind (systemctl) and the
+// compositor (log out); the battery from UPower, the power profile from
+// power-profiles-daemon.
 Singleton {
     id: root
 
@@ -42,7 +43,7 @@ Singleton {
 
     function run(id: string): void {
         if (id === "lock")
-            lock.running = true;
+            Lock.lock();
         else if (id === "sleep")
             Quickshell.execDetached(["systemctl", "suspend"]);
         else if (id === "restart")
@@ -51,26 +52,6 @@ Singleton {
             Quickshell.execDetached(["systemctl", "poweroff"]);
         else if (id === "logout")
             Compositor.quit();
-    }
-
-    // Whatever locks the session today listens to logind's Lock signal. A
-    // Process, not execDetached, so a refusal (e.g. myelin running as a user
-    // service outside the login session) shows up in the log.
-    Process {
-        id: lock
-
-        property string lastError: ""
-
-        command: ["loginctl", "lock-session"]
-        onExited: code => {
-            if (code !== 0)
-                console.warn("power: loginctl lock-session failed:", lock.lastError);
-            lock.lastError = "";
-        }
-
-        stderr: SplitParser {
-            onRead: line => lock.lastError = line
-        }
     }
 
     // power-profiles-daemon present? A method call (not `busctl status`), so
