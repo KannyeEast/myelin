@@ -142,7 +142,7 @@ PanelView {
         Layout.alignment: Qt.AlignVCenter
         // A hidden side (too few images) keeps its room but takes no clicks
         enabled: opacity > 0
-        radius: 10
+        radius: Theme.pictureRadius
         color: Theme.hover
         border.width: middle ? 2 : 0
         border.color: Theme.accent

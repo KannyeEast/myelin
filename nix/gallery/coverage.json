@@ -26,7 +26,7 @@
     { "view": "bar", "branch": "tray item menu open", "unreachable": "a tray menu is the app's own menu over D-Bus (no fixture); it opens as a popup below the icon" },
     { "view": "bar", "branch": "hover-opened vs pinned", "unreachable": "they look the same" },
     { "view": "bar", "branch": "on the desktop", "scenarios": ["bar/context"] },
-    { "view": "dock", "branch": "icons per state, all, few", "scenarios": ["bar/default", "bar/dock-all", "bar/dock-few"] },
+    { "view": "dock", "branch": "icons per state in sections with dividers, all, few (empty sections drop)", "scenarios": ["bar/default", "bar/dock-all", "bar/dock-few"] },
     { "view": "dock", "branch": "open state lit (accent)", "scenarios": ["sound/default", "network/default"] },
     { "view": "dock", "branch": "hover", "scenarios": ["bar/dock-hover"] },
     { "view": "dock", "branch": "unread badge: one digit, two digits, none", "scenarios": ["bar/default", "bar/dock-badge-many", "bar/dock-badge-none"] },

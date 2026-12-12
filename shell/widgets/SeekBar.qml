@@ -28,13 +28,13 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: root.seekable ? 4 : 3
-        radius: 2
+        radius: Theme.trackRadius
         color: Theme.hairline
 
         Rectangle {
             width: parent.width * root.shown
             height: parent.height
-            radius: 2
+            radius: Theme.trackRadius
             color: Theme.accent
         }
     }

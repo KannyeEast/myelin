@@ -1,9 +1,10 @@
 import QtQuick
 
-import qs.island
 import qs.theme
+import qs.widgets
 
-// A status icon in the dock; clicking it opens or closes its state.
+// One icon in the dock: a dockItemSize square that is its hit target and
+// hover disc, the glyph in the middle; clicking it opens or closes its state.
 Item {
     id: root
 
@@ -11,18 +12,16 @@ Item {
     required property string path
     required property string mode
     property color color: Theme.inkDim
-    // Small count on the icon, hidden at 0
+    // Small count on the glyph, hidden at 0
     property int count: 0
 
     readonly property bool open: IslandState.mode === mode
 
-    implicitWidth: Theme.dockIconSize
-    implicitHeight: Theme.dockIconSize
+    implicitWidth: Theme.dockItemSize
+    implicitHeight: Theme.dockItemSize
 
     Rectangle {
-        anchors.centerIn: parent
-        width: 22
-        height: 22
+        anchors.fill: parent
         radius: width / 2
         color: root.open ? Theme.accentSoft : hover.hovered ? Theme.hover : "transparent"
 
@@ -34,6 +33,8 @@ Item {
     }
 
     Icon {
+        id: glyph
+
         anchors.centerIn: parent
         width: Theme.dockIconSize
         height: Theme.dockIconSize
@@ -41,10 +42,11 @@ Item {
         color: root.open ? Theme.accent : root.color
     }
 
+    // At the glyph's top right corner
     Rectangle {
         visible: root.count > 0
-        x: parent.width - 4
-        y: -4
+        x: glyph.x + glyph.width - 4
+        y: glyph.y - 4
         width: Math.max(10, badge.implicitWidth + 4)
         height: 10
         radius: height / 2
@@ -63,11 +65,9 @@ Item {
 
     HoverHandler {
         id: hover
-        margin: 5
     }
 
     TapHandler {
-        margin: 5
         onTapped: IslandState.togglePanel(root.mode)
     }
 }

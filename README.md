@@ -101,8 +101,9 @@ bind = SUPER, V, exec, myelin ipc call island open clipboard
 
 IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what is pinned),
 `open <state>`, `close`, `mode` (the current state), `views` (one line per view, also those
-switched off: its name, title, group and `on` or `off`, separated by tabs; the names `open` and
-`dock.items` take; `island.states` takes those not switched by `vpn.enable` / `server.enable`).
+switched off: its name, title, group and `on` or `off`, separated by tabs; the names `open`,
+`dock.sections` and `dock.items` take; `island.states` takes those not switched by `vpn.enable` /
+`server.enable`).
 `myelin ipc call settings reload` re-reads every settings file.
 `myelin ipc call bluetooth <fn>` answers an open Bluetooth pairing request: `accept`, `reject`,
 `submit <code>` (a passkey or PIN).
@@ -123,14 +124,14 @@ its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not distu
 else the newest in the history.
 
 States for `open`: `bar` and the views listed in `shell/registry/Views.qml` (`island views`
-prints them): `launcher`, `clipboard`, `wallpaper`, `media`, `sound`, `network`, `vpn`, `server`,
+prints them): `launcher`, `clipboard`, `network`, `vpn`, `server`, `sound`, `media`, `wallpaper`,
 `notifications`, `power`; `rest` closes. `mode` may also answer `peek`: the compact view of
 one event (a volume or brightness key, a notification) that closes on its own (a notification
 without a timeout stays until clicked or dismissed); `open peek` is refused. A state that is off
 (`island.states`; VPN and Server with `vpn.enable` and `server.enable`, off by default: their views
 show sample data until those modules are built) is refused with a warning in the log and has no
-dock icon. Every state that is on has an icon in the dock under the bar (`dock.items` sets which
-and their order); the bar itself takes no clicks (only its workspace dots and tray icons do).
+dock icon. Every state that is on has an icon in the dock under the bar, in sections with a
+divider between them (`dock.sections` sets the sections and the order); the bar itself takes no clicks (only its workspace dots and tray icons do).
 
 The sound view has the volume of the default output with a mute button, a brightness slider per
 display and one for the keyboard light (see Brightness), a list of
@@ -549,28 +550,24 @@ The defaults:
     "text": "#a5b6cf", "textBright": "#e6e8ee", "accent": "#8aa2ff", "urgent": "#ff6b7a",
     "green": "#95d3af", "yellow": "#f1d8a5", "magenta": "#c79bf0", "cyan": "#98d3ee"
   },
-  "fonts": { "ui": "sans-serif", "uiSize": 11, "mono": "monospace", "monoSize": 11 },
+  "fonts": { "ui": "sans-serif", "uiSize": 11, "mono": "monospace", "monoSize": 11, "size": 12 },
   "bluetooth": { "agent": true },
   "island": {
     "states": [
-      "launcher", "clipboard", "wallpaper", "media", "sound", "network", "notifications", "power"
+      "launcher", "clipboard", "network", "sound", "media", "wallpaper", "notifications", "power"
     ],
     "hover": { "open": true, "openDelay": 40, "closeDelay": 250 },
     "closeDelay": 3000,
     "restoreFocus": true,
     "peek": { "volume": 1500, "brightness": 1500, "keyboard": 1500 },
+    "separator": "auto", "shadow": true, "opacity": 0.97, "radius": 1,
     "fullscreen": { "hide": true, "notifications": "wait" }
   },
   "bar": {
     "left": ["workspaces"], "center": ["clock"], "right": ["battery", "tray"], "synth": true
   },
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
-  "dock": {
-    "items": [
-      "launcher", "clipboard", "wallpaper", "media", "sound", "network", "vpn", "server",
-      "notifications", "power"
-    ]
-  },
+  "dock": { "sections": [], "items": [] },
   "tray": { "hide": [] },
   "battery": { "low": 0.15 },
   "vpn": { "enable": false },
@@ -637,6 +634,10 @@ The defaults:
   - `palette.yellow`: warnings (no view uses it yet).
   - `palette.magenta`, `palette.cyan`: not used by the shell yet.
 - `fonts.mono`: the island's font.
+- `fonts.size`: the island's font size in px (whole, 8 to 24), also its unit: everything that
+  holds text grows with it (the bar's and rows' heights, dock items, panel widths, peeks);
+  secondary text is 1 px smaller, section labels and key hints 2 px. The lock screen and the
+  side notches keep their own sizes.
 - `fonts.ui`, `fonts.uiSize`, `fonts.monoSize`: not used by the shell yet.
 - `bluetooth.agent`: the shell is BlueZ's pairing agent (codes, devices pairing from their side,
   service requests). `false` for a system that runs its own agent (e.g. blueman); without any
@@ -644,8 +645,8 @@ The defaults:
   `island.states` (the prompts live in the network view).
 - `island.states`: the states that can open (by keybind, IPC, the dock, a peek click); one left
   out has no dock icon and a request to open it gets a warning. Names (the views
-  `shell/registry/Views.qml` turns on with this setting): `launcher`, `clipboard`, `wallpaper`,
-  `media`, `sound`, `network`, `notifications`, `power`. A state turned off while
+  `shell/registry/Views.qml` turns on with this setting): `launcher`, `clipboard`, `network`,
+  `sound`, `media`, `wallpaper`, `notifications`, `power`. A state turned off while
   open closes. A click on a peek whose state is off opens the peek's own state (sound for volume
   and brightness, notifications for a notification), or nothing when that one is off too.
 - `island.hover.open`: the pointer at the top edge opens the bar; `false`: it can't (keybinds, IPC
@@ -661,6 +662,14 @@ The defaults:
   `notifications.timeout`).
 - `island.peek.brightness`, `island.peek.keyboard`: ms a peek of a brightness key or a keyboard
   light key stays.
+- `island.opacity`: how opaque the bar, the dock and peeks are, 0.8 to 1; panels are 0.01 less.
+- `island.radius`: multiplies every corner radius of the island, 0 to 1.5; 0 is square.
+- `island.separator`: the line between the bar and the dock: `"groove"` (a dark line over a
+  light one), `"hairline"` (one faded line) or `"auto"` (the groove on a dark surface, the
+  hairline on a light one). Checked, not drawn yet: it comes with the island's new outline
+  (design v2, phase D2a-2).
+- `island.shadow`: the drop shadow under the island; `false`: none. Checked, not switched yet
+  (with the new outline, like `island.separator`).
 - `island.fullscreen.hide`: a fullscreen window hides the rest notch on its monitor (and a side
   monitor's notch).
 - `island.fullscreen.notifications`: while the notch is hidden, `"wait"` keeps notification peeks
@@ -675,10 +684,29 @@ The defaults:
   the bar and the lock screen, e.g. `"h:mm AP"`, `"dddd d MMMM"`; text in single quotes stays as
   it is. A format with seconds (`s`) makes the clock tick every second.
 - `clock.bar`: the bar's clock text; `{time}` and `{date}` stand for the two formats above.
-- `dock.items`: the dock's icons, in order: `launcher`, `clipboard`, `wallpaper`, `media`,
-  `sound`, `network`, `vpn`, `server`, `notifications`, `power` (every view of
-  `shell/registry/Views.qml`). A state that is off has no icon
-  whatever this says; an unknown name drops the list to its default.
+- `dock.sections`: the dock's icons in sections, in order, with a divider between two sections:
+  a list of `{ "name": "...", "items": [...] }`. A name is a label only (never shown); items are
+  view names (every view of `shell/registry/Views.qml`: `launcher`, `clipboard`, `network`,
+  `vpn`, `server`, `sound`, `media`, `wallpaper`, `notifications`, `power`), each in one
+  section at most. A state that is off has no icon whatever this says, and a section left
+  without icons drops with its divider. Empty (the default): the registry's groups, find
+  (`launcher`, `clipboard`), connect (`network`, `vpn`, `server`), listen (`sound`, `media`),
+  look (`wallpaper`), system (`notifications`, `power`). An unknown key or name, or a name
+  listed twice, drops the list to the layers below. The design writes the sections as the
+  `dock` object itself (`"dock": { "find": [...] }`); here they are a list under
+  `dock.sections`, because a list keeps its order through the settings layers and Nix, and
+  `dock` keeps room for other keys.
+  ```json
+  "dock": { "sections": [
+    { "name": "find", "items": ["launcher", "clipboard"] },
+    { "name": "listen", "items": ["sound", "media"] },
+    { "name": "system", "items": ["power"] }
+  ] }
+  ```
+- `dock.items`: the old form of the dock, one flat list of view names in order: one section,
+  no dividers. Used only while `dock.sections` is empty; with both set, `dock.sections` wins
+  and the log warns that `dock.items` is ignored. An unknown name drops the list to its
+  default.
 - `tray.hide`: tray items not shown, by id or title (any case; `myelin ipc call tray list` shows
   both).
 - `battery.low`: below this charge (0 to 1) on battery, the bar's battery turns red.
@@ -844,8 +872,8 @@ design's `on…` roles are `ink…` here.
 
 | Design role | Theme | From the palette |
 |---|---|---|
-| surface | `surface` | `surface` at 97 % |
-| sunken | `sunken` | `background` at 96 % |
+| surface | `surface` | `surface` at `island.opacity` (97 %) |
+| sunken | `sunken` | `background` at `island.opacity` - 1 % (96 %) |
 | (lock screen, opaque) | `ground`, `surfaceSolid`, `borderSolid` | `background`, `surface`, `muted` |
 | selection, hover | `selection`, `hover` | `selection`, at 50 % |
 | border | `border` | `muted` at 60 % |
@@ -889,7 +917,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   and an idle dim per monitor, IPC handler, hands queued notifications to the peek
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, peeks), `Island`
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing shape, Escape),
-  `ClickCatcher` (closes a pinned state on a click outside), `views/` (one file per state);
+  `Dock` and `DockItem` (the icons under the bar), `ClickCatcher` (closes a pinned state on a
+  click outside), `views/` (one file per state);
   `SideStrip` is the passive notch on the other monitors
 - `shell/registry/`: `Views`, the list of the island's views (ids, titles, dock icons, groups,
   the setting that turns each on) that IslandState, the dock, the IPC and the settings rules read
@@ -912,7 +941,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), the icons (`Icons`, generated, with
   `LUCIDE-LICENSE`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
   are made of (see "Controls and patterns"); `shell/widgets/`: other shared pieces (icon, label,
-  dock icon, tray item, synth, seek bar)
+  tray item, synth, seek bar)
 - `nix/icons.nix`, `nix/icons/`: `nix run .#update-icons` (the Lucide version, `names.txt`, `gen.py`)
 - `plugin/`: the native QML modules (C++), built by `nix/plugin.nix`: `Myelin.Bluez`, the
   Bluetooth pairing agent, used only by `shell/services/Bluez.qml`; `Myelin.Logind`, the logind
@@ -925,7 +954,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
 Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in the registry
 `shell/registry/Views.qml` (id, title, icon, group, the setting that turns it on), and the view
 in `IslandBody`'s drawer with its `viewId`. IslandState, the dock, the IPC and the settings
-(`island.states`, `dock.items`) take it from the registry; only an icon that shows a state needs
+(`island.states`, `dock.sections`, `dock.items`) take it from the registry (its `group` is
+its section in the default dock: one of `groups`); only an icon that shows a state needs
 an entry in `Dock.live`.
 
 ## License

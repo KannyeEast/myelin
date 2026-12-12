@@ -42,7 +42,10 @@ in
         {
           outputs.main = "DP-1";
           clock.time = "h:mm AP";
-          dock.items = [ "launcher" "clipboard" "media" "sound" "power" ];
+          dock.sections = [
+            { name = "find"; items = [ "launcher" "clipboard" ]; }
+            { name = "rest"; items = [ "media" "sound" "power" ]; }
+          ];
         }
       '';
       description = ''

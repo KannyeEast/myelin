@@ -18,8 +18,9 @@ import qs.widgets
 // fixtures (gallery/world.json, a scenario's `world` merged over it); the
 // island, its views, the side strip and the lock screen are the shell's own
 // files. One window holds a "screen" (Fixture-sized, by default 1920x1080):
-// the island's surface at its top centre, and for some scenarios the
-// wallpaper and a window behind it, the idle dim or the lock screen.
+// the island's surface across its top (its size is the island's output size
+// in Theme), and for some scenarios the wallpaper and a window behind it,
+// the idle dim or the lock screen.
 //
 // Not the real Island.qml: no layer surface, hover, auto-close or click
 // catcher, so nothing changes the state while it renders; peeks are held
@@ -404,6 +405,7 @@ ShellRoot {
             },
             settings: Settings.values,
             defaults: Settings.defaults,
+            dockSections: Settings.dockSections,
             screen: {
                 width: screen.width,
                 height: screen.height,
@@ -476,6 +478,19 @@ ShellRoot {
             width: Fixture.world.screen?.width ?? 1920
             height: Fixture.world.screen?.height ?? 1080
 
+            // The island's sizes that follow its output (Island.qml binds the
+            // same from its screen)
+            Binding {
+                target: Theme
+                property: "outputWidth"
+                value: screen.width
+            }
+            Binding {
+                target: Theme
+                property: "outputHeight"
+                value: screen.height
+            }
+
             // Context: the wallpaper and a window under the island
             Item {
                 anchors.fill: parent
@@ -528,12 +543,11 @@ ShellRoot {
                 }
             }
 
-            // The island's layer surface: its size, centred at the top
+            // The island's layer surface: the screen's width at its top
             Item {
                 id: islandStage
 
-                x: (parent.width - width) / 2
-                width: Theme.surfaceWidth
+                width: parent.width
                 height: Theme.surfaceHeight
 
                 Loader {

@@ -48,7 +48,7 @@ PanelView {
         ClippingRectangle {
             implicitWidth: 64
             implicitHeight: 64
-            radius: 10
+            radius: Theme.pictureRadius
             color: Theme.hover
 
             Image {

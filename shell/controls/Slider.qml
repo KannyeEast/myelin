@@ -50,13 +50,13 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: 4
-        radius: 2
+        radius: Theme.trackRadius
         color: Theme.hairline
 
         Rectangle {
             width: parent.width * Math.max(0, Math.min(1, root.value))
             height: parent.height
-            radius: 2
+            radius: Theme.trackRadius
             color: root.muted ? Theme.inkMuted : Theme.accent
         }
     }

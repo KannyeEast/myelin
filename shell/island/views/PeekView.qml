@@ -25,6 +25,8 @@ IslandView {
     // The notification on the peek; follows the app's updates while it shows,
     // null once it is gone
     readonly property NotificationEntry entry: kind === "notification" ? info.entry ?? null : null
+    // Left and right of the row
+    readonly property int padding: kind === "notification" ? Theme.notificationPeekPadding : Theme.peekPadding
 
     // The dock's speaker, with an x when muted; a sun for brightness, a
     // keyboard for its light
@@ -63,8 +65,8 @@ IslandView {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: Theme.peekPadding
-        anchors.rightMargin: Theme.peekPadding
+        anchors.leftMargin: root.padding
+        anchors.rightMargin: root.padding
         spacing: 10
 
         Icon {
@@ -78,7 +80,7 @@ IslandView {
             Layout.fillWidth: true
             visible: root.isLevel
             implicitHeight: 4
-            radius: 2
+            radius: Theme.trackRadius
             color: Theme.hover
 
             Rectangle {
@@ -133,7 +135,7 @@ IslandView {
             visible: root.kind === "notification" && (root.entry?.progress ?? -1) >= 0
             implicitWidth: 56
             implicitHeight: 4
-            radius: 2
+            radius: Theme.trackRadius
             color: Theme.hover
 
             Rectangle {

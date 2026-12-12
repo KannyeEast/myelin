@@ -32,7 +32,19 @@ FocusScope {
     readonly property IslandView panel: panels[IslandState.mode] ?? null
     readonly property bool wantsKeyboard: panel ? panel.wantsKeyboard : false
 
-    readonly property real panelWidth: bar.implicitWidth * Theme.panelWidthRatio
+    // 0.9 of the bar, between panelMinWidth and panelMaxWidth, never wider
+    // than the bar. Fixed while a panel is open: a switch to another panel
+    // keeps the width (only the height moves); it follows the bar again
+    // once the island is back at the bar or rest.
+    property real panelWidth: 0
+
+    Binding {
+        target: root
+        property: "panelWidth"
+        when: root.panel === null
+        value: Math.min(bar.implicitWidth, Math.max(Theme.panelMinWidth, Math.min(Theme.panelMaxWidth, Math.round(bar.implicitWidth * Theme.panelWidthRatio))))
+        restoreMode: Binding.RestoreNone
+    }
 
     // Height of the header and the drawer together
     readonly property real extent: Math.max(height, drawer.y + drawer.height)
@@ -65,6 +77,10 @@ FocusScope {
             easing.type: Easing.OutCubic
         }
     }
+
+    // The drawer can be wider than the header (a panel's width stays latched
+    // while the bar narrows): Island sizes its hit area to the wider one
+    readonly property real drawerWidth: drawer.width
 
     width: header.implicitWidth
     height: header.implicitHeight
@@ -115,7 +131,7 @@ FocusScope {
 
         RectangularShadow {
             anchors.fill: parent
-            radius: Theme.panelRadius
+            radius: Theme.lipRadius
             offset.y: 16
             blur: 36
             spread: -10
@@ -127,8 +143,8 @@ FocusScope {
             color: Theme.sunken
             border.color: Theme.border
             border.width: 1
-            bottomLeftRadius: Theme.panelRadius
-            bottomRightRadius: Theme.panelRadius
+            bottomLeftRadius: Theme.lipRadius
+            bottomRightRadius: Theme.lipRadius
         }
 
         // Views keep their final size, so the panel reveals them as it grows

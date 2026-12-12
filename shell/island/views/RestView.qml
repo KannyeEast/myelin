@@ -4,7 +4,8 @@ import qs.island
 import qs.theme
 import qs.widgets
 
-// Rest: a thin notch at the top edge with the workspace dots. Hover shows the bar.
+// Rest: a thin notch at the top edge with the workspace dots (an empty notch
+// without workspaces). Hover shows the bar.
 IslandView {
     id: root
 
@@ -12,7 +13,7 @@ IslandView {
 
     attached: true
     radius: Theme.restRadius
-    implicitWidth: dots.implicitWidth + 2 * Theme.restPadding
+    implicitWidth: dots.count > 0 ? dots.implicitWidth + 2 * Theme.restPadding : Theme.restEmptyWidth
     implicitHeight: Theme.restHeight
 
     WorkspaceDots {
@@ -20,7 +21,8 @@ IslandView {
 
         anchors.centerIn: parent
         output: root.output
+        activeWidth: Theme.dotActiveWidth
         dotSize: Theme.restDotSize
-        spacing: 5
+        spacing: Theme.restDotSpacing
     }
 }

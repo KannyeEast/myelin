@@ -197,7 +197,7 @@ PanelView {
                 Layout.leftMargin: 38
                 visible: row.entry.progress >= 0
                 implicitHeight: 4
-                radius: 2
+                radius: Theme.trackRadius
                 color: Theme.hover
 
                 Rectangle {

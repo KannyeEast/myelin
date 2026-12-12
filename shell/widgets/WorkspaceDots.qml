@@ -13,6 +13,8 @@ Row {
     // Clicking a dot focuses its workspace
     property bool interactive: false
     property int dotSize: 5
+    // The active workspace's pill
+    property int activeWidth: dotSize * 3
     property color activeColor: Theme.accent
 
     readonly property var workspaces: Compositor.workspacesOn(output)
@@ -29,7 +31,7 @@ Row {
             required property var modelData
 
             anchors.verticalCenter: parent.verticalCenter
-            width: dot.modelData.active ? root.dotSize * 3 : root.dotSize
+            width: dot.modelData.active ? root.activeWidth : root.dotSize
             height: root.dotSize
             radius: height / 2
             color: dot.modelData.active ? root.activeColor : dot.modelData.urgent ? Theme.ink : Theme.dotIdle

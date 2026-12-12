@@ -106,6 +106,7 @@ IslandView {
 
             output: root.output
             interactive: true
+            activeWidth: Theme.dotActiveWidth
         }
     }
 

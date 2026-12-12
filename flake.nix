@@ -126,6 +126,20 @@
             "battery"
           ];
           tray.hide = [ ];
+          fonts.size = 13;
+          dock.sections = [
+            {
+              name = "find";
+              items = [
+                "launcher"
+                "clipboard"
+              ];
+            }
+            {
+              name = "system";
+              items = [ "power" ];
+            }
+          ];
           notifications.clickOpens = [
             {
               app = "niri";
@@ -139,6 +153,7 @@
             bar.left = "clock";
             colours.accent = "#ff8800";
             island.hover.openDelay = -1;
+            island.opacity = 0.5;
             palette.accent = "not a colour";
           };
           expectedBuilderLogEntries = [
@@ -146,6 +161,7 @@
             "unknown key colours"
             "bar.left should be array, not string"
             "island.hover.openDelay should be at least 0, not -1"
+            "island.opacity should be at least 0.8, not 0.5"
             "palette.accent is not a colour: not a colour"
           ];
         };

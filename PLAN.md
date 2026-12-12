@@ -110,14 +110,28 @@ decided.
   don't check where a click landed. Chip, KeyHelp and keyboard focus on controls come later.
 - **One view registry (design v2).** `shell/registry/Views.qml` lists the island's views (id, title,
   dock icon, group, the setting that turns each on); IslandState's modes and on/off checks, the dock's
-  icons, the IPC (`island open`, `island views`) and the defaults and rules of `island.states` and
-  `dock.items` come from it. It imports only QtQuick and Quickshell (Settings reads it, also in the
+  icons, the IPC (`island open`, `island views`) and the defaults and rules of `island.states`,
+  `dock.sections` and `dock.items` come from it; its `groups` are the default dock's sections, in the
+  design's order (find, connect, listen, look, system: the dock order changed with it, wallpaper and
+  media moved; owner 2026-12-12). It imports only QtQuick and Quickshell (Settings reads it, also in the
   Nix settings check). The views stay static instances in IslandBody, found by their `viewId`.
+- **Sizes by kind (design v2 "Units").** `Theme.unit` is `fonts.size` (12): sizes that hold text are
+  multiples of it (bar 3u, dock item 1.85u, rows, panel width 40u..50u, peeks). Radii, gaps, borders and
+  insets are logical px (radii times `island.radius`). Limits are fractions of the island's output, which
+  Island.qml hands to Theme (`outputWidth`/`outputHeight`): bar <= 60 % of the width (applied with the
+  tray's overflow, D3), panel content <= 55 % of the height, peeks <= 40 % of the width. The panel is
+  clamp(480, 0.9 x bar, 600), never wider than the bar, and keeps its width while panels switch.
+  `island.scale` waits until the views' size literals are gone (D5).
+- **Dock sections as a list (owner, 2026-12-12).** `dock.sections` is a list of `{ name, items }`, not the
+  design's `"dock": { "find": [...] }` object: lists keep their order through the settings merge and Nix's
+  JSON, objects don't, and `dock` keeps room for `dock.media` / `dock.badges`. `dock.items` (the old flat
+  list) stays readable as one section.
 
 ## How the island works
 
 - One overlay layer surface per main output, exclusive zone 0 (reserving space was tried and dropped: even a
-  thin strip gets in the way of browser tabs), fixed at the largest state's size and transparent elsewhere.
+  thin strip gets in the way of browser tabs), the output's full width and as tall as the largest state
+  (bar, dock, the tallest panel, shadow room), transparent elsewhere.
 - Input mask = the visible island only (nothing while hidden over a fullscreen window, see "Fullscreen"). At rest, during a peek and while the bar is hover-opened, clicks
   elsewhere reach the windows below; while a state is pinned, the click catcher (below) takes them.
 - The morph is animated inside the surface; the surface itself does not resize per frame.
@@ -185,9 +199,9 @@ decided.
    default zones, `bar.left/center/right`). A faint LED dot matrix in the free space around the clock (on by
    default, `bar.synth`; its columns follow the output's spectrum, from cava; it takes no clicks). No media
    title under the clock (owner: distracting); it is in the media state. Under the bar hangs a compact dock
-   with an icon per state (launcher, clipboard, wallpaper, media, sound, network, VPN, server, notifications,
-   power: the views of `shell/registry/Views.qml`; `dock.items`; VPN and server only with `vpn.enable` / `server.enable`). Shown on hover; the keybind
-   pins it
+   with an icon per state in sections with dividers (launcher, clipboard | network, VPN, server | sound, media
+   | wallpaper | notifications, power: the views of `shell/registry/Views.qml`; `dock.sections`; VPN and
+   server only with `vpn.enable` / `server.enable`). Shown on hover; the keybind pins it
 3. Launcher: search apps, ranked by how often they are launched; their actions; a calculator (`=`) and
    a command runner (`$`, Shift+Enter). See "Launcher"
 4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume with mute, a brightness slider

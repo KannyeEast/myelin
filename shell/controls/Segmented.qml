@@ -21,7 +21,7 @@ Rectangle {
 
     implicitWidth: segments.implicitWidth + 2 * 2 + 2
     implicitHeight: segments.implicitHeight + 2 * 2 + 2
-    radius: 9
+    radius: Theme.segmentTrackRadius
     color: Theme.fillSubtle
     border.width: 1
     border.color: Theme.fillBorder
@@ -53,7 +53,7 @@ Rectangle {
                 Layout.preferredWidth: root.stretch ? 1 : implicitWidth
                 implicitWidth: content.implicitWidth + 2 * 10
                 implicitHeight: Theme.controlHeight
-                radius: 7
+                radius: Theme.segmentRadius
                 color: chosen ? Theme.selection : "transparent"
 
                 Accessible.role: Accessible.PageTab

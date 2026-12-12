@@ -5,17 +5,37 @@ import Quickshell.Wayland
 import qs.services
 import qs.theme
 
-// The island's layer surface on the main monitor. The surface keeps one fixed
-// size; only the island inside it moves, and only the island takes input.
+// The island's layer surface on the main monitor: the output's full width,
+// as tall as the island's largest state (Theme.surfaceHeight). Its size
+// changes only with the output or the settings; only the island inside it
+// moves, and only the island takes input.
 // qmllint disable uncreatable-type
 PanelWindow {
     // qmllint enable uncreatable-type
     id: root
 
     anchors.top: true
-    implicitWidth: Theme.surfaceWidth
+    anchors.left: true
+    anchors.right: true
     implicitHeight: Theme.surfaceHeight
     color: "transparent"
+
+    // The output's size, for the sizes Theme takes from it (bar and peek
+    // limits, the tallest panel, this surface's height)
+    Binding {
+        target: Theme
+        property: "outputWidth"
+        // qmllint disable missing-property
+        value: root.screen ? root.screen.width : 0
+        // qmllint enable missing-property
+    }
+    Binding {
+        target: Theme
+        property: "outputHeight"
+        // qmllint disable missing-property
+        value: root.screen ? root.screen.height : 0
+        // qmllint enable missing-property
+    }
 
     // Reserves nothing and always sits at the screen edge; everything hovers over windows
     exclusionMode: ExclusionMode.Ignore
@@ -42,7 +62,9 @@ PanelWindow {
         id: hitArea
 
         anchors.horizontalCenter: parent.horizontalCenter
-        width: body.width
+        // The header or the drawer, whichever is wider: a latched panel can
+        // outgrow a bar that narrowed while it was open
+        width: Math.max(body.width, body.drawerWidth)
         height: body.y + body.extent
 
         HoverHandler {
@@ -51,6 +73,8 @@ PanelWindow {
 
         IslandBody {
             id: body
+
+            anchors.horizontalCenter: parent.horizontalCenter
             // qmllint disable missing-property
             output: root.screen ? root.screen.name : ""
             // qmllint enable missing-property
@@ -58,13 +82,12 @@ PanelWindow {
     }
 
     // A click anywhere else on this monitor closes a pinned state; the hole
-    // keeps the island itself clickable. The surface is centred at the top,
-    // so the hole is the hit area moved by the surface's left edge.
+    // keeps the island itself clickable. The surface spans the monitor's
+    // width from its top-left corner, so the hit area is at the same place
+    // in both.
     ClickCatcher {
         screen: root.screen
-        // qmllint disable missing-property
-        holeX: Math.floor(((root.screen ? root.screen.width : 0) - Theme.surfaceWidth) / 2) + hitArea.x
-        // qmllint enable missing-property
+        holeX: Math.floor(hitArea.x)
         holeY: hitArea.y
         holeWidth: hitArea.width
         holeHeight: hitArea.height

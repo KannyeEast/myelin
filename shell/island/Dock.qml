@@ -5,13 +5,14 @@ import QtQuick
 import qs.registry
 import qs.services
 import qs.theme
-import qs.widgets
 
-// Icons at the top of the drawer, right under the bar, one per state in the
-// order of dock.items. A panel opens below it, so the icons stay put whatever
-// state is open. A state that is off (island.states, vpn.enable,
-// server.enable) has no icon. Each icon is its view's registry icon
-// (shell/registry/Views.qml) unless `live` shows its state.
+// Icons at the top of the drawer, right under the bar, one per state, in the
+// sections of dock.sections (Settings.dockSections) with a divider between
+// two sections. A panel opens below it, so the icons stay put whatever state
+// is open. A state that is off (island.states, vpn.enable, server.enable)
+// has no icon; a section left without icons drops with its divider. Each icon
+// is its view's registry icon (shell/registry/Views.qml) unless `live` shows
+// its state.
 Item {
     id: root
 
@@ -48,6 +49,9 @@ Item {
     // A panel is open below: show the line between them
     property bool separated: false
 
+    // The ids of each section that has an icon, in order
+    readonly property var sections: Settings.dockSections.map(s => s.items.filter(m => IslandState.enabled(m))).filter(items => items.length > 0)
+
     implicitWidth: row.implicitWidth + 2 * Theme.dockPadding
     implicitHeight: Theme.dockHeight
 
@@ -69,19 +73,48 @@ Item {
         id: row
 
         anchors.centerIn: parent
-        spacing: Theme.dockIconSpacing
 
         Repeater {
-            model: Settings.dock.items.filter(m => IslandState.enabled(m))
+            model: root.sections
 
-            DockIcon {
-                required property string modelData
-                readonly property var shows: root.live[modelData] ?? {}
+            // One section: a divider before it unless it is the first, then
+            // its icons
+            Row {
+                id: section
 
-                mode: modelData
-                path: shows.path ?? Icons[Views.byId(modelData)?.icon] ?? ""
-                color: shows.color ?? Theme.inkDim
-                count: shows.count ?? 0
+                required property var modelData
+                required property int index
+
+                Item {
+                    visible: section.index > 0
+                    width: 1 + 2 * Theme.dockGroupGap
+                    height: Theme.dockItemSize
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 1
+                        height: Theme.dockDividerHeight
+                        color: Theme.divider
+                    }
+                }
+
+                Row {
+                    spacing: Theme.dockIconSpacing
+
+                    Repeater {
+                        model: section.modelData
+
+                        DockItem {
+                            required property string modelData
+                            readonly property var shows: root.live[modelData] ?? {}
+
+                            mode: modelData
+                            path: shows.path ?? Icons[Views.byId(modelData)?.icon] ?? ""
+                            color: shows.color ?? Theme.inkDim
+                            count: shows.count ?? 0
+                        }
+                    }
+                }
             }
         }
     }

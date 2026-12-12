@@ -47,7 +47,11 @@ Singleton {
                 ui: "sans-serif",
                 uiSize: 11,
                 mono: "monospace",
-                monoSize: 11
+                monoSize: 11,
+                // The island's font size in px, also its unit: every size
+                // that holds text (bar and row heights, dock items, panel
+                // widths, peeks) follows it
+                size: 12
             },
             bluetooth: {
                 // The shell is BlueZ's pairing agent (PIN, passkey, confirm,
@@ -86,6 +90,20 @@ Singleton {
                     brightness: 1500,
                     keyboard: 1500
                 },
+                // The line between the bar and the dock: "groove" (a dark line
+                // over a light one), "hairline" (one faded line), "auto" (the
+                // groove on a dark surface, the hairline on a light one).
+                // Not drawn yet (the island's outline, design v2 D2a-2)
+                separator: "auto",
+                // The drop shadow under the island (not switched yet: the
+                // island's outline, design v2 D2a-2)
+                shadow: true,
+                // How opaque the bar, the dock and peeks are (0.8..1);
+                // panels 0.01 less
+                opacity: 0.97,
+                // Multiplies every corner radius of the island (0..1.5);
+                // 0 is square
+                radius: 1,
                 fullscreen: {
                     // A fullscreen window on the island's output (a video)
                     // hides the rest notch and the hover zone; on a side
@@ -119,10 +137,17 @@ Singleton {
                 bar: "{time} · {date}"
             },
             dock: {
-                // The icons under the bar, in order; a state that is off
-                // (island.states, vpn.enable, server.enable) has none.
-                // Default and names: every view of shell/registry/Views.qml.
-                items: Views.ids
+                // The icons under the bar: sections in order, each a name
+                // (a label only, never shown) and its view ids in order; a
+                // divider between sections. A state that is off
+                // (island.states, vpn.enable, server.enable) has no icon, and
+                // a section left without icons drops with its divider.
+                // Empty: the registry's groups (shell/registry/Views.qml:
+                // find, connect, listen, look, system).
+                sections: [],
+                // The old form: one flat list of view ids, one section. Used
+                // only while `sections` is empty.
+                items: []
             },
             tray: {
                 // Tray items not shown, by id or title (any case);
@@ -352,7 +377,8 @@ Singleton {
     // rule); element: the kind of an array's items (else the kind of the
     // default's first item); nonEmpty: an array needs at least one item; each:
     // function(item) giving what is wrong with one array item, or "" (one bad
-    // item drops the whole array).
+    // item drops the whole array); whole: function(array) giving what is
+    // wrong across its items, or "" (runs once every item passed `each`).
     readonly property var rules: ({
             "island.states": {
                 each: among(Views.coreIds)
@@ -377,6 +403,17 @@ Singleton {
             "island.peek.keyboard": {
                 min: 0
             },
+            "island.separator": {
+                oneOf: ["auto", "groove", "hairline"]
+            },
+            "island.opacity": {
+                min: 0.8,
+                max: 1
+            },
+            "island.radius": {
+                min: 0,
+                max: 1.5
+            },
             "island.fullscreen.notifications": {
                 oneOf: ["wait", "show"]
             },
@@ -397,7 +434,42 @@ Singleton {
                 pattern: /./,
                 hint: "a Qt date format (e.g. ddd d MMM)"
             },
+            "fonts.size": {
+                min: 8,
+                max: 24,
+                integer: true
+            },
+            "dock.sections": {
+                element: "object",
+                each: s => {
+                    for (const k of Object.keys(s)) {
+                        if (!["name", "items"].includes(k))
+                            return `unknown key ${k}`;
+                    }
+                    if (typeof s.name !== "string")
+                        return "needs name, a string";
+                    if (!Array.isArray(s.items))
+                        return "needs items, a list of view names";
+                    for (const id of s.items) {
+                        if (!Views.ids.includes(id))
+                            return `unknown name "${id}" (known: ${Views.ids.join(", ")})`;
+                    }
+                    return "";
+                },
+                whole: v => {
+                    const seen = [];
+                    for (const s of v) {
+                        for (const id of s.items) {
+                            if (seen.includes(id))
+                                return `lists ${id} twice`;
+                            seen.push(id);
+                        }
+                    }
+                    return "";
+                }
+            },
             "dock.items": {
+                element: "string",
                 each: among(Views.ids)
             },
             "tray.hide": {
@@ -611,11 +683,23 @@ Singleton {
     readonly property int islandCloseDelay: values.island.closeDelay
     readonly property bool islandRestoreFocus: values.island.restoreFocus
     readonly property var peekDurations: values.island.peek
+    readonly property string islandSeparator: values.island.separator
+    readonly property bool islandShadow: values.island.shadow
+    readonly property real islandOpacity: values.island.opacity
+    readonly property real islandRadius: values.island.radius
     readonly property bool fullscreenHide: values.island.fullscreen.hide
     readonly property string fullscreenNotifications: values.island.fullscreen.notifications
     readonly property var bar: values.bar
     readonly property var clock: values.clock
     readonly property var dock: values.dock
+    // The dock's sections as the dock shows them: dock.sections, else
+    // dock.items as one section, else the registry's groups
+    readonly property var dockSections: dock.sections.length > 0 ? dock.sections : dock.items.length > 0 ? [
+            {
+                name: "items",
+                items: dock.items
+            }
+        ] : Views.sections
     readonly property var tray: values.tray
     readonly property var battery: values.battery
     readonly property var vpn: values.vpn
@@ -737,6 +821,9 @@ Singleton {
                 if (problem !== "")
                     return `item ${i + 1}: ${problem}`;
             }
+            const across = rule.whole ? rule.whole(v) : "";
+            if (across !== "")
+                return across;
             return rule.nonEmpty && v.length === 0 ? "should not be empty" : "";
         }
         if (rule.oneOf && !rule.oneOf.includes(v))
@@ -831,6 +918,8 @@ Singleton {
             below = "the system settings or the default";
         }
         values = mergeLayer(v, file, path, below);
+        if (values.dock.sections.length > 0 && values.dock.items.length > 0)
+            console.warn("settings: dock.items is ignored while dock.sections is set (dock.items is the old form of the dock)");
     }
 
     function mergeLayer(base: var, layer: var, name: string, below: string): var {
