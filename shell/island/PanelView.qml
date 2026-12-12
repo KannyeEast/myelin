@@ -8,6 +8,9 @@ import qs.theme
 IslandView {
     id: root
 
+    // Its id in the registry (shell/registry/Views.qml); IslandBody finds
+    // the panel of a mode by it
+    property string viewId: ""
     default property alias content: column.data
     property int padding: Theme.panelPadding
     property alias spacing: column.spacing

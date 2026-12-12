@@ -9,6 +9,7 @@ import Quickshell.Io
 
 import qs.island
 import qs.lock
+import qs.registry
 import qs.services
 import qs.wallpaper
 
@@ -168,6 +169,11 @@ ShellRoot {
         }
         function mode(): string {
             return IslandState.mode;
+        }
+        // One line per view (shell/registry/Views.qml), "id<TAB>title<TAB>
+        // group<TAB>on|off": the names open takes, for keybinds
+        function views(): string {
+            return Views.all.map(v => [v.id, v.title, v.group, IslandState.enabled(v.id) ? "on" : "off"].join("\t")).join("\n");
         }
     }
 

@@ -1,8 +1,9 @@
 // The config of the Nix build's settings check (nix/settings-check.nix):
-// only services/Settings.qml from the package and this file, so no other
-// service starts (no D-Bus, no Wayland, no tools). Reads the file named by
-// MYELIN_SETTINGS_CHECK, writes the line "checked" and then Settings.problems()
-// of it, one per line, to MYELIN_SETTINGS_RESULT, then quits.
+// only services/Settings.qml and registry/Views.qml from the package and this
+// file, so no other service starts (no D-Bus, no Wayland, no tools). Reads the
+// file named by MYELIN_SETTINGS_CHECK, writes the line "checked" and then
+// Settings.problems() of it, one per line, to MYELIN_SETTINGS_RESULT, then
+// quits.
 
 import QtQuick
 import Quickshell

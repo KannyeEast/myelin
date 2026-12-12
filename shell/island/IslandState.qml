@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
+import qs.registry
 import qs.services
 
 // What the island shows. IPC, hover and events only go through here.
@@ -18,8 +19,9 @@ import qs.services
 Singleton {
     id: root
 
-    // Known modes; each has a view in IslandBody. "peek" opens only through peek().
-    readonly property list<string> modes: ["rest", "peek", "bar", "launcher", "sound", "network", "notifications", "clipboard", "wallpaper", "power", "media", "vpn", "server"]
+    // Known modes (shell/registry/Views.qml); each has a view in IslandBody.
+    // "peek" opens only through peek().
+    readonly property var modes: Views.modes
 
     property string mode: "rest"
     readonly property bool expanded: mode !== "rest"
@@ -52,7 +54,8 @@ Singleton {
     property bool trayMenuOpen: false
 
     // The state a click on a peek opens (a notification's rules may name
-    // another: Notifications.clickTarget)
+    // another: Notifications.clickTarget). Peek kinds are no views; the
+    // targets are checked against the registry at start.
     readonly property var peekTargets: ({
             volume: "sound",
             brightness: "sound",
@@ -70,22 +73,21 @@ Singleton {
     // once they close, the island is hidden again.
     readonly property bool hidden: fullscreen && mode === "rest"
 
-    // A state that can open: rest, peek and the bar always; the others when
-    // island.states lists them, VPN and Server with vpn.enable and
-    // server.enable
+    // A state that can open: rest, peek and the bar always; a view when its
+    // registry entry's setting turns it on (island.states lists it, or its
+    // boolean setting, e.g. vpn.enable, is true)
     function enabled(m: string): bool {
-        if (m === "rest" || m === "peek" || m === "bar")
+        if (Views.fixed.includes(m))
             return true;
-        if (m === "vpn")
-            return Settings.vpn.enable;
-        if (m === "server")
-            return Settings.server.enable;
-        return Settings.islandStates.includes(m);
+        const view = Views.byId(m);
+        if (view === null)
+            return false;
+        return view.enable === "island.states" ? Settings.islandStates.includes(m) : Settings.valueAt(view.enable) === true;
     }
 
     // The setting that turns a state on, for warnings
     function switchOf(m: string): string {
-        return m === "vpn" || m === "server" ? m + ".enable" : "island.states";
+        return Views.byId(m)?.enable ?? "island.states";
     }
 
     function open(m: string, byHover: bool): void {
@@ -214,6 +216,16 @@ Singleton {
         mode = m;
         pinned = true;
     }
+
+    // A peek target that is no view could never open
+    function checkPeekTargets(): void {
+        for (const kind of Object.keys(peekTargets)) {
+            if (!Views.ids.includes(peekTargets[kind]))
+                console.warn(`island: the ${kind} peek opens ${peekTargets[kind]}, which is no view in shell/registry/Views.qml`);
+        }
+    }
+
+    Component.onCompleted: Qt.callLater(checkPeekTargets)
 
     // A state turned off while it is open closes
     Connections {

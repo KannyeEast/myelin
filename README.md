@@ -100,7 +100,9 @@ bind = SUPER, V, exec, myelin ipc call island open clipboard
 ```
 
 IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what is pinned),
-`open <state>`, `close`, `mode` (the current state).
+`open <state>`, `close`, `mode` (the current state), `views` (one line per view, also those
+switched off: its name, title, group and `on` or `off`, separated by tabs; the names `open` and
+`dock.items` take; `island.states` takes those not switched by `vpn.enable` / `server.enable`).
 `myelin ipc call settings reload` re-reads every settings file.
 `myelin ipc call bluetooth <fn>` answers an open Bluetooth pairing request: `accept`, `reject`,
 `submit <code>` (a passkey or PIN).
@@ -120,8 +122,9 @@ its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not distu
 <minutes>` (0: until turned off), `dndOff`, `dndStatus`. "Latest" is the notification on the peek,
 else the newest in the history.
 
-States for `open`: `bar`, `launcher`, `sound`, `network`, `notifications`, `clipboard`, `wallpaper`,
-`power`, `media`, `vpn`, `server`; `rest` closes. `mode` may also answer `peek`: the compact view of
+States for `open`: `bar` and the views listed in `shell/registry/Views.qml` (`island views`
+prints them): `launcher`, `clipboard`, `wallpaper`, `media`, `sound`, `network`, `vpn`, `server`,
+`notifications`, `power`; `rest` closes. `mode` may also answer `peek`: the compact view of
 one event (a volume or brightness key, a notification) that closes on its own (a notification
 without a timeout stays until clicked or dismissed); `open peek` is refused. A state that is off
 (`island.states`; VPN and Server with `vpn.enable` and `server.enable`, off by default: their views
@@ -550,7 +553,7 @@ The defaults:
   "bluetooth": { "agent": true },
   "island": {
     "states": [
-      "launcher", "sound", "network", "notifications", "clipboard", "wallpaper", "media", "power"
+      "launcher", "clipboard", "wallpaper", "media", "sound", "network", "notifications", "power"
     ],
     "hover": { "open": true, "openDelay": 40, "closeDelay": 250 },
     "closeDelay": 3000,
@@ -640,8 +643,9 @@ The defaults:
   agent only devices that need no code pair. Also off while `network` is left out of
   `island.states` (the prompts live in the network view).
 - `island.states`: the states that can open (by keybind, IPC, the dock, a peek click); one left
-  out has no dock icon and a request to open it gets a warning. Names: `launcher`, `sound`,
-  `network`, `notifications`, `clipboard`, `wallpaper`, `media`, `power`. A state turned off while
+  out has no dock icon and a request to open it gets a warning. Names (the views
+  `shell/registry/Views.qml` turns on with this setting): `launcher`, `clipboard`, `wallpaper`,
+  `media`, `sound`, `network`, `notifications`, `power`. A state turned off while
   open closes. A click on a peek whose state is off opens the peek's own state (sound for volume
   and brightness, notifications for a notification), or nothing when that one is off too.
 - `island.hover.open`: the pointer at the top edge opens the bar; `false`: it can't (keybinds, IPC
@@ -672,7 +676,8 @@ The defaults:
   it is. A format with seconds (`s`) makes the clock tick every second.
 - `clock.bar`: the bar's clock text; `{time}` and `{date}` stand for the two formats above.
 - `dock.items`: the dock's icons, in order: `launcher`, `clipboard`, `wallpaper`, `media`,
-  `sound`, `network`, `vpn`, `server`, `notifications`, `power`. A state that is off has no icon
+  `sound`, `network`, `vpn`, `server`, `notifications`, `power` (every view of
+  `shell/registry/Views.qml`). A state that is off has no icon
   whatever this says; an unknown name drops the list to its default.
 - `tray.hide`: tray items not shown, by id or title (any case; `myelin ipc call tray list` shows
   both).
@@ -886,6 +891,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing shape, Escape),
   `ClickCatcher` (closes a pinned state on a click outside), `views/` (one file per state);
   `SideStrip` is the passive notch on the other monitors
+- `shell/registry/`: `Views`, the list of the island's views (ids, titles, dock icons, groups,
+  the setting that turns each on) that IslandState, the dock, the IPC and the settings rules read
 - `shell/services/`: backends as singletons with small interfaces; a real backend replaces
   a mock by keeping the file's interface. `Compositor` is the compositor layer (workspaces,
   focused output, fullscreen), with the backends `Niri` and `HyprlandIpc`; `Spectrum` runs cava (with `cava.conf`) for the synth;
@@ -915,10 +922,11 @@ check `icons-current` fails while the committed files differ from a fresh genera
   world and scenarios, coverage table, image generator, `patch.py` with every edit the gallery
   makes to the shell's files, `finish.py` for the crop, index and zip)
 
-Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in
-`IslandBody.panels` plus the view itself in the drawer, its name in `IslandState.modes`, an icon
-in `Dock` (a component in `Dock.icons`), and its name in the defaults and rules of `island.states`
-and `dock.items` in `Settings`.
+Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in the registry
+`shell/registry/Views.qml` (id, title, icon, group, the setting that turns it on), and the view
+in `IslandBody`'s drawer with its `viewId`. IslandState, the dock, the IPC and the settings
+(`island.states`, `dock.items`) take it from the registry; only an icon that shows a state needs
+an entry in `Dock.live`.
 
 ## License
 

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+import qs.registry
 import qs.services
 import qs.theme
 import qs.widgets
@@ -9,23 +10,40 @@ import qs.widgets
 // Icons at the top of the drawer, right under the bar, one per state in the
 // order of dock.items. A panel opens below it, so the icons stay put whatever
 // state is open. A state that is off (island.states, vpn.enable,
-// server.enable) has no icon.
+// server.enable) has no icon. Each icon is its view's registry icon
+// (shell/registry/Views.qml) unless `live` shows its state.
 Item {
     id: root
 
-    // The icons by state
-    readonly property var icons: ({
-            launcher: launcherIcon,
-            clipboard: clipboardIcon,
-            wallpaper: wallpaperIcon,
-            media: mediaIcon,
-            sound: soundIcon,
-            network: networkIcon,
-            vpn: vpnIcon,
-            server: serverIcon,
-            notifications: notificationsIcon,
-            power: powerIcon
-        })
+    // The icons that show a state, by view id: a path, color or count in
+    // place of the registry icon, the dim ink and no count.
+    // Sound: struck out while muted. Network: Wi-Fi arcs while on Wi-Fi, a
+    // port on wired only, struck-out arcs offline (muted, not red); red when
+    // NetworkManager sees limited access or a portal. VPN: green while
+    // connected. Server: red while unreachable. Notifications: the unread
+    // count.
+    readonly property var live: {
+        const wifi = Network.activeName !== "";
+        const connected = wifi || Network.wiredConnected || Network.online;
+        return {
+            sound: {
+                path: Audio.muted ? Icons.volumeX : Icons.volume2
+            },
+            network: {
+                path: !wifi && Network.wiredConnected ? Icons.ethernetPort : connected ? Icons.wifi : Icons.wifiOff,
+                color: Network.limited ? Theme.bad : connected ? Theme.inkDim : Theme.inkMuted
+            },
+            vpn: {
+                color: Vpn.connected ? Theme.good : Theme.inkMuted
+            },
+            server: {
+                color: Server.reachable ? Theme.inkDim : Theme.bad
+            },
+            notifications: {
+                count: Notifications.unread
+            }
+        };
+    }
 
     // A panel is open below: show the line between them
     property bool separated: false
@@ -56,111 +74,15 @@ Item {
         Repeater {
             model: Settings.dock.items.filter(m => IslandState.enabled(m))
 
-            Loader {
+            DockIcon {
                 required property string modelData
+                readonly property var shows: root.live[modelData] ?? {}
 
-                sourceComponent: root.icons[modelData]
+                mode: modelData
+                path: shows.path ?? Icons[Views.byId(modelData)?.icon] ?? ""
+                color: shows.color ?? Theme.inkDim
+                count: shows.count ?? 0
             }
-        }
-    }
-
-    Component {
-        id: launcherIcon
-
-        DockIcon {
-            mode: "launcher"
-            path: Icons.layoutGrid
-        }
-    }
-
-    Component {
-        id: clipboardIcon
-
-        DockIcon {
-            mode: "clipboard"
-            path: Icons.clipboard
-        }
-    }
-
-    Component {
-        id: wallpaperIcon
-
-        DockIcon {
-            mode: "wallpaper"
-            path: Icons.image
-        }
-    }
-
-    Component {
-        id: mediaIcon
-
-        DockIcon {
-            mode: "media"
-            path: Icons.music
-        }
-    }
-
-    Component {
-        id: soundIcon
-
-        DockIcon {
-            mode: "sound"
-            path: Audio.muted ? Icons.volumeX : Icons.volume2
-        }
-    }
-
-    // Wi-Fi arcs while on Wi-Fi, a port on wired only, struck-out arcs
-    // offline (muted, not red); red when NetworkManager sees limited access
-    // or a portal
-    Component {
-        id: networkIcon
-
-        DockIcon {
-            readonly property bool wifi: Network.activeName !== ""
-            readonly property bool connected: wifi || Network.wiredConnected || Network.online
-
-            mode: "network"
-            path: !wifi && Network.wiredConnected ? Icons.ethernetPort : connected ? Icons.wifi : Icons.wifiOff
-            color: Network.limited ? Theme.bad : connected ? Theme.inkDim : Theme.inkMuted
-        }
-    }
-
-    Component {
-        id: vpnIcon
-
-        DockIcon {
-            mode: "vpn"
-            path: Icons.shield
-            color: Vpn.connected ? Theme.good : Theme.inkMuted
-        }
-    }
-
-    Component {
-        id: serverIcon
-
-        DockIcon {
-            mode: "server"
-            path: Icons.server
-            color: Server.reachable ? Theme.inkDim : Theme.bad
-        }
-    }
-
-    Component {
-        id: notificationsIcon
-
-        DockIcon {
-            mode: "notifications"
-            path: Icons.bell
-            count: Notifications.unread
-        }
-    }
-
-    Component {
-        id: powerIcon
-
-        DockIcon {
-            mode: "power"
-            path: Icons.power
         }
     }
 }

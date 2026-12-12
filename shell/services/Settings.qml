@@ -4,6 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
+import qs.registry
+
 // Runtime settings from settings files, reloaded on change.
 //
 // Layers, later ones win: the defaults below < the system files
@@ -56,8 +58,9 @@ Singleton {
                 // The states that can open (keybind, IPC, dock, a peek click);
                 // one left out has no dock icon. Rest, the bar and peeks
                 // always exist; VPN and Server have their own vpn.enable and
-                // server.enable.
-                states: ["launcher", "sound", "network", "notifications", "clipboard", "wallpaper", "media", "power"],
+                // server.enable. Default and names: the views
+                // shell/registry/Views.qml turns on with this setting.
+                states: Views.coreIds,
                 hover: {
                     // The pointer at the top edge opens the bar; false: only
                     // keybinds, IPC and peeks open the island
@@ -117,8 +120,9 @@ Singleton {
             },
             dock: {
                 // The icons under the bar, in order; a state that is off
-                // (island.states, vpn.enable, server.enable) has none
-                items: ["launcher", "clipboard", "wallpaper", "media", "sound", "network", "vpn", "server", "notifications", "power"]
+                // (island.states, vpn.enable, server.enable) has none.
+                // Default and names: every view of shell/registry/Views.qml.
+                items: Views.ids
             },
             tray: {
                 // Tray items not shown, by id or title (any case);
@@ -351,7 +355,7 @@ Singleton {
     // item drops the whole array).
     readonly property var rules: ({
             "island.states": {
-                each: among(["launcher", "sound", "network", "notifications", "clipboard", "wallpaper", "media", "power"])
+                each: among(Views.coreIds)
             },
             "island.hover.openDelay": {
                 min: 0,
@@ -394,7 +398,7 @@ Singleton {
                 hint: "a Qt date format (e.g. ddd d MMM)"
             },
             "dock.items": {
-                each: among(["launcher", "clipboard", "wallpaper", "media", "sound", "network", "vpn", "server", "notifications", "power"])
+                each: among(Views.ids)
             },
             "tray.hide": {
                 element: "string"
@@ -710,6 +714,11 @@ Singleton {
     // The value of `defaults` at a key path like "bar.left"
     function defaultAt(key: string): var {
         return key.split(".").reduce((o, k) => o === undefined ? undefined : o[k], defaults);
+    }
+
+    // The value of `values` at a key path like "vpn.enable"
+    function valueAt(key: string): var {
+        return key.split(".").reduce((o, k) => o === undefined ? undefined : o[k], values);
     }
 
     // What is wrong with a value of the right kind under `rules`, or "". An

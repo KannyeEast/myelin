@@ -108,6 +108,11 @@ decided.
   Views compose and set no colours, sizes or animations of their own (older size literals go
   panel by panel in phase D5). Controls grab their own press (TapHandler WithinBounds), so rows
   don't check where a click landed. Chip, KeyHelp and keyboard focus on controls come later.
+- **One view registry (design v2).** `shell/registry/Views.qml` lists the island's views (id, title,
+  dock icon, group, the setting that turns each on); IslandState's modes and on/off checks, the dock's
+  icons, the IPC (`island open`, `island views`) and the defaults and rules of `island.states` and
+  `dock.items` come from it. It imports only QtQuick and Quickshell (Settings reads it, also in the
+  Nix settings check). The views stay static instances in IslandBody, found by their `viewId`.
 
 ## How the island works
 
@@ -181,7 +186,7 @@ decided.
    default, `bar.synth`; its columns follow the output's spectrum, from cava; it takes no clicks). No media
    title under the clock (owner: distracting); it is in the media state. Under the bar hangs a compact dock
    with an icon per state (launcher, clipboard, wallpaper, media, sound, network, VPN, server, notifications,
-   power; `dock.items`; VPN and server only with `vpn.enable` / `server.enable`). Shown on hover; the keybind
+   power: the views of `shell/registry/Views.qml`; `dock.items`; VPN and server only with `vpn.enable` / `server.enable`). Shown on hover; the keybind
    pins it
 3. Launcher: search apps, ranked by how often they are launched; their actions; a calculator (`=`) and
    a command runner (`$`, Shift+Enter). See "Launcher"

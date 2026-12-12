@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 
+import qs.registry
 import qs.theme
 import qs.island.views
 
@@ -17,18 +18,16 @@ FocusScope {
 
     required property string output
 
-    readonly property var panels: ({
-            launcher: launcher,
-            sound: sound,
-            network: network,
-            notifications: notifications,
-            clipboard: clipboard,
-            wallpaper: wallpaper,
-            power: power,
-            media: media,
-            vpn: vpn,
-            server: server
-        })
+    // The panel views by their registry id (viewId)
+    readonly property var panels: {
+        const map = {};
+        for (const child of panelViews.children) {
+            const view = child as PanelView;
+            if (view)
+                map[view.viewId] = view;
+        }
+        return map;
+    }
     readonly property IslandView header: IslandState.mode === "rest" ? rest : IslandState.mode === "peek" ? peek : bar
     readonly property IslandView panel: panels[IslandState.mode] ?? null
     readonly property bool wantsKeyboard: panel ? panel.wantsKeyboard : false
@@ -42,6 +41,19 @@ FocusScope {
 
     focus: true
     Keys.onEscapePressed: IslandState.close()
+
+    // A registry entry without a view opens only the bar; a view without an
+    // entry never opens
+    Component.onCompleted: {
+        for (const id of Views.ids) {
+            if (!(id in panels))
+                console.warn(`island: ${id} has no view in IslandBody`);
+        }
+        for (const id of Object.keys(panels)) {
+            if (!Views.ids.includes(id))
+                console.warn(`island: the view ${id} has no entry in shell/registry/Views.qml`);
+        }
+    }
 
     // Hidden at rest over a fullscreen window: the notch fades out; a peek or
     // an opened state fades it back in while the shape morphs
@@ -126,48 +138,60 @@ FocusScope {
             clip: true
 
             Item {
+                id: panelViews
+
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: root.panelWidth
                 height: parent.height
 
                 LauncherView {
                     id: launcher
+                    viewId: "launcher"
                     active: root.panel === launcher
                 }
                 SoundView {
                     id: sound
+                    viewId: "sound"
                     active: root.panel === sound
                 }
                 NetworkView {
                     id: network
+                    viewId: "network"
                     active: root.panel === network
                 }
                 NotificationsView {
                     id: notifications
+                    viewId: "notifications"
                     active: root.panel === notifications
                 }
                 ClipboardView {
                     id: clipboard
+                    viewId: "clipboard"
                     active: root.panel === clipboard
                 }
                 WallpaperView {
                     id: wallpaper
+                    viewId: "wallpaper"
                     active: root.panel === wallpaper
                 }
                 PowerView {
                     id: power
+                    viewId: "power"
                     active: root.panel === power
                 }
                 MediaView {
                     id: media
+                    viewId: "media"
                     active: root.panel === media
                 }
                 VpnView {
                     id: vpn
+                    viewId: "vpn"
                     active: root.panel === vpn
                 }
                 ServerView {
                     id: server
+                    viewId: "server"
                     active: root.panel === server
                 }
             }
