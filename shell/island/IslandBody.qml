@@ -42,7 +42,7 @@ FocusScope {
         target: root
         property: "panelWidth"
         when: root.panel === null
-        value: Math.min(bar.implicitWidth, Math.max(Theme.panelMinWidth, Math.min(Theme.panelMaxWidth, Math.round(bar.implicitWidth * Theme.panelWidthRatio))))
+        value: Math.min(bar.implicitWidth - Theme.lipClearance, Math.max(Theme.panelMinWidth, Math.min(Theme.panelMaxWidth, Math.round(bar.implicitWidth * Theme.panelWidthRatio))))
         restoreMode: Binding.RestoreNone
     }
 
@@ -90,10 +90,10 @@ FocusScope {
     // panel is wider than a bar that narrowed)
     readonly property real drawerWidth: outline.lipWidth
 
-    // With a panel open the bar is at least wide enough that its bottom
-    // corners and the lip's shoulders both keep their full curve beside the
-    // lip (a 520 bar over a 480 panel left 20 of the 12 + 16 they need)
-    width: header === bar && panel ? Math.max(header.implicitWidth, lipWidth + 2 * (Theme.barRadius + Theme.lipShoulderWidth)) : header.implicitWidth
+    // The panel is latched at most bar - lipClearance wide (Theme), so the bar
+    // never grows when a panel opens; if the bar narrows while a panel stays
+    // open (a tray icon went), it keeps the room the latched lip needs
+    width: header === bar && panel ? Math.max(header.implicitWidth, lipWidth + Theme.lipClearance) : header.implicitWidth
     height: header.implicitHeight
     y: header.attached ? 0 : Theme.floatGap
 

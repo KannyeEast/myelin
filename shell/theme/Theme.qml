@@ -129,7 +129,11 @@ Singleton {
     readonly property int floatGap: 8
     readonly property int barHeight: 3 * unit
     readonly property int barRadius: Math.round(12 * radiusScale)
-    readonly property int barMinWidth: 520
+    // Wide enough that the narrowest panel leaves the bar's bottom corners and
+    // the lip's shoulders their full curve (owner 2026-12-12: one size, no
+    // widening when a panel opens): 520 (design) or 480 + 2 x (12 + 16)
+    readonly property int lipClearance: 2 * (barRadius + lipShoulderWidth)
+    readonly property int barMinWidth: Math.max(520, panelMinWidth + lipClearance)
     // The bar's limit, 60 % of the output (never below barMinWidth). Not
     // applied yet: the tray folds into +n before the bar gets there (design
     // v2 D3); until then the bar grows past it and nothing is cut.
