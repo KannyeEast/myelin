@@ -76,6 +76,12 @@ Item {
     }
 
     TapHandler {
-        onTapped: IslandState.togglePanel(root.mode)
+        property int pressSerial: -1
+
+        // Released after a close (Escape) that came while it was held: nothing
+        onPressedChanged: if (pressed)
+            pressSerial = IslandState.closeSerial
+        onTapped: if (pressSerial === IslandState.closeSerial)
+            IslandState.togglePanel(root.mode)
     }
 }

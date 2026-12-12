@@ -138,10 +138,16 @@ Singleton {
 
     // Closes with a reason for a peek that is showing (see peekEnded)
     function closeWith(reason: string): void {
+        closeSerial++;
         endPeek(reason);
         go("rest");
         pinned = false;
     }
+
+    // Counts closes: a click whose press began before a close (Escape while
+    // the button is held) is dropped, so the island doesn't open again on
+    // release. Escape wins over everything else.
+    property int closeSerial: 0
 
     // Where a mode stands: rest 0, peek 1, bar 2, a panel 3
     function rank(m: string): int {

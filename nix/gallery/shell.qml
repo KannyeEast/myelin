@@ -423,7 +423,7 @@ ShellRoot {
     // Twice the longest of the island's motions (island.motion and
     // island.speed applied: the open morph, content coming in, a list
     // settling), then until no image loads (at most 3 s more)
-    readonly property int settleTime: 2 * Math.max(Theme.morphOpen, Theme.contentDelay + Math.max(Theme.fadeInDuration, Theme.contentMove), Theme.shrinkDelay + Theme.resizeDuration, Theme.dockFadeOut, Theme.quickDuration) + 40
+    readonly property int settleTime: 2 * Math.max(Theme.morphOpen, Theme.contentDelay + Math.max(Theme.fadeInDuration, Theme.contentMove), Theme.resizeDuration, Theme.dockFadeOut, Theme.quickDuration) + 40
 
     Timer {
         id: settleTimer

@@ -139,8 +139,8 @@ decided.
   and curve come from `IslandState.motion`, the kind of the change (open 200 OutQuart, close 150
   OutCubic, panel switch 180, peek 180, then resize 120 OutCubic), which `IslandState.go()` sets before
   the mode. Content fades in from 60 ms during the morph (out 60 linear), rising 4 px, or on a panel
-  switch sliding 12 px by the dock's order; the tab slides only on a switch; a panel shrinking with its
-  list waits 80 ms. Tokens in `Theme`, with `island.motion` (full, reduced, off) and `island.speed`
+  switch sliding 12 px by the dock's order; the tab slides only on a switch; a panel's height follows its
+  list as it filters (resizeDuration, retargeted on every key). Tokens in `Theme`, with `island.motion` (full, reduced, off) and `island.speed`
   (divides) folded in.
 - Opened by: a compositor keybind → quickshell IPC (`island open <state>`, `island toggle`), a dock icon (every
   state that is on has one), hovering the top edge (the bar; `island.hover.open`), events (a peek). A state

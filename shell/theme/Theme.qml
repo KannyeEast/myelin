@@ -267,10 +267,6 @@ Singleton {
     readonly property int morphSwitch: geometry(180)
     readonly property int morphPeek: geometry(180)
     readonly property int resizeDuration: geometry(120)
-    // A panel shrinking with its list waits this long for the next key, so
-    // it doesn't bob while typing; growing starts at once. Also with less
-    // motion (a jumping panel bobs too).
-    readonly property int shrinkDelay: Math.round(80 / speed)
     readonly property int morphEasing: Easing.OutQuart
     readonly property int morphCloseEasing: Easing.OutCubic
 

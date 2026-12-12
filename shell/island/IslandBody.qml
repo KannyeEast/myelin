@@ -60,44 +60,10 @@ FocusScope {
     property real cornerRadius: header.radius
     property real lipWidth: panel ? panelWidth : dock.implicitWidth
     property real lipBand: header === bar ? Theme.dockHeight + 2 * Theme.dockMargin : 0
-    property real frameHeight: settledHeight
-
-    // The panel's height as its frame takes it (design v2 "Lists settle"):
-    // a new mode's at once, with the morph; the same panel growing at once,
-    // shrinking only after it kept still shrinkDelay, so a list filtering
-    // as you type doesn't bob on every key
-    property real settledHeight: 0
-    property string settledMode: "rest"
-    readonly property real panelHeight: panels[IslandState.mode]?.implicitHeight ?? 0
-
-    onPanelHeightChanged: settle()
-    Connections {
-        target: IslandState
-
-        function onModeChanged(): void {
-            root.settle();
-        }
-    }
-
-    // Reads the mode and the panel itself: a handler may run before the
-    // bindings on the same change (panelHeight) update
-    function settle(): void {
-        const target = root.panels[IslandState.mode]?.implicitHeight ?? 0;
-        if (IslandState.mode !== settledMode || target >= settledHeight) {
-            shrink.stop();
-            settledMode = IslandState.mode;
-            settledHeight = target;
-        } else {
-            shrink.restart();
-        }
-    }
-
-    Timer {
-        id: shrink
-
-        interval: Theme.shrinkDelay
-        onTriggered: root.settledHeight = root.panels[IslandState.mode]?.implicitHeight ?? 0
-    }
+    // The panel's height; a filtering list retargets the running animation
+    // (resizeDuration) on every key, so the frame follows smoothly instead of
+    // stepping one key behind (owner 2026-12-12: the debounce made it bounce)
+    property real frameHeight: panels[IslandState.mode]?.implicitHeight ?? 0
 
     // The frame's inset grows with it, so the lip deepens smoothly
     readonly property real lipDepth: lipBand + frameHeight + Math.min(Theme.frameInset, frameHeight)
@@ -111,7 +77,6 @@ FocusScope {
     // A registry entry without a view opens only the bar; a view without an
     // entry never opens
     Component.onCompleted: {
-        settle();
         for (const id of Views.ids) {
             if (!(id in panels))
                 console.warn(`island: ${id} has no view in IslandBody`);
