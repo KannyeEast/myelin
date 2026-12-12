@@ -140,14 +140,17 @@ Singleton {
     // Peek: one compact row for one event (volume, brightness, keyboard
     // light, notification); never wider than 40 % of the output
     readonly property int peekMaxWidth: Math.round(0.4 * screenWidth)
-    readonly property int peekWidth: Math.min(25 * unit, peekMaxWidth)
-    readonly property int peekHeight: 3 * unit
-    readonly property int peekRadius: Math.round(16 * radiusScale)
+    // Owner 2026-12-12: smaller than the design's 25u x 3u (it read bigger
+    // than the island): 22u x 2.5u, a third lower than the bar
+    readonly property int peekWidth: Math.min(22 * unit, peekMaxWidth)
+    readonly property int peekHeight: Math.round(2.5 * unit)
+    readonly property int peekRadius: Math.round(13 * radiusScale)
     readonly property int peekPadding: 14
     // A notification's peek: two lines (app and summary, then the body)
-    readonly property int notificationPeekWidth: Math.min(32 * unit, peekMaxWidth)
-    readonly property int notificationPeekHeight: Math.round(4.2 * unit)
-    readonly property int notificationPeekRadius: Math.round(18 * radiusScale)
+    // The same ratio smaller than the design's 32u x 4.2u
+    readonly property int notificationPeekWidth: Math.min(Math.round(28.3 * unit), peekMaxWidth)
+    readonly property int notificationPeekHeight: Math.round(3.7 * unit)
+    readonly property int notificationPeekRadius: Math.round(16 * radiusScale)
     readonly property int notificationPeekPadding: 12
     // Where a peek or the rest notch meets the top edge: concave fillets
     // (IslandShape); they shrink to nothing as the bar floats down

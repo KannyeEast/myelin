@@ -90,7 +90,10 @@ FocusScope {
     // panel is wider than a bar that narrowed)
     readonly property real drawerWidth: outline.lipWidth
 
-    width: header.implicitWidth
+    // With a panel open the bar is at least wide enough that its bottom
+    // corners and the lip's shoulders both keep their full curve beside the
+    // lip (a 520 bar over a 480 panel left 20 of the 12 + 16 they need)
+    width: header === bar && panel ? Math.max(header.implicitWidth, lipWidth + 2 * (Theme.barRadius + Theme.lipShoulderWidth)) : header.implicitWidth
     height: header.implicitHeight
     y: header.attached ? 0 : Theme.floatGap
 
