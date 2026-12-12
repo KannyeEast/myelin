@@ -155,9 +155,10 @@ PanelView {
     // Tab and Shift+Tab under launcher.tab "mode": the next or previous mode,
     // keeping what is typed after the prefix. Taken even when apps is the only
     // mode, so they never move the selection there. In an app's actions they
-    // stay with the search field and move like Down/Up.
+    // stay with the search field and move like Down/Up. Ctrl+Tab is the
+    // island's (the next panel).
     function keys(event: var): bool {
-        if (config.tab !== "mode" || actionsOf !== null)
+        if (config.tab !== "mode" || actionsOf !== null || event.modifiers & Qt.ControlModifier)
             return false;
         if (event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab)
             return false;

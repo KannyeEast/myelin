@@ -165,7 +165,10 @@ decided.
   open it lets the island stay.
 - **Keyboard.** Off at rest, during a peek and while hover-opened; exclusive while a state is pinned (or a
   text field is open). niri and Hyprland binds still fire. Escape closes the island: text fields take their own
-  Escape first (the Wi-Fi password field closes itself, the next Escape closes the island). niri gives
+  Escape first (the Wi-Fi password field closes itself, the next Escape closes the island). With a panel
+  open, Ctrl+Tab / Ctrl+Shift+Tab step to the next or previous panel in the dock's order, wrapping (fields
+  and views pass them on; the launcher's Tab stays its mode switch); scrolling over the dock steps the same
+  way, one per wheel notch with a 150 ms gap, stopping at the ends. niri gives
   exclusive focus only on the focused output, so an IPC open moves the focus to the island's monitor when
   another one has it (`Compositor.focusOutput`) and remembers that output. When the pinned state ends (any
   way) and `island.restoreFocus` is on (default), `Compositor.restoreFocus` moves the focus back there; the

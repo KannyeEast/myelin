@@ -41,9 +41,10 @@ Singleton {
     property int motionDir: 0
 
     // The dock's icons as it shows them: the sections of dock.sections
-    // without the states that are off, empty ones dropped; and all of them in
-    // one row, left to right
-    readonly property var dockSections: Settings.dockSections.map(s => s.items.filter(m => root.enabled(m))).filter(items => items.length > 0)
+    // without the states that are off or not docked, empty ones dropped; and
+    // all of them in one row, left to right (a panel switch slides, Ctrl+Tab
+    // and the dock's scroll step in this order)
+    readonly property var dockSections: Settings.dockSections.map(s => s.items.filter(m => root.enabled(m) && root.docked(m))).filter(items => items.length > 0)
     readonly property var dockOrder: dockSections.reduce((all, items) => all.concat(items), [])
 
     // Opened on purpose; see above
@@ -103,6 +104,13 @@ Singleton {
         if (view === null)
             return false;
         return view.enable === "island.states" ? Settings.islandStates.includes(m) : Settings.valueAt(view.enable) === true;
+    }
+
+    // A state that is on has its dock icon, except media under dock.media
+    // "auto" while no player exists; the open media panel keeps its icon.
+    // Only the icon: the state still opens by keybind or IPC.
+    function docked(m: string): bool {
+        return m !== "media" || Settings.dock.media === "always" || Media.available || mode === "media";
     }
 
     // The setting that turns a state on, for warnings
@@ -192,6 +200,20 @@ Singleton {
     // Open a panel, or go back to the bar if it is already open
     function togglePanel(m: string): void {
         open(mode === m ? "bar" : m, false);
+    }
+
+    // From a panel, the next (1) or previous (-1) one in the dock's order;
+    // with `wrap` past the last comes the first (Ctrl+Tab), without it the
+    // ends stay (the dock's scroll). A panel without a dock icon goes to the
+    // first or the last. Nothing from rest, a peek or the bar.
+    function stepPanel(delta: int, wrap: bool): void {
+        const n = dockOrder.length;
+        if (rank(mode) < 3 || n === 0)
+            return;
+        const i = dockOrder.indexOf(mode);
+        const j = i < 0 ? (delta > 0 ? 0 : n - 1) : wrap ? (i + delta + n) % n : Math.max(0, Math.min(n - 1, i + delta));
+        if (dockOrder[j] !== mode)
+            open(dockOrder[j], false);
     }
 
     // Shows an event for a moment. Only over the rest notch or another peek,

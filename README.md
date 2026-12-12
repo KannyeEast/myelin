@@ -132,6 +132,12 @@ without a timeout stays until clicked or dismissed); `open peek` is refused. A s
 show sample data until those modules are built) is refused with a warning in the log and has no
 dock icon. Every state that is on has an icon in the dock under the bar, in sections with a
 divider between them (`dock.sections` sets the sections and the order); the bar itself takes no clicks (only its workspace dots and tray icons do).
+A click on a dock icon opens its panel, switches to it from another one, and on the open one's
+icon folds back to the bar; right and middle clicks do nothing. With a panel open, scrolling over
+the dock steps to the previous or next panel in the dock's order (one per wheel notch, stopping at
+the ends), and Ctrl+Tab / Ctrl+Shift+Tab do the same with the keyboard, wrapping around (also from
+a text field; a panel without a dock icon goes to the first or last). The bell's badge counts up to
+99+ and pulses once when a notification arrives while the bar or a panel is open.
 The bar's centre is the island's only tooltip, the caption slot (`bar.caption`): after 250 ms on
 a dock icon, a workspace dot, the clock, the battery or a tray item, its name (and its one fact:
 the date and week, the battery's time left, the tray tooltip's first line) shows there in place of
@@ -576,7 +582,7 @@ The defaults:
     "caption": true
   },
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
-  "dock": { "sections": [], "items": [] },
+  "dock": { "sections": [], "items": [], "badges": true, "media": "always" },
   "tray": { "hide": [] },
   "battery": { "low": 0.15 },
   "vpn": { "enable": false },
@@ -725,6 +731,10 @@ The defaults:
   no dividers. Used only while `dock.sections` is empty; with both set, `dock.sections` wins
   and the log warns that `dock.items` is ignored. An unknown name drops the list to its
   default.
+- `dock.badges`: the count of unseen notifications on the dock's bell (99+ at most); `false`
+  hides it.
+- `dock.media`: the media icon: `"always"`, or `"auto"`: only while a player exists. The media
+  state still opens by keybind or IPC without one, and the open panel keeps its icon.
 - `tray.hide`: tray items not shown, by id or title (any case; `myelin ipc call tray list` shows
   both).
 - `battery.low`: below this charge (0 to 1) on battery, the bar's battery turns red.

@@ -21,7 +21,8 @@ import qs.island.views
 //
 // The root is the island's focus scope: it holds the keyboard focus whenever
 // no text field does (also after a focused field hides), and Escape that no
-// field took closes the island.
+// field took closes the island. Ctrl+Tab and Ctrl+Shift+Tab, which fields
+// and views pass on, step to the next or previous panel in the dock's order.
 FocusScope {
     id: root
 
@@ -73,6 +74,14 @@ FocusScope {
 
     focus: true
     Keys.onEscapePressed: IslandState.close()
+    // Ctrl+Shift+Tab arrives as Backtab
+    Keys.onPressed: event => {
+        const tab = event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab;
+        if (!tab || !(event.modifiers & Qt.ControlModifier) || !root.panel)
+            return;
+        IslandState.stepPanel(event.key === Qt.Key_Backtab || event.modifiers & Qt.ShiftModifier ? -1 : 1, true);
+        event.accepted = true;
+    }
 
     // A registry entry without a view opens only the bar; a view without an
     // entry never opens

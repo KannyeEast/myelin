@@ -75,8 +75,11 @@ PanelView {
         IslandState.close();
     }
 
-    // The carousel's keys; Escape and anything else go on to the island
+    // The carousel's keys; Escape, Ctrl+Tab (the next panel) and anything
+    // else go on to the island
     function press(event: var): bool {
+        if (event.modifiers & Qt.ControlModifier && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab))
+            return false;
         const back = event.key === Qt.Key_Left || event.key === Qt.Key_Up || event.key === Qt.Key_Backtab;
         const fwd = event.key === Qt.Key_Right || event.key === Qt.Key_Down || event.key === Qt.Key_Tab;
         if (back || fwd)

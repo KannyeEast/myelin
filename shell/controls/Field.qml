@@ -16,8 +16,9 @@ import qs.widgets
 // selected) goes `forward`, Left goes `back` while `backOnLeft` is set; a
 // panel's own keys go to `keyFilter` first (the launcher takes Tab there to
 // switch its mode). Without `listKeys`, Tab moves the focus as usual (a
-// form). The root is a FocusScope: forceActiveFocus() puts the focus in the
-// text.
+// form). Ctrl+Tab and Ctrl+Shift+Tab go on unhandled (the island steps
+// between panels with them). The root is a FocusScope: forceActiveFocus()
+// puts the focus in the text.
 FocusScope {
     id: root
 
@@ -67,6 +68,10 @@ FocusScope {
     function press(event: var): void {
         const ctrl = event.modifiers & Qt.ControlModifier;
         const shift = event.modifiers & Qt.ShiftModifier;
+        if (ctrl && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+            event.accepted = false;
+            return;
+        }
         event.accepted = true;
         if (keyFilter && keyFilter(event))
             return;

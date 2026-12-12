@@ -11,7 +11,8 @@ import Quickshell
 // world.notifications: { dnd, dndMinutes (until now + that; 0: until turned
 // off), muted: [app key], history: [{ app, desktop, icon, summary, body,
 // urgency ("low", "normal", "critical"), age (minutes), image, progress,
-// actions: [{ id, text }], seen }] (newest first) }
+// actions: [{ id, text }], seen, copies (that many of it, default 1) }]
+// (newest first) }
 Singleton {
     id: root
 
@@ -47,7 +48,7 @@ Singleton {
             critical: 2
         };
         const made = [];
-        (data.history ?? []).forEach((n, i) => {
+        (data.history ?? []).reduce((all, n) => all.concat(Array(n.copies ?? 1).fill(n)), []).forEach((n, i) => {
             made.push(entryComponent.createObject(root, {
                 entryId: "gallery-" + i,
                 appName: n.app ?? "",

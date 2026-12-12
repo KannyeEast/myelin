@@ -160,7 +160,12 @@ Singleton {
                 sections: [],
                 // The old form: one flat list of view ids, one section. Used
                 // only while `sections` is empty.
-                items: []
+                items: [],
+                // The bell's count of unseen notifications (99+ at most)
+                badges: true,
+                // The media icon: "always", or "auto": only while a player
+                // exists (or the media panel is open)
+                media: "always"
             },
             tray: {
                 // Tray items not shown, by id or title (any case);
@@ -491,6 +496,9 @@ Singleton {
             "dock.items": {
                 element: "string",
                 each: among(Views.ids)
+            },
+            "dock.media": {
+                oneOf: ["always", "auto"]
             },
             "tray.hide": {
                 element: "string"

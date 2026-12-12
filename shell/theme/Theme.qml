@@ -308,6 +308,10 @@ Singleton {
     readonly property int captionFade: geometry(100)
     readonly property int captionDelay: 250
     readonly property int captionReturn: 400
+    // Scrolling over the dock steps one panel per wheel notch, then drops
+    // what comes in for this long, so a fast spin or a touchpad flick
+    // doesn't race through the panels
+    readonly property int dockScrollGap: 150
     // A danger button's second step waits this long for the second click
     readonly property int confirmTimeout: 2000
 }
