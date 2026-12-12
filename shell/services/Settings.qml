@@ -4,15 +4,19 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Runtime settings from $XDG_CONFIG_HOME/myelin/settings.json (else
-// ~/.config/myelin/settings.json), reloaded on change.
+// Runtime settings from settings files, reloaded on change.
 //
-// Layers, later ones win: the defaults below < the file < overrides from the
-// settings page (in ~/.local/state/myelin/, not built yet). All three use the
-// same keys. The file is optional and may set only some keys; every key has a
-// default here. A value of the wrong type, an invalid colour, a value outside
-// its allowed ones (`rules`) or an unknown key is reported with a warning and
-// the default is used instead.
+// Layers, later ones win: the defaults below < the system files
+// (myelin/settings.json in each $XDG_CONFIG_DIRS folder, else
+// /etc/xdg/myelin/settings.json; the NixOS module writes that one) < the
+// user's file ($XDG_CONFIG_HOME/myelin/settings.json, else
+// ~/.config/myelin/settings.json; hand-written or by home-manager) <
+// overrides from the settings page (in ~/.local/state/myelin/, not built yet).
+// All of them use the same keys. Every file is optional and may set only some
+// keys; every key has a default here. Objects merge key by key, anything else
+// replaces. A value of the wrong type, an invalid colour, a value outside its
+// allowed ones (`rules`) or an unknown key is reported with a warning naming
+// its file, and the value of the layers below is used instead.
 Singleton {
     id: root
 
@@ -584,10 +588,15 @@ Singleton {
         return x => names.includes(x) ? "" : `unknown name "${x}" (known: ${names.join(", ")})`;
     }
 
-    // What the file set, as parsed (for the settings page later)
+    // What the user's file set, as parsed (for the settings page later)
     property var file: ({})
-    // The defaults with the file's valid values merged over them
-    property var values: merge(defaults, {}, "")
+    // What each system file set, as parsed, by path ({} while it is missing)
+    property var systemFiles: ({})
+    // The defaults with each layer's valid values merged over them
+    property var values: merge(defaults, {}, "", [])
+    // Set once every file had its first read; until then a read only stores
+    // its layer, so the start merges and warns once
+    property bool started: false
 
     readonly property string mainOutput: values.outputs.main
     readonly property var palette: values.palette
@@ -615,50 +624,101 @@ Singleton {
     readonly property var lock: values.lock
     readonly property var idle: values.idle
 
+    // The user's file
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/myelin/settings.json"
+
+    // The system files, lowest priority first. XDG_CONFIG_DIRS lists the most
+    // important folder first, so it is read backwards; unset or empty, it is
+    // /etc/xdg. Relative folders are skipped (as the XDG spec says), a folder
+    // listed twice counts once at its more important place, and the user's
+    // own file is never a system file too.
+    readonly property list<string> systemPaths: {
+        const dirs = (Quickshell.env("XDG_CONFIG_DIRS") || "/etc/xdg").split(":");
+        const out = [];
+        for (const dir of dirs) {
+            const p = dir.replace(/\/+$/, "") + "/myelin/settings.json";
+            if (dir.startsWith("/") && p !== path && !out.includes(p))
+                out.push(p);
+        }
+        return out.reverse();
+    }
 
     function kind(v: var): string {
         return v === null ? "null" : Array.isArray(v) ? "array" : typeof v;
     }
 
     // Merges `over` into a fresh copy of `def`, key by key: objects merge,
-    // anything else replaces. `prefix` is the key path for warnings. Arrays
-    // are copied, so no one can change the defaults through `values`.
-    function merge(def: var, over: var, prefix: string): var {
+    // anything else replaces. `def` has every key of `defaults` (the defaults
+    // or an earlier layer's merge), so a bad value in `over` falls back to
+    // `def`'s. `prefix` is the key path. Each problem goes into `found` as
+    // { key, text } or { key, unknown: true }. Arrays are copied, so no one
+    // can change the defaults through `values`.
+    function merge(def: var, over: var, prefix: string, found: var): var {
         for (const k of Object.keys(over)) {
             if (!(k in def))
-                console.warn(`settings: unknown key ${prefix}${k}, ignored`);
+                found.push({
+                    key: prefix + k,
+                    unknown: true
+                });
         }
         const out = {};
         for (const k of Object.keys(def)) {
             const key = prefix + k;
             const d = def[k];
             const v = over[k];
-            const fallback = kind(d) === "object" ? merge(d, {}, key + ".") : kind(d) === "array" ? d.slice() : d;
+            const fallback = kind(d) === "object" ? merge(d, {}, key + ".", found) : kind(d) === "array" ? d.slice() : d;
             if (v === undefined) {
                 out[k] = fallback;
             } else if (kind(v) !== kind(d)) {
-                console.warn(`settings: ${key} should be ${kind(d)}, not ${kind(v)}; using the default`);
+                found.push({
+                    key: key,
+                    text: `should be ${kind(d)}, not ${kind(v)}`
+                });
                 out[k] = fallback;
             } else if (kind(d) === "object") {
-                out[k] = merge(d, v, key + ".");
+                out[k] = merge(d, v, key + ".", found);
             } else if (prefix === "palette." && !isColor(v)) {
-                console.warn(`settings: ${key} is not a colour: ${v}; using the default`);
+                found.push({
+                    key: key,
+                    text: `is not a colour: ${v}`
+                });
                 out[k] = d;
             } else {
-                const problem = check(key, v, d);
+                const problem = check(key, v);
                 if (problem !== "")
-                    console.warn(`settings: ${key} ${problem}; using the default`);
+                    found.push({
+                        key: key,
+                        text: problem
+                    });
                 out[k] = problem !== "" ? fallback : kind(v) === "array" ? v.slice() : v;
             }
         }
         return out;
     }
 
-    // What is wrong with a value of the right kind under `rules`, or ""
-    function check(key: string, v: var, d: var): string {
+    // What is wrong in a settings object, one text per problem, or [] when
+    // nothing is. The Nix build's settings check (nix/settings-check.nix)
+    // runs this over the file it writes.
+    function problems(obj: var): var {
+        if (kind(obj) !== "object")
+            return [`should hold an object, not ${kind(obj)}`];
+        const found = [];
+        merge(defaults, obj, "", found);
+        return found.map(p => p.unknown ? `unknown key ${p.key}` : `${p.key} ${p.text}`);
+    }
+
+    // The value of `defaults` at a key path like "bar.left"
+    function defaultAt(key: string): var {
+        return key.split(".").reduce((o, k) => o === undefined ? undefined : o[k], defaults);
+    }
+
+    // What is wrong with a value of the right kind under `rules`, or "". An
+    // array's items must be of the kind of the default's items (an earlier
+    // layer's empty array doesn't turn that off)
+    function check(key: string, v: var): string {
         const rule = rules[key] ?? {};
         if (kind(v) === "array") {
+            const d = defaultAt(key) ?? [];
             const want = rule.element ?? (d.length > 0 ? kind(d[0]) : "");
             const bad = want === "" ? -1 : v.findIndex(x => kind(x) !== want);
             if (bad >= 0)
@@ -694,21 +754,82 @@ Singleton {
         }
     }
 
-    function load(text: string): void {
+    // The text of a file as a settings object, or null (with a warning) when
+    // it isn't one
+    function parse(text: string, name: string): var {
         let parsed;
         try {
             parsed = JSON.parse(text);
         } catch (e) {
             // Also an empty file, which an editor may leave for a moment while saving
-            console.warn(`settings: ${path} is not valid JSON (${e.message}); keeping the last good settings`);
-            return;
+            console.warn(`settings: ${name} is not valid JSON (${e.message}); keeping its last good settings`);
+            return null;
         }
         if (kind(parsed) !== "object") {
-            console.warn(`settings: ${path} should hold an object, not ${kind(parsed)}; keeping the last good settings`);
-            return;
+            console.warn(`settings: ${name} should hold an object, not ${kind(parsed)}; keeping its last good settings`);
+            return null;
         }
+        return parsed;
+    }
+
+    // Takes `text` as the user's file and merges at once (the gallery loads
+    // its scenarios' settings through this)
+    function load(text: string): void {
+        if (readUser(text))
+            apply();
+    }
+
+    // Stores `text` as the user's layer; false when it isn't a settings object
+    function readUser(text: string): bool {
+        const parsed = parse(text, path);
+        if (parsed === null)
+            return false;
         file = parsed;
-        values = merge(defaults, parsed, "");
+        return true;
+    }
+
+    // Stores `text` as the layer of the system file at `p`; null: the file is
+    // missing
+    function readSystem(p: string, text: var): void {
+        const parsed = text === null ? {} : parse(text, p);
+        if (parsed === null)
+            return;
+        const files = Object.assign({}, systemFiles);
+        files[p] = parsed;
+        systemFiles = files;
+        schedule();
+    }
+
+    // Merges once after the reads of this turn of the event loop (a reload
+    // of every file warns once, not once per file)
+    function schedule(): void {
+        if (started)
+            Qt.callLater(apply);
+    }
+
+    // Merges the layers into `values`, warning about each problem with the
+    // file it is in
+    function apply(): void {
+        if (!started)
+            return;
+        let v = merge(defaults, {}, "", []);
+        let below = "the default";
+        for (const p of systemPaths) {
+            const layer = systemFiles[p] ?? {};
+            if (Object.keys(layer).length === 0)
+                continue;
+            v = mergeLayer(v, layer, p, below);
+            below = "the system settings or the default";
+        }
+        values = mergeLayer(v, file, path, below);
+    }
+
+    function mergeLayer(base: var, layer: var, name: string, below: string): var {
+        const found = [];
+        const out = merge(base, layer, "", found);
+        for (const p of found)
+            console.warn(p.unknown ? `settings: unknown key ${p.key}, ignored (in ${name})` : `settings: ${p.key} ${p.text}; using ${below} (in ${name})`);
+        return out;
     }
 
     FileView {
@@ -721,24 +842,58 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root.load(text())
-        // Missing or deleted file: the defaults, without a warning
+        onLoaded: {
+            if (root.readUser(text()))
+                root.schedule();
+        }
+        // Missing or deleted file: no user layer, without a warning
         onLoadFailed: {
             root.file = {};
-            root.values = root.merge(root.defaults, {}, "");
+            root.schedule();
         }
     }
 
-    Component.onCompleted: view.text()
+    // One watched file per system path, read like the user's
+    Variants {
+        id: systemViews
+
+        model: root.systemPaths
+
+        FileView {
+            required property string modelData
+
+            path: modelData
+            blockLoading: true
+            watchChanges: true
+            printErrors: false
+            onFileChanged: reload()
+            onLoaded: root.readSystem(modelData, text())
+            onLoadFailed: root.readSystem(modelData, null)
+        }
+    }
+
+    // The first read of every file (blocking), then the first merge
+    function readAll(): void {
+        view.text();
+        for (const v of systemViews.instances)
+            v.text();
+        started = true;
+        apply();
+    }
+
+    Component.onCompleted: readAll()
 
     // myelin ipc call settings reload
-    // Re-reads the file, for changes the file watch misses (a replaced symlink,
-    // or a folder created after the shell started).
+    // Re-reads every file, for changes the file watch misses (a replaced
+    // symlink, a folder created after the shell started); the Nix modules
+    // call it after a switch.
     IpcHandler {
         target: "settings"
 
         function reload(): void {
             view.reload();
+            for (const v of systemViews.instances)
+                v.reload();
         }
     }
 }

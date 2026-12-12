@@ -1,7 +1,9 @@
 # NixOS module: installs myelin and runs it as a systemd user service in the
-# graphical session, with the lock screen's PAM service. Settings stay a file
-# (~/.config/myelin/settings.json), written by hand or by the user's
-# dotfiles; typed settings options come later.
+# graphical session, with the lock screen's PAM service. programs.myelin.settings
+# becomes the system-wide settings file /etc/xdg/myelin/settings.json, checked
+# at build time (nix/settings-check.nix); each user's own file
+# (~/.config/myelin/settings.json, by hand or home-manager's
+# programs.myelin.settings, nix/hm-module.nix) wins over it.
 self:
 {
   config,
@@ -12,6 +14,11 @@ self:
 
 let
   cfg = config.programs.myelin;
+  settingsFile = import ./settings-check.nix {
+    inherit pkgs;
+    myelin = cfg.package;
+    inherit (cfg) settings;
+  };
 in
 {
   options.programs.myelin = {
@@ -22,6 +29,29 @@ in
       default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
       defaultText = lib.literalExpression "myelin.packages.\${system}.default";
       description = "The myelin package.";
+    };
+
+    settings = lib.mkOption {
+      type = (pkgs.formats.json { }).type;
+      default = { };
+      example = lib.literalExpression ''
+        {
+          outputs.main = "DP-1";
+          palette.accent = "#8aa2ff";
+          bar.right = [ "tray" "battery" ];
+          idle.lock = 600;
+        }
+      '';
+      description = ''
+        System-wide settings for every user, the keys of myelin's
+        settings.json (see its README), written to
+        /etc/xdg/myelin/settings.json. A user's own
+        ~/.config/myelin/settings.json (by hand, or home-manager's
+        programs.myelin.settings) wins key by key. The build checks them
+        with myelin's own settings check: an unknown key or a bad value fails
+        it with the problems listed. A switch reloads them in the running
+        shell.
+      '';
     };
   };
 
@@ -50,6 +80,13 @@ in
     # (password only; it shows no fingerprint prompt).
     security.pam.services.myelin.fprintAuth = lib.mkDefault false;
 
+    # A copy, not a store link: activation writes it next to the old one and
+    # renames it over, which the shell's file watch sees like an editor's save
+    environment.etc."xdg/myelin/settings.json" = lib.mkIf (cfg.settings != { }) {
+      source = settingsFile;
+      mode = "0444";
+    };
+
     # The notification name is activated through myelin's unit, so a
     # notification sent before the session's target is up still lands here
     # (and no other daemon's activation file takes the name)
@@ -74,8 +111,15 @@ in
       # they must match the running NetworkManager and systemd, so the unit
       # keeps the system's PATH instead of NixOS's minimal unit PATH.
       environment.PATH = lib.mkForce "/run/wrappers/bin:/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin";
+      # A switch that changes only the settings reloads the unit (the running
+      # shell re-reads every settings file) instead of restarting it. A switch
+      # that also changes the package restarts it anyway (a new ExecStart).
+      reloadTriggers = lib.mkIf (cfg.settings != { }) [ settingsFile ];
       serviceConfig = {
         ExecStart = lib.getExe cfg.package;
+        # "-": the /etc file's rename is already seen by the shell's watch;
+        # a reload that can't reach the shell must not fail the switch
+        ExecReload = "-${lib.getExe cfg.package} ipc --any-display call settings reload";
         Restart = "on-failure";
         RestartSec = 2;
       };

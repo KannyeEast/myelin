@@ -34,8 +34,51 @@ running system. It also turns on `hardware.i2c.enable` (access to `/dev/i2c-*` f
 Brightness; `hardware.i2c.enable = false;` opts out). It creates the PAM service `myelin` the lock
 screen checks passwords with (see Lock). It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other
 notification daemons (mako, dunst, swaync) including their D-Bus activation files
-(`services.dbus.packages`). Settings stay a file, `~/.config/myelin/settings.json`. Without the
-module, install `packages.default` and add `spawn-at-startup "myelin"` to niri.
+(`services.dbus.packages`). Without the module, install `packages.default` and add
+`spawn-at-startup "myelin"` to niri.
+
+Settings from Nix (see Settings for the keys and how the files layer): the NixOS module's
+`programs.myelin.settings` is the system-wide file, `/etc/xdg/myelin/settings.json`; the
+home-manager module (`homeModules.default`, also `homeManagerModules.default`) writes a user's own
+`~/.config/myelin/settings.json`, which wins key by key. Both take the keys of `settings.json` as a
+Nix attribute set, as they are: there is no Nix option per key. The build checks them with myelin's
+own settings check (the package's quickshell runs `services/Settings.qml` offscreen in the build) and
+fails on an unknown key or a bad value, listing every problem. A switch reloads them in the running
+shell.
+
+```nix
+# NixOS (configuration.nix or a module of it)
+imports = [ inputs.myelin.nixosModules.default ];
+programs.myelin = {
+  enable = true;
+  settings = {
+    idle.lock = 600;
+    palette.accent = "#8aa2ff";
+  };
+};
+
+# home-manager, as a NixOS module: home-manager.sharedModules = [ inputs.myelin.homeModules.default ];
+# standalone: modules = [ inputs.myelin.homeModules.default ]; in homeManagerConfiguration
+programs.myelin = {
+  enable = true;
+  settings = {
+    outputs.main = "DP-1";
+    clock.time = "h:mm AP";
+    bar.right = [ "tray" "battery" ];
+  };
+};
+```
+
+The home-manager module only writes the file; the NixOS module installs and runs the shell. A
+hand-written `~/.config/myelin/settings.json` makes home-manager stop (a file in the way): move its
+keys into `programs.myelin.settings` and delete it, or let home-manager move it aside
+(`home-manager.backupFileExtension`; standalone `home-manager switch -b backup`). The
+files from Nix are read-only; the settings page (later) keeps its own changes elsewhere. After a
+switch, the system file is reloaded through the unit's reload (`systemctl --user reload myelin`, run by
+the switch when only the settings changed; a new package restarts the unit instead) and the user
+file through `myelin ipc --any-display call settings reload` from home-manager's activation. That call reaches
+only a shell of the same package: when home-manager's package differs from the running one (a
+standalone `home-manager switch` before the system switch), run `systemctl --user restart myelin`.
 
 Key bindings stay in the compositor's config and call the shell over IPC. niri:
 
@@ -58,7 +101,7 @@ bind = SUPER, V, exec, myelin ipc call island open clipboard
 
 IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what is pinned),
 `open <state>`, `close`, `mode` (the current state).
-`myelin ipc call settings reload` re-reads the settings file.
+`myelin ipc call settings reload` re-reads every settings file.
 `myelin ipc call bluetooth <fn>` answers an open Bluetooth pairing request: `accept`, `reject`,
 `submit <code>` (a passkey or PIN).
 `myelin ipc call media <fn>` controls the media view's current player: `toggle`, `next`,
@@ -472,11 +515,20 @@ stop counting: the monitors still go off.
 
 ## Settings
 
-Optional `$XDG_CONFIG_HOME/myelin/settings.json` (else `~/.config/myelin/settings.json`), reloaded on
-change. Set only the keys you want; every other key keeps its default. Objects merge key by key, other
-values replace. A value of the wrong type, a colour Qt can't read, a value outside the allowed ones
-(below) or an unknown key gets a warning in the log and the default; a file that isn't valid JSON
-gets a warning and the last good settings stay.
+Settings files, all optional, each reloaded on change. Layers, later ones win:
+
+1. the built-in defaults (below);
+2. the system files: `myelin/settings.json` in each folder of `$XDG_CONFIG_DIRS` (the first folder
+   listed wins), else `/etc/xdg/myelin/settings.json`, which the NixOS module writes;
+3. the user's file, `$XDG_CONFIG_HOME/myelin/settings.json` (else `~/.config/myelin/settings.json`),
+   hand-written or by home-manager.
+
+A file sets only the keys it wants; every other key keeps the value of the layers below. Objects
+merge key by key, other values (lists too) replace. A value of the wrong type, a colour Qt can't read,
+a value outside the allowed ones (below) or an unknown key gets a warning in the log naming its file,
+and the value of the layers below; a file that isn't valid JSON (or not an object) gets a warning and
+keeps its last good settings, the other files still apply. A deleted file drops out. From Nix, the
+build checks the files first (see Run).
 
 The bar has three zones, `bar.left`, `bar.center` (in the middle of the bar) and `bar.right`, each
 a list of parts in the order shown: `workspaces` (the dots), `clock`, `battery` (only with a laptop
@@ -727,10 +779,11 @@ The defaults:
 
 Colours take anything Qt reads as a colour (`#rrggbb`, `#aarrggbb`, names like `red`).
 
-The folder `$XDG_CONFIG_HOME/myelin/` (else `~/.config/myelin/`) has to exist when the shell starts
-for changes to load on their own; otherwise restart the shell or run
-`myelin ipc call settings reload`. The same command picks up a settings file that was replaced
-as a symlink (for example by home-manager).
+A settings file's folder has to exist when the shell starts for changes to load on their own;
+otherwise restart the shell or run `myelin ipc call settings reload`, which re-reads every file. The
+same command picks up a settings file that was replaced as a symlink (home-manager does; its module
+runs the command itself). A file replaced by a rename (an editor's save, the NixOS module's
+`/etc` file) is seen on its own.
 
 ## Develop
 

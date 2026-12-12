@@ -42,9 +42,19 @@ decided.
   started it). `Myelin.Logind`, the logind session (`services/Lock.qml`): its Lock and Unlock signals,
   PrepareForSleep, LockedHint and a sleep delay lock (a file descriptor held over D-Bus); Quickshell 0.3.2 has
   no D-Bus API for these. Everything else stays QML.
-- **Settings: one schema, JSON**, at `~/.config/myelin/settings.json`. Layers, later wins: built-in defaults <
-  the file (hand-written or written by the Nix module) < the settings page's changes in `~/.local/state/myelin/`.
-  Reloaded on change. The page never writes into the file (it may be a read-only Nix store link).
+- **Settings: one schema, JSON.** Layers, later wins: built-in defaults < the system files
+  (`$XDG_CONFIG_DIRS/myelin/settings.json`, else `/etc/xdg/myelin/settings.json`) < the user's file
+  (`~/.config/myelin/settings.json`) < the settings page's changes in `~/.local/state/myelin/`. Objects merge,
+  other values replace; a bad value falls back to the layers below; a broken file keeps its last good parse.
+  Each file reloads on change; `myelin ipc call settings reload` re-reads all. The page never writes into
+  the files (they may be read-only Nix store links).
+- **Settings from Nix (owner, 2026-12-11): freeform, checked at build time.** `programs.myelin.settings` is
+  one free attribute set (`pkgs.formats.json`), not a Nix option per key: the settings keep changing in the
+  design rounds, and a second schema would have to follow. The build runs myelin's own check instead
+  (`nix/settings-check.nix`: the package's quickshell runs `Settings.problems()` offscreen) and fails on an
+  unknown key or a bad value. Both modules: the NixOS module writes the system file (a copy, mode 0444;
+  a settings-only switch reloads the unit), the home-manager module (`homeModules.default`) the user's
+  file (its activation calls the reload).
 - **Optional modules, off by default:** VPN (NetworkManager or a configurable CLI) and Server (any Prometheus
   URL plus queries). Built after the core; until then their mock views, dock icons and network rows show only
   with `vpn.enable` / `server.enable` (off: since 2026-12-11 they are gone with an empty settings file).

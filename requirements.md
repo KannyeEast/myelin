@@ -73,11 +73,14 @@ Output profiles stay with the output manager (e.g. kanshi).
 Every option (colours or the derive-from-background switch, wallpaper, idle times, notification timeout, bar
 contents, clipboard rules, fonts) can be set three ways, all the same keys:
 1. a dotfile, `~/.config/myelin/settings.json`, hand-written;
-2. Nix: a home-manager (and NixOS) module that writes that file from typed options;
+2. Nix: a home-manager module that writes that file, and a NixOS module that writes a system-wide one
+   (`/etc/xdg/myelin/settings.json`), both from one free attribute set with the same keys, checked at build time
+   by Myelin's own settings check (owner, 2026-12-11: no typed option per key);
 3. Myelin's own settings page.
-Layers, later wins: built-in defaults < the file (dotfile or Nix) < the page's own changes, kept in
-`~/.local/state/myelin/`. The page shows which value comes from the file and offers to reset to it; it never writes
-into the file (it may be a read-only Nix store link). Myelin reloads on a change of either file.
+Layers, later wins: built-in defaults < the system file (NixOS) < the user's file (dotfile or home-manager) < the
+page's own changes, kept in `~/.local/state/myelin/`. The page shows which value comes from the files and offers to
+reset to it; it never writes into them (they may be read-only Nix store links). Myelin reloads on a change of any
+of them.
 
 ## Running it
 

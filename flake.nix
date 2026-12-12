@@ -11,6 +11,14 @@
         "aarch64-linux"
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      # programs.myelin.settings checked by the package's own settings check
+      # (nix/settings-check.nix), as the modules do
+      checkSettings =
+        pkgs: settings:
+        import ./nix/settings-check.nix {
+          inherit pkgs settings;
+          myelin = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        };
       # The native QML modules (plugin/: pairing agent, logind), and the import
       # dir they land in
       plugin = pkgs: pkgs.callPackage ./nix/plugin.nix { };
@@ -87,10 +95,52 @@
                 ${pluginQml pkgs}
               touch $out
             '';
+        # The settings check passes a good file through
+        settings-good = checkSettings pkgs {
+          outputs.main = "DP-1";
+          palette.accent = "#ff8800";
+          island = {
+            closeDelay = 5000;
+            hover.open = false;
+          };
+          bar.right = [
+            "tray"
+            "battery"
+          ];
+          tray.hide = [ ];
+          notifications.clickOpens = [
+            {
+              app = "niri";
+              open = "clipboard";
+            }
+          ];
+        };
+        # ... and fails a bad one, naming each problem
+        settings-bad = pkgs.testers.testBuildFailure' {
+          drv = checkSettings pkgs {
+            bar.left = "clock";
+            colours.accent = "#ff8800";
+            island.hover.openDelay = -1;
+            palette.accent = "not a colour";
+          };
+          expectedBuilderLogEntries = [
+            "programs.myelin.settings has problems:"
+            "unknown key colours"
+            "bar.left should be array, not string"
+            "island.hover.openDelay should be at least 0, not -1"
+            "palette.accent is not a colour: not a colour"
+          ];
+        };
       });
 
-      # programs.myelin.enable: the package plus a systemd user service
+      # programs.myelin.enable: the package plus a systemd user service;
+      # programs.myelin.settings: the system-wide settings file
       nixosModules.default = import ./nix/nixos-module.nix self;
+
+      # programs.myelin.settings: the user's settings file (no service; the
+      # NixOS module runs the shell). homeManagerModules is the older name.
+      homeModules.default = import ./nix/hm-module.nix self;
+      homeManagerModules.default = self.homeModules.default;
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt);
     };

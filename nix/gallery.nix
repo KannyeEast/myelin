@@ -116,7 +116,7 @@ writeShellApplication {
     cat > "$run/shell" <<'EOF'
     #!/bin/sh
     exec env \
-      XDG_CONFIG_HOME="$GALLERY_RUN/config" XDG_STATE_HOME="$GALLERY_RUN/state" \
+      XDG_CONFIG_HOME="$GALLERY_RUN/config" XDG_CONFIG_DIRS="$GALLERY_RUN/xdg" XDG_STATE_HOME="$GALLERY_RUN/state" \
       XDG_CACHE_HOME="$GALLERY_RUN/cache" XDG_DATA_HOME="$GALLERY_RUN/data" \
       DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent \
       QT_SCALE_FACTOR=2 GALLERY_OUT="$GALLERY_RUN" \
