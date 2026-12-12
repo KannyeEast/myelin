@@ -26,7 +26,7 @@ Rectangle {
         radius: width / 2
         anchors.verticalCenter: parent.verticalCenter
         x: root.checked ? root.width - width - 2 : 2
-        color: Theme.text
+        color: Theme.ink
 
         Behavior on x {
             NumberAnimation {

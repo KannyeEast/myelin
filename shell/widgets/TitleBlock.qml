@@ -24,7 +24,7 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         text: root.subtitle
-        color: Theme.textDim
+        color: Theme.inkDim
         font.pixelSize: Theme.smallFontSize
     }
 }

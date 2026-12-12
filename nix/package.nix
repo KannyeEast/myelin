@@ -74,7 +74,13 @@ stdenvNoCC.mkDerivation {
 
   meta = {
     description = "Dynamic-Island-style desktop shell for niri and Hyprland";
-    license = lib.licenses.gpl3Only;
+    # The shell's code; the Lucide icons in theme/Icons.qml (ISC, the ones
+    # from Feather MIT: theme/LUCIDE-LICENSE)
+    license = with lib.licenses; [
+      gpl3Only
+      isc
+      mit
+    ];
     platforms = lib.platforms.linux;
     mainProgram = "myelin";
   };

@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 
 import qs.services
+import qs.theme
 
 // The session lock (ext-session-lock): one surface per monitor while
 // Lock.wanted, each a LockContent; the clock and the password ring only on
@@ -50,7 +51,7 @@ Scope {
             id: surface
 
             // The window's own colour shows before the first frame
-            color: Settings.palette.background
+            color: Theme.ground
 
             LockContent {
                 anchors.fill: parent

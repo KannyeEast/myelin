@@ -77,9 +77,10 @@ PanelView {
         return Theme.panelMaxHeight - 2 * padding - used;
     }
 
-    // Four signal bars on the 16x16 icon grid, the first count of them
+    // Network.signalBars (1..4) as Wi-Fi arcs: the dot alone, then one, two,
+    // three arcs
     function barsPath(count: int): string {
-        return ["M2.5 13v-2.5", "M6.2 13v-5", "M9.8 13v-7.5", "M13.5 13v-10"].slice(0, count).join(" ");
+        return [Icons.wifiZero, Icons.wifiLow, Icons.wifiHigh, Icons.wifi][Math.max(1, Math.min(4, count)) - 1];
     }
 
     function activate(n: var): void {
@@ -207,7 +208,7 @@ PanelView {
 
         signal clicked
 
-        color: actionHover.hovered ? Theme.accent : Theme.textDim
+        color: actionHover.hovered ? Theme.accent : Theme.inkDim
         font.pixelSize: Theme.smallFontSize
 
         HoverHandler {
@@ -231,7 +232,7 @@ PanelView {
         Label {
             Layout.preferredWidth: 96
             text: formRow.label
-            color: Theme.textDim
+            color: Theme.inkDim
             font.pixelSize: Theme.smallFontSize
         }
     }
@@ -255,7 +256,7 @@ PanelView {
                 required property var modelData
 
                 text: modelData.label
-                color: choice.value === modelData.value ? Theme.accent : hovered ? Theme.text : Theme.textDim
+                color: choice.value === modelData.value ? Theme.accent : hovered ? Theme.ink : Theme.inkDim
                 font.weight: choice.value === modelData.value ? Font.DemiBold : Font.Normal
                 onClicked: if (!Network.joinBusy)
                     choice.picked(modelData.value)
@@ -277,7 +278,7 @@ PanelView {
         Layout.fillWidth: true
         readOnly: Network.joinBusy
         activeFocusOnTab: true
-        color: Theme.text
+        color: Theme.ink
         selectionColor: Theme.accent
         font.family: Theme.font
         font.pixelSize: 13
@@ -287,7 +288,7 @@ PanelView {
             anchors.fill: parent
             visible: field.text === "" && field.placeholder !== ""
             text: field.placeholder
-            color: Theme.textMuted
+            color: Theme.inkMuted
             font.pixelSize: Theme.smallFontSize
             verticalAlignment: Text.AlignVCenter
         }
@@ -343,7 +344,7 @@ PanelView {
         }
 
         StatusDot {
-            color: Network.wiredConnected ? Theme.ok : Theme.textMuted
+            color: Network.wiredConnected ? Theme.good : Theme.inkMuted
         }
     }
 
@@ -374,7 +375,7 @@ PanelView {
         Layout.leftMargin: 10
         visible: root.wifiListOpen && !root.joinOpen && Network.networks.length === 0
         text: "Scanning…"
-        color: Theme.textMuted
+        color: Theme.inkMuted
         font.pixelSize: Theme.smallFontSize
     }
 
@@ -403,19 +404,20 @@ PanelView {
             selected: modelData.connected
             onClicked: if (!disconnectAction.hovered && !forgetAction.hovered) root.activate(modelData)
 
-            // Live strength over the unlit bars
+            // Live strength over the unlit arcs (Lucide's partial Wi-Fi icons
+            // lie on the full one)
             Item {
                 implicitWidth: 16
                 implicitHeight: 16
 
                 Icon {
-                    path: root.barsPath(4)
+                    path: Icons.wifi
                     color: Theme.dotIdle
                 }
 
                 Icon {
                     path: root.barsPath(Network.signalBars(net.modelData))
-                    color: net.modelData.connected ? Theme.accent : Theme.text
+                    color: net.modelData.connected ? Theme.accent : Theme.ink
                 }
             }
 
@@ -427,8 +429,8 @@ PanelView {
             Icon {
                 visible: Network.secured(net.modelData)
                 scale: 0.75
-                path: "M5.5 7.5v-2a2.5 2.5 0 0 1 5 0v2 M4.5 7.5h7v5.5h-7z"
-                color: Theme.textMuted
+                path: Icons.lock
+                color: Theme.inkMuted
             }
 
             TextAction {
@@ -463,7 +465,7 @@ PanelView {
         Label {
             Layout.fillWidth: true
             text: "Password for " + root.passwordFor
-            color: Theme.textDim
+            color: Theme.inkDim
             font.pixelSize: Theme.smallFontSize
         }
 
@@ -476,7 +478,7 @@ PanelView {
 
                 Layout.fillWidth: true
                 echoMode: TextInput.Password
-                color: Theme.text
+                color: Theme.ink
                 selectionColor: Theme.accent
                 font.family: Theme.font
                 font.pixelSize: 13
@@ -491,7 +493,7 @@ PanelView {
 
                 visible: password.text !== "" && target !== null && !Network.keyValid(target, password.text)
                 text: "8–63 characters"
-                color: Theme.textMuted
+                color: Theme.inkMuted
                 font.pixelSize: Theme.smallFontSize
             }
         }
@@ -511,7 +513,7 @@ PanelView {
         Label {
             Layout.fillWidth: true
             text: "Other network…"
-            color: Theme.textDim
+            color: Theme.inkDim
         }
     }
 
@@ -539,7 +541,7 @@ PanelView {
             Label {
                 Layout.fillWidth: true
                 text: root.joinOther ? "Other network" : "Join " + ssidField.text
-                color: Theme.textDim
+                color: Theme.inkDim
                 font.pixelSize: Theme.smallFontSize
             }
 
@@ -680,7 +682,7 @@ PanelView {
                 Layout.leftMargin: 106
                 visible: joinForm.eap && root.joinCa === "none"
                 text: "Server not verified"
-                color: Theme.textMuted
+                color: Theme.inkMuted
                 font.pixelSize: Theme.smallFontSize
             }
 
@@ -719,7 +721,7 @@ PanelView {
                     Layout.fillWidth: true
                     visible: !Network.joinBusy
                     text: root.joinMessage || (Network.nmcliAvailable ? root.joinProblem : "nmcli not found")
-                    color: root.joinMessage !== "" ? Theme.bad : Theme.textMuted
+                    color: root.joinMessage !== "" ? Theme.bad : Theme.inkMuted
                     font.pixelSize: Theme.smallFontSize
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
@@ -764,7 +766,7 @@ PanelView {
 
             visible: root.btListOpen
             text: "Visible"
-            color: hovered || Bluez.visible ? Theme.accent : Theme.textDim
+            color: hovered || Bluez.visible ? Theme.accent : Theme.inkDim
             onClicked: Bluez.setVisible(!Bluez.visible)
         }
 
@@ -792,7 +794,7 @@ PanelView {
         Layout.leftMargin: 10
         visible: root.btListOpen && Bluez.devices.length === 0
         text: "No devices"
-        color: Theme.textMuted
+        color: Theme.inkMuted
         font.pixelSize: Theme.smallFontSize
     }
 
@@ -826,7 +828,7 @@ PanelView {
             Label {
                 visible: device.modelData.batteryAvailable
                 text: Math.round(device.modelData.battery * 100) + "%"
-                color: Theme.textDim
+                color: Theme.inkDim
                 font.pixelSize: Theme.smallFontSize
             }
 
@@ -847,7 +849,7 @@ PanelView {
             }
 
             StatusDot {
-                color: device.modelData.connected ? Theme.ok : Theme.textMuted
+                color: device.modelData.connected ? Theme.good : Theme.inkMuted
             }
         }
     }
@@ -869,7 +871,7 @@ PanelView {
         Label {
             Layout.fillWidth: true
             text: root.pairText()
-            color: Theme.textDim
+            color: Theme.inkDim
             font.pixelSize: Theme.smallFontSize
         }
 
@@ -883,7 +885,7 @@ PanelView {
                 Layout.fillWidth: true
                 visible: root.codeOpen
                 maximumLength: 16
-                color: Theme.text
+                color: Theme.ink
                 selectionColor: Theme.accent
                 font.family: Theme.font
                 font.pixelSize: 13
@@ -896,7 +898,7 @@ PanelView {
             Label {
                 visible: root.codeOpen && code.text !== "" && !root.codeValid(code.text)
                 text: Bluez.requestKind === "pin" ? "1–16 characters" : "Up to 6 digits"
-                color: Theme.textMuted
+                color: Theme.inkMuted
                 font.pixelSize: Theme.smallFontSize
             }
 
@@ -932,7 +934,7 @@ PanelView {
         }
 
         StatusDot {
-            color: Vpn.connected ? Theme.ok : Theme.textMuted
+            color: Vpn.connected ? Theme.good : Theme.inkMuted
         }
     }
 
@@ -948,7 +950,7 @@ PanelView {
         }
 
         StatusDot {
-            color: Server.reachable ? Theme.ok : Theme.bad
+            color: Server.reachable ? Theme.good : Theme.bad
         }
     }
 }

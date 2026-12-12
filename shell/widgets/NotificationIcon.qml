@@ -2,6 +2,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Widgets
 
+import qs.theme
+
 // A notification's picture: its image, else its app's themed icon, else a
 // bell. Square, `size` px.
 Item {
@@ -39,6 +41,6 @@ Item {
     Icon {
         anchors.centerIn: parent
         visible: !picture.visible && root.iconSource === ""
-        path: "M4 11V7a4 4 0 0 1 8 0v4l1.4 1.4H2.6z M6.6 14a1.5 1.5 0 0 0 2.8 0"
+        path: Icons.bell
     }
 }

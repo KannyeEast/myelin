@@ -27,7 +27,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Settings.palette.background
+        color: Theme.ground
     }
 
     // lock.background "wallpaper": the current wallpaper, dimmed. Loads
@@ -111,7 +111,7 @@ Item {
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Clock.date
-                color: Theme.textDim
+                color: Theme.inkDim
                 font.pixelSize: Theme.lockDateSize
             }
         }
@@ -127,7 +127,7 @@ Item {
             width: Math.min(implicitWidth, root.width - 2 * Theme.lockGap)
             horizontalAlignment: Text.AlignHCenter
             text: Lock.message !== "" ? Lock.message : " "
-            color: Lock.messageIsError ? Settings.palette.urgent : Theme.textDim
+            color: Lock.messageIsError ? Theme.bad : Theme.inkDim
             font.pixelSize: Theme.lockDateSize
         }
     }

@@ -63,7 +63,7 @@ ColumnLayout {
                 radius: 4
                 color: "transparent"
                 border.width: 1.5
-                border.color: Theme.textDim
+                border.color: Theme.inkDim
             }
 
             Label {
@@ -80,7 +80,7 @@ ColumnLayout {
             id: input
 
             Layout.fillWidth: true
-            color: Theme.text
+            color: Theme.ink
             selectionColor: Theme.accent
             font.family: Theme.font
             font.pixelSize: 13
@@ -119,14 +119,14 @@ ColumnLayout {
                 anchors.fill: parent
                 visible: input.text === ""
                 text: root.placeholder
-                color: Theme.textDim
+                color: Theme.inkDim
                 font.pixelSize: 13
             }
         }
 
         Label {
             text: root.countText
-            color: Theme.textMuted
+            color: Theme.inkMuted
             font.pixelSize: Theme.smallFontSize
         }
     }

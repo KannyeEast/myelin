@@ -35,7 +35,7 @@ PanelView {
         Label {
             Layout.fillWidth: true
             text: "Kill switch"
-            color: Theme.textDim
+            color: Theme.inkDim
             font.pixelSize: Theme.smallFontSize
         }
 
@@ -82,7 +82,7 @@ PanelView {
 
                 Label {
                     text: row.modelData.latency + (row.current ? " · current" : "")
-                    color: Theme.textMuted
+                    color: Theme.inkMuted
                     font.pixelSize: Theme.smallFontSize
                 }
             }

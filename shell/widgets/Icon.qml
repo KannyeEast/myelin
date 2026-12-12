@@ -3,21 +3,30 @@ import QtQuick.Shapes
 
 import qs.theme
 
-// A line icon: an SVG path on a 16x16 grid, tinted with color. The box stays
-// 16x16 whatever the path, so swapping paths (play/pause) never moves a layout.
+// A line icon: one of the Icons paths (Lucide, on a 24x24 grid), scaled to
+// the item's size (16x16 unless set) and stroked in color. The stroke scales
+// with it: 2 on the grid is 1.33 px at 16. The box stays the same whatever
+// the path, so swapping paths (play/pause) never moves a layout.
 Item {
     id: root
 
+    // An Icons property, e.g. Icons.wifiOff
     required property string path
-    property color color: Theme.textDim
-    property real strokeWidth: 1.4
+    property color color: Theme.inkDim
+    // On the 24 grid
+    property real strokeWidth: 2
 
     implicitWidth: 16
     implicitHeight: 16
 
     Shape {
-        anchors.fill: parent
+        width: 24
+        height: 24
         preferredRendererType: Shape.CurveRenderer
+        transform: Scale {
+            xScale: root.width / 24
+            yScale: root.height / 24
+        }
 
         ShapePath {
             strokeColor: root.color

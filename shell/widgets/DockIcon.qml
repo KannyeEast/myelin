@@ -7,9 +7,10 @@ import qs.theme
 Item {
     id: root
 
+    // An Icons property
     required property string path
     required property string mode
-    property color color: Theme.textDim
+    property color color: Theme.inkDim
     // Small count on the icon, hidden at 0
     property int count: 0
 
@@ -23,7 +24,7 @@ Item {
         width: 22
         height: 22
         radius: width / 2
-        color: root.open ? Theme.accentSoft : hover.hovered ? Theme.rowHover : "transparent"
+        color: root.open ? Theme.accentSoft : hover.hovered ? Theme.hover : "transparent"
 
         Behavior on color {
             ColorAnimation {
@@ -34,8 +35,8 @@ Item {
 
     Icon {
         anchors.centerIn: parent
-        scale: Theme.dockIconSize / implicitWidth
-        strokeWidth: 1.8
+        width: Theme.dockIconSize
+        height: Theme.dockIconSize
         path: root.path
         color: root.open ? Theme.accent : root.color
     }
@@ -54,7 +55,7 @@ Item {
 
             anchors.centerIn: parent
             text: root.count
-            color: Theme.onAccent
+            color: Theme.inkOnAccent
             font.pixelSize: 7
             font.weight: Font.Bold
         }

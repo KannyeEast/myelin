@@ -78,7 +78,7 @@ PanelView {
 
         signal clicked
 
-        color: actionHover.hovered ? Theme.accent : Theme.textDim
+        color: actionHover.hovered ? Theme.accent : Theme.inkDim
         font.pixelSize: Theme.smallFontSize
 
         HoverHandler {
@@ -87,6 +87,29 @@ PanelView {
 
         TapHandler {
             onTapped: action.clicked()
+        }
+    }
+
+    // An icon that acts on a click, sized like a TextAction's text
+    component IconAction: Icon {
+        id: iconAction
+
+        readonly property bool hovered: iconActionHover.hovered
+
+        signal clicked
+
+        implicitWidth: Theme.smallFontSize
+        implicitHeight: Theme.smallFontSize
+        color: iconActionHover.hovered ? Theme.accent : Theme.inkDim
+
+        HoverHandler {
+            id: iconActionHover
+            margin: 2
+        }
+
+        TapHandler {
+            margin: 2
+            onTapped: iconAction.clicked()
         }
     }
 
@@ -104,7 +127,7 @@ PanelView {
         Layout.fillWidth: true
         implicitHeight: content.implicitHeight + 16
         radius: Theme.rowRadius
-        color: hover.hovered ? Theme.rowHover : "transparent"
+        color: hover.hovered ? Theme.hover : "transparent"
 
         HoverHandler {
             id: hover
@@ -142,7 +165,7 @@ PanelView {
                         Layout.fillWidth: true
                         visible: row.showApp
                         text: row.entry.appName
-                        color: Theme.textDim
+                        color: Theme.inkDim
                         font.pixelSize: Theme.tinyFontSize
                         textFormat: Text.PlainText
                     }
@@ -150,7 +173,7 @@ PanelView {
                     Label {
                         Layout.fillWidth: true
                         text: row.entry.summary
-                        color: row.entry.critical ? Theme.bad : Theme.text
+                        color: row.entry.critical ? Theme.bad : Theme.ink
                         font.weight: Font.DemiBold
                         textFormat: Text.PlainText
                     }
@@ -163,7 +186,7 @@ PanelView {
                         text: Notifications.styledText(row.entry.body)
                         textFormat: Text.StyledText
                         linkColor: Theme.accent
-                        color: Theme.textDim
+                        color: Theme.inkDim
                         font.pixelSize: Theme.smallFontSize
                         wrapMode: Text.Wrap
                         maximumLineCount: 4
@@ -178,15 +201,15 @@ PanelView {
                     Label {
                         Layout.alignment: Qt.AlignRight
                         text: root.age(row.entry.time)
-                        color: Theme.textMuted
+                        color: Theme.inkMuted
                         font.pixelSize: Theme.tinyFontSize
                     }
 
-                    TextAction {
+                    IconAction {
                         id: dismissAction
 
                         Layout.alignment: Qt.AlignRight
-                        text: "×"
+                        path: Icons.x
                         onClicked: Notifications.dismiss(row.entry)
                     }
 
@@ -207,7 +230,7 @@ PanelView {
                 visible: row.entry.progress >= 0
                 implicitHeight: 4
                 radius: 2
-                color: Theme.rowHover
+                color: Theme.hover
 
                 Rectangle {
                     width: parent.width * Math.max(0, row.entry.progress) / 100
@@ -322,7 +345,7 @@ PanelView {
                     Label {
                         Layout.fillWidth: true
                         text: mutedRow.modelData
-                        color: Theme.textDim
+                        color: Theme.inkDim
                         font.pixelSize: Theme.smallFontSize
                         textFormat: Text.PlainText
                     }
@@ -356,7 +379,7 @@ PanelView {
                 Layout.leftMargin: 10
                 visible: Notifications.history.length === 0
                 text: "Nothing new"
-                color: Theme.textMuted
+                color: Theme.inkMuted
                 font.pixelSize: Theme.smallFontSize
             }
 

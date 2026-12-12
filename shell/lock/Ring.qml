@@ -5,16 +5,16 @@ import qs.theme
 import qs.widgets
 
 // swaylock's indicator: a ring around a filled circle. Each typed character
-// lights a short arc at a random place (accent), a removed one in urgent; the
+// lights a short arc at a random place (accent), a removed one in bad; the
 // arc goes out after a second without typing. While PAM checks the password
-// the ring and its text are accent ("Verifying"), after a rejection urgent
+// the ring and its text are accent ("Verifying"), after a rejection bad
 // ("Wrong"); Escape shows "Cleared".
 Item {
     id: root
 
     readonly property string mode: Lock.state
-    readonly property color ringColor: mode === "verifying" ? Settings.palette.accent : mode === "wrong" ? Settings.palette.urgent : Settings.palette.muted
-    readonly property color textColor: mode === "verifying" ? Settings.palette.accent : mode === "wrong" ? Settings.palette.urgent : Settings.palette.text
+    readonly property color ringColor: mode === "verifying" ? Theme.accent : mode === "wrong" ? Theme.bad : Theme.borderSolid
+    readonly property color textColor: mode === "verifying" ? Theme.accent : mode === "wrong" ? Theme.bad : Theme.inkDim
     // Where the highlight starts (radians) and whether it shows
     property real angle: 0
     property bool lit: false
@@ -52,7 +52,7 @@ Item {
             const r = c - w / 2;
             ctx.beginPath();
             ctx.arc(c, c, r, 0, 2 * Math.PI);
-            ctx.fillStyle = Settings.palette.surface;
+            ctx.fillStyle = Theme.surfaceSolid;
             ctx.fill();
             ctx.lineWidth = w;
             ctx.strokeStyle = root.ringColor;
@@ -60,14 +60,14 @@ Item {
             if (root.lit && root.mode !== "verifying" && root.mode !== "wrong") {
                 ctx.beginPath();
                 ctx.arc(c, c, r, root.angle, root.angle + Math.PI / 3);
-                ctx.strokeStyle = Lock.lastBackspace ? Settings.palette.urgent : Settings.palette.accent;
+                ctx.strokeStyle = Lock.lastBackspace ? Theme.bad : Theme.accent;
                 ctx.stroke();
             }
         }
     }
 
     // Repaints on anything the drawing reads
-    readonly property var drawn: [ringColor, angle, lit, Lock.lastBackspace, Settings.palette.surface, Settings.palette.accent, Settings.palette.urgent, width]
+    readonly property var drawn: [ringColor, angle, lit, Lock.lastBackspace, Theme.surfaceSolid, Theme.accent, Theme.bad, width]
     onDrawnChanged: canvas.requestPaint()
 
     Label {

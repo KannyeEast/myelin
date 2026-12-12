@@ -32,7 +32,7 @@ Row {
             width: dot.modelData.active ? root.dotSize * 3 : root.dotSize
             height: root.dotSize
             radius: height / 2
-            color: dot.modelData.active ? root.activeColor : dot.modelData.urgent ? Theme.text : Theme.dotIdle
+            color: dot.modelData.active ? root.activeColor : dot.modelData.urgent ? Theme.ink : Theme.dotIdle
 
             Behavior on width {
                 NumberAnimation {

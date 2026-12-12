@@ -1,0 +1,64 @@
+# The Lucide icons shell/theme/Icons.qml holds, by their Lucide name; each one
+# becomes a property named in camelCase (volume-x: Icons.volumeX). After a
+# change: `nix run .#update-icons` in the repo, then commit both files.
+
+# Dock
+layout-grid
+clipboard
+image
+music
+volume-2
+volume-x
+wifi
+wifi-off
+ethernet-port
+shield
+server
+bell
+power
+
+# Bar: battery
+zap
+battery-full
+battery-medium
+battery-low
+battery-warning
+battery-charging
+
+# Media, network, peeks
+skip-back
+play
+pause
+skip-forward
+wifi-zero
+wifi-low
+wifi-high
+lock
+sun
+keyboard
+
+# Controls
+x
+chevron-right
+chevron-down
+search
+check
+trash-2
+pin
+plus
+ellipsis
+eye
+eye-off
+link
+rotate-ccw
+
+# Further panels (design v2)
+languages
+log-out
+moon
+bluetooth
+headphones
+mic
+file
+monitor
+settings

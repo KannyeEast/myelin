@@ -69,7 +69,7 @@ Item {
 
         DockIcon {
             mode: "launcher"
-            path: "M2.5 2.5h4v4h-4z M9.5 2.5h4v4h-4z M2.5 9.5h4v4h-4z M9.5 9.5h4v4h-4z"
+            path: Icons.layoutGrid
         }
     }
 
@@ -78,7 +78,7 @@ Item {
 
         DockIcon {
             mode: "clipboard"
-            path: "M5.5 3h-1a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1h-1 M6 2h4v2.5H6z"
+            path: Icons.clipboard
         }
     }
 
@@ -87,7 +87,7 @@ Item {
 
         DockIcon {
             mode: "wallpaper"
-            path: "M2.5 3.5h11v9h-11z M2.5 10.5l3.5-3.5 3 3 2-2 2.5 2.5"
+            path: Icons.image
         }
     }
 
@@ -96,7 +96,7 @@ Item {
 
         DockIcon {
             mode: "media"
-            path: "M6 12V3.5l7-1.5v8.5 M6 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M13 10.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0z"
+            path: Icons.music
         }
     }
 
@@ -105,23 +105,23 @@ Item {
 
         DockIcon {
             mode: "sound"
-            path: "M3 6.2v3.6h2.4L8.8 13V3L5.4 6.2H3z M11 5.6a3.4 3.4 0 0 1 0 4.8"
+            path: Audio.muted ? Icons.volumeX : Icons.volume2
         }
     }
 
-    // Wi-Fi arcs while on Wi-Fi, a plug on wired only, struck-out arcs
-    // offline; red when NetworkManager sees limited access or a portal
+    // Wi-Fi arcs while on Wi-Fi, a port on wired only, struck-out arcs
+    // offline (muted, not red); red when NetworkManager sees limited access
+    // or a portal
     Component {
         id: networkIcon
 
         DockIcon {
             readonly property bool wifi: Network.activeName !== ""
             readonly property bool connected: wifi || Network.wiredConnected || Network.online
-            readonly property string arcs: "M1.8 6.4a9 9 0 0 1 12.4 0 M4.2 9a5.6 5.6 0 0 1 7.6 0 M6.6 11.6a2.2 2.2 0 0 1 2.8 0"
 
             mode: "network"
-            path: !wifi && Network.wiredConnected ? "M5.5 2v3 M10.5 2v3 M3.5 5h9v2.5a4.5 4.5 0 0 1-9 0z M8 12v2.5" : connected ? arcs : arcs + " M2.5 2.5l11 11"
-            color: Network.limited ? Theme.bad : connected ? Theme.textDim : Theme.textMuted
+            path: !wifi && Network.wiredConnected ? Icons.ethernetPort : connected ? Icons.wifi : Icons.wifiOff
+            color: Network.limited ? Theme.bad : connected ? Theme.inkDim : Theme.inkMuted
         }
     }
 
@@ -130,8 +130,8 @@ Item {
 
         DockIcon {
             mode: "vpn"
-            path: "M8 1.6l5.4 2v3.9c0 3.4-2.3 5.8-5.4 6.9-3.1-1.1-5.4-3.5-5.4-6.9V3.6z"
-            color: Vpn.connected ? Theme.ok : Theme.textMuted
+            path: Icons.shield
+            color: Vpn.connected ? Theme.good : Theme.inkMuted
         }
     }
 
@@ -140,8 +140,8 @@ Item {
 
         DockIcon {
             mode: "server"
-            path: "M2.5 3h11v4h-11z M2.5 9h11v4h-11z M4.5 5h2 M4.5 11h2"
-            color: Server.reachable ? Theme.textDim : Theme.bad
+            path: Icons.server
+            color: Server.reachable ? Theme.inkDim : Theme.bad
         }
     }
 
@@ -150,7 +150,7 @@ Item {
 
         DockIcon {
             mode: "notifications"
-            path: "M4 11V7a4 4 0 0 1 8 0v4l1.4 1.4H2.6z M6.6 14a1.5 1.5 0 0 0 2.8 0"
+            path: Icons.bell
             count: Notifications.unread
         }
     }
@@ -160,7 +160,7 @@ Item {
 
         DockIcon {
             mode: "power"
-            path: "M8 2v6 M4.6 4.4a5 5 0 1 0 6.8 0"
+            path: Icons.power
         }
     }
 }

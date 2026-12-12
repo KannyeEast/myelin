@@ -242,7 +242,7 @@ lists the most launched first.
   again (Shift+Tab the other way); a mode turned off (`launcher.calculator`, `launcher.run`) is
   skipped. The square before the text shows `=` or `$` in those modes. In an app's actions Tab
   and Shift+Tab move like Down and Up. `launcher.tab: "next"` makes them move everywhere.
-- Right (at the end of the text), or a click on `›`, lists the app's actions ("New private
+- Right (at the end of the text), or a click on the chevron (›), lists the app's actions ("New private
   window"); Enter runs one, Left or Esc goes back.
 - `=` calculates: `=2*(3+4)` shows 14, Enter copies it. The built-in knows numbers, `+ - * /`,
   `^` (power, `-2^2` is -4, `2^3^2` is 512), `%` (remainder) and parentheses. 
@@ -619,16 +619,19 @@ The defaults:
 
 - `outputs.main`: the monitor that carries the island, by output name (e.g. `DP-1`) or a part of the
   model name. Empty: the largest monitor.
-- `palette.background`: panels, side notches, text on an accent fill, the lock screen.
-- `palette.surface`: the bar, the inside of the lock screen's ring.
-- `palette.selection`: row highlight.
-- `palette.muted`: borders, the lock screen's ring.
-- `palette.text`: secondary text.
-- `palette.textBright`: main text.
-- `palette.accent`: accent.
-- `palette.urgent`: something down or failed.
-- `palette.green`: success.
-- `palette.yellow`, `palette.magenta`, `palette.cyan`: not used by the shell yet.
+- `palette.*`: the colours the shell's colour roles are made from (see "Colour roles" under
+  Develop); the views use only the roles.
+  - `palette.background`: panels, the rest and side notches, text on an accent fill, the lock screen.
+  - `palette.surface`: the bar, peeks and dock, the inside of the lock screen's ring.
+  - `palette.selection`: row highlight and hover.
+  - `palette.muted`: borders, the lock screen's ring.
+  - `palette.text`: secondary text and icons, hints (at 70 %).
+  - `palette.textBright`: main text; buttons, tracks, separators and idle dots as see-through overlays.
+  - `palette.accent`: accent.
+  - `palette.urgent`: something down or failed.
+  - `palette.green`: success, charging.
+  - `palette.yellow`: warnings (no view uses it yet).
+  - `palette.magenta`, `palette.cyan`: not used by the shell yet.
 - `fonts.mono`: the island's font.
 - `fonts.ui`, `fonts.uiSize`, `fonts.monoSize`: not used by the shell yet.
 - `bluetooth.agent`: the shell is BlueZ's pairing agent (codes, devices pairing from their side,
@@ -794,6 +797,7 @@ bash nix/qmllint.sh shell $QML_DIRS        # same lint as `nix flake check`
 nix build .#plugin                         # the native QML modules alone
 nix run .#locktest                         # the lock screen in a nested niri (see Lock)
 nix run .#gallery                          # every state as PNGs for the design pass (below)
+nix run .#update-icons                     # regenerate shell/theme/Icons.qml (see Icons)
 ```
 
 `nix develop` builds the plugin and sets `QML_IMPORT_PATH` to it, so `quickshell -p shell` finds
@@ -824,6 +828,36 @@ image clipping): a draft for smoke tests, never zipped. A view that gains a stat
 and a line in `nix/gallery/coverage.json`; a service that gains a member the views use needs it in
 its fixture too (the flake check lints the gallery config and fails on a missing one).
 
+### Colour roles
+
+Views and widgets name colours only by role (`shell/theme/Theme.qml`), never by palette key or as
+a literal, so a later theme generator can fill the roles. The roles follow the design (design v2,
+"Colour roles"), mapped by hand from the palette for now. No name starts with `on`: QML reads a
+property `onFoo` beside a property `foo` as a signal handler and it silently stays black, so the
+design's `on…` roles are `ink…` here.
+
+| Design role | Theme | From the palette |
+|---|---|---|
+| surface | `surface` | `surface` at 97 % |
+| sunken | `sunken` | `background` at 96 % |
+| (lock screen, opaque) | `ground`, `surfaceSolid`, `borderSolid` | `background`, `surface`, `muted` |
+| selection, hover | `selection`, `hover` | `selection`, at 50 % |
+| border | `border` | `muted` at 60 % |
+| onSurface, onSurfaceDim, onSurfaceMuted | `ink`, `inkDim`, `inkMuted` | `textBright`, `text`, `text` at 70 % |
+| accent, onAccent, accentSoft | `accent`, `inkOnAccent`, `accentSoft` | `accent`, `background`, `accent` at 16 % |
+| good, warn, bad | `good`, `warn`, `bad` | `green`, `yellow`, `urgent` |
+| fill, fillSubtle, track | `fill`, `fillSubtle`, `track` | `ink` at 7, 5, 10 % |
+| (dividers), dotIdle | `divider`, `hairline`, `dotIdle` | `ink` at 12, 8, 36 % |
+
+### Icons
+
+Every glyph the island draws is a [Lucide](https://lucide.dev) icon: `shell/theme/Icons.qml` holds
+one SVG path per icon (`Icons.wifiOff`, ...), which `widgets/Icon.qml` strokes in a role colour.
+App and tray icons come from the icon theme. `Icons.qml` and `LUCIDE-LICENSE` are generated from the
+npm package `lucide-static` (`nix/icons.nix`, `nix/icons/gen.py`) and committed. To add an icon, put
+its Lucide name in `nix/icons/names.txt` and run `nix run .#update-icons` in the repo; the flake
+check `icons-current` fails while the committed files differ from a fresh generation.
+
 ## Layout
 
 - `shell/shell.qml`: the lock screen (its first child), picks the main monitor, a wallpaper window
@@ -848,7 +882,9 @@ its fixture too (the flake check lints the gallery config and fails on a missing
   island)
 - `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor, `Ring`) and
   `DimWindow` (the idle dim); not part of the island. `shell/pam/myelin`: the fallback PAM service
-- `shell/widgets/`, `shell/theme/`: shared pieces, colours and sizes
+- `shell/widgets/`, `shell/theme/`: shared pieces; colour roles, sizes and motion (`Theme`), the
+  icons (`Icons`, generated, with `LUCIDE-LICENSE`)
+- `nix/icons.nix`, `nix/icons/`: `nix run .#update-icons` (the Lucide version, `names.txt`, `gen.py`)
 - `plugin/`: the native QML modules (C++), built by `nix/plugin.nix`: `Myelin.Bluez`, the
   Bluetooth pairing agent, used only by `shell/services/Bluez.qml`; `Myelin.Logind`, the logind
   session (lock and unlock requests, sleep, LockedHint), used only by `shell/services/Lock.qml`
@@ -864,4 +900,5 @@ and `dock.items` in `Settings`.
 
 ## License
 
-GPL-3.0-only, see `LICENSE`.
+GPL-3.0-only, see `LICENSE`. The icons are Lucide's (ISC; the ones Lucide took from Feather: MIT),
+see `shell/theme/LUCIDE-LICENSE`.

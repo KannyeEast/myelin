@@ -36,6 +36,9 @@
         gallery = pkgs.callPackage ./nix/gallery.nix {
           myelin = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
         };
+        # `nix run .#update-icons` in the repo: regenerates shell/theme/Icons.qml
+        # and LUCIDE-LICENSE from nix/icons/names.txt (nix/icons.nix)
+        update-icons = pkgs.callPackage ./nix/icons.nix { };
       });
 
       devShells = forAllSystems (pkgs: {
@@ -95,6 +98,21 @@
                 ${pluginQml pkgs}
               touch $out
             '';
+        # The committed Icons.qml and LUCIDE-LICENSE are what nix/icons.nix
+        # generates (names.txt or the Lucide version changed without a
+        # `nix run .#update-icons`)
+        icons-current =
+          let
+            generated = self.packages.${pkgs.stdenv.hostPlatform.system}.update-icons.generated;
+          in
+          pkgs.runCommand "myelin-icons-current" { nativeBuildInputs = [ pkgs.diffutils ]; } ''
+            if ! diff -u ${./shell/theme/Icons.qml} ${generated}/Icons.qml \
+              || ! diff -u ${./shell/theme/LUCIDE-LICENSE} ${generated}/LUCIDE-LICENSE; then
+              echo "shell/theme/Icons.qml or LUCIDE-LICENSE is stale: run nix run .#update-icons" >&2
+              exit 1
+            fi
+            touch $out
+          '';
         # The settings check passes a good file through
         settings-good = checkSettings pkgs {
           outputs.main = "DP-1";

@@ -9,24 +9,51 @@ import qs.services
 // fonts.mono); sizes and motion are starting values from the design draft,
 // not settled.
 Singleton {
-    // Colours: from the settings palette; the white-alpha neutrals and the
-    // shadow are fixed
-    readonly property color background: Qt.alpha(Settings.palette.surface, 0.97)
-    readonly property color panelBackground: Qt.alpha(Settings.palette.background, 0.96)
+    // Colours: roles, the only colour names the views use (design v2's
+    // "Colour roles"; README "Palette" has the table). Mapped by hand from the
+    // settings palette for now; the theme generator (design v2 phase D8)
+    // will compute them with contrast floors. No role name starts with "on":
+    // QML reads a property on<Name> beside a property <name> as a signal
+    // handler and it silently stays black.
+
+    // Grounds: the bar, peeks and dock; panels and the rest notch; the
+    // opaque ones for the lock screen
+    readonly property color surface: Qt.alpha(Settings.palette.surface, 0.97)
+    readonly property color sunken: Qt.alpha(Settings.palette.background, 0.96)
+    readonly property color ground: Settings.palette.background
+    readonly property color surfaceSolid: Settings.palette.surface
+    // A selected row; a hovered row or dock icon
+    readonly property color selection: Settings.palette.selection
+    readonly property color hover: Qt.alpha(Settings.palette.selection, 0.5)
+    // Outlines; the lock screen's idle ring
     readonly property color border: Qt.alpha(Settings.palette.muted, 0.6)
+    readonly property color borderSolid: Settings.palette.muted
+    // Text and icons (the design's onSurface, onSurfaceDim, onSurfaceMuted):
+    // names and values that matter; secondary values and icons; hints and
+    // labels. inkMuted is the text colour at 70 % for now, against the
+    // design's rule (no alpha text: it fails contrast on light themes); the
+    // generator replaces it with a colour of its own.
+    readonly property color ink: Settings.palette.textBright
+    readonly property color inkDim: Settings.palette.text
+    readonly property color inkMuted: Qt.alpha(Settings.palette.text, 0.70)
     readonly property color accent: Settings.palette.accent
-    readonly property color accentSoft: Qt.alpha(Settings.palette.accent, 0.14)
-    // Text and icons drawn on an accent fill
-    readonly property color onAccent: Settings.palette.background
-    readonly property color ok: Settings.palette.green
+    // Text and icons on an accent fill (the design's onAccent)
+    readonly property color inkOnAccent: Settings.palette.background
+    // A lit dock icon or chip
+    readonly property color accentSoft: Qt.alpha(Settings.palette.accent, 0.16)
+    // Status: charging or connected; a warning; something down or failed
+    readonly property color good: Settings.palette.green
+    readonly property color warn: Settings.palette.yellow
     readonly property color bad: Settings.palette.urgent
-    readonly property color text: Settings.palette.textBright
-    readonly property color textDim: Settings.palette.text
-    readonly property color textMuted: Qt.alpha(Settings.palette.text, 0.55)
-    readonly property color divider: Qt.rgba(1, 1, 1, 0.12)
-    readonly property color hairline: Qt.rgba(1, 1, 1, 0.08)
-    readonly property color rowHover: Qt.alpha(Settings.palette.selection, 0.5)
-    readonly property color dotIdle: Qt.rgba(1, 1, 1, 0.22)
+    // Overlays are ink at a fixed alpha, so they turn from white to black on
+    // a light palette by themselves: buttons and chips, slider tracks,
+    // separators, idle workspace dots
+    readonly property color fill: Qt.alpha(ink, 0.07)
+    readonly property color fillSubtle: Qt.alpha(ink, 0.05)
+    readonly property color track: Qt.alpha(ink, 0.10)
+    readonly property color divider: Qt.alpha(ink, 0.12)
+    readonly property color hairline: Qt.alpha(ink, 0.08)
+    readonly property color dotIdle: Qt.alpha(ink, 0.36)
     readonly property color shadow: Qt.rgba(0, 0, 0, 0.55)
 
     // The family from the settings; the sizes are the island's own, not
@@ -79,7 +106,7 @@ Singleton {
     // Compact until a panel opens, then as wide as the panel
     readonly property int dockHeight: 30
     readonly property int dockPadding: 16
-    readonly property int dockIconSize: 12
+    readonly property int dockIconSize: 13
     readonly property int dockIconSpacing: 18
 
     // Panels drop out from under the bar, narrower than it and tucked behind it

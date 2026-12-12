@@ -26,7 +26,7 @@ PanelView {
     // and one gap each
     readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - volumeRow.implicitHeight - (showBrightness ? brightness.implicitHeight + spacing : 0) - spacing
 
-    // A speaker, struck out while muted; a click toggles
+    // A speaker, with an x while muted; a click toggles
     component MuteButton: Icon {
         id: button
 
@@ -34,9 +34,9 @@ PanelView {
 
         signal toggled
 
-        // Same strokes as the volume peek's icons
-        path: muted ? "M3 6.2v3.6h2.4L8.8 13V3L5.4 6.2H3z M11 6l3.5 4 M14.5 6L11 10" : "M3 6.2v3.6h2.4L8.8 13V3L5.4 6.2H3z M11 5.6a3.4 3.4 0 0 1 0 4.8"
-        color: muted ? Theme.textMuted : Theme.textDim
+        // The volume peek's icons
+        path: muted ? Icons.volumeX : Icons.volume2
+        color: muted ? Theme.inkMuted : Theme.inkDim
 
         TapHandler {
             onTapped: button.toggled()

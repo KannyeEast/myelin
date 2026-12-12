@@ -48,7 +48,7 @@ PanelView {
             implicitWidth: 64
             implicitHeight: 64
             radius: 10
-            color: Theme.rowHover
+            color: Theme.hover
 
             Image {
                 anchors.fill: parent
@@ -75,7 +75,7 @@ PanelView {
             Label {
                 Layout.fillWidth: true
                 text: Media.artist
-                color: Theme.textDim
+                color: Theme.inkDim
                 font.pixelSize: Theme.smallFontSize
             }
 
@@ -93,7 +93,7 @@ PanelView {
                 Layout.fillWidth: true
                 visible: Media.timed
                 text: root.clock(seekBar.dragging ? seekBar.shown * Media.length : Media.elapsed) + " / " + root.clock(Media.length)
-                color: Theme.textMuted
+                color: Theme.inkMuted
                 font.pixelSize: Theme.smallFontSize
             }
         }
@@ -102,22 +102,21 @@ PanelView {
             spacing: 12
 
             Icon {
-                path: "M12 3.5v9L5.5 8z M4 3.5v9"
+                path: Icons.skipBack
                 TapHandler {
                     onTapped: Media.previous()
                 }
             }
             Icon {
-                // Both centred on x = 8, so the toggle does not shift
-                path: Media.playing ? "M5.5 3.5v9 M10.5 3.5v9" : "M4.5 3v10l7-5z"
-                color: Theme.text
-                strokeWidth: 1.8
+                // The same box for both, so the toggle does not shift
+                path: Media.playing ? Icons.pause : Icons.play
+                color: Theme.ink
                 TapHandler {
                     onTapped: Media.togglePlaying()
                 }
             }
             Icon {
-                path: "M4 3.5v9L10.5 8z M12 3.5v9"
+                path: Icons.skipForward
                 TapHandler {
                     onTapped: Media.next()
                 }

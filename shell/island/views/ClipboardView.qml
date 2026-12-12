@@ -147,7 +147,7 @@ PanelView {
 
         signal clicked
 
-        color: actionHover.hovered ? Theme.accent : Theme.textDim
+        color: actionHover.hovered ? Theme.accent : Theme.inkDim
         font.pixelSize: Theme.smallFontSize
 
         HoverHandler {
@@ -156,6 +156,29 @@ PanelView {
 
         TapHandler {
             onTapped: action.clicked()
+        }
+    }
+
+    // An icon that acts on a click, sized like a TextAction's text
+    component IconAction: Icon {
+        id: iconAction
+
+        readonly property bool hovered: iconActionHover.hovered
+
+        signal clicked
+
+        implicitWidth: Theme.smallFontSize
+        implicitHeight: Theme.smallFontSize
+        color: iconActionHover.hovered ? Theme.accent : Theme.inkDim
+
+        HoverHandler {
+            id: iconActionHover
+            margin: 2
+        }
+
+        TapHandler {
+            margin: 2
+            onTapped: iconAction.clicked()
         }
     }
 
@@ -175,7 +198,7 @@ PanelView {
     Label {
         Layout.leftMargin: 10
         visible: root.results.length === 0
-        color: Theme.textMuted
+        color: Theme.inkMuted
         font.pixelSize: Theme.smallFontSize
         text: root.query !== "" ? "No match" : root.config.watch ? "Nothing copied yet" : "Clipboard history is off (clipboard.watch)"
     }
@@ -257,7 +280,7 @@ PanelView {
                         maximumLineCount: 1
                         textFormat: Text.PlainText
                         text: cell.modelData.text
-                        color: cell.modelData.image ? Theme.textMuted : Theme.text
+                        color: cell.modelData.image ? Theme.inkMuted : Theme.ink
                         font.pixelSize: cell.modelData.image ? Theme.smallFontSize : 13
                     }
 
@@ -265,7 +288,7 @@ PanelView {
                     Label {
                         visible: cell.pinned && !cellHover.hovered
                         text: "pinned"
-                        color: Theme.textMuted
+                        color: Theme.inkMuted
                         font.pixelSize: Theme.tinyFontSize
                     }
 
@@ -277,11 +300,11 @@ PanelView {
                         onClicked: root.togglePin(cell.modelData)
                     }
 
-                    TextAction {
+                    IconAction {
                         id: deleteAction
 
                         visible: cellHover.hovered
-                        text: "×"
+                        path: Icons.x
                         onClicked: Clipboard.remove(cell.modelData)
                     }
                 }
@@ -298,7 +321,7 @@ PanelView {
 
         Label {
             Layout.fillWidth: true
-            color: Theme.textMuted
+            color: Theme.inkMuted
             font.pixelSize: Theme.tinyFontSize
             text: !root.config.watch ? "Not recording: clipboard.watch is off" : root.paste ? "Enter pastes · Shift+Enter copies · Alt+P pins · Shift+Del deletes" : "Enter copies · Shift+Enter pastes · Alt+P pins · Shift+Del deletes"
         }
@@ -306,7 +329,7 @@ PanelView {
         TextAction {
             visible: Clipboard.entries.length > 0
             text: root.confirmClear ? "Click again to clear" : "Clear history"
-            color: root.confirmClear ? Theme.bad : hovered ? Theme.accent : Theme.textDim
+            color: root.confirmClear ? Theme.bad : hovered ? Theme.accent : Theme.inkDim
             onClicked: root.clearHistory()
         }
     }

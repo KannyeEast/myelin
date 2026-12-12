@@ -17,7 +17,7 @@ Rectangle {
     implicitWidth: row.implicitWidth + 2 * sidePadding
     implicitHeight: row.implicitHeight + 16
     radius: Theme.rowRadius
-    color: selected ? Theme.accentSoft : hover.hovered ? Theme.rowHover : "transparent"
+    color: selected ? Theme.accentSoft : hover.hovered ? Theme.hover : "transparent"
 
     Behavior on color {
         ColorAnimation {

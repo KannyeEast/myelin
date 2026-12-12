@@ -25,13 +25,13 @@ ColumnLayout {
         Label {
             Layout.fillWidth: true
             text: root.label
-            color: Theme.textDim
+            color: Theme.inkDim
             font.pixelSize: Theme.smallFontSize
         }
 
         Label {
             text: root.valueText
-            color: Theme.textDim
+            color: Theme.inkDim
             font.pixelSize: Theme.smallFontSize
         }
     }
@@ -40,7 +40,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.detail !== ""
         text: root.detail
-        color: Theme.textMuted
+        color: Theme.inkMuted
         font.pixelSize: Theme.smallFontSize
     }
 

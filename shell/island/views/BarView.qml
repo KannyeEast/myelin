@@ -120,7 +120,9 @@ IslandView {
         }
     }
 
-    // Only with a laptop battery: green on AC, red when low on battery
+    // Only with a laptop battery: a green bolt on AC, a red warning below
+    // battery.low on battery, else a battery with three, two or one bars by
+    // its level
     Component {
         id: batteryPart
 
@@ -128,24 +130,14 @@ IslandView {
             id: battery
 
             readonly property bool shown: Power.hasBattery
-            readonly property color tint: Power.batteryLow ? Theme.bad : Power.charging ? Theme.ok : Theme.textDim
+            readonly property color tint: Power.batteryLow ? Theme.bad : Power.charging ? Theme.good : Theme.inkDim
 
             spacing: 4
 
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                path: "M2.5 4.5h9a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z M14.5 6.8v2.4"
+                path: Power.charging ? Icons.zap : Power.batteryLow ? Icons.batteryWarning : Power.batteryLevel > 2 / 3 ? Icons.batteryFull : Power.batteryLevel > 1 / 3 ? Icons.batteryMedium : Icons.batteryLow
                 color: battery.tint
-
-                // Charge level, inside the outline
-                Rectangle {
-                    x: 3
-                    y: 6
-                    width: 8 * Power.batteryLevel
-                    height: 4
-                    radius: 0.5
-                    color: battery.tint
-                }
             }
 
             Label {

@@ -23,7 +23,7 @@ PanelView {
 
         Label {
             text: Server.reachable ? "reachable" : "unreachable"
-            color: Server.reachable ? Theme.ok : Theme.bad
+            color: Server.reachable ? Theme.good : Theme.bad
             font.pixelSize: Theme.smallFontSize
             font.weight: Font.DemiBold
         }
@@ -44,7 +44,7 @@ PanelView {
                 required property var modelData
 
                 StatusDot {
-                    color: row.modelData.running ? Theme.ok : Theme.bad
+                    color: row.modelData.running ? Theme.good : Theme.bad
                 }
 
                 Label {
@@ -54,7 +54,7 @@ PanelView {
 
                 Label {
                     text: row.modelData.running ? "running" : "stopped"
-                    color: Theme.textMuted
+                    color: Theme.inkMuted
                     font.pixelSize: Theme.smallFontSize
                 }
             }

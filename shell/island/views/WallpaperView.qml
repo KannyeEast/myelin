@@ -143,7 +143,7 @@ PanelView {
         // A hidden side (too few images) keeps its room but takes no clicks
         enabled: opacity > 0
         radius: 10
-        color: Theme.rowHover
+        color: Theme.hover
         border.width: middle ? 2 : 0
         border.color: Theme.accent
 
@@ -203,7 +203,7 @@ PanelView {
         }
 
         Label {
-            color: Theme.textMuted
+            color: Theme.inkMuted
             font.pixelSize: Theme.smallFontSize
             text: `${root.selected + 1} / ${root.items.length}`
         }
@@ -214,7 +214,7 @@ PanelView {
         Layout.leftMargin: 4
         visible: root.items.length === 0
         wrapMode: Text.Wrap
-        color: Theme.textMuted
+        color: Theme.inkMuted
         font.pixelSize: Theme.smallFontSize
         textFormat: Text.PlainText
         text: (Wallpapers.dirExists ? `No images in ${Wallpapers.dir}` : `${Wallpapers.dir} doesn't exist`) + "; the folder is the setting wallpaper.dir"
@@ -223,7 +223,7 @@ PanelView {
     Label {
         Layout.leftMargin: 4
         visible: root.items.length > 0
-        color: Theme.textMuted
+        color: Theme.inkMuted
         font.pixelSize: Theme.tinyFontSize
         text: "←/→ move · Enter sets · Esc closes"
     }

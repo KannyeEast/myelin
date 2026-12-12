@@ -281,7 +281,7 @@ PanelView {
                 Layout.fillWidth: true
                 font.pixelSize: 13
                 textFormat: Text.PlainText
-                color: row.kind === "calc" && Calculator.result === "" || row.kind === "auto" && !(root.autoCalc?.ok ?? false) ? Theme.textMuted : Theme.text
+                color: row.kind === "calc" && Calculator.result === "" || row.kind === "auto" && !(root.autoCalc?.ok ?? false) ? Theme.inkMuted : Theme.ink
                 text: {
                     switch (row.kind) {
                     case "app":
@@ -300,18 +300,17 @@ PanelView {
 
             Label {
                 visible: text !== ""
-                color: Theme.textMuted
+                color: Theme.inkMuted
                 font.pixelSize: Theme.smallFontSize
                 textFormat: Text.PlainText
                 text: row.kind === "app" ? row.modelData.generic : row.kind === "calc" && Calculator.result !== "" || row.kind === "auto" && (root.autoCalc?.ok ?? false) ? "Enter copies" : ""
             }
 
             // The app's actions; Right does the same
-            Label {
+            Icon {
                 visible: row.hasActions
-                text: "›"
-                color: chipHover.hovered ? Theme.accent : Theme.textDim
-                font.pixelSize: 15
+                path: Icons.chevronRight
+                color: chipHover.hovered ? Theme.accent : Theme.inkDim
 
                 HoverHandler {
                     id: chipHover

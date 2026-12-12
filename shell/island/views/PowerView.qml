@@ -41,7 +41,7 @@ PanelView {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: profile.modelData.label
-                    color: profile.selected ? Theme.accent : Theme.text
+                    color: profile.selected ? Theme.accent : Theme.ink
                     font.pixelSize: Theme.smallFontSize
                     font.weight: Font.DemiBold
                 }
@@ -76,7 +76,7 @@ PanelView {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: action.modelData.label
-                    color: action.modelData.danger ? Theme.accent : Theme.text
+                    color: action.modelData.danger ? Theme.accent : Theme.ink
                     font.pixelSize: Theme.smallFontSize
                     font.weight: Font.DemiBold
                 }

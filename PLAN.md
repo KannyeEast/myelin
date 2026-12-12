@@ -81,6 +81,25 @@ decided.
   slider each; the keyboard light too. Keys change every display (`brightness.keys: "focused"` only the
   focused output's); the panel's curve is exponential like `brightnessctl -e` (`brightness.curve:
   "linear"`), never below `brightness.min`. Changes made elsewhere move the sliders, never peek.
+- **Design v2 (owner, 2026-12-12)**, from the designer's v2 pages, built in phases (foundation first).
+  Where it conflicts with earlier choices: a pinned panel still closes `island.closeDelay` after
+  the pointer leaves (the design's "a click- or key-opened panel never closes on leave" becomes a
+  setting; the hover-opened bar takes the design's hover intent, 120/350 ms); the wallpaper still
+  applies on Enter (live preview stays `wallpaper.preview`); the bar gains clicks (battery opens
+  Power, `+n` the tray list, the layout name switches on a click or scroll). Not taken: the
+  clipboard pastes with Ctrl+V / Ctrl+Shift+V through wtype, not the design's Shift+Insert, which
+  pastes the PRIMARY selection in Alacritty and others.
+- **Colours by role (design v2).** Views use only `Theme`'s colour roles, mapped by hand from the
+  palette until a generator computes them (README "Colour roles"); no role is named `on…` (a QML
+  property `onFoo` beside `foo` reads as a handler and stays black).
+- **Icons: Lucide, converted to paths at build time (design v2).** Every glyph the island draws is a
+  Lucide icon (ISC); app and tray icons stay from the icon theme. nixpkgs has no lucide-static
+  (only the font); Qt's VectorImage/svgtoqml and IconImage can't recolour an icon at draw time.
+  So `nix/icons.nix` fetches lucide-static from npm (a release at least two weeks old) and
+  `nix/icons/gen.py` (svgelements) turns each listed icon into one SVG path; `widgets/Icon.qml`
+  strokes it with Shape/PathSvg in a role colour: sharp at any scale, no shader, no new Qt module.
+  The generated `shell/theme/Icons.qml` is committed (no build step for `quickshell -p shell`,
+  the lint, the gallery); the flake check `icons-current` catches drift.
 
 ## How the island works
 

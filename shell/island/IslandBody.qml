@@ -112,7 +112,7 @@ FocusScope {
 
         Rectangle {
             anchors.fill: parent
-            color: Theme.panelBackground
+            color: Theme.sunken
             border.color: Theme.border
             border.width: 1
             bottomLeftRadius: Theme.panelRadius
@@ -214,7 +214,7 @@ FocusScope {
         id: shape
 
         anchors.fill: parent
-        color: Theme.background
+        color: Theme.surface
         border.color: Theme.border
         border.width: 1
         topLeftRadius: root.topRadius

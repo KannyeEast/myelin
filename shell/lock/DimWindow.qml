@@ -32,6 +32,8 @@ PanelWindow {
         id: shade
 
         anchors.fill: parent
+        // An overlay that darkens the screen, not a theme colour: black in
+        // every palette
         color: "black"
         opacity: 0
     }
