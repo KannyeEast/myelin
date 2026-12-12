@@ -5,7 +5,8 @@ import Quickshell
 import Quickshell.Services.SystemTray
 
 // Status notifier items (KeePassXC, Nextcloud, …).
-// Each item has icon, tooltipTitle, hasMenu, menu, activate(), secondaryActivate().
+// Each item has icon, title, tooltipTitle, tooltipDescription, hasMenu, menu,
+// activate(), secondaryActivate().
 Singleton {
     id: root
 

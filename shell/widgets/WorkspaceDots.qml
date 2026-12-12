@@ -22,7 +22,24 @@ Row {
 
     spacing: 5
 
+    // The dot nearest to x (in this row), -1 without dots
+    function indexAt(x: real): int {
+        let best = -1;
+        let dist = Infinity;
+        for (let i = 0; i < dots.count; i++) {
+            const dot = dots.itemAt(i);
+            const d = dot ? Math.abs(dot.x + dot.width / 2 - x) : Infinity;
+            if (d < dist) {
+                best = i;
+                dist = d;
+            }
+        }
+        return best;
+    }
+
     Repeater {
+        id: dots
+
         model: root.workspaces
 
         Rectangle {

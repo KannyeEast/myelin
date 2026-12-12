@@ -44,7 +44,8 @@ import qs.widgets
 //   ["type", text]                   text into the focused field
 //   ["hover", { text } | { prop, value }]
 //                                    the pointer onto the first visible item
-//                                    with that text (or property value)
+//                                    with that text (or property value; prop
+//                                    may be a path like "item.id")
 //   ["scroll", view, y | "end"]      the view's first scrollable list
 //   ["ring", { angle, lit }]         the lock ring's arc (it lights at a
 //                                    random angle on a key press)
@@ -266,7 +267,8 @@ ShellRoot {
         }
         if (op === "hover") {
             const spec = st[1];
-            const target = find(screen, it => spec.text !== undefined ? it.text === spec.text && it instanceof Text : it[spec.prop] === spec.value);
+            const valueAt = it => spec.prop.split(".").reduce((v, key) => v === null || v === undefined ? undefined : v[key], it);
+            const target = find(screen, it => spec.text !== undefined ? it.text === spec.text && it instanceof Text : valueAt(it) === spec.value);
             if (!target)
                 throw new Error("nothing to hover");
             // The pointer only reaches what is inside the window: move the

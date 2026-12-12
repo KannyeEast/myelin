@@ -211,7 +211,10 @@ decided.
    title under the clock (owner: distracting); it is in the media state. Under the bar hangs a compact dock
    with an icon per state in sections with dividers (launcher, clipboard | network, VPN, server | sound, media
    | wallpaper | notifications, power: the views of `shell/registry/Views.qml`; `dock.sections`; VPN and
-   server only with `vpn.enable` / `server.enable`). Shown on hover; the keybind pins it
+   server only with `vpn.enable` / `server.enable`). Shown on hover; the keybind pins it. The centre is the
+   island's only tooltip, the caption slot (design v2, `bar.caption`; `shell/island/Caption.qml`): 250 ms on a
+   dock icon, a workspace dot, the clock, the battery or a tray item names it there in place of the clock;
+   another item swaps at once, the clock returns 400 ms after the last hover, nothing resizes the bar
 3. Launcher: search apps, ranked by how often they are launched; their actions; a calculator (`=`) and
    a command runner (`$`, Shift+Enter). See "Launcher"
 4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume with mute, a brightness slider

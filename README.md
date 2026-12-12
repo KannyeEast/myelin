@@ -132,6 +132,11 @@ without a timeout stays until clicked or dismissed); `open peek` is refused. A s
 show sample data until those modules are built) is refused with a warning in the log and has no
 dock icon. Every state that is on has an icon in the dock under the bar, in sections with a
 divider between them (`dock.sections` sets the sections and the order); the bar itself takes no clicks (only its workspace dots and tray icons do).
+The bar's centre is the island's only tooltip, the caption slot (`bar.caption`): after 250 ms on
+a dock icon, a workspace dot, the clock, the battery or a tray item, its name (and its one fact:
+the date and week, the battery's time left, the tray tooltip's first line) shows there in place of
+the clock, elided to the room between the side zones; moving to another item swaps it at once,
+and the clock returns 400 ms after the pointer left. The bar keeps its width.
 
 The sound view has the volume of the default output with a mute button, a brightness slider per
 display and one for the keyboard light (see Brightness), a list of
@@ -567,7 +572,8 @@ The defaults:
     "fullscreen": { "hide": true, "notifications": "wait" }
   },
   "bar": {
-    "left": ["workspaces"], "center": ["clock"], "right": ["battery", "tray"], "synth": true
+    "left": ["workspaces"], "center": ["clock"], "right": ["battery", "tray"], "synth": true,
+    "caption": true
   },
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
   "dock": { "sections": [], "items": [] },
@@ -689,6 +695,9 @@ The defaults:
   that list to its default.
 - `bar.synth`: the LED panel in the bar's free space, following the spectrum; `false` hides it and
   cava doesn't run.
+- `bar.caption`: the caption slot: hovering a dock icon, a workspace dot, the clock, the battery or
+  a tray item names it in the bar's centre in place of the clock (with full `island.motion` the
+  two cross-fade); `false` keeps the clock.
 - `clock.time`, `clock.date`: Qt date formats (as `Qt.formatDateTime` takes them, not empty) for
   the bar and the lock screen, e.g. `"h:mm AP"`, `"dddd d MMMM"`; text in single quotes stays as
   it is. A format with seconds (`s`) makes the clock tick every second.
@@ -927,8 +936,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, peeks), `Island`
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing island, Escape),
   `IslandShape` (its outline: edge sheet or floating bar, the dock's lip, the panel's frame
-  and tab, the separator, the shadow), `Dock` and `DockItem` (the icons under the bar), `ClickCatcher` (closes a pinned state on a
-  click outside), `views/` (one file per state);
+  and tab, the separator, the shadow), `Dock` and `DockItem` (the icons under the bar), `Caption`
+  and `CaptionSource` (the caption slot in the bar's centre and what a hovered item puts there),
+  `ClickCatcher` (closes a pinned state on a click outside), `views/` (one file per state);
   `SideStrip` is the passive notch on the other monitors
 - `shell/registry/`: `Views`, the list of the island's views (ids, titles, dock icons, groups,
   the setting that turns each on) that IslandState, the dock, the IPC and the settings rules read

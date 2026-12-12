@@ -28,6 +28,10 @@ Singleton {
     // On AC rather than "Charging": a charge threshold holds the battery in
     // PendingCharge while plugged in
     readonly property bool charging: hasBattery && !UPower.onBattery
+    // UPower's estimates in seconds, 0 when it has none: until empty while
+    // on battery, until full while charging
+    readonly property real timeToEmpty: hasBattery ? battery.timeToEmpty : 0
+    readonly property real timeToFull: hasBattery ? battery.timeToFull : 0
     // Red in the bar below battery.low
     readonly property bool batteryLow: hasBattery && UPower.onBattery && batteryLevel < Settings.battery.low
 

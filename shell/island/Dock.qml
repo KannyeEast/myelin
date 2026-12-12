@@ -106,6 +106,7 @@ Item {
                             readonly property var shows: root.live[modelData] ?? {}
 
                             mode: modelData
+                            title: Views.byId(modelData)?.title ?? modelData
                             path: shows.path ?? Icons[Views.byId(modelData)?.icon] ?? ""
                             color: shows.color ?? Theme.inkDim
                             count: shows.count ?? 0

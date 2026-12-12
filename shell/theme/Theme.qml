@@ -300,6 +300,14 @@ Singleton {
     // A hover fill on rows and controls fades in, then out more slowly
     readonly property int hoverIn: fade(100)
     readonly property int hoverOut: fade(160)
+    // The caption slot (Caption): the clock and a caption cross-fade, with
+    // full motion only (design: reduced is the same without the fade). The
+    // waits are hover intent, like island.hover's delays: neither motion nor
+    // speed changes them. A caption shows after captionDelay of hover; the
+    // clock returns captionReturn after the last hover ended.
+    readonly property int captionFade: geometry(100)
+    readonly property int captionDelay: 250
+    readonly property int captionReturn: 400
     // A danger button's second step waits this long for the second click
     readonly property int confirmTimeout: 2000
 }

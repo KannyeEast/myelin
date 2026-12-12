@@ -6,13 +6,15 @@ import qs.widgets
 // One icon in the dock: a dockItemSize square that is its hit target and
 // hover disc, the glyph in the middle; clicking it opens or closes its state.
 // The open one has no disc (the frame's tab around it is the highlight) and
-// an accent glyph.
+// an accent glyph. Hovered, it names its state in the caption slot.
 Item {
     id: root
 
     // An Icons property
     required property string path
     required property string mode
+    // Its view's registry title, for the caption
+    property string title: ""
     property color color: Theme.inkDim
     // Small count on the glyph, hidden at 0
     property int count: 0
@@ -73,6 +75,12 @@ Item {
 
     HoverHandler {
         id: hover
+    }
+
+    CaptionSource {
+        hovered: hover.hovered
+        icon: root.path
+        name: root.title
     }
 
     TapHandler {

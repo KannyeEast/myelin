@@ -133,7 +133,12 @@ Singleton {
                 right: ["battery", "tray"],
                 // The LED panel following the spectrum (cava) in the free
                 // space; off: cava doesn't run
-                synth: true
+                synth: true,
+                // The caption slot: hovering a dock icon, a workspace dot,
+                // the clock, the battery or a tray item names it (and its
+                // one fact) in the centre zone, in place of the clock;
+                // false keeps the clock
+                caption: true
             },
             clock: {
                 // Qt date formats (HH:mm, h:mm AP, ddd d MMM, …); text in

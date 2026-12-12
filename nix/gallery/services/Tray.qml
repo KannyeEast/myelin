@@ -4,13 +4,16 @@ import QtQuick
 import Quickshell
 
 // Gallery fixture for services/Tray.qml: the world's tray, plain objects
-// { id, title, icon } (TrayItem takes var in the gallery copy).
+// { id, title, icon, tooltipTitle, tooltipDescription } (TrayItem takes var
+// in the gallery copy).
 Singleton {
     id: root
 
     readonly property var items: (Fixture.world.tray ?? []).map(t => ({
                 id: t.id,
                 title: t.title,
+                tooltipTitle: t.tooltipTitle ?? "",
+                tooltipDescription: t.tooltipDescription ?? "",
                 icon: "file://" + t.icon,
                 onlyMenu: false,
                 hasMenu: false,

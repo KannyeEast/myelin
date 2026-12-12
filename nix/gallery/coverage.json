@@ -4,7 +4,7 @@
     "Images are at 2x (device pixel ratio 2): halve the pixel sizes for the logical ones in tokens.md. Island images are cropped to the drawn part plus a margin (shadows included, transparent around it); the `context` images show the whole 1920x1080 screen with a wallpaper and a window behind, since the panels are slightly see-through and the shadows matter.",
     "Each image is `state/scenario`; its line says what it shows and which setting or data it depends on. Data are made up; fonts are the machine's (tokens.md says which).",
     "There is no settings page yet. Planned: it shows each value of `~/.config/myelin/settings.json` (or the default), lets the user override it (overrides kept in `~/.local/state/myelin/`, the file stays untouched) and reset an override. Every key with its default is in the README's Settings section.",
-    "Motion is not in the images: the shape morphs in 170 ms (OutQuart), a view fades out in 60 ms and the next fades in over 110 ms after it; small things (dots, toggles, row highlights) take 100 ms. See tokens.md."
+    "Motion is not in the images: the shape opens in 200 ms (OutQuart), closes in 150 ms (OutCubic) and switches panels in 180 ms; content fades out in 60 ms and the next fades in over 110 ms from 60 ms, rising 4 px or sliding 12 px; small things (dots, toggles, row highlights) take 100 ms. See tokens.md."
   ],
   "rows": [
     { "view": "rest", "branch": "workspace dots (active pill, idle, urgent)", "scenarios": ["rest/default", "rest/urgent"] },
@@ -23,6 +23,7 @@
     { "view": "bar", "branch": "tray: none, many; workspaces many; all at once", "scenarios": ["bar/tray-none", "bar/tray-many", "bar/workspaces-many", "bar/everything"] },
     { "view": "bar", "branch": "clock formats", "scenarios": ["bar/clock-long", "bar/clock-12h"] },
     { "view": "bar", "branch": "zones (bar.left/center/right)", "scenarios": ["bar/zones-swapped", "bar/zones-empty-centre"] },
+    { "view": "bar", "branch": "caption slot: dock icon, workspace dot, clock, battery (on battery, on AC), tray item, long title, bar.caption off", "scenarios": ["bar/caption-dock", "bar/caption-workspace", "bar/caption-clock", "bar/caption-battery", "bar/caption-battery-ac", "bar/caption-tray", "bar/caption-tray-long", "bar/caption-off"] },
     { "view": "bar", "branch": "tray item menu open", "unreachable": "a tray menu is the app's own menu over D-Bus (no fixture); it opens as a popup below the icon" },
     { "view": "bar", "branch": "hover-opened vs pinned", "unreachable": "they look the same" },
     { "view": "bar", "branch": "on the desktop", "scenarios": ["bar/context"] },
