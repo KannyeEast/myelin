@@ -125,20 +125,37 @@ Singleton {
             },
             bar: {
                 // What the bar shows in each zone, in order: "workspaces"
-                // (the dots), "clock", "battery" (only with a laptop
-                // battery), "tray". The centre zone sits in the middle of
-                // the bar; a name may appear more than once.
+                // (the dots), "clock", "layout" (the keyboard layout; shows
+                // nothing yet), "tray", "battery" (see `battery` below). The
+                // centre zone sits in the middle of the bar; a name may
+                // appear more than once. A 1 x 14 divider parts the battery
+                // from its neighbours in the zone.
                 left: ["workspaces"],
                 center: ["clock"],
-                right: ["battery", "tray"],
+                right: ["layout", "tray", "battery"],
                 // The LED panel following the spectrum (cava) in the free
                 // space; off: cava doesn't run
                 synth: true,
                 // The caption slot: hovering a dock icon, a workspace dot,
-                // the clock, the battery or a tray item names it (and its
+                // the clock, the battery, a tray item or `+n` names it (and its
                 // one fact) in the centre zone, in place of the clock;
                 // false keeps the clock
-                caption: true
+                caption: true,
+                // The battery: "auto" only with a laptop battery; "always"
+                // also another power source UPower reports (a UPS on a
+                // desktop), hidden only when there is none; "off" never
+                battery: "auto",
+                tray: {
+                    // "mono" draws the tray icons in the dim text colour,
+                    // their own colours under the pointer and while an item
+                    // asks for attention; "color" always in their own
+                    tint: "mono",
+                    // Most tray icons on the bar; the others go behind a +n
+                    // chip that opens the tray list. 0: no count limit (the
+                    // icons fold only when the bar would pass its width
+                    // limit, 60 % of the output)
+                    max: 6
+                }
             },
             clock: {
                 // Qt date formats (HH:mm, h:mm AP, ddd d MMM, …); text in
@@ -451,6 +468,16 @@ Singleton {
             "bar.right": {
                 each: among(barParts)
             },
+            "bar.battery": {
+                oneOf: ["auto", "always", "off"]
+            },
+            "bar.tray.tint": {
+                oneOf: ["mono", "color"]
+            },
+            "bar.tray.max": {
+                min: 0,
+                integer: true
+            },
             "clock.time": {
                 pattern: /./,
                 hint: "a Qt time format (e.g. HH:mm)"
@@ -685,7 +712,7 @@ Singleton {
         })
 
     // What the bar's zones can hold (bar.left, bar.center, bar.right)
-    readonly property list<string> barParts: ["workspaces", "clock", "battery", "tray"]
+    readonly property list<string> barParts: ["workspaces", "clock", "layout", "tray", "battery"]
 
     // An `each` rule for a list of names from a fixed set
     function among(names: var): var {

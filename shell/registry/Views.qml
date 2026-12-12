@@ -17,9 +17,11 @@ Singleton {
     // `island open`, island.states, dock.sections and dock.items; title: the
     // name the user sees; icon: the name of the Icons property the dock shows
     // (Dock swaps in another for some states, e.g. a muted speaker); group:
-    // one of `groups`; enable: what turns the view on. "island.states"
-    // means it is on while that setting lists its id; any other text is the
-    // key path of a boolean setting (vpn.enable).
+    // one of `groups`, or "" for a view that is in no default section (a
+    // user can still put it in dock.sections); enable: what turns the view
+    // on. "island.states" means it is on while that setting lists its id; ""
+    // means always on; any other text is the key path of a boolean setting
+    // (vpn.enable).
     // Plain JS arrays (var), not list<string>: Settings uses them as defaults,
     // and its type check wants arrays.
     readonly property var all: [
@@ -92,6 +94,14 @@ Singleton {
             icon: "power",
             group: "system",
             enable: "island.states"
+        },
+        {
+            // The tray items the bar has no room for (its +n chip opens it)
+            id: "tray",
+            title: "Tray",
+            icon: "inbox",
+            group: "",
+            enable: ""
         }
     ]
 

@@ -71,7 +71,8 @@ Singleton {
     // peek under it waits, also when a new event comes in meanwhile
     property bool peekHeld: false
 
-    // A tray item's menu is open: the island stays open under it (TrayItem sets it)
+    // A tray item's menu is open: the island stays open under it (TrayItem
+    // and TrayView set it)
     property bool trayMenuOpen: false
 
     // The state a click on a peek opens (a notification's rules may name
@@ -96,13 +97,16 @@ Singleton {
 
     // A state that can open: rest, peek and the bar always; a view when its
     // registry entry's setting turns it on (island.states lists it, or its
-    // boolean setting, e.g. vpn.enable, is true)
+    // boolean setting, e.g. vpn.enable, is true), or always when the entry
+    // names no setting (the tray list)
     function enabled(m: string): bool {
         if (Views.fixed.includes(m))
             return true;
         const view = Views.byId(m);
         if (view === null)
             return false;
+        if (view.enable === "")
+            return true;
         return view.enable === "island.states" ? Settings.islandStates.includes(m) : Settings.valueAt(view.enable) === true;
     }
 

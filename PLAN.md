@@ -113,13 +113,15 @@ decided.
   icons, the IPC (`island open`, `island views`) and the defaults and rules of `island.states`,
   `dock.sections` and `dock.items` come from it; its `groups` are the default dock's sections, in the
   design's order (find, connect, listen, look, system: the dock order changed with it, wallpaper and
-  media moved; owner 2026-12-12). It imports only QtQuick and Quickshell (Settings reads it, also in the
-  Nix settings check). The views stay static instances in IslandBody, found by their `viewId`.
+  media moved; owner 2026-12-12). A view with group `""` is in no default section (the tray list: a user
+  can still dock it), one with enable `""` is always on. It imports only QtQuick and Quickshell (Settings
+  reads it, also in the Nix settings check). The views stay static instances in IslandBody, found by their
+  `viewId`.
 - **Sizes by kind (design v2 "Units").** `Theme.unit` is `fonts.size` (12): sizes that hold text are
   multiples of it (bar 3u, dock item 1.85u, rows, panel width 40u..50u, peeks). Radii, gaps, borders and
   insets are logical px (radii times `island.radius`). Limits are fractions of the island's output, which
-  Island.qml hands to Theme (`outputWidth`/`outputHeight`): bar <= 60 % of the width (applied with the
-  tray's overflow, D3), panel content <= 55 % of the height, peeks <= 40 % of the width. The panel is
+  Island.qml hands to Theme (`outputWidth`/`outputHeight`): bar <= 60 % of the width (the tray
+  folds into `+n` to keep it; other parts too wide still widen it), panel content <= 55 % of the height, peeks <= 40 % of the width. The panel is
   clamp(480, 0.9 x bar, 600), never wider than the bar, and keeps its width while panels switch.
   `island.scale` waits until the views' size literals are gone (D5).
 - **Dock sections as a list (owner, 2026-12-12).** `dock.sections` is a list of `{ name, items }`, not the
@@ -144,8 +146,10 @@ decided.
   (divides) folded in.
 - Opened by: a compositor keybind → quickshell IPC (`island open <state>`, `island toggle`), a dock icon (every
   state that is on has one), hovering the top edge (the bar; `island.hover.open`), events (a peek). A state
-  that is off (`island.states`, `vpn.enable`, `server.enable`) opens by none of them and closes when turned off. The bar itself takes no clicks, only its
-  workspace dots and tray icons.
+  that is off (`island.states`, `vpn.enable`, `server.enable`) opens by none of them and closes when turned off. The bar's free space takes no clicks, only its
+  parts: a workspace dot focuses its workspace and the wheel over the dots' zone steps to the previous or
+  next one (120 per notch, 150 ms apart), tray icons take their own clicks and wheel, `+n` opens the tray
+  list, the battery opens Power.
 - **Pinned vs hover-opened.** A state opened on purpose (IPC, a dock click, a click on a peek, a
   Bluetooth pairing request) is pinned. Hovering the top edge opens the bar unpinned: it takes no keyboard and
   closes 350 ms (`island.hover.closeDelay`) after the pointer leaves the island (bar, dock and an open
@@ -208,8 +212,14 @@ decided.
 
 1. Rest: thin notch at the top edge (16px), workspace dots only. Peek: a compact row in its place for one
    event (see "How the island works")
-2. Normal bar: workspaces, clock in the centre, battery (only when there is one) and tray on the right (the
-   default zones, `bar.left/center/right`). A faint LED dot matrix in the free space around the clock (on by
+2. Normal bar: workspaces, clock in the centre, tray and battery on the right, the battery at the outer edge
+   after a 1 x 14 divider (the default zones, `bar.left/center/right`; `bar.battery`: only a laptop battery,
+   also a UPS, or none; the keyboard layout's slot before the tray is empty until it is built). The tray
+   draws its icons dim (`bar.tray.tint` mono, a MultiEffect beside a hidden icon; not with the software
+   renderer, which draws no shaders) and in colour under the pointer or while one asks for attention (an
+   accent dot under it). It folds into a `+n` chip before the bar passes 60 % of the output, or past
+   `bar.tray.max` icons; `+n` opens the tray list (`TrayView`, registry entry `tray`), a row per folded
+   item (click activates, middle secondary-activates, right or its button opens the item's menu). A faint LED dot matrix in the free space around the clock (on by
    default, `bar.synth`; its columns follow the output's spectrum, from cava; it takes no clicks). No media
    title under the clock (owner: distracting); it is in the media state. Under the bar hangs a compact dock
    with an icon per state in sections with dividers (launcher, clipboard | network, VPN, server | sound, media

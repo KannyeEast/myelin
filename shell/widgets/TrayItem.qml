@@ -1,42 +1,67 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 
 import qs.island
+import qs.services
+import qs.theme
 
 // Tray icon: left click activates, middle click secondary-activates,
-// right click opens the item's menu. The island stays open while the menu is.
-// Hovered, it names the app and its tooltip's first line in the caption slot.
+// right click opens the item's menu, the wheel goes to the item (SNI
+// Scroll). The island stays open while the menu is. Hovered, it names the
+// app and its tooltip's first line in the caption slot. With bar.tray.tint
+// "mono" it is drawn in inkDim (desaturated, then coloured), in its own
+// colours under the pointer and while it asks for attention; an item asking
+// for attention also has an accent dot under it. Tray.qml answers what the
+// item is (needsAttention, nameOf, detailOf), so this file needs no
+// SystemTray enum.
 Item {
     id: root
 
     required property SystemTrayItem item
 
-    implicitWidth: 16
-    implicitHeight: 16
+    readonly property bool attention: Tray.needsAttention(item)
+    // Drawn through the effect below. Not with the software renderer (the
+    // gallery's offscreen run), which draws no shaders: the effect would
+    // leave the icon blank, so it shows in its own colours there.
+    readonly property bool tinted: Settings.bar.tray.tint === "mono" && !hover.hovered && !attention && GraphicsInfo.api !== GraphicsInfo.Software
 
-    // A tooltip text as plain text, its first line only (the tooltip's
-    // description may hold a little HTML)
-    function firstLine(text: string): string {
-        const plain = text.replace(/<br\s*\/?>|<\/p>|<\/div>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
-        return plain.split("\n").map(line => line.trim()).find(line => line !== "") ?? "";
-    }
-
-    // The app's title, and its tooltip's description; without one, a
-    // tooltip title that says more than the app's
-    function detailOf(name: string, tooltipTitle: string, description: string): string {
-        const line = firstLine(description);
-        if (line !== "")
-            return line;
-        const titleLine = firstLine(tooltipTitle);
-        return titleLine !== name ? titleLine : "";
-    }
+    implicitWidth: Theme.trayIconSize
+    implicitHeight: Theme.trayIconSize
 
     IconImage {
+        id: icon
+
         anchors.fill: parent
         source: root.item.icon
         asynchronous: true
+        // While tinted only the effect's source, not drawn itself
+        visible: !root.tinted
+    }
+
+    // Grey first (saturation -1), then coloured inkDim; a sibling of the
+    // hidden icon, not a layer.effect
+    MultiEffect {
+        anchors.fill: icon
+        source: icon
+        visible: root.tinted
+        saturation: -1
+        colorization: 1
+        colorizationColor: Theme.inkDim
+    }
+
+    // Asks for attention: an accent dot under the icon
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.bottom
+        anchors.topMargin: 2
+        visible: root.attention
+        width: Theme.attentionDot
+        height: width
+        radius: width / 2
+        color: Theme.accent
     }
 
     MouseArea {
@@ -53,6 +78,23 @@ Item {
         }
     }
 
+    // Each wheel event as it comes, its delta in eighths of a degree (120
+    // per notch). A WheelHandler takes one orientation, so one for each.
+    WheelHandler {
+        target: null
+        margin: 4
+        orientation: Qt.Vertical
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => root.item.scroll(event.angleDelta.y, false)
+    }
+    WheelHandler {
+        target: null
+        margin: 4
+        orientation: Qt.Horizontal
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => root.item.scroll(event.angleDelta.x, true)
+    }
+
     HoverHandler {
         id: hover
 
@@ -61,12 +103,10 @@ Item {
     }
 
     CaptionSource {
-        id: caption
-
         hovered: hover.hovered
         icon: root.item.icon
-        name: root.item.title || root.firstLine(root.item.tooltipTitle) || root.item.id
-        detail: root.detailOf(caption.name, root.item.tooltipTitle, root.item.tooltipDescription)
+        name: Tray.nameOf(root.item)
+        detail: Tray.detailOf(root.item)
     }
 
     // An item that goes away with its menu open doesn't hold the island

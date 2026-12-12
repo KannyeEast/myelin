@@ -20,9 +20,13 @@ Singleton {
     ]
 
     // UPower's display device sums up all batteries; on a desktop it is no
-    // laptop battery. It may be handed out before its first query (ready).
+    // laptop battery, or a UPS when one is attached. It may be handed out
+    // before its first query (ready).
     readonly property UPowerDevice battery: UPower.displayDevice
-    readonly property bool hasBattery: battery.ready && battery.isPresent && battery.isLaptopBattery
+    // The bar shows a battery (bar.battery): "auto" a laptop battery only,
+    // "always" whatever the display device is while one is present (never
+    // a 0 % for none), "off" none
+    readonly property bool hasBattery: battery.ready && battery.isPresent && (Settings.bar.battery === "always" || Settings.bar.battery === "auto" && battery.isLaptopBattery)
     // 0..1
     readonly property real batteryLevel: hasBattery ? battery.percentage : 0
     // On AC rather than "Charging": a charge threshold holds the battery in

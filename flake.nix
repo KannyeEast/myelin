@@ -121,10 +121,18 @@
             closeDelay = 5000;
             hover.open = false;
           };
-          bar.right = [
-            "tray"
-            "battery"
-          ];
+          bar = {
+            right = [
+              "layout"
+              "tray"
+              "battery"
+            ];
+            battery = "always";
+            tray = {
+              tint = "color";
+              max = 0;
+            };
+          };
           tray.hide = [ ];
           fonts.size = 13;
           dock.sections = [
@@ -150,7 +158,12 @@
         # ... and fails a bad one, naming each problem
         settings-bad = pkgs.testers.testBuildFailure' {
           drv = checkSettings pkgs {
-            bar.left = "clock";
+            bar = {
+              left = "clock";
+              battery = "sometimes";
+              tray.tint = "grey";
+              tray.max = 2.5;
+            };
             colours.accent = "#ff8800";
             island.hover.openDelay = -1;
             island.opacity = 0.5;
@@ -160,6 +173,9 @@
             "programs.myelin.settings has problems:"
             "unknown key colours"
             "bar.left should be array, not string"
+            ''bar.battery should be one of "auto", "always", "off", not "sometimes"''
+            ''bar.tray.tint should be one of "mono", "color", not "grey"''
+            "bar.tray.max should be a whole number, not 2.5"
             "island.hover.openDelay should be at least 0, not -1"
             "island.opacity should be at least 0.8, not 0.5"
             "palette.accent is not a colour: not a colour"

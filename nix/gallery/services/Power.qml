@@ -41,7 +41,9 @@ Singleton {
         }
     ]
 
-    readonly property bool hasBattery: battery !== null
+    // Same rule as the real one (bar.battery); `laptop: false` in the world
+    // is another power source (a UPS)
+    readonly property bool hasBattery: battery !== null && (Settings.bar.battery === "always" || Settings.bar.battery === "auto" && (battery.laptop ?? true))
     readonly property real batteryLevel: hasBattery ? battery.level : 0
     readonly property bool charging: hasBattery && battery.charging
     readonly property real timeToEmpty: hasBattery ? battery.timeToEmpty ?? 0 : 0

@@ -300,6 +300,11 @@ FocusScope {
                 viewId: "server"
                 active: root.panel === server
             }
+            TrayView {
+                id: tray
+                viewId: "tray"
+                active: root.panel === tray
+            }
         }
     }
 

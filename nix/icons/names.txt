@@ -16,6 +16,7 @@ shield
 server
 bell
 power
+inbox
 
 # Bar: battery
 zap

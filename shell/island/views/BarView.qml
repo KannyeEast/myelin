@@ -9,10 +9,21 @@ import qs.theme
 import qs.widgets
 
 // Normal bar: three zones of parts (bar.left, bar.center, bar.right: the
-// workspace dots, the clock, the battery, the tray) over the synth. The state
-// icons live in the dock under it. The centre is also the caption slot
-// (Caption): a hovered dot, clock, battery, tray item or dock icon names
-// itself there in place of the centre zone.
+// workspace dots, the clock, the keyboard layout, the tray, the battery)
+// over the synth. The state icons live in the dock under it. The centre is
+// also the caption slot (Caption): a hovered dot, clock, battery, tray item
+// or dock icon names itself there in place of the centre zone.
+//
+// The bar stays within Theme.barMaxWidth by folding the tray: the first tray
+// part draws only as many icons as its zone has room for (and at most
+// bar.tray.max), the rest go behind a +n chip that opens the tray list
+// (TrayView, through Tray.barCount). Only the tray folds: other parts too
+// wide for the limit still widen the bar.
+//
+// Input: a workspace dot focuses its workspace, the wheel anywhere over the
+// zone holding the dots steps to the previous or next one; tray icons take
+// their own clicks and wheel (TrayItem); +n opens the tray list; the battery
+// opens Power. The rest of the bar takes no clicks.
 IslandView {
     id: root
 
@@ -22,9 +33,87 @@ IslandView {
     readonly property var parts: ({
             workspaces: workspacesPart,
             clock: clockPart,
-            battery: batteryPart,
-            tray: trayPart
+            layout: layoutPart,
+            tray: trayPart,
+            battery: batteryPart
         })
+    // Parts that show a status (the battery): a 1 x 14 divider parts each
+    // from a neighbour in its zone that is no status part
+    readonly property var statusParts: ["battery"]
+
+    // The tray part that folds: the first "tray" of the left, centre and
+    // right zones, in that order ("" and -1 without one)
+    readonly property string foldZone: Settings.bar.left.includes("tray") ? "left" : Settings.bar.center.includes("tray") ? "center" : Settings.bar.right.includes("tray") ? "right" : ""
+    readonly property int foldIndex: foldZone === "" ? -1 : Settings.bar[foldZone].indexOf("tray")
+    // How many tray icons it draws; the tray list shows the others
+    readonly property int trayCount: foldZone === "left" ? leftZone.trayCount : foldZone === "center" ? centerZone.trayCount : foldZone === "right" ? rightZone.trayCount : 0
+    // The widest the +n chip gets: its text with as many digits as the tray
+    // has items (the bar's font is monospace)
+    readonly property real chipReserve: Math.ceil(chipMetrics.advanceWidth) + 2 * Theme.chipPadding
+
+    Binding {
+        target: Tray
+        property: "barCount"
+        value: root.trayCount
+    }
+
+    TextMetrics {
+        id: chipMetrics
+
+        font.family: Theme.font
+        font.pixelSize: Theme.tinyFontSize
+        text: "+" + Tray.shown.length
+    }
+
+    // How many of `total` tray icons fit in `room` px (Theme.trayIconSize,
+    // Theme.traySpacing apart), at most `max` (0: no limit). When not all
+    // of them can show, the +n chip's room is kept after the ones that do.
+    function fitCount(total: int, room: real, max: int): int {
+        const step = Theme.trayIconSize + Theme.traySpacing;
+        if (total * step - Theme.traySpacing <= room && (max === 0 || total <= max))
+            return total;
+        const fit = Math.max(0, Math.floor((room - chipReserve) / step));
+        return Math.min(total, fit, max > 0 ? max : total);
+    }
+
+    // Wheel deltas over the dots' zone summed towards one notch (120, a
+    // mouse wheel's step; a touchpad sends many small ones)
+    property real wheelSum: 0
+
+    // Up: the previous workspace, down: the next, the way the wheel turns
+    // also under natural scrolling (inverted). After a step the deltas of
+    // workspaceScrollGap are dropped.
+    function scrolled(event: WheelEvent): void {
+        if (wheelGap.running)
+            return;
+        const d = event.angleDelta.y * (event.inverted ? -1 : 1);
+        // A turn the other way starts over
+        if (d * wheelSum < 0)
+            wheelSum = 0;
+        wheelSum += d;
+        if (Math.abs(wheelSum) < 120)
+            return;
+        const step = wheelSum > 0 ? -1 : 1;
+        wheelSum = 0;
+        wheelGap.restart();
+        stepWorkspace(step);
+    }
+
+    // Focuses the workspace before (-1) or after (1) the active one among
+    // this output's dots; nothing past either end
+    function stepWorkspace(step: int): void {
+        const all = Compositor.workspacesOn(output);
+        const i = all.findIndex(ws => ws.active);
+        const j = i + step;
+        if (i >= 0 && j >= 0 && j < all.length)
+            Compositor.focusWorkspace(all[j].id);
+    }
+
+    Timer {
+        id: wheelGap
+
+        interval: Theme.workspaceScrollGap
+    }
 
     // The centre zone stays centred, so the wider side sets the width on both sides
     implicitWidth: Math.max(Theme.barMinWidth, Math.max(Theme.clockWidth, centerZone.implicitWidth) + 2 * (Math.max(leftZone.implicitWidth, rightZone.implicitWidth) + Theme.barPadding))
@@ -70,29 +159,139 @@ IslandView {
         return part !== null && part.shown;
     }
 
-    // One zone: its parts in a row, in the order of the settings
-    component Zone: Row {
+    // One zone: its parts in a row, in the order of the settings, as tall as
+    // the bar. `budget`: the widest its parts may get before the bar would
+    // pass barMaxWidth, read only by the zone holding the tray that folds
+    // (foldAt, its index there; -1 elsewhere).
+    component Zone: Item {
         id: zone
 
         required property var names
+        property real spacing: 0
+        property real budget: 0
+        property int foldAt: -1
 
-        anchors.verticalCenter: parent.verticalCenter
+        // The slots in order, kept as the Repeater adds and removes them
+        // (bindings reading itemAt() miss slots that come later)
+        property var slotList: []
 
-        Repeater {
-            model: zone.names
-
-            Loader {
-                required property string modelData
-
-                anchors.verticalCenter: parent.verticalCenter
-                sourceComponent: root.parts[modelData]
-                visible: root.shown(item)
+        // The room the folding tray has: the budget less the other shown
+        // parts, the spacings and its own divider. Never reads its own
+        // slot's width or the zone's (a binding loop).
+        readonly property real trayRoom: {
+            if (foldAt < 0)
+                return 0;
+            let others = 0;
+            let n = 1;
+            for (let i = 0; i < slotList.length; i++) {
+                const slot = slotList[i] as Slot;
+                if (!slot || i === foldAt)
+                    continue;
+                if (slot.shown) {
+                    n++;
+                    others += slot.implicitWidth;
+                }
             }
+            const own = slotList[foldAt] as Slot;
+            const divider = own && own.divided ? 1 + spacing : 0;
+            return budget - others - spacing * (n - 1) - divider;
+        }
+        readonly property int trayCount: foldAt < 0 ? 0 : root.fitCount(Tray.shown.length, trayRoom, Settings.bar.tray.max)
+
+        // A divider goes before the shown slot at `index` when the shown
+        // slot before it is a status part and it isn't, or the other way
+        function dividedAt(index: int): bool {
+            const here = slotList[index] as Slot;
+            for (let i = index - 1; here && i >= 0; i--) {
+                const before = slotList[i] as Slot;
+                if (before && before.shown)
+                    return before.status !== here.status;
+            }
+            return false;
+        }
+
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        implicitWidth: row.implicitWidth
+
+        Row {
+            id: row
+
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: zone.spacing
+
+            Repeater {
+                id: slots
+
+                model: zone.names
+                onItemAdded: (index, item) => {
+                    const all = zone.slotList.slice();
+                    all.splice(index, 0, item);
+                    zone.slotList = all;
+                }
+                onItemRemoved: (index, item) => zone.slotList = zone.slotList.filter(s => s !== item)
+
+                Slot {
+                    owner: zone
+                }
+            }
+        }
+
+        // Anywhere over the zone holding the dots: the previous or next
+        // workspace. The vertical wheel only.
+        WheelHandler {
+            target: null
+            enabled: zone.names.includes("workspaces")
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => root.scrolled(event)
         }
     }
 
-    // The bar itself takes no clicks (owner): only the workspace dots and
-    // the tray icons do
+    // One part of a zone, after its divider when it has one. The first tray
+    // of the bar (the zone's foldAt) draws only the zone's trayCount icons.
+    component Slot: Row {
+        id: slot
+
+        required property string modelData
+        required property int index
+        // The zone it is in
+        required property Zone owner
+
+        readonly property bool shown: root.shown(part.item)
+        readonly property bool status: root.statusParts.includes(modelData)
+        readonly property bool divided: shown && owner.dividedAt(index)
+        // Also checks the name: while the settings change, foldAt may point
+        // at a slot that is about to go
+        readonly property bool folds: owner.foldAt === index && modelData === "tray"
+
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        spacing: owner.spacing
+        visible: shown
+
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: slot.divided
+            width: 1
+            height: Theme.statusDividerHeight
+            color: Theme.divider
+        }
+
+        Loader {
+            id: part
+
+            anchors.verticalCenter: parent.verticalCenter
+            sourceComponent: root.parts[slot.modelData]
+        }
+
+        // Only the folding tray has `limit`: no target elsewhere
+        Binding {
+            target: slot.folds ? part.item : null
+            property: "limit"
+            value: slot.owner.trayCount
+        }
+    }
+
+    // The bar's free space takes no clicks: only its parts do (see above)
     Synth {
         // All the free space between the left and right zones
         anchors.top: parent.top
@@ -115,6 +314,9 @@ IslandView {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: Theme.barGroupGap
         names: Settings.bar.center
+        foldAt: root.foldZone === "center" ? root.foldIndex : -1
+        // The bar is as wide as the centre plus both sides at the wider one
+        budget: root.foldZone === "center" ? Theme.barMaxWidth - 2 * (Math.max(leftZone.implicitWidth, rightZone.implicitWidth) + Theme.barPadding) : 0
         opacity: root.captioned ? 0 : 1
 
         Behavior on opacity {
@@ -130,8 +332,10 @@ IslandView {
 
         anchors.left: parent.left
         anchors.leftMargin: Theme.barPadding
-        spacing: 14
+        spacing: Theme.barLeftSpacing
         names: Settings.bar.left
+        foldAt: root.foldZone === "left" ? root.foldIndex : -1
+        budget: root.foldZone === "left" ? root.sideBudget : 0
     }
 
     Zone {
@@ -139,9 +343,15 @@ IslandView {
 
         anchors.right: parent.right
         anchors.rightMargin: Theme.barPadding
-        spacing: 10
+        spacing: Theme.barRightSpacing
         names: Settings.bar.right
+        foldAt: root.foldZone === "right" ? root.foldIndex : -1
+        budget: root.foldZone === "right" ? root.sideBudget : 0
     }
+
+    // A side zone's room: both sides are as wide as the wider one, around
+    // the centre (at least clockWidth)
+    readonly property real sideBudget: (Theme.barMaxWidth - Math.max(Theme.clockWidth, centerZone.implicitWidth)) / 2 - Theme.barPadding
 
     // The caption slot: icon, name (ink) and " · detail" (dim) at the bar's
     // font size, centred in the room between the side zones and elided to
@@ -271,9 +481,18 @@ IslandView {
         }
     }
 
-    // Only with a laptop battery: a green bolt on AC, a red warning below
-    // battery.low on battery, else a battery with three, two or one bars by
-    // its level
+    // The keyboard layout: not built yet, shows nothing
+    Component {
+        id: layoutPart
+
+        Item {
+            readonly property bool shown: false
+        }
+    }
+
+    // With a battery (bar.battery, Power.hasBattery): a green bolt on AC, a
+    // red warning below battery.low on battery, else a battery with three,
+    // two or one bars by its level. A click opens Power.
     Component {
         id: batteryPart
 
@@ -288,6 +507,11 @@ IslandView {
 
             HoverHandler {
                 id: batteryHover
+            }
+
+            TapHandler {
+                enabled: IslandState.enabled("power")
+                onTapped: IslandState.togglePanel("power")
             }
 
             CaptionSource {
@@ -312,14 +536,23 @@ IslandView {
         }
     }
 
-    // The tray icons, 10 apart like the right zone's parts
+    // The tray icons, traySpacing apart. The tray that folds (Slot sets
+    // `limit`) draws the first `limit` icons and a +n chip for the others;
+    // any other tray part draws them all. The icons stay in one Repeater
+    // over Tray.shown (only hidden past the limit): a new model would
+    // rebuild them and close an open menu.
     Component {
         id: trayPart
 
         Row {
+            id: tray
+
+            // -1: no limit
+            property int limit: -1
+            readonly property int count: limit < 0 ? icons.count : Math.min(limit, icons.count)
             readonly property bool shown: icons.count > 0
 
-            spacing: 10
+            spacing: Theme.traySpacing
 
             Repeater {
                 id: icons
@@ -328,7 +561,58 @@ IslandView {
 
                 TrayItem {
                     required property var modelData
+                    required property int index
+
                     item: modelData
+                    visible: index < tray.count
+                }
+            }
+
+            // The others: opens the tray list; an accent dot under it while
+            // one of them asks for attention
+            Rectangle {
+                id: chip
+
+                readonly property int more: icons.count - tray.count
+
+                anchors.verticalCenter: parent.verticalCenter
+                visible: more > 0
+                implicitWidth: Math.ceil(chipText.implicitWidth) + 2 * Theme.chipPadding
+                implicitHeight: Theme.chipHeight
+                radius: height / 2
+                color: chipHover.hovered ? Theme.fill : Theme.fillSubtle
+
+                Label {
+                    id: chipText
+
+                    anchors.centerIn: parent
+                    text: "+" + chip.more
+                    color: chipHover.hovered ? Theme.ink : Theme.inkDim
+                    font.pixelSize: Theme.tinyFontSize
+                }
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.bottom
+                    anchors.topMargin: 1
+                    visible: Tray.shown.slice(tray.count).some(i => Tray.needsAttention(i))
+                    width: Theme.attentionDot
+                    height: width
+                    radius: width / 2
+                    color: Theme.accent
+                }
+
+                HoverHandler {
+                    id: chipHover
+                }
+
+                TapHandler {
+                    onTapped: IslandState.togglePanel("tray")
+                }
+
+                CaptionSource {
+                    hovered: chipHover.hovered
+                    name: chip.more + " more"
                 }
             }
         }

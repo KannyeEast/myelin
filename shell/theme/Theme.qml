@@ -134,12 +134,25 @@ Singleton {
     // widening when a panel opens): 520 (design) or 480 + 2 x (12 + 16)
     readonly property int lipClearance: 2 * (barRadius + lipShoulderWidth)
     readonly property int barMinWidth: Math.max(520, panelMinWidth + lipClearance)
-    // The bar's limit, 60 % of the output (never below barMinWidth). Not
-    // applied yet: the tray folds into +n before the bar gets there (design
-    // v2 D3); until then the bar grows past it and nothing is cut.
+    // The bar's limit, 60 % of the output (never below barMinWidth): the
+    // tray folds its icons into a +n chip before the bar gets there. Only
+    // the tray folds; other parts too wide for it still widen the bar.
     readonly property int barMaxWidth: Math.max(barMinWidth, Math.round(0.6 * screenWidth))
     readonly property int barPadding: 16
     readonly property int barGroupGap: 12
+    // The spacing of the bar's left zone (the dots) and its right zone
+    readonly property int barLeftSpacing: 14
+    readonly property int barRightSpacing: 10
+    // A tray icon, and the spacing between tray icons (the right zone's)
+    readonly property int trayIconSize: 16
+    readonly property int traySpacing: barRightSpacing
+    // The dot under a tray icon (or the +n chip) that asks for attention
+    readonly property int attentionDot: 4
+    // The +n chip: its height and the room either side of its text
+    readonly property int chipHeight: 18
+    readonly property int chipPadding: 6
+    // The line between a status part (the battery) and its neighbours
+    readonly property int statusDividerHeight: 14
 
     // Peek: one compact row for one event (volume, brightness, keyboard
     // light, notification); never wider than 40 % of the output
@@ -312,6 +325,9 @@ Singleton {
     // what comes in for this long, so a fast spin or a touchpad flick
     // doesn't race through the panels
     readonly property int dockScrollGap: 150
+    // The same for scrolling over the bar's workspace dots (one workspace
+    // per notch)
+    readonly property int workspaceScrollGap: dockScrollGap
     // A danger button's second step waits this long for the second click
     readonly property int confirmTimeout: 2000
 }

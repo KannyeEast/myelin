@@ -125,13 +125,19 @@ else the newest in the history.
 
 States for `open`: `bar` and the views listed in `shell/registry/Views.qml` (`island views`
 prints them): `launcher`, `clipboard`, `network`, `vpn`, `server`, `sound`, `media`, `wallpaper`,
-`notifications`, `power`; `rest` closes. `mode` may also answer `peek`: the compact view of
+`notifications`, `power`, `tray` (the tray items the bar has no room for; always on); `rest`
+closes. `mode` may also answer `peek`: the compact view of
 one event (a volume or brightness key, a notification) that closes on its own (a notification
 without a timeout stays until clicked or dismissed); `open peek` is refused. A state that is off
 (`island.states`; VPN and Server with `vpn.enable` and `server.enable`, off by default: their views
 show sample data until those modules are built) is refused with a warning in the log and has no
 dock icon. Every state that is on has an icon in the dock under the bar, in sections with a
-divider between them (`dock.sections` sets the sections and the order); the bar itself takes no clicks (only its workspace dots and tray icons do).
+divider between them (`dock.sections` sets the sections and the order); the tray list has no
+icon unless `dock.sections` lists `tray`. The bar's free space takes no clicks, only its parts: a
+workspace dot focuses its workspace, and the wheel anywhere over the dots' zone goes to the
+previous or next workspace (one per notch, 150 ms apart, stopping at the ends); a tray icon
+activates on a click, secondary-activates on a middle click, opens its menu on a right click and
+passes the wheel to its app; `+n` opens the tray list; the battery opens Power.
 A click on a dock icon opens its panel, switches to it from another one, and on the open one's
 icon folds back to the bar; right and middle clicks do nothing. With a panel open, scrolling over
 the dock steps to the previous or next panel in the dock's order (one per wheel notch, stopping at
@@ -139,10 +145,10 @@ the ends), and Ctrl+Tab / Ctrl+Shift+Tab do the same with the keyboard, wrapping
 a text field; a panel without a dock icon goes to the first or last). The bell's badge counts up to
 99+ and pulses once when a notification arrives while the bar or a panel is open.
 The bar's centre is the island's only tooltip, the caption slot (`bar.caption`): after 250 ms on
-a dock icon, a workspace dot, the clock, the battery or a tray item, its name (and its one fact:
-the date and week, the battery's time left, the tray tooltip's first line) shows there in place of
-the clock, elided to the room between the side zones; moving to another item swaps it at once,
-and the clock returns 400 ms after the pointer left. The bar keeps its width.
+a dock icon, a workspace dot, the clock, the battery, a tray item or `+n`, its name (and its one
+fact: the date and week, the battery's time left, the tray tooltip's first line; "6 more") shows
+there in place of the clock, elided to the room between the side zones; moving to another item
+swaps it at once, and the clock returns 400 ms after the pointer left. The bar keeps its width.
 
 The sound view has the volume of the default output with a mute button, a brightness slider per
 display and one for the keyboard light (see Brightness), a list of
@@ -549,8 +555,15 @@ keeps its last good settings, the other files still apply. A deleted file drops 
 build checks the files first (see Run).
 
 The bar has three zones, `bar.left`, `bar.center` (in the middle of the bar) and `bar.right`, each
-a list of parts in the order shown: `workspaces` (the dots), `clock`, `battery` (only with a laptop
-battery) and `tray`. The states that can open are the ones `island.states` lists (rest, the bar
+a list of parts in the order shown: `workspaces` (the dots), `clock`, `layout` (the keyboard
+layout; shows nothing yet), `tray` and `battery` (`bar.battery`). A 1 x 14 divider parts the
+battery from its neighbours in a zone. The bar is at most 60 % of the output wide: before the tray
+would pass that, or pass `bar.tray.max` icons, its last icons fold into a `+n` chip (an accent dot
+on it when one of them asks for attention); a click on `+n` opens the tray list, a row per folded
+item (a click closes the island and activates it, a middle click closes and secondary-activates,
+a right click or the row's menu button opens its menu). Only the first `tray` part folds, and only
+the tray: other parts too wide for the limit still widen the bar. Without a `tray` part on the bar
+the tray list shows every item. The states that can open are the ones `island.states` lists (rest, the bar
 and peeks always can); VPN and Server have their own switches, `vpn.enable` and `server.enable`.
 
 The defaults:
@@ -578,8 +591,9 @@ The defaults:
     "fullscreen": { "hide": true, "notifications": "wait" }
   },
   "bar": {
-    "left": ["workspaces"], "center": ["clock"], "right": ["battery", "tray"], "synth": true,
-    "caption": true
+    "left": ["workspaces"], "center": ["clock"], "right": ["layout", "tray", "battery"],
+    "synth": true, "caption": true, "battery": "auto",
+    "tray": { "tint": "mono", "max": 6 }
   },
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
   "dock": { "sections": [], "items": [], "badges": true, "media": "always" },
@@ -697,12 +711,19 @@ The defaults:
   in the queue until the fullscreen window is gone (critical ones still show), `"show"` peeks them
   as usual.
 - `bar.left`, `bar.center`, `bar.right`: the parts in each zone of the bar, in order: `workspaces`,
-  `clock`, `battery`, `tray`. A list may be empty and may name a part twice; an unknown name drops
-  that list to its default.
+  `clock`, `layout` (shows nothing yet), `tray`, `battery`. A list may be empty and may name a part
+  twice; an unknown name drops that list to its default.
+- `bar.battery`: `"auto"`: the battery only on a laptop; `"always"`: also another power source
+  UPower reports (a UPS on a desktop), hidden only when there is none; `"off"`: never.
+- `bar.tray.tint`: `"mono"` draws the tray icons in the dim text colour (their own colours under
+  the pointer and while an item asks for attention; drawn by a shader, so the software renderer
+  shows them in colour); `"color"` always in their own colours.
+- `bar.tray.max`: most tray icons on the bar (a whole number); the others fold into `+n`. `0`: no
+  count limit, they fold only when the bar would pass 60 % of the output.
 - `bar.synth`: the LED panel in the bar's free space, following the spectrum; `false` hides it and
   cava doesn't run.
-- `bar.caption`: the caption slot: hovering a dock icon, a workspace dot, the clock, the battery or
-  a tray item names it in the bar's centre in place of the clock (with full `island.motion` the
+- `bar.caption`: the caption slot: hovering a dock icon, a workspace dot, the clock, the battery,
+  a tray item or `+n` names it in the bar's centre in place of the clock (with full `island.motion` the
   two cross-fade); `false` keeps the clock.
 - `clock.time`, `clock.date`: Qt date formats (as `Qt.formatDateTime` takes them, not empty) for
   the bar and the lock screen, e.g. `"h:mm AP"`, `"dddd d MMMM"`; text in single quotes stays as
@@ -711,7 +732,7 @@ The defaults:
 - `dock.sections`: the dock's icons in sections, in order, with a divider between two sections:
   a list of `{ "name": "...", "items": [...] }`. A name is a label only (never shown); items are
   view names (every view of `shell/registry/Views.qml`: `launcher`, `clipboard`, `network`,
-  `vpn`, `server`, `sound`, `media`, `wallpaper`, `notifications`, `power`), each in one
+  `vpn`, `server`, `sound`, `media`, `wallpaper`, `notifications`, `power`, `tray`), each in one
   section at most. A state that is off has no icon whatever this says, and a section left
   without icons drops with its divider. Empty (the default): the registry's groups, find
   (`launcher`, `clipboard`), connect (`network`, `vpn`, `server`), listen (`sound`, `media`),
@@ -985,7 +1006,8 @@ Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry 
 `shell/registry/Views.qml` (id, title, icon, group, the setting that turns it on), and the view
 in `IslandBody`'s panel frame with its `viewId`. IslandState, the dock, the IPC and the settings
 (`island.states`, `dock.sections`, `dock.items`) take it from the registry (its `group` is
-its section in the default dock: one of `groups`); only an icon that shows a state needs
+its section in the default dock: one of `groups`, or `""` for none; its `enable` `""` keeps it
+always on); only an icon that shows a state needs
 an entry in `Dock.live`.
 
 ## License
