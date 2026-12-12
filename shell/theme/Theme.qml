@@ -42,7 +42,7 @@ Singleton {
     readonly property color accent: Settings.palette.accent
     // Text and icons on an accent fill (the design's onAccent)
     readonly property color inkOnAccent: Settings.palette.background
-    // A lit dock icon or chip
+    // A lit icon button or chip
     readonly property color accentSoft: Qt.alpha(Settings.palette.accent, 0.16)
     // Status: charging or connected; a warning; something down or failed
     readonly property color good: Settings.palette.green
@@ -58,6 +58,14 @@ Singleton {
     readonly property color hairline: Qt.alpha(ink, 0.08)
     readonly property color dotIdle: Qt.alpha(ink, 0.36)
     readonly property color shadow: Qt.rgba(0, 0, 0, 0.55)
+    // The line between the bar and the dock (island.separator): the
+    // hairline; the groove's dark line and the lighter one under it
+    readonly property color separatorHairline: Qt.alpha(ink, 0.14)
+    readonly property color grooveDark: Qt.rgba(0, 0, 0, 0.5)
+    readonly property color grooveLight: Qt.alpha(ink, 0.07)
+    // island.separator with "auto" resolved: the groove on a dark surface,
+    // the hairline on a light one (lighter than its ink)
+    readonly property string separator: Settings.islandSeparator !== "auto" ? Settings.islandSeparator : surfaceSolid.hslLightness > ink.hslLightness ? "hairline" : "groove"
     // Controls (shell/controls/): the border of a segmented control's
     // track; a hovered button (lighter) and a held one (one step darker);
     // a danger button's fill and border
@@ -92,7 +100,10 @@ Singleton {
     // (bar, dock, the tallest panel and its frame) plus room for the shadow;
     // transparent around the island
     readonly property int shadowMargin: 48
-    readonly property int surfaceHeight: floatGap + barHeight + dockHeight + panelMaxHeight + frameInset + shadowMargin
+    readonly property int surfaceHeight: floatGap + barHeight + dockHeight + 2 * dockMargin + panelMaxHeight + frameInset + shadowMargin
+    // The island's one shadow (island.shadow): this far down, blurred this much
+    readonly property int shadowOffset: 8
+    readonly property int shadowBlur: 18
 
     // Rest: a thin notch at the top edge. Reserves no space, so it hovers over
     // whatever reaches past niri's gap. Without workspaces it is an empty
@@ -139,7 +150,7 @@ Singleton {
     readonly property int notificationPeekRadius: Math.round(18 * radiusScale)
     readonly property int notificationPeekPadding: 12
     // Where a peek or the rest notch meets the top edge: concave fillets
-    // (the island's outline, design v2 D2a-2)
+    // (IslandShape); they shrink to nothing as the bar floats down
     readonly property int edgeFillet: 10
 
     // The bar's centre zone (the clock) is at least this wide
@@ -151,13 +162,15 @@ Singleton {
     // divider dockDividerHeight high.
     readonly property int dockItemSize: Math.round(1.85 * unit)
     readonly property int dockHeight: dockItemSize + 4
+    // Above and below the dock inside its lip
+    readonly property int dockMargin: 2
     readonly property int dockPadding: 16
     readonly property int dockIconSize: 13
     readonly property int dockIconSpacing: 3
     readonly property int dockGroupGap: 5
     readonly property int dockDividerHeight: 10
 
-    // The island's outline (design v2 D2a-2): the dock is a lip of the bar
+    // The island's outline (IslandShape): the dock is a lip of the bar
     // with soft shoulders and rounded bottom corners; an open panel sits in
     // a sunken frame inset in it, which rises into a tab around the open
     // panel's dock icon
@@ -171,13 +184,12 @@ Singleton {
     readonly property int tabRadius: Math.round(7 * radiusScale)
     readonly property int tabFillet: 6
 
-    // Panels drop out from under the bar, tucked behind it: 0.9 of the bar,
-    // between panelMinWidth and panelMaxWidth, never wider than the bar
+    // Panels open in the frame of the dock's lip, which is 0.9 of the bar
+    // wide, between panelMinWidth and panelMaxWidth, never wider than the bar
     readonly property real panelWidthRatio: 0.9
     readonly property int panelMinWidth: 40 * unit
     readonly property int panelMaxWidth: 50 * unit
     readonly property int panelRadius: Math.round(9 * radiusScale)
-    readonly property int panelTuck: 21
     readonly property int panelPadding: framePadding
 
     // Rows (shell/patterns/ItemRow): one line, two lines; the padding

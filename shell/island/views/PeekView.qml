@@ -12,9 +12,11 @@ import qs.widgets
 // it; on a notification with actions it runs the default (else the first)
 // action instead, one without actions opens the state its
 // notifications.clickOpens rule names (else the history). A right-click
-// dismisses.
+// dismisses. It hangs from the top edge like the rest notch.
 IslandView {
     id: root
+
+    attached: true
 
     readonly property string kind: IslandState.peekKind
     readonly property var info: IslandState.peekData

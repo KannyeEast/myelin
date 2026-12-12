@@ -8,7 +8,7 @@ Item {
     id: root
 
     property bool active: false
-    // Glued to the top edge (Rest notch) or floating below it
+    // Hanging from the top edge (rest notch, peeks) or floating below it
     property bool attached: false
     property real radius: implicitHeight / 2
     // Needs keyboard input while active (launcher, search, password fields)

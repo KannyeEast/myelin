@@ -226,7 +226,17 @@ decided.
 
 Bigger states (design draft section "2a, bar as header"): the bar stays where it is as a header with the dock
 right under it, and the state's panel opens below the dock (so the dock icons never move), slightly narrower
-than the bar and tucked behind it.
+than the bar.
+
+The outline (design v2 shapes E, D and B, `shell/island/IslandShape.qml`): one Shape for the whole island. The
+rest notch and peeks hang from the top edge with concave fillets; the bar floats `floatGap` below it, all
+corners round, and the fillets shrink away as it leaves the edge. The dock is a lip of the bar with concave
+shoulders; with a panel the lip is the panel's width and holds the panel in a sunken frame that rises into a
+tab around the open panel's dock icon (that icon has no hover disc, its glyph takes the accent). A line
+(`island.separator`) parts bar and dock. One shadow for all of it: a blurred copy of the outline beside it,
+never a `layer.effect` (the software renderer, used by the gallery, then draws nothing). The path is a function
+of a few animated numbers in `IslandBody` (header size and position, corner radius, lip width and depth, frame
+height, tab position and rise); the lip is clamped to the header, so the outline never crosses itself.
 
 ## Network
 

@@ -5,6 +5,8 @@ import qs.widgets
 
 // One icon in the dock: a dockItemSize square that is its hit target and
 // hover disc, the glyph in the middle; clicking it opens or closes its state.
+// The open one has no disc (the frame's tab around it is the highlight) and
+// an accent glyph.
 Item {
     id: root
 
@@ -16,6 +18,8 @@ Item {
     property int count: 0
 
     readonly property bool open: IslandState.mode === mode
+    // Its centre in the dock, for the tab (set by Dock)
+    property real centreInDock: 0
 
     implicitWidth: Theme.dockItemSize
     implicitHeight: Theme.dockItemSize
@@ -23,7 +27,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: width / 2
-        color: root.open ? Theme.accentSoft : hover.hovered ? Theme.hover : "transparent"
+        color: !root.open && hover.hovered ? Theme.hover : "transparent"
 
         Behavior on color {
             ColorAnimation {

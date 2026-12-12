@@ -1,15 +1,15 @@
 import QtQuick
-import QtQuick.Effects
 
 import qs.registry
 import qs.theme
 import qs.island.views
 
-// The morphing shape. The header is the Rest notch, a peek or the bar: it takes
-// size, position and corner radii from its view and animates towards them.
-// Under the bar hangs a drawer with the dock at its top, which never moves;
-// states with more to show open their panel below the dock. Views cross-fade
-// inside the header and the panel.
+// The morphing island. The header is the Rest notch, a peek or the bar: it
+// takes size, position and corner radius from its view and animates towards
+// them. Under the bar hangs the dock as a lip of its outline; the dock never
+// moves, and states with more to show open their panel below it, in the
+// lip's sunken frame. IslandShape draws all of it as one outline from the
+// animated numbers here. Views cross-fade inside the header and the panel.
 // The root is the island's focus scope: it holds the keyboard focus whenever
 // no text field does (also after a focused field hides), and Escape that no
 // field took closes the island.
@@ -46,10 +46,17 @@ FocusScope {
         restoreMode: Binding.RestoreNone
     }
 
-    // Height of the header and the drawer together
-    readonly property real extent: Math.max(height, drawer.y + drawer.height)
+    // The outline's animated numbers (IslandShape): the header's corner
+    // radius; the lip's width, the dock's band in it and the panel's frame
+    property real cornerRadius: header.radius
+    property real lipWidth: panel ? panelWidth : dock.implicitWidth
+    property real lipBand: header === bar ? Theme.dockHeight + 2 * Theme.dockMargin : 0
+    property real frameHeight: header === bar && panel ? panel.implicitHeight : 0
+    // The frame's inset grows with it, so the lip deepens smoothly
+    readonly property real lipDepth: lipBand + frameHeight + Math.min(Theme.frameInset, frameHeight)
 
-    readonly property real topRadius: header.attached ? 0 : header.radius
+    // Height of the header and the lip together
+    readonly property real extent: height + lipDepth
 
     focus: true
     Keys.onEscapePressed: IslandState.close()
@@ -78,9 +85,10 @@ FocusScope {
         }
     }
 
-    // The drawer can be wider than the header (a panel's width stays latched
-    // while the bar narrows): Island sizes its hit area to the wider one
-    readonly property real drawerWidth: drawer.width
+    // The lip as drawn: Island sizes its hit area to the wider of it and the
+    // header (IslandShape keeps it inside the header, also when a latched
+    // panel is wider than a bar that narrowed)
+    readonly property real drawerWidth: outline.lipWidth
 
     width: header.implicitWidth
     height: header.implicitHeight
@@ -105,185 +113,147 @@ FocusScope {
         }
     }
 
-    // Behind the header, which covers its top edge
+    Behavior on cornerRadius {
+        NumberAnimation {
+            duration: Theme.morphDuration
+            easing.type: Theme.morphEasing
+        }
+    }
+    Behavior on lipWidth {
+        NumberAnimation {
+            duration: Theme.morphDuration
+            easing.type: Theme.morphEasing
+        }
+    }
+    Behavior on lipBand {
+        NumberAnimation {
+            duration: Theme.morphDuration
+            easing.type: Theme.morphEasing
+        }
+    }
+    Behavior on frameHeight {
+        NumberAnimation {
+            duration: Theme.morphDuration
+            easing.type: Theme.morphEasing
+        }
+    }
+
+    // The outline, its edge at the top of the surface. Hanging from the edge
+    // the fillets are full; they shrink as the header floats down.
+    IslandShape {
+        id: outline
+
+        x: (root.width - width) / 2
+        y: -root.y - outline.pad
+        headerW: root.width
+        headerH: root.height
+        headerY: root.y
+        cornerR: root.cornerRadius
+        filletR: Theme.edgeFillet * Math.max(0, 1 - root.y / Theme.floatGap)
+        lipW: root.lipWidth
+        lipDepth: root.lipDepth
+        frameH: root.frameHeight
+        // Centred on the open icon (the last one while the frame closes); it
+        // reaches one px above the icon's disc, and rises and sinks with the
+        // frame
+        tabX: dock.openCentre - dock.width / 2
+        // No tab for a panel without a dock icon; while closing (no panel)
+        // the tab sinks with the frame where it was
+        tabRise: dock.openShown || !root.panel ? Math.min(root.frameHeight, Theme.dockMargin + (Theme.dockHeight + Theme.dockItemSize) / 2 + 1) : 0
+    }
+
+    // The dock's band of the lip: cut by it while it folds up, and faded
+    // with the bar, so the icons don't hang below the island while it closes
     Item {
-        id: drawer
+        x: (root.width - width) / 2
+        y: root.height
+        width: outline.lipWidth
+        height: root.lipBand
+        clip: true
 
-        z: -1
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: root.height - Theme.panelTuck
-        width: root.panel ? root.panelWidth : dock.implicitWidth
-        height: root.header === bar ? Theme.panelTuck + Theme.dockHeight + (root.panel ? root.panel.implicitHeight : 0) : 0
-        visible: height > 0
+        Dock {
+            id: dock
 
-        Behavior on width {
-            NumberAnimation {
-                duration: Theme.morphDuration
-                easing.type: Theme.morphEasing
-            }
-        }
-        Behavior on height {
-            NumberAnimation {
-                duration: Theme.morphDuration
-                easing.type: Theme.morphEasing
-            }
-        }
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Theme.dockMargin
+            opacity: root.header === bar ? 1 : 0
 
-        RectangularShadow {
-            anchors.fill: parent
-            radius: Theme.lipRadius
-            offset.y: 16
-            blur: 36
-            spread: -10
-            color: Theme.shadow
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            color: Theme.sunken
-            border.color: Theme.border
-            border.width: 1
-            bottomLeftRadius: Theme.lipRadius
-            bottomRightRadius: Theme.lipRadius
-        }
-
-        // Views keep their final size, so the panel reveals them as it grows
-        Item {
-            anchors.fill: parent
-            anchors.topMargin: Theme.panelTuck + Theme.dockHeight
-            clip: true
-
-            Item {
-                id: panelViews
-
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: root.panelWidth
-                height: parent.height
-
-                LauncherView {
-                    id: launcher
-                    viewId: "launcher"
-                    active: root.panel === launcher
-                }
-                SoundView {
-                    id: sound
-                    viewId: "sound"
-                    active: root.panel === sound
-                }
-                NetworkView {
-                    id: network
-                    viewId: "network"
-                    active: root.panel === network
-                }
-                NotificationsView {
-                    id: notifications
-                    viewId: "notifications"
-                    active: root.panel === notifications
-                }
-                ClipboardView {
-                    id: clipboard
-                    viewId: "clipboard"
-                    active: root.panel === clipboard
-                }
-                WallpaperView {
-                    id: wallpaper
-                    viewId: "wallpaper"
-                    active: root.panel === wallpaper
-                }
-                PowerView {
-                    id: power
-                    viewId: "power"
-                    active: root.panel === power
-                }
-                MediaView {
-                    id: media
-                    viewId: "media"
-                    active: root.panel === media
-                }
-                VpnView {
-                    id: vpn
-                    viewId: "vpn"
-                    active: root.panel === vpn
-                }
-                ServerView {
-                    id: server
-                    viewId: "server"
-                    active: root.panel === server
-                }
-            }
-        }
-
-        // Cut by the drawer while it folds up, and faded with the bar, so the
-        // icons don't hang below the island while it closes
-        Item {
-            anchors.fill: parent
-            clip: true
-
-            Dock {
-                id: dock
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.topMargin: Theme.panelTuck
-                separated: root.panel !== null
-                opacity: root.header === bar ? 1 : 0
-
-                // One duration both ways: a Behavior reads a duration bound to
-                // the same condition before it updates
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Theme.fadeOutDuration
-                        easing.type: Easing.OutCubic
-                    }
+            // One duration both ways: a Behavior reads a duration bound to
+            // the same condition before it updates
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.fadeOutDuration
+                    easing.type: Easing.OutCubic
                 }
             }
         }
     }
 
-    RectangularShadow {
-        anchors.fill: shape
-        radius: shape.bottomLeftRadius
-        offset.y: 12
-        blur: 28
-        spread: -6
-        color: Theme.shadow
-    }
+    // The panel in the frame. Views keep their final size, so the frame
+    // reveals them as it grows.
+    Item {
+        x: (root.width - width) / 2
+        y: root.height + root.lipDepth - Math.min(Theme.frameInset, root.frameHeight) - height
+        width: Math.max(0, outline.lipWidth - 2 * Theme.frameInset)
+        height: root.frameHeight
+        clip: true
 
-    Rectangle {
-        id: shape
+        Item {
+            id: panelViews
 
-        anchors.fill: parent
-        color: Theme.surface
-        border.color: Theme.border
-        border.width: 1
-        topLeftRadius: root.topRadius
-        topRightRadius: root.topRadius
-        bottomLeftRadius: root.header.radius
-        bottomRightRadius: root.header.radius
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: root.panelWidth - 2 * Theme.frameInset
+            height: parent.height
 
-        Behavior on topLeftRadius {
-            NumberAnimation {
-                duration: Theme.morphDuration
-                easing.type: Theme.morphEasing
+            LauncherView {
+                id: launcher
+                viewId: "launcher"
+                active: root.panel === launcher
             }
-        }
-        Behavior on topRightRadius {
-            NumberAnimation {
-                duration: Theme.morphDuration
-                easing.type: Theme.morphEasing
+            SoundView {
+                id: sound
+                viewId: "sound"
+                active: root.panel === sound
             }
-        }
-        Behavior on bottomLeftRadius {
-            NumberAnimation {
-                duration: Theme.morphDuration
-                easing.type: Theme.morphEasing
+            NetworkView {
+                id: network
+                viewId: "network"
+                active: root.panel === network
             }
-        }
-        Behavior on bottomRightRadius {
-            NumberAnimation {
-                duration: Theme.morphDuration
-                easing.type: Theme.morphEasing
+            NotificationsView {
+                id: notifications
+                viewId: "notifications"
+                active: root.panel === notifications
+            }
+            ClipboardView {
+                id: clipboard
+                viewId: "clipboard"
+                active: root.panel === clipboard
+            }
+            WallpaperView {
+                id: wallpaper
+                viewId: "wallpaper"
+                active: root.panel === wallpaper
+            }
+            PowerView {
+                id: power
+                viewId: "power"
+                active: root.panel === power
+            }
+            MediaView {
+                id: media
+                viewId: "media"
+                active: root.panel === media
+            }
+            VpnView {
+                id: vpn
+                viewId: "vpn"
+                active: root.panel === vpn
+            }
+            ServerView {
+                id: server
+                viewId: "server"
+                active: root.panel === server
             }
         }
     }

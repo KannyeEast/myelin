@@ -6,7 +6,7 @@ import qs.registry
 import qs.services
 import qs.theme
 
-// Icons at the top of the drawer, right under the bar, one per state, in the
+// Icons in the lip of the island under the bar, one per state, in the
 // sections of dock.sections (Settings.dockSections) with a divider between
 // two sections. A panel opens below it, so the icons stay put whatever state
 // is open. A state that is off (island.states, vpn.enable, server.enable)
@@ -46,28 +46,19 @@ Item {
         };
     }
 
-    // A panel is open below: show the line between them
-    property bool separated: false
+    // The open icon's centre, for the frame's tab (IslandShape); it keeps
+    // the last one while no icon is open, so a sinking tab stays in place
+    property real openCentre: 0
 
     // The ids of each section that has an icon, in order
     readonly property var sections: Settings.dockSections.map(s => s.items.filter(m => IslandState.enabled(m))).filter(items => items.length > 0)
 
+    // The open state has an icon here: a panel opened by keybind or IPC whose
+    // view isn't in dock.sections gets no tab (openCentre would be stale)
+    readonly property bool openShown: sections.some(items => items.includes(IslandState.mode))
+
     implicitWidth: row.implicitWidth + 2 * Theme.dockPadding
     implicitHeight: Theme.dockHeight
-
-    Rectangle {
-        anchors.bottom: parent.bottom
-        width: parent.width
-        height: 1
-        color: Theme.hairline
-        opacity: root.separated ? 1 : 0
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.fadeInDuration
-            }
-        }
-    }
 
     Row {
         id: row
@@ -99,12 +90,16 @@ Item {
                 }
 
                 Row {
+                    id: icons
+
                     spacing: Theme.dockIconSpacing
 
                     Repeater {
                         model: section.modelData
 
                         DockItem {
+                            id: item
+
                             required property string modelData
                             readonly property var shows: root.live[modelData] ?? {}
 
@@ -112,6 +107,15 @@ Item {
                             path: shows.path ?? Icons[Views.byId(modelData)?.icon] ?? ""
                             color: shows.color ?? Theme.inkDim
                             count: shows.count ?? 0
+                            centreInDock: row.x + section.x + icons.x + x + width / 2
+
+                            Binding {
+                                target: root
+                                property: "openCentre"
+                                value: item.centreInDock
+                                when: item.open
+                                restoreMode: Binding.RestoreNone
+                            }
                         }
                     }
                 }

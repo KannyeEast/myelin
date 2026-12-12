@@ -666,10 +666,8 @@ The defaults:
 - `island.radius`: multiplies every corner radius of the island, 0 to 1.5; 0 is square.
 - `island.separator`: the line between the bar and the dock: `"groove"` (a dark line over a
   light one), `"hairline"` (one faded line) or `"auto"` (the groove on a dark surface, the
-  hairline on a light one). Checked, not drawn yet: it comes with the island's new outline
-  (design v2, phase D2a-2).
-- `island.shadow`: the drop shadow under the island; `false`: none. Checked, not switched yet
-  (with the new outline, like `island.separator`).
+  hairline on a light one).
+- `island.shadow`: the drop shadow under the island; `false`: none.
 - `island.fullscreen.hide`: a fullscreen window hides the rest notch on its monitor (and a side
   monitor's notch).
 - `island.fullscreen.notifications`: while the notch is hidden, `"wait"` keeps notification peeks
@@ -916,8 +914,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
 - `shell/shell.qml`: the lock screen (its first child), picks the main monitor, a wallpaper window
   and an idle dim per monitor, IPC handler, hands queued notifications to the peek
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, peeks), `Island`
-  (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing shape, Escape),
-  `Dock` and `DockItem` (the icons under the bar), `ClickCatcher` (closes a pinned state on a
+  (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing island, Escape),
+  `IslandShape` (its outline: edge sheet or floating bar, the dock's lip, the panel's frame
+  and tab, the separator, the shadow), `Dock` and `DockItem` (the icons under the bar), `ClickCatcher` (closes a pinned state on a
   click outside), `views/` (one file per state);
   `SideStrip` is the passive notch on the other monitors
 - `shell/registry/`: `Views`, the list of the island's views (ids, titles, dock icons, groups,
@@ -953,7 +952,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
 
 Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in the registry
 `shell/registry/Views.qml` (id, title, icon, group, the setting that turns it on), and the view
-in `IslandBody`'s drawer with its `viewId`. IslandState, the dock, the IPC and the settings
+in `IslandBody`'s panel frame with its `viewId`. IslandState, the dock, the IPC and the settings
 (`island.states`, `dock.sections`, `dock.items`) take it from the registry (its `group` is
 its section in the default dock: one of `groups`); only an icon that shows a state needs
 an entry in `Dock.live`.

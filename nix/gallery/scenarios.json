@@ -222,7 +222,7 @@
   },
 
   "scenarios": [
-    { "name": "rest/default", "desc": "The notch at rest: one dot per workspace, the active one a wider accent pill." },
+    { "name": "rest/default", "desc": "The notch at rest: hangs from the top edge with concave fillets; one dot per workspace, the active one a wider accent pill." },
     { "name": "rest/urgent", "desc": "An urgent workspace (brighter dot).", "world": { "compositor": { "workspaces": [{ "id": 1 }, { "id": 2, "active": true }, { "id": 3, "urgent": true }, { "id": 4 }] } } },
     { "name": "rest/one-workspace", "desc": "A single workspace.", "world": { "compositor": { "workspaces": [{ "id": 1, "active": true }] } } },
     { "name": "rest/many-workspaces", "desc": "Ten workspaces, one urgent.", "use": ["manyWorkspaces"] },
@@ -234,7 +234,7 @@
     { "name": "side/urgent", "desc": "Side strip with an urgent workspace.", "target": "side", "world": { "compositor": { "workspaces": [{ "id": 1, "active": true }, { "id": 2, "urgent": true }, { "id": 3 }] } } },
     { "name": "side/many", "desc": "Side strip with ten workspaces.", "target": "side", "use": ["manyWorkspaces"] },
 
-    { "name": "peek/volume", "desc": "Volume key: icon, level bar, percentage.", "steps": [["peek", "volume", { "level": 0.62, "muted": false }]] },
+    { "name": "peek/volume", "desc": "Volume key: icon, level bar, percentage. Peeks hang from the top edge like the notch, with concave fillets.", "steps": [["peek", "volume", { "level": 0.62, "muted": false }]] },
     { "name": "peek/volume-muted", "desc": "Volume peek while muted: speaker with an x, grey bar, \"Muted\".", "steps": [["peek", "volume", { "level": 0.62, "muted": true }]] },
     { "name": "peek/volume-zero", "desc": "Volume at 0%.", "steps": [["peek", "volume", { "level": 0, "muted": false }]] },
     { "name": "peek/volume-full", "desc": "Volume at 100% (a level above 100% fills the bar too).", "steps": [["peek", "volume", { "level": 1.0, "muted": false }]] },
@@ -250,7 +250,7 @@
     { "name": "peek/context-notification", "desc": "Full screen: a notification peek.", "target": "screen", "context": true, "steps": [["peek", "notification", { "entry": 0 }]] },
     { "name": "peek/over-fullscreen", "desc": "Full screen: a volume peek over a fullscreen window (the notch itself is hidden there).", "target": "screen", "context": true, "fullscreenWindow": true, "world": { "compositor": { "fullscreen": true } }, "steps": [["peek", "volume", { "level": 0.4, "muted": false }]] },
 
-    { "name": "bar/default", "desc": "The bar (desktop): workspace dots, clock in the middle, tray; the synth's LED panel in the free space; the dock under it in the registry's sections (find, connect, listen, look, system) with a divider between them.", "steps": [["open", "bar"]] },
+    { "name": "bar/default", "desc": "The bar (desktop): workspace dots, clock in the middle, tray; the synth's LED panel in the free space; the dock under it in the registry's sections (find, connect, listen, look, system) with a divider between them. Bar and dock are one outline: the dock is a lip with concave shoulders, a separator line (island.separator, groove on this dark palette) between them.", "steps": [["open", "bar"]] },
     { "name": "bar/silent", "desc": "The synth while nothing plays: dim dots, middle row faintly lit.", "world": { "spectrum": [] }, "steps": [["open", "bar"]] },
     { "name": "bar/synth-off", "desc": "bar.synth off: no LED panel.", "settings": { "bar": { "synth": false } }, "steps": [["open", "bar"]] },
     { "name": "bar/battery", "desc": "Laptop on battery: battery icon (bars by level) and percentage before the tray.", "use": ["laptop"], "steps": [["open", "bar"]] },
@@ -295,7 +295,7 @@
     { "name": "launcher/modes-off", "desc": "Calculator and run off: the placeholder without the Tab hint.", "settings": { "launcher": { "calculator": "off", "run": false } }, "steps": [["open", "launcher"]] },
     { "name": "launcher/context", "desc": "Full screen: the launcher over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "launcher"]] },
 
-    { "name": "sound/default", "desc": "Sound: volume with mute, one display's brightness, the apps playing (one).", "steps": [["open", "sound"]] },
+    { "name": "sound/default", "desc": "Sound: volume with mute, one display's brightness, the apps playing (one). The panel sits in the lip's sunken frame, which rises into a tab around the sound icon (no hover disc, accent glyph).", "steps": [["open", "sound"]] },
     { "name": "sound/muted", "desc": "Muted: \"Muted\" and the speaker with an x (also in the dock).", "world": { "audio": { "muted": true } }, "steps": [["open", "sound"]] },
     { "name": "sound/no-audio", "desc": "No default output (PipeWire not ready): volume 0, no mute button, no apps.", "world": { "audio": { "ready": false, "streams": [] } }, "steps": [["open", "sound"]] },
     { "name": "sound/apps-none", "desc": "Nothing playing: no APPS list.", "world": { "audio": { "streams": [] } }, "steps": [["open", "sound"]] },

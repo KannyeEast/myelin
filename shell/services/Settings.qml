@@ -92,11 +92,9 @@ Singleton {
                 },
                 // The line between the bar and the dock: "groove" (a dark line
                 // over a light one), "hairline" (one faded line), "auto" (the
-                // groove on a dark surface, the hairline on a light one).
-                // Not drawn yet (the island's outline, design v2 D2a-2)
+                // groove on a dark surface, the hairline on a light one)
                 separator: "auto",
-                // The drop shadow under the island (not switched yet: the
-                // island's outline, design v2 D2a-2)
+                // The drop shadow under the island
                 shadow: true,
                 // How opaque the bar, the dock and peeks are (0.8..1);
                 // panels 0.01 less

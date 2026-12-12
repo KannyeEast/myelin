@@ -62,8 +62,9 @@ PanelWindow {
         id: hitArea
 
         anchors.horizontalCenter: parent.horizontalCenter
-        // The header or the drawer, whichever is wider: a latched panel can
-        // outgrow a bar that narrowed while it was open
+        // The header or the dock's lip, whichever is wider (IslandShape
+        // keeps the lip inside the header, also when a latched panel is
+        // wider than a bar that narrowed while it was open)
         width: Math.max(body.width, body.drawerWidth)
         height: body.y + body.extent
 
