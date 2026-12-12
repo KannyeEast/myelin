@@ -146,10 +146,11 @@ Singleton {
                 // desktop), hidden only when there is none; "off" never
                 battery: "auto",
                 tray: {
-                    // "mono" draws the tray icons in the dim text colour,
+                    // "accent" draws the tray icons in the accent colour, "mono" in
+                    // the dim text colour, both with
                     // their own colours under the pointer and while an item
                     // asks for attention; "color" always in their own
-                    tint: "mono",
+                    tint: "accent",
                     // Most tray icons on the bar; the others go behind a +n
                     // chip that opens the tray list. 0: no count limit (the
                     // icons fold only when the bar would pass its width
@@ -472,7 +473,7 @@ Singleton {
                 oneOf: ["auto", "always", "off"]
             },
             "bar.tray.tint": {
-                oneOf: ["mono", "color"]
+                oneOf: ["accent", "mono", "color"]
             },
             "bar.tray.max": {
                 min: 0,

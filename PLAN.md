@@ -215,7 +215,7 @@ decided.
 2. Normal bar: workspaces, clock in the centre, tray and battery on the right, the battery at the outer edge
    after a 1 x 14 divider (the default zones, `bar.left/center/right`; `bar.battery`: only a laptop battery,
    also a UPS, or none; the keyboard layout's slot before the tray is empty until it is built). The tray
-   draws its icons dim (`bar.tray.tint` mono, a MultiEffect beside a hidden icon; not with the software
+   draws its icons in the accent colour (`bar.tray.tint` accent, owner 2026-12-13; or mono: dim; a MultiEffect beside a hidden icon; not with the software
    renderer, which draws no shaders) and in colour under the pointer or while one asks for attention (an
    accent dot under it). It folds into a `+n` chip before the bar passes 60 % of the output, or past
    `bar.tray.max` icons; `+n` opens the tray list (`TrayView`, registry entry `tray`), a row per folded

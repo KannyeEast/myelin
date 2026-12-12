@@ -12,7 +12,8 @@ import qs.theme
 // right click opens the item's menu, the wheel goes to the item (SNI
 // Scroll). The island stays open while the menu is. Hovered, it names the
 // app and its tooltip's first line in the caption slot. With bar.tray.tint
-// "mono" it is drawn in inkDim (desaturated, then coloured), in its own
+// "accent" (default) or "mono" it is drawn in the accent or inkDim
+// (desaturated, then coloured), in its own
 // colours under the pointer and while it asks for attention; an item asking
 // for attention also has an accent dot under it. Tray.qml answers what the
 // item is (needsAttention, nameOf, detailOf), so this file needs no
@@ -26,7 +27,7 @@ Item {
     // Drawn through the effect below. Not with the software renderer (the
     // gallery's offscreen run), which draws no shaders: the effect would
     // leave the icon blank, so it shows in its own colours there.
-    readonly property bool tinted: Settings.bar.tray.tint === "mono" && !hover.hovered && !attention && GraphicsInfo.api !== GraphicsInfo.Software
+    readonly property bool tinted: Settings.bar.tray.tint !== "color" && !hover.hovered && !attention && GraphicsInfo.api !== GraphicsInfo.Software
 
     implicitWidth: Theme.trayIconSize
     implicitHeight: Theme.trayIconSize
@@ -41,15 +42,16 @@ Item {
         visible: !root.tinted
     }
 
-    // Grey first (saturation -1), then coloured inkDim; a sibling of the
-    // hidden icon, not a layer.effect
+    // Colourised in the tint colour (colorization alone: MultiEffect applies
+    // saturation after it, so saturation -1 turned every tint grey); a
+    // sibling of the hidden icon, not a layer.effect
     MultiEffect {
         anchors.fill: icon
         source: icon
         visible: root.tinted
-        saturation: -1
+        saturation: 0
         colorization: 1
-        colorizationColor: Theme.inkDim
+        colorizationColor: Settings.bar.tray.tint === "accent" ? Theme.accent : Theme.inkDim
     }
 
     // Asks for attention: an accent dot under the icon

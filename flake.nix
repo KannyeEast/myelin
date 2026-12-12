@@ -174,7 +174,7 @@
             "unknown key colours"
             "bar.left should be array, not string"
             ''bar.battery should be one of "auto", "always", "off", not "sometimes"''
-            ''bar.tray.tint should be one of "mono", "color", not "grey"''
+            ''bar.tray.tint should be one of "accent", "mono", "color", not "grey"''
             "bar.tray.max should be a whole number, not 2.5"
             "island.hover.openDelay should be at least 0, not -1"
             "island.opacity should be at least 0.8, not 0.5"

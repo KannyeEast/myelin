@@ -593,7 +593,7 @@ The defaults:
   "bar": {
     "left": ["workspaces"], "center": ["clock"], "right": ["layout", "tray", "battery"],
     "synth": true, "caption": true, "battery": "auto",
-    "tray": { "tint": "mono", "max": 6 }
+    "tray": { "tint": "accent", "max": 6 }
   },
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
   "dock": { "sections": [], "items": [], "badges": true, "media": "always" },
@@ -715,9 +715,9 @@ The defaults:
   twice; an unknown name drops that list to its default.
 - `bar.battery`: `"auto"`: the battery only on a laptop; `"always"`: also another power source
   UPower reports (a UPS on a desktop), hidden only when there is none; `"off"`: never.
-- `bar.tray.tint`: `"mono"` draws the tray icons in the dim text colour (their own colours under
-  the pointer and while an item asks for attention; drawn by a shader, so the software renderer
-  shows them in colour); `"color"` always in their own colours.
+- `bar.tray.tint`: `"accent"` draws the tray icons in the accent colour, `"mono"` in the dim text
+  colour (both: their own colours under the pointer and while an item asks for attention; drawn by
+  a shader, so the software renderer shows them in colour); `"color"` always in their own colours.
 - `bar.tray.max`: most tray icons on the bar (a whole number); the others fold into `+n`. `0`: no
   count limit, they fold only when the bar would pass 60 % of the output.
 - `bar.synth`: the LED panel in the bar's free space, following the spectrum; `false` hides it and
