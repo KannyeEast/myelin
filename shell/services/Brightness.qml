@@ -575,8 +575,51 @@ Singleton {
         }
     }
 
-    onViewingChanged: if (viewing)
-        refresh()
+    // Opening the view reads everything again, but only after the island's
+    // open animation: each DDC read starts a ddcutil process, and starting a
+    // process forks this (big) process on the UI thread, which made the
+    // morph stutter every time (owner 2026-12-12, three monitors). The DDC
+    // monitors are then read one after another, not all at once.
+    onViewingChanged: {
+        ddcStep.stop();
+        if (viewing)
+            viewRefresh.restart();
+        else
+            viewRefresh.stop();
+    }
+
+    Timer {
+        id: viewRefresh
+
+        // Longer than the open morph (200 ms) and its content fade
+        interval: 300
+        onTriggered: {
+            for (const d of root.sysDevices)
+                root.readSysfs(d);
+            root.ddcQueue = root.ddcDevices.slice();
+            ddcStep.restart();
+        }
+    }
+
+    // DDC monitors still to read after opening, one per step
+    property var ddcQueue: []
+
+    Timer {
+        id: ddcStep
+
+        interval: 120
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            const d = root.ddcQueue.shift();
+            if (!d) {
+                stop();
+                return;
+            }
+            d.readWanted = true;
+            root.kick(d);
+        }
+    }
 
     // brightness.ddc turned on or off (after the first scan)
     readonly property bool ddcOn: config.ddc
