@@ -10,6 +10,15 @@ import qs.island.views
 // moves, and states with more to show open their panel below it, in the
 // lip's sunken frame. IslandShape draws all of it as one outline from the
 // animated numbers here. Views cross-fade inside the header and the panel.
+//
+// Motion (design v2 "Motion"): every number of the shape has a Behavior, so
+// a change retargets from wherever the shape is, never restarts. Their
+// duration and curve come from IslandState.motion (open, close, switch,
+// peek, resize), which IslandState.go() sets before it changes the mode. A
+// Behavior reads its duration when its target moves, before bindings on the
+// same change update: never bind a duration to the mode, the header or the
+// panel here, only to IslandState.motion.
+//
 // The root is the island's focus scope: it holds the keyboard focus whenever
 // no text field does (also after a focused field hides), and Escape that no
 // field took closes the island.
@@ -51,7 +60,45 @@ FocusScope {
     property real cornerRadius: header.radius
     property real lipWidth: panel ? panelWidth : dock.implicitWidth
     property real lipBand: header === bar ? Theme.dockHeight + 2 * Theme.dockMargin : 0
-    property real frameHeight: header === bar && panel ? panel.implicitHeight : 0
+    property real frameHeight: settledHeight
+
+    // The panel's height as its frame takes it (design v2 "Lists settle"):
+    // a new mode's at once, with the morph; the same panel growing at once,
+    // shrinking only after it kept still shrinkDelay, so a list filtering
+    // as you type doesn't bob on every key
+    property real settledHeight: 0
+    property string settledMode: "rest"
+    readonly property real panelHeight: panels[IslandState.mode]?.implicitHeight ?? 0
+
+    onPanelHeightChanged: settle()
+    Connections {
+        target: IslandState
+
+        function onModeChanged(): void {
+            root.settle();
+        }
+    }
+
+    // Reads the mode and the panel itself: a handler may run before the
+    // bindings on the same change (panelHeight) update
+    function settle(): void {
+        const target = root.panels[IslandState.mode]?.implicitHeight ?? 0;
+        if (IslandState.mode !== settledMode || target >= settledHeight) {
+            shrink.stop();
+            settledMode = IslandState.mode;
+            settledHeight = target;
+        } else {
+            shrink.restart();
+        }
+    }
+
+    Timer {
+        id: shrink
+
+        interval: Theme.shrinkDelay
+        onTriggered: root.settledHeight = root.panels[IslandState.mode]?.implicitHeight ?? 0
+    }
+
     // The frame's inset grows with it, so the lip deepens smoothly
     readonly property real lipDepth: lipBand + frameHeight + Math.min(Theme.frameInset, frameHeight)
 
@@ -64,6 +111,7 @@ FocusScope {
     // A registry entry without a view opens only the bar; a view without an
     // entry never opens
     Component.onCompleted: {
+        settle();
         for (const id of Views.ids) {
             if (!(id in panels))
                 console.warn(`island: ${id} has no view in IslandBody`);
@@ -85,6 +133,10 @@ FocusScope {
         }
     }
 
+    // The dock's x: centred, on a whole px so its glyphs stay sharp (the
+    // tab is placed from it, so it sits exactly on the open glyph)
+    readonly property real dockX: Math.round((width - dock.width) / 2)
+
     // The lip as drawn: Island sizes its hit area to the wider of it and the
     // header (IslandShape keeps it inside the header, also when a latched
     // panel is wider than a bar that narrowed)
@@ -99,45 +151,44 @@ FocusScope {
 
     Behavior on width {
         NumberAnimation {
-            duration: Theme.morphDuration
-            easing.type: Theme.morphEasing
+            duration: Theme.morph(IslandState.motion)
+            easing.type: Theme.morphCurve(IslandState.motion)
         }
     }
     Behavior on height {
         NumberAnimation {
-            duration: Theme.morphDuration
-            easing.type: Theme.morphEasing
+            duration: Theme.morph(IslandState.motion)
+            easing.type: Theme.morphCurve(IslandState.motion)
         }
     }
     Behavior on y {
         NumberAnimation {
-            duration: Theme.morphDuration
-            easing.type: Theme.morphEasing
+            duration: Theme.morph(IslandState.motion)
+            easing.type: Theme.morphCurve(IslandState.motion)
         }
     }
-
     Behavior on cornerRadius {
         NumberAnimation {
-            duration: Theme.morphDuration
-            easing.type: Theme.morphEasing
+            duration: Theme.morph(IslandState.motion)
+            easing.type: Theme.morphCurve(IslandState.motion)
         }
     }
     Behavior on lipWidth {
         NumberAnimation {
-            duration: Theme.morphDuration
-            easing.type: Theme.morphEasing
+            duration: Theme.morph(IslandState.motion)
+            easing.type: Theme.morphCurve(IslandState.motion)
         }
     }
     Behavior on lipBand {
         NumberAnimation {
-            duration: Theme.morphDuration
-            easing.type: Theme.morphEasing
+            duration: Theme.morph(IslandState.motion)
+            easing.type: Theme.morphCurve(IslandState.motion)
         }
     }
     Behavior on frameHeight {
         NumberAnimation {
-            duration: Theme.morphDuration
-            easing.type: Theme.morphEasing
+            duration: Theme.morph(IslandState.motion)
+            easing.type: Theme.morphCurve(IslandState.motion)
         }
     }
 
@@ -153,13 +204,28 @@ FocusScope {
         headerY: root.y
         cornerR: root.cornerRadius
         filletR: Theme.edgeFillet * Math.max(0, 1 - root.y / Theme.floatGap)
-        lipW: root.lipWidth
+        // Never wider than the header leaves room for: the lip grows out
+        // of the bar as the header widens and folds in as it narrows, so
+        // the header's bottom corners keep their curve all the way
+        // (IslandShape would square them to fit a wider lip)
+        lipW: Math.max(0, Math.min(root.lipWidth, root.width - Theme.lipClearance))
         lipDepth: root.lipDepth
         frameH: root.frameHeight
         // Centred on the open icon (the last one while the frame closes); it
         // reaches one px above the icon's disc, and rises and sinks with the
-        // frame
-        tabX: dock.openCentre - dock.width / 2
+        // frame. Placed from the glyph as drawn (the dock sits at dockX,
+        // whole px). It slides only on a panel switch; opened from the bar
+        // it is at its icon at once.
+        tabX: root.dockX + dock.openCentre - root.width / 2
+
+        Behavior on tabX {
+            enabled: IslandState.motion === "switch"
+
+            NumberAnimation {
+                duration: Theme.morphSwitch
+                easing.type: Theme.morphEasing
+            }
+        }
         // No tab for a panel without a dock icon; while closing (no panel)
         // the tab sinks with the frame where it was
         tabRise: dock.openShown || !root.panel ? Math.min(root.frameHeight, Theme.dockMargin + (Theme.dockHeight + Theme.dockItemSize) / 2 + 1) : 0
@@ -168,6 +234,8 @@ FocusScope {
     // The dock's band of the lip: cut by it while it folds up, and faded
     // with the bar, so the icons don't hang below the island while it closes
     Item {
+        id: dockBand
+
         x: (root.width - width) / 2
         y: root.height
         width: outline.lipWidth
@@ -177,16 +245,16 @@ FocusScope {
         Dock {
             id: dock
 
-            anchors.horizontalCenter: parent.horizontalCenter
+            x: root.dockX - dockBand.x
             y: Theme.dockMargin
             opacity: root.header === bar ? 1 : 0
 
-            // One duration both ways: a Behavior reads a duration bound to
-            // the same condition before it updates
+            // In quickly with the bar, out more slowly as the lip folds up
+            // (only a close takes the bar away)
             Behavior on opacity {
                 NumberAnimation {
-                    duration: Theme.fadeOutDuration
-                    easing.type: Easing.OutCubic
+                    duration: IslandState.motion === "close" ? Theme.dockFadeOut : Theme.dockFadeIn
+                    easing.type: Easing.Linear
                 }
             }
         }

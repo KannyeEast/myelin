@@ -18,8 +18,12 @@ Item {
     property int count: 0
 
     readonly property bool open: IslandState.mode === mode
-    // Its centre in the dock, for the tab (set by Dock)
+    // Its glyph's centre in the dock, for the tab (set by Dock)
     property real centreInDock: 0
+    // The glyph's centre in this item: centring rounds the glyph to whole
+    // px (anchors.alignWhenCentered), so it can sit half a px off the
+    // item's centre
+    readonly property real glyphCentre: glyph.x + glyph.width / 2
 
     implicitWidth: Theme.dockItemSize
     implicitHeight: Theme.dockItemSize

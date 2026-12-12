@@ -70,12 +70,15 @@ Singleton {
                     // keybinds, IPC and peeks open the island
                     open: true,
                     // ms the pointer rests on the notch before the bar opens,
-                    // and after it left the hover-opened bar before it closes
-                    openDelay: 40,
-                    closeDelay: 250
+                    // and after it left the hover-opened bar (bar, dock and
+                    // an open panel count as one area) before it closes
+                    openDelay: 120,
+                    closeDelay: 350
                 },
                 // A state opened on purpose (keybind, dock click) closes this
-                // many ms after the pointer left it, unless a text field is open
+                // many ms after the pointer left it, unless a text field is
+                // open; 0: it never closes on leave (Escape, a click outside
+                // or its action done close it)
                 closeDelay: 3000,
                 // A keybind pressed on another monitor moves the keyboard focus
                 // to the island's; when the island closes, the focus goes back
@@ -102,6 +105,13 @@ Singleton {
                 // Multiplies every corner radius of the island (0..1.5);
                 // 0 is square
                 radius: 1,
+                // How the island moves: "full"; "reduced": the shape jumps,
+                // content still fades, nothing rises or slides; "off":
+                // nothing animates, states switch in one frame
+                motion: "full",
+                // Divides every duration (0.5..2): 2 is twice as fast, 0.5
+                // half as fast
+                speed: 1,
                 fullscreen: {
                     // A fullscreen window on the island's output (a video)
                     // hides the rest notch and the hover zone; on a side
@@ -412,6 +422,13 @@ Singleton {
                 min: 0,
                 max: 1.5
             },
+            "island.motion": {
+                oneOf: ["full", "reduced", "off"]
+            },
+            "island.speed": {
+                min: 0.5,
+                max: 2
+            },
             "island.fullscreen.notifications": {
                 oneOf: ["wait", "show"]
             },
@@ -685,6 +702,8 @@ Singleton {
     readonly property bool islandShadow: values.island.shadow
     readonly property real islandOpacity: values.island.opacity
     readonly property real islandRadius: values.island.radius
+    readonly property string islandMotion: values.island.motion
+    readonly property real islandSpeed: values.island.speed
     readonly property bool fullscreenHide: values.island.fullscreen.hide
     readonly property string fullscreenNotifications: values.island.fullscreen.notifications
     readonly property var bar: values.bar

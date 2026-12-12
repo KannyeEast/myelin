@@ -420,12 +420,15 @@ ShellRoot {
         onTriggered: root.step()
     }
 
-    // Twice the longest of the island's motions (morph, fade out then in),
-    // then until no image loads (at most 3 s more)
+    // Twice the longest of the island's motions (island.motion and
+    // island.speed applied: the open morph, content coming in, a list
+    // settling), then until no image loads (at most 3 s more)
+    readonly property int settleTime: 2 * Math.max(Theme.morphOpen, Theme.contentDelay + Math.max(Theme.fadeInDuration, Theme.contentMove), Theme.shrinkDelay + Theme.resizeDuration, Theme.dockFadeOut, Theme.quickDuration) + 40
+
     Timer {
         id: settleTimer
 
-        interval: 2 * Math.max(Theme.morphDuration, Theme.fadeOutDuration + Theme.fadeInDuration, Theme.quickDuration) + 40
+        interval: root.settleTime
         onTriggered: {
             if (root.loadingImages(screen) > 0 && root.settleWaited < 3000) {
                 root.settleWaited += 100;
@@ -433,7 +436,7 @@ ShellRoot {
                 restart();
                 return;
             }
-            interval = 2 * Math.max(Theme.morphDuration, Theme.fadeOutDuration + Theme.fadeInDuration, Theme.quickDuration) + 40;
+            interval = root.settleTime;
             stepTimer.interval = 30;
             stepTimer.restart();
         }

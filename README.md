@@ -152,9 +152,11 @@ binds {
 
 A state opened by IPC or a click is pinned: it takes the keyboard, closes on Escape or a click
 anywhere outside it, and closes on its own `island.closeDelay` after the pointer left it, unless a
-text field, a Bluetooth pairing prompt or a tray menu is open. Hovering the top edge opens the bar
+text field, a Bluetooth pairing prompt or a tray menu is open (with `island.closeDelay: 0` it never
+closes on leave: only Escape, a click outside or its action done close it). Hovering the top edge opens the bar
 without the keyboard (`island.hover.openDelay` ms after the pointer got there); it closes
-`island.hover.closeDelay` ms after the pointer leaves. With `island.hover.open: false` the pointer
+`island.hover.closeDelay` ms after the pointer leaves the island (bar, dock and an open panel count
+as one area). With `island.hover.open: false` the pointer
 opens nothing: only keybinds, IPC and peeks open the island.
 
 A keybind pressed while another monitor has the focus moves the focus to the island's monitor (niri
@@ -556,11 +558,12 @@ The defaults:
     "states": [
       "launcher", "clipboard", "network", "sound", "media", "wallpaper", "notifications", "power"
     ],
-    "hover": { "open": true, "openDelay": 40, "closeDelay": 250 },
+    "hover": { "open": true, "openDelay": 120, "closeDelay": 350 },
     "closeDelay": 3000,
     "restoreFocus": true,
     "peek": { "volume": 1500, "brightness": 1500, "keyboard": 1500 },
     "separator": "auto", "shadow": true, "opacity": 0.97, "radius": 1,
+    "motion": "full", "speed": 1,
     "fullscreen": { "hide": true, "notifications": "wait" }
   },
   "bar": {
@@ -654,7 +657,8 @@ The defaults:
 - `island.hover.openDelay`, `island.hover.closeDelay`: ms the pointer rests on the notch before
   the bar opens, and ms after it left a hover-opened bar until it closes (whole numbers, 0 or
   more).
-- `island.closeDelay`: ms after the pointer left a pinned state until it closes.
+- `island.closeDelay`: ms after the pointer left a pinned state until it closes; `0`: a pinned
+  state never closes on leave (Escape, a click outside or its action done close it).
 - `island.restoreFocus`: a keybind on another monitor moved the focus to the island's; when the
   island closes, the focus goes back to that monitor's window. `false`: it stays on the island's
   monitor.
@@ -664,6 +668,13 @@ The defaults:
   light key stays.
 - `island.opacity`: how opaque the bar, the dock and peeks are, 0.8 to 1; panels are 0.01 less.
 - `island.radius`: multiplies every corner radius of the island, 0 to 1.5; 0 is square.
+- `island.motion`: how the island moves. `"full"`: the shape morphs (open 200 ms, close 150 ms,
+  panel to panel 180 ms, peeks 180 ms in) and content fades in during the morph, rising 4 px or
+  sliding 12 px towards the new dock icon; `"reduced"`: the shape jumps, content still fades,
+  nothing rises, slides or pulses; `"off"`: nothing animates, states switch in one frame.
+- `island.speed`: divides every duration of the island's motion, 0.5 to 2: `2` is twice as
+  fast, `0.5` half as fast (the design calls it a multiplier; a speed that slows down when
+  raised reads backwards).
 - `island.separator`: the line between the bar and the dock: `"groove"` (a dark line over a
   light one), `"hairline"` (one faded line) or `"auto"` (the groove on a dark surface, the
   hairline on a light one).

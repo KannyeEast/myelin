@@ -5,6 +5,7 @@ import Quickshell
 
 import qs.registry
 import qs.services
+import qs.theme
 
 // What the island shows. IPC, hover and events only go through here.
 //
@@ -25,6 +26,25 @@ Singleton {
 
     property string mode: "rest"
     readonly property bool expanded: mode !== "rest"
+
+    // How the island moves into the mode it shows (IslandBody's shape and
+    // the views read it): "open" to a higher state (rest < peek < bar <
+    // panel), "close" to a lower one, "switch" from panel to panel, "peek"
+    // for a peek coming in over the notch or changing its size, and
+    // "resize" once the morph is over (the shape following its content: a
+    // list filtering, a tray icon coming). Only go() writes it, and always
+    // before the mode: a Behavior reads its duration when its target moves,
+    // so the kind must be in place by then.
+    property string motion: "resize"
+    // A panel switch: 1 when the new panel's dock icon is right of the old
+    // one's, -1 left of it; 0 for anything else or a panel without an icon
+    property int motionDir: 0
+
+    // The dock's icons as it shows them: the sections of dock.sections
+    // without the states that are off, empty ones dropped; and all of them in
+    // one row, left to right
+    readonly property var dockSections: Settings.dockSections.map(s => s.items.filter(m => root.enabled(m))).filter(items => items.length > 0)
+    readonly property var dockOrder: dockSections.reduce((all, items) => all.concat(items), [])
 
     // Opened on purpose; see above
     property bool pinned: false
@@ -108,7 +128,7 @@ Singleton {
             return;
         }
         endPeek("opened");
-        mode = m;
+        go(m);
         pinned = !(byHover ?? false);
     }
 
@@ -119,8 +139,31 @@ Singleton {
     // Closes with a reason for a peek that is showing (see peekEnded)
     function closeWith(reason: string): void {
         endPeek(reason);
-        mode = "rest";
+        go("rest");
         pinned = false;
+    }
+
+    // Where a mode stands: rest 0, peek 1, bar 2, a panel 3
+    function rank(m: string): int {
+        return m === "rest" ? 0 : m === "peek" ? 1 : m === "bar" ? 2 : 3;
+    }
+
+    // The one place the mode changes: the kind of motion and its direction
+    // first, then the mode. A peek replacing a peek counts as a peek motion
+    // (its size may change); any other mode that stays leaves the motion.
+    function go(m: string): void {
+        const from = mode;
+        if (m === from && m !== "peek")
+            return;
+        const r = rank(m);
+        const r0 = rank(from);
+        motion = r === 3 && r0 === 3 ? "switch" : r < r0 ? "close" : m === "peek" ? "peek" : "open";
+        const a = dockOrder.indexOf(from);
+        const b = dockOrder.indexOf(m);
+        motionDir = motion === "switch" && a >= 0 && b >= 0 ? Math.sign(b - a) : 0;
+        decay.interval = Theme.morph(motion);
+        decay.restart();
+        mode = m;
     }
 
     // The one place a peek ends: tells peekEnded, stops its timer
@@ -160,7 +203,7 @@ Singleton {
         peekKind = kind;
         peekData = data;
         peekDuration = (duration ?? -1) >= 0 ? duration : Settings.peekDurations[kind] ?? 0;
-        mode = "peek";
+        go("peek");
         pinned = false;
         restartPeek();
     }
@@ -213,7 +256,7 @@ Singleton {
             return;
         }
         endPeek("clicked");
-        mode = m;
+        go(m);
         pinned = true;
     }
 
@@ -235,6 +278,13 @@ Singleton {
             if (!root.enabled(root.mode))
                 root.close();
         }
+    }
+
+    // The morph is over: what changes size from now on follows its content
+    Timer {
+        id: decay
+
+        onTriggered: root.motion = "resize"
     }
 
     Timer {

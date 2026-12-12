@@ -242,16 +242,68 @@ Singleton {
     // The idle dim's fade to idle.dimOpacity
     readonly property int idleDimDuration: 1000
 
-    // Motion
-    readonly property int morphDuration: 170
+    // Motion (design v2 "Motion"), in ms with island.motion and island.speed
+    // applied: every duration is divided by the speed; "reduced" makes the
+    // shape jump (geometry 0) and drops rise, slide and pulse; "off" drops
+    // the fades too. Animations use only these, never a literal.
+    readonly property string motion: Settings.islandMotion
+    readonly property real speed: Settings.islandSpeed
+
+    // A duration of the shape (geometry): only with full motion
+    function geometry(ms: int): int {
+        return motion === "full" ? Math.round(ms / speed) : 0;
+    }
+    // A fade, or a small thing (dots, toggles, highlights): not with "off"
+    function fade(ms: int): int {
+        return motion === "off" ? 0 : Math.round(ms / speed);
+    }
+
+    // The shape: opening or growing (rest -> bar or peek, bar -> panel,
+    // peek -> panel), closing (anything -> rest, panel -> bar), panel ->
+    // panel (height only), a peek in or a peek changing size; and the size
+    // following its content (a list filtering, a tray icon coming)
+    readonly property int morphOpen: geometry(200)
+    readonly property int morphClose: geometry(150)
+    readonly property int morphSwitch: geometry(180)
+    readonly property int morphPeek: geometry(180)
+    readonly property int resizeDuration: geometry(120)
+    // A panel shrinking with its list waits this long for the next key, so
+    // it doesn't bob while typing; growing starts at once. Also with less
+    // motion (a jumping panel bobs too).
+    readonly property int shrinkDelay: Math.round(80 / speed)
     readonly property int morphEasing: Easing.OutQuart
-    readonly property int fadeInDuration: 110
-    readonly property int fadeOutDuration: 60
-    // Small things inside a view: dots, toggles, row highlights
-    readonly property int quickDuration: 100
+    readonly property int morphCloseEasing: Easing.OutCubic
+
+    // Duration and curve of one kind of motion (IslandState.motion): "open",
+    // "close", "switch", "peek" or "resize"
+    function morph(kind: string): int {
+        return kind === "open" ? morphOpen : kind === "close" ? morphClose : kind === "switch" ? morphSwitch : kind === "peek" ? morphPeek : resizeDuration;
+    }
+    function morphCurve(kind: string): int {
+        return kind === "close" || kind === "resize" ? morphCloseEasing : morphEasing;
+    }
+
+    // Content arrives during the morph: the old view fades out (linear),
+    // the new one starts contentDelay after the change and fades in; both
+    // move contentRise down into the new shape, or contentSlide sideways on
+    // a panel switch, over contentMove
+    readonly property int fadeOutDuration: fade(60)
+    readonly property int fadeInDuration: fade(110)
+    readonly property int contentDelay: fade(60)
+    readonly property int contentMove: geometry(180)
+    readonly property int contentRise: motion === "full" ? 4 : 0
+    readonly property int contentSlide: motion === "full" ? 12 : 0
+    // The dock fades in with the bar, and out more slowly as it folds away
+    readonly property int dockFadeIn: fade(80)
+    readonly property int dockFadeOut: fade(120)
+    // Small things inside a view: dots, toggles, row highlights, the lit
+    // dock icon
+    readonly property int quickDuration: fade(100)
+    // The bell badge when something arrives while the island is open
+    readonly property int pulseDuration: geometry(240)
     // A hover fill on rows and controls fades in, then out more slowly
-    readonly property int hoverIn: 100
-    readonly property int hoverOut: 160
+    readonly property int hoverIn: fade(100)
+    readonly property int hoverOut: fade(160)
     // A danger button's second step waits this long for the second click
     readonly property int confirmTimeout: 2000
 }

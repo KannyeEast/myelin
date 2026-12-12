@@ -130,11 +130,16 @@ Item {
             const fT = fB - fh;
             const rF = Math.min(Theme.frameRadius, fh / 2, Math.max(0, fR - fL) / 2);
             const r0 = clamp(rise, 0, fT - yBo);
-            const f = Math.min(Theme.tabFillet, r0 / 2);
+            const f0 = Math.min(Theme.tabFillet, r0 / 2);
             const tw = Theme.tabWidth;
-            const lo = fL + rF + f + tw / 2;
-            const hi = fR - rF - f - tw / 2;
-            const up = lo <= hi ? r0 : 0;
+            const lo = fL + rF + f0 + tw / 2;
+            const hi = fR - rF - f0 - tw / 2;
+            // The tab sinks into the frame as a side of it comes within a
+            // tab's width (a closing lip narrowing past the open icon),
+            // instead of being pushed along by that side
+            const room = Math.min(cx + tx - lo, hi - cx - tx);
+            const up = lo <= hi ? r0 * clamp(room / tw, 0, 1) : 0;
+            const f = Math.min(f0, up / 2);
             const tc = clamp(cx + tx, lo, Math.max(lo, hi));
             const tr = Math.min(Theme.tabRadius, Math.max(0, up - f), tw / 2);
             const tL = tc - tw / 2;

@@ -18,18 +18,39 @@ Item {
     visible: opacity > 0
     enabled: active
 
+    // Where the content sits while it comes or goes: contentRise up, or on
+    // a panel switch contentSlide to one side (IslandState.motionDir: the
+    // old view moves away from the new dock icon's side, the new one comes
+    // from it)
+    transform: Translate {
+        id: shift
+    }
+
     Component.onCompleted: opacity = active ? 1 : 0
 
-    // The view going away fades first; the one coming in waits for it, so the
-    // two never show on top of each other while the shape morphs. Explicit
-    // animations, not a Behavior: a Behavior reads durations bound to `active`
-    // before they update, so each side got the other's timing.
+    // Content arrives during the morph (design v2 "Motion"): the view going
+    // away fades out linearly at once; the one coming in starts
+    // contentDelay later, while the shape is still landing. Explicit
+    // animations, not a Behavior: a Behavior reads durations bound to
+    // `active` before they update, so each side got the other's timing.
+    // IslandState sets the motion before the mode, so it is current here.
     onActiveChanged: {
+        const sideways = IslandState.motion === "switch";
+        const slide = sideways ? IslandState.motionDir * Theme.contentSlide : 0;
+        const rise = sideways ? 0 : -Theme.contentRise;
         if (active) {
             fadeOut.stop();
+            // A view that was gone starts from its side; one still fading
+            // out turns around where it is
+            if (opacity === 0) {
+                shift.x = slide;
+                shift.y = rise;
+            }
             fadeIn.restart();
         } else {
             fadeIn.stop();
+            outX.to = -slide;
+            outY.to = rise;
             fadeOut.restart();
         }
     }
@@ -38,24 +59,58 @@ Item {
         id: fadeIn
 
         PauseAnimation {
-            duration: Theme.fadeOutDuration
+            duration: Theme.contentDelay
         }
-        NumberAnimation {
-            target: root
-            property: "opacity"
-            to: 1
-            duration: Theme.fadeInDuration
-            easing.type: Easing.OutCubic
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "opacity"
+                to: 1
+                duration: Theme.fadeInDuration
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: shift
+                property: "x"
+                to: 0
+                duration: Theme.contentMove
+                easing.type: Theme.morphEasing
+            }
+            NumberAnimation {
+                target: shift
+                property: "y"
+                to: 0
+                duration: Theme.contentMove
+                easing.type: Theme.morphEasing
+            }
         }
     }
 
-    NumberAnimation {
+    ParallelAnimation {
         id: fadeOut
 
-        target: root
-        property: "opacity"
-        to: 0
-        duration: Theme.fadeOutDuration
-        easing.type: Easing.OutCubic
+        NumberAnimation {
+            target: root
+            property: "opacity"
+            to: 0
+            duration: Theme.fadeOutDuration
+            easing.type: Easing.Linear
+        }
+        NumberAnimation {
+            id: outX
+
+            target: shift
+            property: "x"
+            duration: Theme.fadeOutDuration
+            easing.type: Easing.Linear
+        }
+        NumberAnimation {
+            id: outY
+
+            target: shift
+            property: "y"
+            duration: Theme.fadeOutDuration
+            easing.type: Easing.Linear
+        }
     }
 }

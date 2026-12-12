@@ -84,7 +84,7 @@ decided.
 - **Design v2 (owner, 2026-12-12)**, from the designer's v2 pages, built in phases (foundation first).
   Where it conflicts with earlier choices: a pinned panel still closes `island.closeDelay` after
   the pointer leaves (the design's "a click- or key-opened panel never closes on leave" becomes a
-  setting; the hover-opened bar takes the design's hover intent, 120/350 ms); the wallpaper still
+  setting, `island.closeDelay: 0`; the hover-opened bar takes the design's hover intent, 120/350 ms); the wallpaper still
   applies on Enter (live preview stays `wallpaper.preview`); the bar gains clicks (battery opens
   Power, `+n` the tray list, the layout name switches on a click or scroll). Not taken: the
   clipboard pastes with Ctrl+V / Ctrl+Shift+V through wtype, not the design's Shift+Insert, which
@@ -135,18 +135,28 @@ decided.
 - Input mask = the visible island only (nothing while hidden over a fullscreen window, see "Fullscreen"). At rest, during a peek and while the bar is hover-opened, clicks
   elsewhere reach the windows below; while a state is pinned, the click catcher (below) takes them.
 - The morph is animated inside the surface; the surface itself does not resize per frame.
+- **Motion (design v2).** The shape retargets, never restarts: Behaviors in `IslandBody` whose duration
+  and curve come from `IslandState.motion`, the kind of the change (open 200 OutQuart, close 150
+  OutCubic, panel switch 180, peek 180, then resize 120 OutCubic), which `IslandState.go()` sets before
+  the mode. Content fades in from 60 ms during the morph (out 60 linear), rising 4 px, or on a panel
+  switch sliding 12 px by the dock's order; the tab slides only on a switch; a panel shrinking with its
+  list waits 80 ms. Tokens in `Theme`, with `island.motion` (full, reduced, off) and `island.speed`
+  (divides) folded in.
 - Opened by: a compositor keybind → quickshell IPC (`island open <state>`, `island toggle`), a dock icon (every
   state that is on has one), hovering the top edge (the bar; `island.hover.open`), events (a peek). A state
   that is off (`island.states`, `vpn.enable`, `server.enable`) opens by none of them and closes when turned off. The bar itself takes no clicks, only its
   workspace dots and tray icons.
 - **Pinned vs hover-opened.** A state opened on purpose (IPC, a dock click, a click on a peek, a
   Bluetooth pairing request) is pinned. Hovering the top edge opens the bar unpinned: it takes no keyboard and
-  closes 250 ms (`island.hover.closeDelay`) after the pointer leaves. A dock click on a hover-opened bar pins; `toggle` pins a hover-opened
+  closes 350 ms (`island.hover.closeDelay`) after the pointer leaves the island (bar, dock and an open
+  panel count as one area); it opens 120 ms (`island.hover.openDelay`) after the pointer reached the notch. A dock click on a hover-opened bar pins; `toggle` pins a hover-opened
   bar or a peek as the bar, and closes anything pinned.
 - **Auto-close.** A pinned state closes `island.closeDelay` (setting, 3 s) after the pointer is off the
   island, unless a text field is open (launcher, clipboard search, Wi-Fi password and join form, pairing code),
   a Bluetooth pairing prompt waits, or a tray menu is open. Opened by keybind with the pointer elsewhere, the
   time runs from the start; switching to another state restarts it; the pointer on the island stops it.
+  `island.closeDelay: 0` is the design's rule: a pinned state never closes on leave (Escape, a click
+  outside or its action done close it).
 - **Outside click.** Neither compositor tells a layer surface about clicks elsewhere (Hyprland's focus grab is
   Hyprland-only, niri gives on-demand focus only on a click). So while a state is pinned, a transparent
   overlay surface per monitor (`ClickCatcher`, namespace `myelin-catcher`) catches clicks; the main monitor's
