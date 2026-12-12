@@ -1,0 +1,168 @@
+import QtQuick
+import QtQuick.Layouts
+
+import qs.theme
+import qs.widgets
+
+// A text field: an optional leading glyph, the text (a placeholder while
+// empty), an optional count on the right and, with `password`, an eye
+// button that shows the text (hidden again when the field hides).
+// `underline`: a hairline under it (search fields over a list).
+//
+// Enter emits `accepted`, Esc `cancelled`. With `listKeys` (a search field
+// over a list) the keys for the list come out as signals too: Up/Down,
+// Ctrl+P/Ctrl+N and Shift+Tab/Tab move by one, PageUp/PageDown by a page,
+// Shift+Enter is `shiftAccepted`, Right at the end of the text (nothing
+// selected) goes `forward`, Left goes `back` while `backOnLeft` is set; a
+// panel's own keys go to `keyFilter` first (the launcher takes Tab there to
+// switch its mode). Without `listKeys`, Tab moves the focus as usual (a
+// form). The root is a FocusScope: forceActiveFocus() puts the focus in the
+// text.
+FocusScope {
+    id: root
+
+    property alias text: input.text
+    property alias readOnly: input.readOnly
+    property alias maximumLength: input.maximumLength
+    property string placeholder: ""
+    // An Icons path before the text; "" for none
+    property string glyph: ""
+    // The glyph in the accent (the launcher's calculator and command modes)
+    property bool glyphLit: false
+    // Right of the text, in inkMuted (e.g. a result count)
+    property string countText: ""
+    property bool password: false
+    property bool underline: false
+    property bool listKeys: false
+    // Left goes to the list instead of the cursor (a sub-list is open)
+    property bool backOnLeft: false
+    // function(event): true when the panel took the key (e.g. Alt+P); it runs
+    // before the keys above
+    property var keyFilter: null
+    // The password is shown in clear (the eye button)
+    property bool revealed: false
+
+    signal moved(delta: int)
+    signal paged(delta: int)
+    signal accepted
+    signal shiftAccepted
+    signal cancelled
+    signal forward
+    signal back
+
+    // Replaces the text, cursor at its end (the launcher's mode switch)
+    function setText(t: string): void {
+        input.text = t;
+        input.cursorPosition = input.length;
+    }
+
+    function reset(): void {
+        input.text = "";
+        input.forceActiveFocus();
+    }
+
+    // Keys are handled here, before the field's own: Enter isn't left to
+    // the field's accepted(), which would fire on Shift+Enter too, and with
+    // listKeys Tab must not move the focus away
+    function press(event: var): void {
+        const ctrl = event.modifiers & Qt.ControlModifier;
+        const shift = event.modifiers & Qt.ShiftModifier;
+        event.accepted = true;
+        if (keyFilter && keyFilter(event))
+            return;
+        if (event.key === Qt.Key_Escape)
+            cancelled();
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+            listKeys && shift ? shiftAccepted() : accepted();
+        else if (!listKeys)
+            event.accepted = false;
+        else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || ctrl && event.key === Qt.Key_P)
+            moved(-1);
+        else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || ctrl && event.key === Qt.Key_N)
+            moved(1);
+        else if (event.key === Qt.Key_PageUp)
+            paged(-1);
+        else if (event.key === Qt.Key_PageDown)
+            paged(1);
+        else if (event.key === Qt.Key_Right && !shift && input.cursorPosition === input.length && input.selectedText === "")
+            forward();
+        else if (event.key === Qt.Key_Left && !shift && backOnLeft)
+            back();
+        else
+            event.accepted = false;
+    }
+
+    Layout.fillWidth: true
+    implicitWidth: row.implicitWidth
+    implicitHeight: underline ? 36 : row.implicitHeight
+
+    onVisibleChanged: if (!visible)
+        revealed = false
+
+    RowLayout {
+        id: row
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: root.underline ? 6 : 0
+        anchors.rightMargin: root.underline ? 2 : 0
+        spacing: 10
+
+        Icon {
+            visible: root.glyph !== ""
+            implicitWidth: 14
+            implicitHeight: 14
+            path: root.glyph !== "" ? root.glyph : Icons.search
+            color: root.glyphLit ? Theme.accent : Theme.inkDim
+        }
+
+        TextInput {
+            id: input
+
+            Layout.fillWidth: true
+            // Room for the eye button's height, so the row doesn't jump
+            Layout.minimumHeight: root.password ? Theme.iconButtonSize : 0
+            focus: true
+            activeFocusOnTab: !root.listKeys
+            verticalAlignment: TextInput.AlignVCenter
+            echoMode: root.password && !root.revealed ? TextInput.Password : TextInput.Normal
+            color: Theme.ink
+            selectionColor: Theme.selection
+            selectedTextColor: Theme.ink
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSize
+            clip: true
+
+            Keys.onPressed: event => root.press(event)
+
+            Label {
+                anchors.fill: parent
+                visible: input.text === "" && root.placeholder !== ""
+                verticalAlignment: Text.AlignVCenter
+                text: root.placeholder
+                color: Theme.inkMuted
+            }
+        }
+
+        Label {
+            visible: root.countText !== ""
+            text: root.countText
+            color: Theme.inkMuted
+            font.pixelSize: Theme.smallFontSize
+        }
+
+        IconButton {
+            visible: root.password
+            icon: root.revealed ? Icons.eyeOff : Icons.eye
+            name: root.revealed ? "Hide password" : "Show password"
+            onClicked: root.revealed = !root.revealed
+        }
+    }
+
+    Hairline {
+        anchors.bottom: parent.bottom
+        width: parent.width
+        visible: root.underline
+    }
+}

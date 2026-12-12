@@ -4,7 +4,9 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 
+import qs.controls
 import qs.island
+import qs.patterns
 import qs.services
 import qs.theme
 import qs.widgets
@@ -12,10 +14,10 @@ import qs.widgets
 // Clipboard: pinned entries, then the history, newest first; type to search
 // (every word, any case). Enter (or a click) does clipboard.onPick: paste
 // into the window below (default) or copy only; Shift+Enter does the other.
-// Alt+P pins or unpins, Shift+Delete deletes the entry; hovering a row shows
-// the same as buttons. Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P and
-// PageUp/PageDown move. "Clear history" asks for a second click (within 3 s)
-// and leaves pinned entries alone. Function now, look in the design pass.
+// Alt+P pins or unpins, Shift+Delete deletes the entry; hovering or selecting
+// a row shows the same as buttons. Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P and
+// PageUp/PageDown move. "Clear history" is a danger button: the first click
+// arms it ("Clear history?" for 2 s), the second clears; pinned entries stay.
 PanelView {
     id: root
 
@@ -27,7 +29,6 @@ PanelView {
     // selection on it
     property string selectedKey: ""
     property string lastQuery: ""
-    property bool confirmClear: false
     readonly property bool paste: config.onPick === "paste"
     // The island's window has the keyboard (Clipboard waits for it to go
     // before it pastes)
@@ -87,21 +88,15 @@ PanelView {
         return false;
     }
 
-    function clearHistory(): void {
-        if (!confirmClear) {
-            confirmClear = true;
-            confirmTimer.restart();
-            return;
-        }
-        confirmClear = false;
-        confirmTimer.stop();
-        Clipboard.clearHistory();
+    // The first click on "Clear history": the button asks for a second one
+    function armClear(): void {
+        clearButton.armed = true;
     }
 
     wantsKeyboard: true
     onActiveChanged: {
         if (active) {
-            confirmClear = false;
+            clearButton.armed = false;
             search.reset();
         }
     }
@@ -131,60 +126,12 @@ PanelView {
         value: root.windowActive
     }
 
-    Timer {
-        id: confirmTimer
-
-        interval: 3000
-        onTriggered: root.confirmClear = false
-    }
-
-    // Small clickable text in a row. The row checks `hovered` so a click here
-    // doesn't also count as one on the row.
-    component TextAction: Label {
-        id: action
-
-        readonly property bool hovered: actionHover.hovered
-
-        signal clicked
-
-        color: actionHover.hovered ? Theme.accent : Theme.inkDim
-        font.pixelSize: Theme.smallFontSize
-
-        HoverHandler {
-            id: actionHover
-        }
-
-        TapHandler {
-            onTapped: action.clicked()
-        }
-    }
-
-    // An icon that acts on a click, sized like a TextAction's text
-    component IconAction: Icon {
-        id: iconAction
-
-        readonly property bool hovered: iconActionHover.hovered
-
-        signal clicked
-
-        implicitWidth: Theme.smallFontSize
-        implicitHeight: Theme.smallFontSize
-        color: iconActionHover.hovered ? Theme.accent : Theme.inkDim
-
-        HoverHandler {
-            id: iconActionHover
-            margin: 2
-        }
-
-        TapHandler {
-            margin: 2
-            onTapped: iconAction.clicked()
-        }
-    }
-
-    SearchBox {
+    Field {
         id: search
 
+        glyph: Icons.search
+        underline: true
+        listKeys: true
         placeholder: "Search clipboard"
         countText: String(root.results.length)
         keyFilter: event => root.keys(event)
@@ -195,11 +142,8 @@ PanelView {
         onCancelled: IslandState.close()
     }
 
-    Label {
-        Layout.leftMargin: 10
+    EmptyState {
         visible: root.results.length === 0
-        color: Theme.inkMuted
-        font.pixelSize: Theme.smallFontSize
         text: root.query !== "" ? "No match" : root.config.watch ? "Nothing copied yet" : "Clipboard history is off (clipboard.watch)"
     }
 
@@ -210,7 +154,7 @@ PanelView {
         Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
         visible: root.results.length > 0
         clip: true
-        spacing: 2
+        spacing: Theme.rowGap
         boundsBehavior: Flickable.StopAtBounds
         currentIndex: root.selected
 
@@ -219,6 +163,10 @@ PanelView {
         model: ScriptModel {
             values: root.results
             comparisonMode: ObjectComparison.Identity
+        }
+
+        ScrollFade {
+            flick: list
         }
 
         delegate: Item {
@@ -230,9 +178,8 @@ PanelView {
             readonly property bool pinned: modelData.db === "pinned"
             // A label over the first pinned row, and over the first history
             // row when pinned ones are above it
-            readonly property string section: index === 0 ? (pinned ? "PINNED" : "") : root.results[index - 1]?.db !== modelData.db ? "HISTORY" : ""
+            readonly property string section: index === 0 ? (pinned ? "Pinned" : "") : root.results[index - 1]?.db !== modelData.db ? "History" : ""
             readonly property string thumbnail: Clipboard.thumbnails[modelData.key] ?? ""
-            readonly property bool actionHovered: pinAction.hovered || deleteAction.hovered
 
             width: list.width
             implicitHeight: column.implicitHeight
@@ -240,33 +187,29 @@ PanelView {
             Component.onCompleted: if (modelData.image)
                 Clipboard.requestThumbnail(modelData)
 
-            HoverHandler {
-                id: cellHover
-            }
-
             ColumnLayout {
                 id: column
 
                 width: parent.width
-                spacing: 2
+                spacing: 0
 
-                SectionLabel {
-                    Layout.leftMargin: 6
-                    Layout.topMargin: cell.index > 0 ? 6 : 0
-                    Layout.bottomMargin: 2
+                Section {
                     visible: cell.section !== ""
-                    text: cell.section
+                    first: cell.index === 0
+                    title: cell.section
                 }
 
-                ListRow {
+                ItemRow {
+                    title: cell.modelData.text
+                    // Image entries: their format, dimensions and size
+                    muted: cell.modelData.image
                     selected: cell.index === root.selected
-                    onClicked: if (!cell.actionHovered)
-                        root.pick(cell.modelData, root.paste)
+                    onClicked: root.pick(cell.modelData, root.paste)
 
-                    Image {
-                        Layout.preferredHeight: 48
-                        Layout.preferredWidth: Math.min(160, 48 * cell.modelData.w / Math.max(1, cell.modelData.h))
+                    lead: Image {
                         visible: cell.modelData.image
+                        height: cell.modelData.image ? 48 : 0
+                        width: cell.modelData.image ? Math.min(160, 48 * cell.modelData.w / Math.max(1, cell.modelData.h)) : 0
                         source: cell.thumbnail !== "" ? "file://" + cell.thumbnail : ""
                         // Decoded at twice the shown height, not the copy's
                         // full size
@@ -275,38 +218,25 @@ PanelView {
                         fillMode: Image.PreserveAspectFit
                     }
 
-                    Label {
-                        Layout.fillWidth: true
-                        maximumLineCount: 1
-                        textFormat: Text.PlainText
-                        text: cell.modelData.text
-                        color: cell.modelData.image ? Theme.inkMuted : Theme.ink
-                        font.pixelSize: cell.modelData.image ? Theme.smallFontSize : 13
-                    }
-
                     // Pin marker; the actions take its place under the pointer
-                    Label {
-                        visible: cell.pinned && !cellHover.hovered
+                    trailing: Label {
+                        visible: cell.pinned
                         text: "pinned"
                         color: Theme.inkMuted
                         font.pixelSize: Theme.tinyFontSize
                     }
 
-                    TextAction {
-                        id: pinAction
-
-                        visible: cellHover.hovered
-                        text: cell.pinned ? "Unpin" : "Pin"
-                        onClicked: root.togglePin(cell.modelData)
-                    }
-
-                    IconAction {
-                        id: deleteAction
-
-                        visible: cellHover.hovered
-                        path: Icons.x
-                        onClicked: Clipboard.remove(cell.modelData)
-                    }
+                    actions: [
+                        Button {
+                            text: cell.pinned ? "Unpin" : "Pin"
+                            onClicked: root.togglePin(cell.modelData)
+                        },
+                        IconButton {
+                            icon: Icons.x
+                            name: "Delete"
+                            onClicked: Clipboard.remove(cell.modelData)
+                        }
+                    ]
                 }
             }
         }
@@ -326,11 +256,15 @@ PanelView {
             text: !root.config.watch ? "Not recording: clipboard.watch is off" : root.paste ? "Enter pastes · Shift+Enter copies · Alt+P pins · Shift+Del deletes" : "Enter copies · Shift+Enter pastes · Alt+P pins · Shift+Del deletes"
         }
 
-        TextAction {
+        Button {
+            id: clearButton
+
             visible: Clipboard.entries.length > 0
-            text: root.confirmClear ? "Click again to clear" : "Clear history"
-            color: root.confirmClear ? Theme.bad : hovered ? Theme.accent : Theme.inkDim
-            onClicked: root.clearHistory()
+            icon: Icons.trash2
+            text: "Clear history"
+            confirm: true
+            confirmText: "Clear history?"
+            onClicked: Clipboard.clearHistory()
         }
     }
 }

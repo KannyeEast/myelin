@@ -55,6 +55,14 @@ Singleton {
     readonly property color hairline: Qt.alpha(ink, 0.08)
     readonly property color dotIdle: Qt.alpha(ink, 0.36)
     readonly property color shadow: Qt.rgba(0, 0, 0, 0.55)
+    // Controls (shell/controls/): the border of a segmented control's
+    // track; a hovered button (lighter) and a held one (one step darker);
+    // a danger button's fill and border
+    readonly property color fillBorder: Qt.alpha(ink, 0.06)
+    readonly property color lift: Qt.alpha(ink, 0.06)
+    readonly property color pressShade: Qt.rgba(0, 0, 0, 0.15)
+    readonly property color badSoft: Qt.alpha(bad, 0.12)
+    readonly property color badBorder: Qt.alpha(bad, 0.30)
 
     // The family from the settings; the sizes are the island's own, not
     // fonts.monoSize (that is the terminal's size, for a theme export later)
@@ -62,6 +70,8 @@ Singleton {
     readonly property int fontSize: 12
     readonly property int smallFontSize: 11
     readonly property int tinyFontSize: 10
+    // Sizes that hold text follow the font size (design v2 "Units")
+    readonly property int unit: fontSize
 
     // Layer surface: fixed at the largest state's size, transparent around the island
     readonly property int surfaceWidth: 900
@@ -114,7 +124,28 @@ Singleton {
     readonly property int panelRadius: 15
     readonly property int panelTuck: 21
     readonly property int panelPadding: 14
+
+    // Rows (shell/patterns/ItemRow): one line, two lines; the padding
+    // left and right, also the gap between lead, text and actions; the gap
+    // between rows in a list
+    readonly property int rowHeight: Math.round(2.85 * unit)
+    readonly property int rowHeightTall: Math.round(3.85 * unit)
     readonly property int rowRadius: 10
+    readonly property int rowPadding: 10
+    readonly property int rowGap: 2
+    // A section label: the gap above it and under it
+    readonly property int sectionGapAbove: 12
+    readonly property int sectionGapBelow: 6
+    // The fade at a scrolled list's cut edge
+    readonly property int scrollFade: 16
+
+    // Controls (shell/controls/): buttons, icon buttons and segments are
+    // this high; a button's corners
+    readonly property int controlHeight: 22
+    readonly property int controlRadius: 6
+    readonly property int iconButtonSize: 22
+    // A disabled control
+    readonly property real disabledOpacity: 0.4
     // Tallest a panel can be: what the fixed surface leaves under the bar and the dock
     readonly property int panelMaxHeight: surfaceHeight - floatGap - barHeight - dockHeight
 
@@ -137,4 +168,9 @@ Singleton {
     readonly property int fadeOutDuration: 60
     // Small things inside a view: dots, toggles, row highlights
     readonly property int quickDuration: 100
+    // A hover fill on rows and controls fades in, then out more slowly
+    readonly property int hoverIn: 100
+    readonly property int hoverOut: 160
+    // A danger button's second step waits this long for the second click
+    readonly property int confirmTimeout: 2000
 }

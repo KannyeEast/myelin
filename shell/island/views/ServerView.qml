@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import qs.island
+import qs.patterns
 import qs.services
 import qs.theme
 import qs.widgets
@@ -33,26 +34,23 @@ PanelView {
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: 2
+        spacing: Theme.rowGap
 
         Repeater {
             model: Server.services
 
-            ListRow {
+            ItemRow {
                 id: row
 
                 required property var modelData
 
-                StatusDot {
+                title: modelData.name
+
+                lead: StatusDot {
                     color: row.modelData.running ? Theme.good : Theme.bad
                 }
 
-                Label {
-                    Layout.fillWidth: true
-                    text: row.modelData.name
-                }
-
-                Label {
+                trailing: Label {
                     text: row.modelData.running ? "running" : "stopped"
                     color: Theme.inkMuted
                     font.pixelSize: Theme.smallFontSize

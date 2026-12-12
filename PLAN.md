@@ -100,6 +100,14 @@ decided.
   strokes it with Shape/PathSvg in a role colour: sharp at any scale, no shader, no new Qt module.
   The generated `shell/theme/Icons.qml` is committed (no build step for `quickshell -p shell`,
   the lint, the gallery); the flake check `icons-current` catches drift.
+- **Five layers (design v2).** Theme (roles, sizes, motion, icons; with the primitives in
+  `shell/widgets/`: Icon, Label, Hairline) -> controls (`shell/controls/`:
+  Button with a `kind`, IconButton, Segmented, Switch, Slider, Field, Tile) -> patterns
+  (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade) -> the island's shell ->
+  views. Each layer uses only the ones above it; a variant is a property, never a second file.
+  Views compose and set no colours, sizes or animations of their own (older size literals go
+  panel by panel in phase D5). Controls grab their own press (TapHandler WithinBounds), so rows
+  don't check where a click landed. Chip, KeyHelp and keyboard focus on controls come later.
 
 ## How the island works
 

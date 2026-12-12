@@ -285,8 +285,9 @@ in different places. Your own cliphist config and `CLIPHIST_*` variables don't a
   clipboard and, once the window has the keyboard again, `wtype` presses Ctrl+V (Ctrl+Shift+V
   in a terminal from `clipboard.terminals`; images always Ctrl+V). Shift+Enter only copies.
   `clipboard.onPick: "copy"` swaps the two. A click does what Enter does.
-- Alt+P pins or unpins, Shift+Delete deletes the entry; hovering a row shows both as buttons.
-  "Clear history" (click twice within 3 s) empties the history; pinned entries stay.
+- Alt+P pins or unpins, Shift+Delete deletes the entry; hovering or selecting a row shows both
+  as buttons. "Clear history" (click twice within 2 s: the first click turns it into "Clear
+  history?") empties the history; pinned entries stay.
 - Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Esc closes.
 
 Like Windows' clipboard history, the history lasts for the session: it lives in
@@ -848,6 +849,25 @@ design's `on…` roles are `ink…` here.
 | good, warn, bad | `good`, `warn`, `bad` | `green`, `yellow`, `urgent` |
 | fill, fillSubtle, track | `fill`, `fillSubtle`, `track` | `ink` at 7, 5, 10 % |
 | (dividers), dotIdle | `divider`, `hairline`, `dotIdle` | `ink` at 12, 8, 36 % |
+| (controls: segmented track border, hovered button) | `fillBorder`, `lift` | `ink` at 6 % |
+| (controls: held button) | `pressShade` | black at 15 % |
+| (danger button) | `badSoft`, `badBorder` | `bad` at 12, 30 % |
+
+### Controls and patterns
+
+The island is built in layers (design v2, "Components"), each using only the ones above it:
+`shell/theme/` (colour roles, sizes, motion, icons), `shell/controls/` (module `qs.controls`:
+`Button` with `kind` primary / secondary / danger, `IconButton`, `Segmented`, `Switch`,
+`Slider`, `Field`, `Tile`), `shell/patterns/` (`qs.patterns`: `ItemRow` with its slots lead,
+title, subtitle, tag, trailing and actions, `LevelRow`, `Section`, `EmptyState`,
+`ScrollFade`), the island's shell (`shell/island/`) and the views (`shell/island/views/`). Views
+compose: they set no colour, size, radius or animation of their own (older size literals go panel
+by panel in design phase D5; `shell/widgets/` Icon, Label and Hairline are primitives every layer
+may use); when one needs a new look, a
+control or pattern grows a property. A row's actions show only while the pointer is on it or it is
+selected. Controls take their own clicks (their TapHandler grabs the press), so a row never needs
+to check where a click landed. The pattern is `ItemRow`, not `Row`: `import qs.patterns` would
+otherwise hide QtQuick's `Row`.
 
 ### Icons
 
@@ -882,8 +902,10 @@ check `icons-current` fails while the committed files differ from a fresh genera
   island)
 - `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor, `Ring`) and
   `DimWindow` (the idle dim); not part of the island. `shell/pam/myelin`: the fallback PAM service
-- `shell/widgets/`, `shell/theme/`: shared pieces; colour roles, sizes and motion (`Theme`), the
-  icons (`Icons`, generated, with `LUCIDE-LICENSE`)
+- `shell/theme/`: colour roles, sizes and motion (`Theme`), the icons (`Icons`, generated, with
+  `LUCIDE-LICENSE`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
+  are made of (see "Controls and patterns"); `shell/widgets/`: other shared pieces (icon, label,
+  dock icon, tray item, synth, seek bar)
 - `nix/icons.nix`, `nix/icons/`: `nix run .#update-icons` (the Lucide version, `names.txt`, `gen.py`)
 - `plugin/`: the native QML modules (C++), built by `nix/plugin.nix`: `Myelin.Bluez`, the
   Bluetooth pairing agent, used only by `shell/services/Bluez.qml`; `Myelin.Logind`, the logind

@@ -51,6 +51,8 @@ eye
 eye-off
 link
 rotate-ccw
+equal
+dollar-sign
 
 # Further panels (design v2)
 languages

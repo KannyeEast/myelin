@@ -4,6 +4,8 @@ import QtQuick
 import QtQuick.Layouts
 
 import qs.island
+import qs.controls
+import qs.patterns
 import qs.services
 import qs.theme
 import qs.widgets
@@ -21,7 +23,8 @@ PanelView {
             titleSize: 13
         }
 
-        ToggleSwitch {
+        Switch {
+            name: "VPN"
             checked: Vpn.connected
             onToggled: Vpn.connected ? Vpn.disconnect() : Vpn.connect(Vpn.location)
         }
@@ -39,7 +42,8 @@ PanelView {
             font.pixelSize: Theme.smallFontSize
         }
 
-        ToggleSwitch {
+        Switch {
+            name: "Kill switch"
             checked: Vpn.killSwitch
             onToggled: Vpn.setKillSwitch(!Vpn.killSwitch)
         }
@@ -47,40 +51,36 @@ PanelView {
 
     Hairline {}
 
-    SectionLabel {
-        Layout.leftMargin: 6
-        text: "SWITCH SERVER"
+    Section {
+        first: true
+        title: "Switch server"
     }
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: 2
+        spacing: Theme.rowGap
 
         Repeater {
             model: Vpn.servers
 
-            ListRow {
+            ItemRow {
                 id: row
 
                 required property var modelData
 
                 readonly property bool current: Vpn.connected && Vpn.location === modelData.name
 
+                title: modelData.name
                 selected: current
                 onClicked: Vpn.connect(modelData.name)
 
-                StatusDot {
+                lead: StatusDot {
                     implicitWidth: 6
                     implicitHeight: 6
                     color: row.current ? Theme.accent : Theme.dotIdle
                 }
 
-                Label {
-                    Layout.fillWidth: true
-                    text: row.modelData.name
-                }
-
-                Label {
+                trailing: Label {
                     text: row.modelData.latency + (row.current ? " · current" : "")
                     color: Theme.inkMuted
                     font.pixelSize: Theme.smallFontSize

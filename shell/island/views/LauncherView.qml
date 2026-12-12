@@ -5,7 +5,9 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 
+import qs.controls
 import qs.island
+import qs.patterns
 import qs.services
 import qs.theme
 import qs.widgets
@@ -199,12 +201,15 @@ PanelView {
         value: root.active && root.calcMode ? root.calcText : ""
     }
 
-    SearchBox {
+    Field {
         id: search
 
+        underline: true
+        listKeys: true
         // The other modes, while Tab switches to them
         placeholder: root.config.tab === "mode" && root.modes.length > 1 ? "Search apps · Tab: " + root.modes.slice(1).map(m => root.prefixes[m] + " " + m).join(", ") : "Search apps"
-        glyph: root.calcMode || root.runMode ? root.prefixes[root.calcMode ? "calc" : "run"] : ""
+        glyph: root.calcMode ? Icons.equal : root.runMode ? Icons.dollarSign : Icons.search
+        glyphLit: root.calcMode || root.runMode
         countText: root.actionsOf ? "" : root.calcMode || root.runMode ? "" : root.apps.length + " / " + Apps.entries.length
         backOnLeft: root.actionsOf !== null
         keyFilter: event => root.keys(event)
@@ -217,12 +222,12 @@ PanelView {
         onCancelled: root.actionsOf ? root.closeActions() : IslandState.close()
     }
 
-    SectionLabel {
+    Section {
         id: actionsLabel
 
-        Layout.leftMargin: 6
         visible: root.actionsOf !== null
-        text: root.actionsOf ? root.actionsOf.name.toUpperCase() : ""
+        first: true
+        title: root.actionsOf ? root.actionsOf.name : ""
     }
 
     ListView {
@@ -231,7 +236,7 @@ PanelView {
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
         clip: true
-        spacing: 2
+        spacing: Theme.rowGap
         boundsBehavior: Flickable.StopAtBounds
         currentIndex: root.selected
 
@@ -242,21 +247,41 @@ PanelView {
             comparisonMode: ObjectComparison.Identity
         }
 
-        delegate: ListRow {
+        ScrollFade {
+            flick: list
+        }
+
+        delegate: ItemRow {
             id: row
 
             required property var modelData
             required property int index
 
             readonly property string kind: root.kindOf(modelData)
-            readonly property bool hasActions: kind === "app" && modelData.actions.length > 0
+            readonly property bool hasAppActions: kind === "app" && modelData.actions.length > 0
+            readonly property string hint: kind === "app" ? modelData.generic : kind === "calc" && Calculator.result !== "" || kind === "auto" && (root.autoCalc?.ok ?? false) ? "Enter copies" : ""
 
             width: list.width
             selected: index === root.selected
-            onClicked: if (!chipHover.hovered)
-                root.activate(modelData)
+            // A calculation still running or failed
+            muted: kind === "calc" && Calculator.result === "" || kind === "auto" && !(root.autoCalc?.ok ?? false)
+            title: {
+                switch (kind) {
+                case "app":
+                    return modelData.name;
+                case "action":
+                    return modelData.action.name;
+                case "run":
+                    return "Run: " + root.runText;
+                case "auto":
+                    return root.autoCalc ? root.autoCalc.ok ? root.autoCalc.text : root.autoCalc.error : "";
+                default:
+                    return Calculator.result !== "" ? Calculator.result : Calculator.pending ? "…" : Calculator.error;
+                }
+            }
+            onClicked: root.activate(modelData)
 
-            Item {
+            lead: Item {
                 implicitWidth: 26
                 implicitHeight: 26
 
@@ -267,59 +292,31 @@ PanelView {
                     source: row.kind === "app" ? root.iconSource(row.modelData.icon) : row.kind === "action" ? root.iconSource(row.modelData.action.icon || row.modelData.app.icon) : ""
                 }
 
-                Label {
+                // The field's glyph for the mode: = calculator, $ command
+                Icon {
                     anchors.centerIn: parent
                     visible: !(row.kind === "app" || row.kind === "action")
-                    text: row.kind === "run" ? "$" : "="
+                    path: row.kind === "run" ? Icons.dollarSign : Icons.equal
                     color: Theme.accent
-                    font.pixelSize: 15
-                    font.weight: Font.Bold
                 }
             }
 
-            Label {
-                Layout.fillWidth: true
-                font.pixelSize: 13
-                textFormat: Text.PlainText
-                color: row.kind === "calc" && Calculator.result === "" || row.kind === "auto" && !(root.autoCalc?.ok ?? false) ? Theme.inkMuted : Theme.ink
-                text: {
-                    switch (row.kind) {
-                    case "app":
-                        return row.modelData.name;
-                    case "action":
-                        return row.modelData.action.name;
-                    case "run":
-                        return "Run: " + root.runText;
-                    case "auto":
-                        return root.autoCalc ? root.autoCalc.ok ? root.autoCalc.text : root.autoCalc.error : "";
-                    default:
-                        return Calculator.result !== "" ? Calculator.result : Calculator.pending ? "…" : Calculator.error;
-                    }
+            trailing: [
+                Label {
+                    visible: text !== ""
+                    color: Theme.inkMuted
+                    font.pixelSize: Theme.smallFontSize
+                    textFormat: Text.PlainText
+                    text: row.hint
+                },
+                // The app's actions; Right does the same
+                IconButton {
+                    visible: row.hasAppActions
+                    icon: Icons.chevronRight
+                    name: "Actions"
+                    onClicked: root.openActions(row.modelData)
                 }
-            }
-
-            Label {
-                visible: text !== ""
-                color: Theme.inkMuted
-                font.pixelSize: Theme.smallFontSize
-                textFormat: Text.PlainText
-                text: row.kind === "app" ? row.modelData.generic : row.kind === "calc" && Calculator.result !== "" || row.kind === "auto" && (root.autoCalc?.ok ?? false) ? "Enter copies" : ""
-            }
-
-            // The app's actions; Right does the same
-            Icon {
-                visible: row.hasActions
-                path: Icons.chevronRight
-                color: chipHover.hovered ? Theme.accent : Theme.inkDim
-
-                HoverHandler {
-                    id: chipHover
-                }
-
-                TapHandler {
-                    onTapped: root.openActions(row.modelData)
-                }
-            }
+            ]
         }
     }
 }

@@ -4,49 +4,48 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.UPower
 
+import qs.controls
 import qs.island
 import qs.services
 import qs.theme
-import qs.widgets
 
-// Power: profile switcher (when power-profiles-daemon runs), inline actions.
+// Power: profile switcher (when power-profiles-daemon runs), the actions as
+// tiles; a click runs one.
 PanelView {
+    id: root
+
+    readonly property var profiles: [
+        {
+            value: PowerProfile.PowerSaver,
+            label: "Saver"
+        },
+        {
+            value: PowerProfile.Balanced,
+            label: "Balanced"
+        },
+        {
+            value: PowerProfile.Performance,
+            label: "Performance"
+        }
+    ].filter(p => p.value !== PowerProfile.Performance || Power.hasPerformance)
+    readonly property var icons: ({
+            lock: Icons.lock,
+            sleep: Icons.moon,
+            restart: Icons.rotateCcw,
+            shutdown: Icons.power,
+            logout: Icons.logOut
+        })
+
     padding: 8
 
-    RowLayout {
+    // Stays open: the raised segment shows the switch took
+    Segmented {
         Layout.fillWidth: true
         visible: Power.profilesAvailable
-        spacing: 2
-
-        Repeater {
-            model: [
-                { value: PowerProfile.PowerSaver, label: "Saver" },
-                { value: PowerProfile.Balanced, label: "Balanced" },
-                { value: PowerProfile.Performance, label: "Performance" }
-            ].filter(p => p.value !== PowerProfile.Performance || Power.hasPerformance)
-
-            ListRow {
-                id: profile
-
-                required property var modelData
-
-                // Same width for every entry, whatever its label
-                Layout.preferredWidth: 1
-                sidePadding: 6
-                selected: Power.profile === modelData.value
-                // Stays open: the highlight shows the switch took
-                onClicked: Power.setProfile(modelData.value)
-
-                Label {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    text: profile.modelData.label
-                    color: profile.selected ? Theme.accent : Theme.ink
-                    font.pixelSize: Theme.smallFontSize
-                    font.weight: Font.DemiBold
-                }
-            }
-        }
+        stretch: true
+        model: root.profiles.map(p => p.label)
+        current: root.profiles.findIndex(p => p.value === Power.profile)
+        onPicked: index => Power.setProfile(root.profiles[index].value)
     }
 
     RowLayout {
@@ -56,29 +55,17 @@ PanelView {
         Repeater {
             model: Power.actions
 
-            ListRow {
-                id: action
-
+            Tile {
                 required property var modelData
 
-                // Same width for every entry, whatever its label
-                Layout.preferredWidth: 1
-                sidePadding: 6
+                text: modelData.label
+                icon: root.icons[modelData.id] ?? Icons.power
                 // Close first: the focus goes back to where it was taken from
                 // before the lock (niri refuses focus moves while locked)
                 onClicked: {
                     const id = modelData.id;
                     IslandState.close();
                     Power.run(id);
-                }
-
-                Label {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    text: action.modelData.label
-                    color: action.modelData.danger ? Theme.accent : Theme.ink
-                    font.pixelSize: Theme.smallFontSize
-                    font.weight: Font.DemiBold
                 }
             }
         }

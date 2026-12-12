@@ -134,6 +134,12 @@ Singleton {
     // rotate-ccw
     readonly property string rotateCcw: "M 3,12 A 9,9 0 1,0 12,3 A 9.75,9.75 0 0,0 5.26,5.74 L 3,8 M 3,3 L 3,8 L 8,8"
 
+    // equal
+    readonly property string equal: "M 5,9 L 19,9 M 5,15 L 19,15"
+
+    // dollar-sign
+    readonly property string dollarSign: "M 12,3 L 12,21 M 17,5 L 9.5,5 A 3.5,3.5 0 0,0 9.5,12 L 14.5,12 A 3.5,3.5 0 0,1 14.5,19 L 6,19"
+
     // languages
     readonly property string languages: "M 5,8 L 11,14 M 4,14 L 10,8 L 12,5 M 2,5 L 14,5 M 7,2 L 8,2 M 22,22 L 17,12 L 12,22 M 14,18 L 20,18"
 

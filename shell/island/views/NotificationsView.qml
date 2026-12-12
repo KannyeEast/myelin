@@ -3,7 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
+import qs.controls
 import qs.island
+import qs.patterns
 import qs.services
 import qs.theme
 import qs.widgets
@@ -69,52 +71,10 @@ PanelView {
         openGroups = open;
     }
 
-    // Small clickable text in a row. Rows are clickable too: the row checks
-    // `hovered` so a click here doesn't also count as one on the row.
-    component TextAction: Label {
-        id: action
-
-        readonly property bool hovered: actionHover.hovered
-
-        signal clicked
-
-        color: actionHover.hovered ? Theme.accent : Theme.inkDim
-        font.pixelSize: Theme.smallFontSize
-
-        HoverHandler {
-            id: actionHover
-        }
-
-        TapHandler {
-            onTapped: action.clicked()
-        }
-    }
-
-    // An icon that acts on a click, sized like a TextAction's text
-    component IconAction: Icon {
-        id: iconAction
-
-        readonly property bool hovered: iconActionHover.hovered
-
-        signal clicked
-
-        implicitWidth: Theme.smallFontSize
-        implicitHeight: Theme.smallFontSize
-        color: iconActionHover.hovered ? Theme.accent : Theme.inkDim
-
-        HoverHandler {
-            id: iconActionHover
-            margin: 2
-        }
-
-        TapHandler {
-            margin: 2
-            onTapped: iconAction.clicked()
-        }
-    }
-
-    // One notification: picture, text, age, progress, actions, dismiss and
-    // (outside groups) mute
+    // One notification: picture, text, age, progress, actions; dismiss and
+    // (outside groups) mute show under the pointer. A click on it runs its
+    // "default" action, except on a link in its text (the buttons take
+    // their own clicks).
     component EntryRow: Rectangle {
         id: row
 
@@ -122,19 +82,23 @@ PanelView {
         // Shows the app's name and a mute action (no group header above)
         property bool showApp: false
 
-        readonly property bool busy: dismissAction.hovered || muteAction.hovered || body.hoveredLink !== "" || actionsRow.hovered
-
         Layout.fillWidth: true
         implicitHeight: content.implicitHeight + 16
         radius: Theme.rowRadius
-        color: hover.hovered ? Theme.hover : "transparent"
+        color: "transparent"
+
+        HoverFill {
+            radius: row.radius
+            color: Theme.hover
+            shown: hover.hovered
+        }
 
         HoverHandler {
             id: hover
         }
 
         TapHandler {
-            onTapped: if (!row.busy)
+            onTapped: if (body.hoveredLink === "")
                 Notifications.invoke(row.entry, "default")
         }
 
@@ -205,21 +169,25 @@ PanelView {
                         font.pixelSize: Theme.tinyFontSize
                     }
 
-                    IconAction {
-                        id: dismissAction
-
+                    // Keep their room while hidden, so the row doesn't
+                    // change height under the pointer
+                    RowLayout {
                         Layout.alignment: Qt.AlignRight
-                        path: Icons.x
-                        onClicked: Notifications.dismiss(row.entry)
-                    }
+                        opacity: hover.hovered ? 1 : 0
+                        enabled: hover.hovered
+                        spacing: 6
 
-                    TextAction {
-                        id: muteAction
+                        Button {
+                            visible: row.showApp
+                            text: "Mute"
+                            onClicked: Notifications.muteApp(row.entry.appKey)
+                        }
 
-                        Layout.alignment: Qt.AlignRight
-                        visible: row.showApp
-                        text: "Mute"
-                        onClicked: Notifications.muteApp(row.entry.appKey)
+                        IconButton {
+                            icon: Icons.x
+                            name: "Dismiss"
+                            onClicked: Notifications.dismiss(row.entry)
+                        }
                     }
                 }
             }
@@ -242,23 +210,15 @@ PanelView {
 
             // Only while the app's notification lives (restored entries have none)
             RowLayout {
-                id: actionsRow
-
-                readonly property bool hovered: actionsHover.hovered
-
                 Layout.fillWidth: true
                 Layout.leftMargin: 38
                 visible: row.entry.actions.length > 0
-                spacing: 14
-
-                HoverHandler {
-                    id: actionsHover
-                }
+                spacing: 6
 
                 Repeater {
                     model: row.entry.actions
 
-                    TextAction {
+                    Button {
                         required property var modelData
 
                         text: modelData.text
@@ -285,102 +245,83 @@ PanelView {
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
 
+        ScrollFade {
+            flick: scroll
+        }
+
         ColumnLayout {
             id: list
 
             width: scroll.width
             spacing: 4
 
-            ListRow {
-                TitleBlock {
-                    title: "Do not disturb"
-                    subtitle: root.dndText()
-                }
+            ItemRow {
+                title: "Do not disturb"
+                subtitle: root.dndText()
 
-                ToggleSwitch {
+                trailing: Switch {
+                    name: "Do not disturb"
                     checked: Notifications.dnd
                     onToggled: Notifications.setDnd(!Notifications.dnd, 0)
                 }
             }
 
             RowLayout {
-                Layout.leftMargin: 10
-                spacing: 14
+                Layout.leftMargin: Theme.rowPadding
+                spacing: 6
 
-                TextAction {
+                Button {
                     text: "1 hour"
                     onClicked: Notifications.setDnd(true, 60)
                 }
 
-                TextAction {
+                Button {
                     text: "Until " + Settings.notifications.dnd.morning
                     onClicked: Notifications.setDndUntilMorning()
                 }
 
-                TextAction {
+                Button {
                     text: "Until turned off"
                     onClicked: Notifications.setDnd(true, 0)
                 }
             }
 
-            SectionLabel {
-                Layout.leftMargin: 6
-                Layout.topMargin: 6
+            Section {
                 visible: Notifications.mutedApps.length > 0
-                text: "MUTED"
+                title: "Muted"
             }
 
             Repeater {
                 model: Notifications.mutedApps
 
-                RowLayout {
+                ItemRow {
                     id: mutedRow
 
                     required property string modelData
 
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 10
-                    Layout.rightMargin: 10
+                    title: modelData
 
-                    Label {
-                        Layout.fillWidth: true
-                        text: mutedRow.modelData
-                        color: Theme.inkDim
-                        font.pixelSize: Theme.smallFontSize
-                        textFormat: Text.PlainText
-                    }
-
-                    TextAction {
+                    trailing: Button {
                         text: "Unmute"
                         onClicked: Notifications.unmuteApp(mutedRow.modelData)
                     }
                 }
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: 6
-                Layout.rightMargin: 10
-                Layout.topMargin: 6
+            // "Clear all" takes one click (nothing asks first)
+            Section {
+                title: "Notifications"
 
-                SectionLabel {
-                    Layout.fillWidth: true
-                    text: "NOTIFICATIONS"
-                }
-
-                TextAction {
+                trailing: Button {
                     visible: Notifications.history.length > 0
                     text: "Clear all"
                     onClicked: Notifications.clear()
                 }
             }
 
-            Label {
-                Layout.leftMargin: 10
+            EmptyState {
                 visible: Notifications.history.length === 0
                 text: "Nothing new"
-                color: Theme.inkMuted
-                font.pixelSize: Theme.smallFontSize
             }
 
             // Flat: newest first
@@ -410,35 +351,25 @@ PanelView {
                     Layout.fillWidth: true
                     spacing: 2
 
-                    ListRow {
-                        onClicked: if (!muteGroup.hovered && !clearGroup.hovered)
-                            root.toggleGroup(group.modelData.key)
+                    ItemRow {
+                        title: group.modelData.appName + (group.more > 0 ? (group.open ? "" : ` · ${group.more} more`) : "")
+                        onClicked: root.toggleGroup(group.modelData.key)
 
-                        NotificationIcon {
+                        lead: NotificationIcon {
                             size: 18
                             icon: group.modelData.appIcon
                         }
 
-                        Label {
-                            Layout.fillWidth: true
-                            text: group.modelData.appName + (group.more > 0 ? (group.open ? "" : ` · ${group.more} more`) : "")
-                            font.weight: Font.DemiBold
-                            textFormat: Text.PlainText
-                        }
-
-                        TextAction {
-                            id: muteGroup
-
-                            text: "Mute"
-                            onClicked: Notifications.muteApp(group.modelData.key)
-                        }
-
-                        TextAction {
-                            id: clearGroup
-
-                            text: "Clear"
-                            onClicked: Notifications.dismissGroup(group.modelData.key)
-                        }
+                        actions: [
+                            Button {
+                                text: "Mute"
+                                onClicked: Notifications.muteApp(group.modelData.key)
+                            },
+                            Button {
+                                text: "Clear"
+                                onClicked: Notifications.dismissGroup(group.modelData.key)
+                            }
+                        ]
                     }
 
                     Repeater {

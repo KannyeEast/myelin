@@ -5,9 +5,9 @@ import QtQuick.Layouts
 import Quickshell
 
 import qs.island
+import qs.patterns
 import qs.services
 import qs.theme
-import qs.widgets
 
 // Sound: volume with mute, a brightness slider per display (Brightness: the
 // built-in panel, DDC monitors) and one for the keyboard light; under them
@@ -26,23 +26,6 @@ PanelView {
     // and one gap each
     readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - volumeRow.implicitHeight - (showBrightness ? brightness.implicitHeight + spacing : 0) - spacing
 
-    // A speaker, with an x while muted; a click toggles
-    component MuteButton: Icon {
-        id: button
-
-        property bool muted: false
-
-        signal toggled
-
-        // The volume peek's icons
-        path: muted ? Icons.volumeX : Icons.volume2
-        color: muted ? Theme.inkMuted : Theme.inkDim
-
-        TapHandler {
-            onTapped: button.toggled()
-        }
-    }
-
     // App streams are bound only while this view is open
     Binding {
         target: Audio
@@ -57,26 +40,18 @@ PanelView {
         value: root.active
     }
 
-    RowLayout {
+    LevelRow {
         id: volumeRow
 
-        Layout.fillWidth: true
-        Layout.leftMargin: 6
-        Layout.rightMargin: 6
-        spacing: 10
-
-        LevelSlider {
-            label: "Volume"
-            value: Audio.volume
-            valueText: Audio.muted ? "Muted" : Math.round(value * 100) + "%"
-            onMoved: value => Audio.setVolume(value)
-        }
-
-        MuteButton {
-            visible: Audio.ready
-            muted: Audio.muted
-            onToggled: Audio.toggleMute()
-        }
+        title: "Volume"
+        // The volume peek's icons; a click toggles mute
+        icon: Audio.muted ? Icons.volumeX : Icons.volume2
+        toggles: Audio.ready
+        toggleName: Audio.muted ? "Unmute" : "Mute"
+        value: Audio.volume
+        muted: Audio.muted
+        onMoved: value => Audio.setVolume(value)
+        onToggled: Audio.toggleMute()
     }
 
     // One slider per display ("Brightness" alone with one, else with the
@@ -86,8 +61,6 @@ PanelView {
         id: brightness
 
         Layout.fillWidth: true
-        Layout.leftMargin: 6
-        Layout.rightMargin: 6
         visible: root.showBrightness
         spacing: 10
 
@@ -96,20 +69,22 @@ PanelView {
                 values: Brightness.displays
             }
 
-            LevelSlider {
+            LevelRow {
                 id: display
 
                 required property var modelData
 
-                label: Brightness.displays.length > 1 ? "Brightness · " + display.modelData.label : "Brightness"
+                title: Brightness.displays.length > 1 ? "Brightness · " + display.modelData.label : "Brightness"
+                icon: Icons.sun
                 value: display.modelData.level
                 onMoved: value => Brightness.setLevel(display.modelData, value)
             }
         }
 
-        LevelSlider {
+        LevelRow {
             visible: Brightness.keyboard !== null
-            label: "Keyboard light"
+            title: "Keyboard light"
+            icon: Icons.keyboard
             value: Brightness.keyboard?.level ?? 0
             onMoved: value => Brightness.setLevel(Brightness.keyboard, value)
         }
@@ -126,44 +101,41 @@ PanelView {
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
 
+        ScrollFade {
+            flick: lists
+        }
+
         ColumnLayout {
             id: listColumn
 
             width: lists.width
-            spacing: 4
+            spacing: Theme.rowGap
 
-            SectionLabel {
-                Layout.leftMargin: 6
+            Section {
                 visible: root.showSinks
-                text: "OUTPUT"
+                first: true
+                title: "Output"
             }
 
-            // The one in use is lit; a click makes another the default
+            // The one in use has the selection fill; a click makes another the default
             Repeater {
                 model: ScriptModel {
                     values: root.showSinks ? Audio.sinks : []
                 }
 
-                ListRow {
-                    id: sinkRow
-
+                ItemRow {
                     required property var modelData
 
+                    title: Audio.sinkName(modelData)
                     selected: modelData === Audio.sink
                     onClicked: Audio.setDefaultSink(modelData)
-
-                    Label {
-                        Layout.fillWidth: true
-                        text: Audio.sinkName(sinkRow.modelData)
-                    }
                 }
             }
 
-            SectionLabel {
-                Layout.leftMargin: 6
-                Layout.topMargin: root.showSinks ? 8 : 0
+            Section {
                 visible: root.showApps
-                text: "APPS"
+                first: !root.showSinks
+                title: "Apps"
             }
 
             Repeater {
@@ -171,30 +143,20 @@ PanelView {
                     values: Audio.apps
                 }
 
-                RowLayout {
+                LevelRow {
                     id: appRow
 
                     required property var modelData
-                    readonly property bool muted: Audio.appMuted(modelData)
 
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 6
-                    Layout.rightMargin: 6
-                    Layout.bottomMargin: 4
-                    spacing: 10
-
-                    LevelSlider {
-                        label: appRow.modelData
-                        detail: Audio.appDetail(appRow.modelData)
-                        value: Audio.appVolume(appRow.modelData)
-                        valueText: appRow.muted ? "Muted" : Math.round(value * 100) + "%"
-                        onMoved: value => Audio.setAppVolume(appRow.modelData, value)
-                    }
-
-                    MuteButton {
-                        muted: appRow.muted
-                        onToggled: Audio.setAppMuted(appRow.modelData, !appRow.muted)
-                    }
+                    title: modelData
+                    subtitle: Audio.appDetail(modelData)
+                    icon: muted ? Icons.volumeX : Icons.volume2
+                    toggles: true
+                    toggleName: muted ? "Unmute" : "Mute"
+                    value: Audio.appVolume(modelData)
+                    muted: Audio.appMuted(modelData)
+                    onMoved: value => Audio.setAppVolume(appRow.modelData, value)
+                    onToggled: Audio.setAppMuted(appRow.modelData, !appRow.muted)
                 }
             }
         }

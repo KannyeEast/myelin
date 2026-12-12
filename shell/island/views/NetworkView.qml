@@ -4,7 +4,9 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 
+import qs.controls
 import qs.island
+import qs.patterns
 import qs.services
 import qs.theme
 import qs.widgets
@@ -97,14 +99,14 @@ PanelView {
     }
 
     function openPassword(name: string): void {
-        password.text = "";
+        passwordField.text = "";
         passwordFor = name;
-        password.forceActiveFocus();
+        passwordField.forceActiveFocus();
     }
 
     // Also hands the keyboard back (wantsKeyboard follows the row)
     function closePassword(): void {
-        password.text = "";
+        passwordField.text = "";
         passwordFor = "";
     }
 
@@ -193,31 +195,10 @@ PanelView {
 
     function submitPassword(): void {
         const n = Network.networkByName(passwordFor);
-        if (!n || !Network.keyValid(n, password.text))
+        if (!n || !Network.keyValid(n, passwordField.text))
             return;
-        Network.connectWithPassword(n, password.text);
-        password.text = "";
-    }
-
-    // Small clickable text in a row. Rows are clickable too: the row checks
-    // `hovered` so a click here doesn't also count as one on the row.
-    component TextAction: Label {
-        id: action
-
-        readonly property bool hovered: actionHover.hovered
-
-        signal clicked
-
-        color: actionHover.hovered ? Theme.accent : Theme.inkDim
-        font.pixelSize: Theme.smallFontSize
-
-        HoverHandler {
-            id: actionHover
-        }
-
-        TapHandler {
-            onTapped: action.clicked()
-        }
+        Network.connectWithPassword(n, passwordField.text);
+        passwordField.text = "";
     }
 
     // A form line: a label, then the row's own items
@@ -237,60 +218,21 @@ PanelView {
         }
     }
 
-    // One of a few values, as a row of words; the chosen one is lit
-    component Choice: RowLayout {
+    // One of a few values of the join form ({ value, label }); a pick
+    // while a join runs is ignored
+    component Choice: Segmented {
         id: choice
 
-        // [{ value, label }]
         property var options: []
         property string value
 
-        signal picked(string value)
+        signal chosen(string value)
 
-        spacing: 14
-
-        Repeater {
-            model: choice.options
-
-            TextAction {
-                required property var modelData
-
-                text: modelData.label
-                color: choice.value === modelData.value ? Theme.accent : hovered ? Theme.ink : Theme.inkDim
-                font.weight: choice.value === modelData.value ? Font.DemiBold : Font.Normal
-                onClicked: if (!Network.joinBusy)
-                    choice.picked(modelData.value)
-            }
-        }
-
-        Item {
-            Layout.fillWidth: true
-        }
-    }
-
-    // A text field of the join form; read-only while the join runs
-    component Field: TextInput {
-        id: field
-
-        // Shown while empty
-        property string placeholder: ""
-
-        Layout.fillWidth: true
-        readOnly: Network.joinBusy
-        activeFocusOnTab: true
-        color: Theme.ink
-        selectionColor: Theme.accent
-        font.family: Theme.font
-        font.pixelSize: 13
-        clip: true
-
-        Label {
-            anchors.fill: parent
-            visible: field.text === "" && field.placeholder !== ""
-            text: field.placeholder
-            color: Theme.inkMuted
-            font.pixelSize: Theme.smallFontSize
-            verticalAlignment: Text.AlignVCenter
+        model: options.map(o => o.label)
+        current: options.findIndex(o => o.value === value)
+        onPicked: index => {
+            if (!Network.joinBusy)
+                choice.chosen(choice.options[index].value);
         }
     }
 
@@ -333,50 +275,37 @@ PanelView {
         }
     }
 
-    ListRow {
+    ItemRow {
         id: wiredRow
 
         visible: Network.hasWired && !root.formOpen
+        title: "Wired"
+        subtitle: Network.wiredConnected ? "Connected" : Network.wiredLink ? "Disconnected" : "No cable"
 
-        TitleBlock {
-            title: "Wired"
-            subtitle: Network.wiredConnected ? "Connected" : Network.wiredLink ? "Disconnected" : "No cable"
-        }
-
-        StatusDot {
+        trailing: StatusDot {
             color: Network.wiredConnected ? Theme.good : Theme.inkMuted
         }
     }
 
-    ListRow {
+    ItemRow {
         id: wifiRow
 
         visible: root.showWifi
-        onClicked: if (!wifiSwitchHover.hovered) root.section = root.wifiListOpen ? "" : "wifi"
+        title: "Wi-Fi"
+        subtitle: !Network.wifiHardwareEnabled ? "Off (hardware switch)" : !Network.wifiEnabled ? "Off" : Network.activeName || "Not connected"
+        onClicked: root.section = root.wifiListOpen ? "" : "wifi"
 
-        TitleBlock {
-            title: "Wi-Fi"
-            subtitle: !Network.wifiHardwareEnabled ? "Off (hardware switch)" : !Network.wifiEnabled ? "Off" : Network.activeName || "Not connected"
-        }
-
-        ToggleSwitch {
+        trailing: Switch {
+            name: "Wi-Fi"
             checked: Network.wifiEnabled
             enabled: Network.wifiHardwareEnabled
-            opacity: enabled ? 1 : 0.4
             onToggled: Network.setWifi(!Network.wifiEnabled)
-
-            HoverHandler {
-                id: wifiSwitchHover
-            }
         }
     }
 
-    Label {
-        Layout.leftMargin: 10
+    EmptyState {
         visible: root.wifiListOpen && !root.joinOpen && Network.networks.length === 0
         text: "Scanning…"
-        color: Theme.inkMuted
-        font.pixelSize: Theme.smallFontSize
     }
 
     ListView {
@@ -386,27 +315,33 @@ PanelView {
         Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
         visible: root.wifiListOpen && !root.joinOpen && Network.networks.length > 0
         clip: true
-        spacing: 2
+        spacing: Theme.rowGap
         boundsBehavior: Flickable.StopAtBounds
 
         model: ScriptModel {
             values: Network.networks
         }
 
-        delegate: ListRow {
+        ScrollFade {
+            flick: wifiList
+        }
+
+        delegate: ItemRow {
             id: net
 
             required property var modelData
 
             width: wifiList.width
+            // Unsupported (WEP, ...): dimmed, no clicks
             enabled: Network.supported(modelData)
-            opacity: enabled ? 1 : 0.5
             selected: modelData.connected
-            onClicked: if (!disconnectAction.hovered && !forgetAction.hovered) root.activate(modelData)
+            title: modelData.name
+            subtitle: Network.stateText(modelData)
+            onClicked: root.activate(modelData)
 
             // Live strength over the unlit arcs (Lucide's partial Wi-Fi icons
             // lie on the full one)
-            Item {
+            lead: Item {
                 implicitWidth: 16
                 implicitHeight: 16
 
@@ -421,33 +356,26 @@ PanelView {
                 }
             }
 
-            TitleBlock {
-                title: net.modelData.name
-                subtitle: Network.stateText(net.modelData)
-            }
-
-            Icon {
+            tag: Icon {
                 visible: Network.secured(net.modelData)
-                scale: 0.75
+                implicitWidth: Theme.smallFontSize
+                implicitHeight: Theme.smallFontSize
                 path: Icons.lock
                 color: Theme.inkMuted
             }
 
-            TextAction {
-                id: disconnectAction
-
-                visible: net.modelData.connected && !Network.joining(net.modelData)
-                text: "Disconnect"
-                onClicked: Network.disconnect(net.modelData)
-            }
-
-            TextAction {
-                id: forgetAction
-
-                visible: net.modelData.known && !Network.joining(net.modelData)
-                text: "Forget"
-                onClicked: Network.forget(net.modelData)
-            }
+            actions: [
+                Button {
+                    visible: net.modelData.connected && !Network.joining(net.modelData)
+                    text: "Disconnect"
+                    onClicked: Network.disconnect(net.modelData)
+                },
+                Button {
+                    visible: net.modelData.known && !Network.joining(net.modelData)
+                    text: "Forget"
+                    onClicked: Network.forget(net.modelData)
+                }
+            ]
         }
     }
 
@@ -473,25 +401,18 @@ PanelView {
             Layout.fillWidth: true
             spacing: 10
 
-            TextInput {
-                id: password
+            Field {
+                id: passwordField
 
-                Layout.fillWidth: true
-                echoMode: TextInput.Password
-                color: Theme.ink
-                selectionColor: Theme.accent
-                font.family: Theme.font
-                font.pixelSize: 13
-                clip: true
-
-                Keys.onEscapePressed: root.closePassword()
+                password: true
                 onAccepted: root.submitPassword()
+                onCancelled: root.closePassword()
             }
 
             Label {
                 readonly property var target: Network.networkByName(root.passwordFor)
 
-                visible: password.text !== "" && target !== null && !Network.keyValid(target, password.text)
+                visible: passwordField.text !== "" && target !== null && !Network.keyValid(target, passwordField.text)
                 text: "8–63 characters"
                 color: Theme.inkMuted
                 font.pixelSize: Theme.smallFontSize
@@ -502,19 +423,15 @@ PanelView {
     }
 
     // A hidden network, or one not in the list (yet)
-    ListRow {
+    Button {
         id: otherRow
 
         readonly property bool wanted: root.wifiListOpen && !root.joinOpen && Network.nmcliAvailable
 
         visible: wanted
+        icon: Icons.plus
+        text: "Other network…"
         onClicked: root.openJoin("")
-
-        Label {
-            Layout.fillWidth: true
-            text: "Other network…"
-            color: Theme.inkDim
-        }
     }
 
     // The join form; scrolls if it outgrows the panel
@@ -528,6 +445,10 @@ PanelView {
         contentHeight: joinForm.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
+
+        ScrollFade {
+            flick: joinScroll
+        }
 
         ColumnLayout {
             id: joinForm
@@ -552,8 +473,9 @@ PanelView {
                 Field {
                     id: ssidField
 
-                    Keys.onEscapePressed: root.closeJoin()
+                    readOnly: Network.joinBusy
                     onAccepted: root.submitJoin()
+                    onCancelled: root.closeJoin()
                 }
             }
 
@@ -577,7 +499,7 @@ PanelView {
                         }
                     ]
                     value: root.joinSecurity
-                    onPicked: value => root.joinSecurity = value
+                    onChosen: value => root.joinSecurity = value
                 }
             }
 
@@ -597,7 +519,7 @@ PanelView {
                         }
                     ]
                     value: root.joinEap
-                    onPicked: value => root.pickEap(value)
+                    onChosen: value => root.pickEap(value)
                 }
             }
 
@@ -611,7 +533,7 @@ PanelView {
                                 label: root.phase2Labels[m]
                             }))
                     value: root.joinPhase2
-                    onPicked: value => root.joinPhase2 = value
+                    onChosen: value => root.joinPhase2 = value
                 }
             }
 
@@ -622,8 +544,9 @@ PanelView {
                 Field {
                     id: userField
 
-                    Keys.onEscapePressed: root.closeJoin()
+                    readOnly: Network.joinBusy
                     onAccepted: root.submitJoin()
+                    onCancelled: root.closeJoin()
                 }
             }
 
@@ -634,9 +557,10 @@ PanelView {
                 Field {
                     id: joinPassword
 
-                    echoMode: TextInput.Password
-                    Keys.onEscapePressed: root.closeJoin()
+                    password: true
+                    readOnly: Network.joinBusy
                     onAccepted: root.submitJoin()
+                    onCancelled: root.closeJoin()
                 }
             }
 
@@ -660,7 +584,7 @@ PanelView {
                         }
                     ]
                     value: root.joinCa
-                    onPicked: value => root.joinCa = value
+                    onChosen: value => root.joinCa = value
                 }
             }
 
@@ -672,8 +596,9 @@ PanelView {
                     id: caPathField
 
                     placeholder: "/path/to/ca.pem"
-                    Keys.onEscapePressed: root.closeJoin()
+                    readOnly: Network.joinBusy
                     onAccepted: root.submitJoin()
+                    onCancelled: root.closeJoin()
                 }
             }
 
@@ -694,8 +619,9 @@ PanelView {
                     id: domainField
 
                     placeholder: "optional"
-                    Keys.onEscapePressed: root.closeJoin()
+                    readOnly: Network.joinBusy
                     onAccepted: root.submitJoin()
+                    onCancelled: root.closeJoin()
                 }
             }
 
@@ -707,8 +633,9 @@ PanelView {
                     id: anonField
 
                     placeholder: "optional"
-                    Keys.onEscapePressed: root.closeJoin()
+                    readOnly: Network.joinBusy
                     onAccepted: root.submitJoin()
+                    onCancelled: root.closeJoin()
                 }
             }
 
@@ -732,14 +659,18 @@ PanelView {
                     visible: Network.joinBusy
                 }
 
-                TextAction {
+                Button {
                     text: "Cancel"
                     onClicked: root.closeJoin()
                 }
 
-                TextAction {
-                    text: Network.joinBusy ? "Connecting…" : "Connect"
-                    opacity: root.joinReady || Network.joinBusy ? 1 : 0.4
+                // Dimmed until the form is complete
+                Button {
+                    kind: "primary"
+                    text: "Connect"
+                    busy: Network.joinBusy
+                    busyText: "Connecting…"
+                    enabled: root.joinReady
                     onClicked: root.submitJoin()
                 }
             }
@@ -748,54 +679,46 @@ PanelView {
         }
     }
 
-    ListRow {
+    ItemRow {
         id: btRow
 
         visible: Bluez.available && !root.formOpen
-        onClicked: if (!btSwitchHover.hovered && !searchAction.hovered && !visibleAction.hovered) root.section = root.btListOpen ? "" : "bluetooth"
+        title: "Bluetooth"
+        subtitle: Bluez.blocked ? "Blocked" : !Bluez.enabled ? "Off" : Bluez.connectedNames || "Not connected"
+        onClicked: root.section = root.btListOpen ? "" : "bluetooth"
 
-        TitleBlock {
-            title: "Bluetooth"
-            subtitle: Bluez.blocked ? "Blocked" : !Bluez.enabled ? "Off" : Bluez.connectedNames || "Not connected"
-        }
-
-        // Discoverable for a while, so a phone can find this machine and
-        // pair from its side
-        TextAction {
-            id: visibleAction
-
-            visible: root.btListOpen
-            text: "Visible"
-            color: hovered || Bluez.visible ? Theme.accent : Theme.inkDim
-            onClicked: Bluez.setVisible(!Bluez.visible)
-        }
-
-        TextAction {
-            id: searchAction
-
-            visible: root.btListOpen
-            text: Bluez.searching ? "Searching…" : "Search"
-            onClicked: Bluez.search()
-        }
-
-        ToggleSwitch {
-            checked: Bluez.enabled
-            enabled: !Bluez.blocked
-            opacity: enabled ? 1 : 0.4
-            onToggled: Bluez.setEnabled(!Bluez.enabled)
-
-            HoverHandler {
-                id: btSwitchHover
+        trailing: [
+            // Discoverable for a while, so a phone can find this machine and
+            // pair from its side
+            Label {
+                visible: root.btListOpen
+                text: "Visible"
+                color: Theme.inkDim
+                font.pixelSize: Theme.smallFontSize
+            },
+            Switch {
+                visible: root.btListOpen
+                name: "Visible"
+                checked: Bluez.visible
+                onToggled: Bluez.setVisible(!Bluez.visible)
+            },
+            Button {
+                visible: root.btListOpen
+                text: Bluez.searching ? "Searching…" : "Search"
+                onClicked: Bluez.search()
+            },
+            Switch {
+                name: "Bluetooth"
+                checked: Bluez.enabled
+                enabled: !Bluez.blocked
+                onToggled: Bluez.setEnabled(!Bluez.enabled)
             }
-        }
+        ]
     }
 
-    Label {
-        Layout.leftMargin: 10
+    EmptyState {
         visible: root.btListOpen && Bluez.devices.length === 0
         text: "No devices"
-        color: Theme.inkMuted
-        font.pixelSize: Theme.smallFontSize
     }
 
     ListView {
@@ -805,51 +728,48 @@ PanelView {
         Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
         visible: root.btListOpen && Bluez.devices.length > 0
         clip: true
-        spacing: 2
+        spacing: Theme.rowGap
         boundsBehavior: Flickable.StopAtBounds
 
         model: ScriptModel {
             values: Bluez.devices
         }
 
-        delegate: ListRow {
+        ScrollFade {
+            flick: btList
+        }
+
+        delegate: ItemRow {
             id: device
 
             required property var modelData
 
             width: btList.width
-            onClicked: if (!cancelAction.hovered && !forgetDeviceAction.hovered) Bluez.toggle(modelData)
+            title: modelData.name
+            subtitle: Bluez.stateText(modelData)
+            onClicked: Bluez.toggle(modelData)
 
-            TitleBlock {
-                title: device.modelData.name
-                subtitle: Bluez.stateText(device.modelData)
-            }
+            trailing: [
+                Label {
+                    visible: device.modelData.batteryAvailable
+                    text: Math.round(device.modelData.battery * 100) + "%"
+                    color: Theme.inkDim
+                    font.pixelSize: Theme.smallFontSize
+                },
+                Button {
+                    visible: Bluez.isPairing(device.modelData)
+                    text: "Cancel"
+                    onClicked: Bluez.cancelPairing(device.modelData)
+                },
+                StatusDot {
+                    color: device.modelData.connected ? Theme.good : Theme.inkMuted
+                }
+            ]
 
-            Label {
-                visible: device.modelData.batteryAvailable
-                text: Math.round(device.modelData.battery * 100) + "%"
-                color: Theme.inkDim
-                font.pixelSize: Theme.smallFontSize
-            }
-
-            TextAction {
-                id: cancelAction
-
-                visible: Bluez.isPairing(device.modelData)
-                text: "Cancel"
-                onClicked: Bluez.cancelPairing(device.modelData)
-            }
-
-            TextAction {
-                id: forgetDeviceAction
-
+            actions: Button {
                 visible: device.modelData.paired && !Bluez.isPairing(device.modelData)
                 text: "Forget"
                 onClicked: Bluez.forget(device.modelData)
-            }
-
-            StatusDot {
-                color: device.modelData.connected ? Theme.good : Theme.inkMuted
             }
         }
     }
@@ -879,20 +799,13 @@ PanelView {
             Layout.fillWidth: true
             spacing: 10
 
-            TextInput {
+            Field {
                 id: code
 
-                Layout.fillWidth: true
                 visible: root.codeOpen
                 maximumLength: 16
-                color: Theme.ink
-                selectionColor: Theme.accent
-                font.family: Theme.font
-                font.pixelSize: 13
-                clip: true
-
-                Keys.onEscapePressed: Bluez.reject()
-                onAccepted: Bluez.submit(text)
+                onAccepted: Bluez.submit(code.text)
+                onCancelled: Bluez.reject()
             }
 
             Label {
@@ -907,13 +820,14 @@ PanelView {
                 visible: !root.codeOpen
             }
 
-            TextAction {
+            Button {
                 text: root.codeOpen || pairRow.display ? "Cancel" : "Reject"
                 onClicked: Bluez.reject()
             }
 
-            TextAction {
+            Button {
                 visible: !pairRow.display
+                kind: "primary"
                 text: root.codeOpen || Bluez.requestKind === "confirm" ? "Pair" : "Allow"
                 onClicked: root.codeOpen ? Bluez.submit(code.text) : Bluez.accept()
             }
@@ -922,34 +836,28 @@ PanelView {
         Hairline {}
     }
 
-    ListRow {
+    ItemRow {
         id: vpnRow
 
         visible: root.showVpn
+        title: "VPN"
+        subtitle: Vpn.connected ? Vpn.location + " · connected" : "Disconnected"
         onClicked: IslandState.open("vpn", false)
 
-        TitleBlock {
-            title: "VPN"
-            subtitle: Vpn.connected ? Vpn.location + " · connected" : "Disconnected"
-        }
-
-        StatusDot {
+        trailing: StatusDot {
             color: Vpn.connected ? Theme.good : Theme.inkMuted
         }
     }
 
-    ListRow {
+    ItemRow {
         id: serverRow
 
         visible: root.showServer
+        title: "Server"
+        subtitle: Server.name + (Server.reachable ? " · reachable" : " · unreachable")
         onClicked: IslandState.open("server", false)
 
-        TitleBlock {
-            title: "Server"
-            subtitle: Server.name + (Server.reachable ? " · reachable" : " · unreachable")
-        }
-
-        StatusDot {
+        trailing: StatusDot {
             color: Server.reachable ? Theme.good : Theme.bad
         }
     }

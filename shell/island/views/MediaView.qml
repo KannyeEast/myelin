@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Widgets
 
 import qs.island
+import qs.patterns
 import qs.services
 import qs.theme
 import qs.widgets
@@ -124,15 +125,14 @@ PanelView {
         }
     }
 
-    SectionLabel {
+    Section {
         id: playersLabel
 
-        Layout.leftMargin: 6
         visible: root.showPlayers
-        text: "PLAYERS"
+        title: "Players"
     }
 
-    // The current one is lit; a click makes another the current one
+    // The current one has the selection fill; a click makes another the current one
     ListView {
         id: playerList
 
@@ -140,26 +140,24 @@ PanelView {
         Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
         visible: root.showPlayers
         clip: true
-        spacing: 2
+        spacing: Theme.rowGap
         boundsBehavior: Flickable.StopAtBounds
 
         model: ScriptModel {
             values: root.showPlayers ? Media.players : []
         }
 
-        delegate: ListRow {
-            id: playerRow
+        ScrollFade {
+            flick: playerList
+        }
 
+        delegate: ItemRow {
             required property var modelData
 
             width: playerList.width
+            title: Media.playerLabel(modelData)
             selected: modelData === Media.player
             onClicked: Media.select(modelData)
-
-            Label {
-                Layout.fillWidth: true
-                text: Media.playerLabel(playerRow.modelData)
-            }
         }
     }
 }
