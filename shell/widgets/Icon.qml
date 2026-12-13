@@ -4,7 +4,7 @@ import QtQuick.Shapes
 import qs.theme
 
 // A line icon: one of the Icons paths (Lucide, on a 24x24 grid), scaled to
-// the item's size (16x16 unless set) and stroked in color. The stroke scales
+// the item's size (Theme.iconSize unless set) and stroked in color. The stroke scales
 // with it: 2 on the grid is 1.33 px at 16. The box stays the same whatever
 // the path, so swapping paths (play/pause) never moves a layout.
 Item {
@@ -16,8 +16,8 @@ Item {
     // On the 24 grid
     property real strokeWidth: 2
 
-    implicitWidth: 16
-    implicitHeight: 16
+    implicitWidth: Theme.iconSize
+    implicitHeight: Theme.iconSize
 
     Shape {
         width: 24

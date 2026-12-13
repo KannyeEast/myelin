@@ -242,12 +242,12 @@ Item {
         }
     }
 
-    // The line between bar and dock: inset 10 from the lip's sides, faded at
-    // both ends; shown as the lip comes out
+    // The line between bar and dock: inset Theme.separatorInset from the
+    // lip's sides, faded at both ends; shown as the lip comes out
     Item {
-        x: root.geometry.lipL + 10
+        x: root.geometry.lipL + Theme.separatorInset
         y: root.geometry.barBottom - (Theme.separator === "groove" ? 1 : 0)
-        width: Math.max(0, root.geometry.lipW - 20)
+        width: Math.max(0, root.geometry.lipW - 2 * Theme.separatorInset)
         height: Theme.separator === "groove" ? 2 : 1
         visible: width > 0 && root.lipDepth > 0
         opacity: Math.min(1, root.lipDepth / Theme.lipShoulderHeight)

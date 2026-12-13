@@ -42,12 +42,12 @@ PanelView {
         id: nowPlaying
 
         Layout.fillWidth: true
-        spacing: 14
+        spacing: Theme.gapWide
 
         // Cover art; a plain tile while there is none or it is still loading
         ClippingRectangle {
-            implicitWidth: 64
-            implicitHeight: 64
+            implicitWidth: Theme.coverSize
+            implicitHeight: Theme.coverSize
             radius: Theme.pictureRadius
             color: Theme.hover
 
@@ -55,8 +55,8 @@ PanelView {
                 anchors.fill: parent
                 source: Media.artUrl
                 fillMode: Image.PreserveAspectCrop
-                sourceSize.width: 128
-                sourceSize.height: 128
+                sourceSize.width: 2 * Theme.coverSize
+                sourceSize.height: 2 * Theme.coverSize
                 asynchronous: true
                 visible: status === Image.Ready
             }
@@ -64,12 +64,12 @@ PanelView {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 6
+            spacing: Theme.gap
 
             Label {
                 Layout.fillWidth: true
                 text: Media.available ? Media.title : "Nothing playing"
-                font.pixelSize: 13
+                font.pixelSize: Theme.titleFontSize
                 font.weight: Font.DemiBold
             }
 
@@ -101,7 +101,7 @@ PanelView {
         }
 
         RowLayout {
-            spacing: 12
+            spacing: Theme.gapLarge
 
             Icon {
                 path: Icons.skipBack

@@ -14,13 +14,13 @@ import qs.widgets
 PanelView {
     RowLayout {
         Layout.fillWidth: true
-        Layout.leftMargin: 6
-        Layout.rightMargin: 6
+        Layout.leftMargin: Theme.gap
+        Layout.rightMargin: Theme.gap
 
         TitleBlock {
             title: Vpn.connected ? "VPN connected" : "VPN disconnected"
             subtitle: Vpn.connected ? Vpn.location : "Pick a server to connect"
-            titleSize: 13
+            titleSize: Theme.titleFontSize
         }
 
         Switch {
@@ -32,8 +32,8 @@ PanelView {
 
     RowLayout {
         Layout.fillWidth: true
-        Layout.leftMargin: 6
-        Layout.rightMargin: 6
+        Layout.leftMargin: Theme.gap
+        Layout.rightMargin: Theme.gap
 
         Label {
             Layout.fillWidth: true
@@ -75,8 +75,8 @@ PanelView {
                 onClicked: Vpn.connect(modelData.name)
 
                 lead: StatusDot {
-                    implicitWidth: 6
-                    implicitHeight: 6
+                    implicitWidth: Theme.statusDotSmall
+                    implicitHeight: Theme.statusDotSmall
                     color: row.current ? Theme.accent : Theme.dotIdle
                 }
 

@@ -95,7 +95,7 @@ PanelView {
     // Rows that fit the list's height, for PageUp/PageDown
     function pageRows(): int {
         const row = list.itemAtIndex(selected);
-        const h = row ? row.height + list.spacing : 44;
+        const h = row ? row.height + list.spacing : Theme.rowHeight;
         return Math.max(1, Math.floor(list.height / h));
     }
 
@@ -285,8 +285,8 @@ PanelView {
             onClicked: root.activate(modelData)
 
             lead: Item {
-                implicitWidth: 26
-                implicitHeight: 26
+                implicitWidth: Theme.appIconSize
+                implicitHeight: Theme.appIconSize
 
                 IconImage {
                     anchors.fill: parent

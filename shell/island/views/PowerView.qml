@@ -36,7 +36,7 @@ PanelView {
             logout: Icons.logOut
         })
 
-    padding: 8
+    padding: Theme.gapMedium
 
     // Stays open: the raised segment shows the switch took
     Segmented {
@@ -50,7 +50,7 @@ PanelView {
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: 2
+        spacing: Theme.gapTight
 
         Repeater {
             model: Power.actions

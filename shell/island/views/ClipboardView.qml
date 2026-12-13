@@ -49,7 +49,7 @@ PanelView {
     // Rows that fit the list's height, for PageUp/PageDown
     function pageRows(): int {
         const row = list.itemAtIndex(selected);
-        const h = row ? row.height + list.spacing : 40;
+        const h = row ? row.height + list.spacing : Theme.rowHeight;
         return Math.max(1, Math.floor(list.height / h));
     }
 
@@ -208,12 +208,12 @@ PanelView {
 
                     lead: Image {
                         visible: cell.modelData.image
-                        height: cell.modelData.image ? 48 : 0
-                        width: cell.modelData.image ? Math.min(160, 48 * cell.modelData.w / Math.max(1, cell.modelData.h)) : 0
+                        height: cell.modelData.image ? Theme.thumbHeight : 0
+                        width: cell.modelData.image ? Math.min(Theme.thumbMaxWidth, Theme.thumbHeight * cell.modelData.w / Math.max(1, cell.modelData.h)) : 0
                         source: cell.thumbnail !== "" ? "file://" + cell.thumbnail : ""
                         // Decoded at twice the shown height, not the copy's
                         // full size
-                        sourceSize.height: 96
+                        sourceSize.height: 2 * Theme.thumbHeight
                         asynchronous: true
                         fillMode: Image.PreserveAspectFit
                     }
@@ -246,8 +246,8 @@ PanelView {
         id: footer
 
         Layout.fillWidth: true
-        Layout.leftMargin: 10
-        Layout.rightMargin: 10
+        Layout.leftMargin: Theme.rowPadding
+        Layout.rightMargin: Theme.rowPadding
 
         Label {
             Layout.fillWidth: true

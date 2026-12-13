@@ -48,8 +48,8 @@ Rectangle {
 
     Icon {
         anchors.centerIn: parent
-        width: 12
-        height: 12
+        width: Theme.iconSmall
+        height: Theme.iconSmall
         path: root.icon
         color: root.active ? Theme.accent : root.kind === "danger" ? Theme.bad : hover.hovered ? Theme.ink : Theme.inkDim
     }

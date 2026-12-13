@@ -62,7 +62,7 @@ PanelView {
 
         Layout.fillWidth: true
         visible: root.showBrightness
-        spacing: 10
+        spacing: Theme.panelGap
 
         Repeater {
             model: ScriptModel {

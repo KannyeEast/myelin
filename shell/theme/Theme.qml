@@ -11,7 +11,10 @@ import qs.services
 // and motion from design v2 ("Tokens", "Anatomy"). Sizes come in three kinds: font units (multiples of `unit`,
 // the font size: everything that holds text), logical px (radii, gaps,
 // borders, insets; radii times island.radius) and fractions of the output
-// (limits, never sizes).
+// (limits, never sizes). island.scale multiplies the first two (px()).
+//
+// Views and controls take every size from here, never a literal; 1 px
+// lines (borders, hairlines, dividers) stay 1 px at any scale.
 Singleton {
     // Colours: roles, the only colour names the views use (design v2's
     // "Colour roles"; README "Palette" has the table). Mapped by hand from the
@@ -87,11 +90,16 @@ Singleton {
     readonly property var tabularDigits: ({
             "tnum": 1
         })
-    readonly property int fontSize: unit
-    readonly property int smallFontSize: unit - 1
-    readonly property int tinyFontSize: unit - 2
+    readonly property int fontSize: px(unit)
+    readonly property int smallFontSize: px(unit - 1)
+    readonly property int tinyFontSize: px(unit - 2)
+    // A title over a line of detail (the media panel's track, VPN, Server)
+    readonly property int titleFontSize: px(unit + 1)
+    // A count on a dock icon's badge
+    readonly property int badgeFontSize: px(7)
     // The font unit: sizes that hold text are multiples of it (design v2
-    // "Units"); the design's numbers are at 12
+    // "Units"); the design's numbers are at 12. Before island.scale: a size
+    // of k units is px(k * unit).
     readonly property int unit: Settings.fonts.size
     // Section labels (theme.labels): sentence-case bold headings, or small
     // upper-case letter-spaced labels with "caps"
@@ -99,6 +107,21 @@ Singleton {
 
     // island.radius: every corner radius of the island is its px value times this
     readonly property real radiusScale: Settings.islandRadius
+
+    // island.scale: every size of the island is its design value times this,
+    // on top of the output's own scale (the default 1.15 gives Adwaita's
+    // 39 px rows and 14 px text). px() is the one place it applies (but for
+    // the synth's dot radius): a size written here as a number (or k units)
+    // goes through it once, rounded to whole px; a size made of other sizes
+    // (lipClearance, traySpacing, surfaceHeight, ...) never does, or it would
+    // be scaled twice. Not scaled: the fractions of the output (barMaxWidth,
+    // panelMaxHeight, peekMaxWidth), and, kept as built, the lock screen,
+    // the side monitors' notch and the rest notch (its edge fillets do
+    // scale: peeks share them, see edgeFillet).
+    readonly property real sizeScale: Settings.islandScale
+    function px(n: real): int {
+        return Math.round(n * sizeScale);
+    }
 
     // The island's output in logical px; Island.qml sets it from its screen,
     // the gallery from its fixture screen. 0 (no screen yet): 1920 x 1080.
@@ -110,7 +133,7 @@ Singleton {
     // Layer surface: as wide as the output, as tall as the largest state
     // (bar, dock, the tallest panel and its frame) plus room for the shadow;
     // transparent around the island
-    readonly property int shadowMargin: 48
+    readonly property int shadowMargin: px(48)
     readonly property int surfaceHeight: floatGap + barHeight + dockHeight + 2 * dockMargin + panelMaxHeight + frameInset + shadowMargin
     // The island's one shadow (island.shadow): this far down, blurred this
     // much, this dark, and a thin dark outline around the shape. The set
@@ -118,150 +141,241 @@ Singleton {
     // "gnome" (0 4 14, black 45 %, a 1 px outline in black 35 %), the
     // classic one with "palette" (0 8 18, black 55 %, no outline).
     readonly property bool gnomeShadow: Settings.theme.source === "gnome"
-    readonly property int shadowOffset: gnomeShadow ? 4 : 8
-    readonly property int shadowBlur: gnomeShadow ? 14 : 18
+    readonly property int shadowOffset: px(gnomeShadow ? 4 : 8)
+    readonly property int shadowBlur: px(gnomeShadow ? 14 : 18)
     readonly property color shadow: Qt.rgba(0, 0, 0, gnomeShadow ? 0.45 : 0.55)
     readonly property color shadowOutline: gnomeShadow ? Qt.rgba(0, 0, 0, 0.35) : "transparent"
 
     // Rest: a thin notch at the top edge. Reserves no space, so it hovers over
     // whatever reaches past niri's gap. Without workspaces it is an empty
-    // notch this wide.
+    // notch this wide. Not scaled (island.scale).
     readonly property int restHeight: 16
     readonly property int restRadius: Math.round(8 * radiusScale)
     readonly property int restPadding: 12
     readonly property int restDotSize: 5
-    // The active workspace: a 16 x 5 accent pill (notch and bar)
-    readonly property int dotActiveWidth: 16
+    // The active workspace: a 16 x 5 accent pill
+    readonly property int restDotActiveWidth: 16
     readonly property int restDotSpacing: 7
     readonly property int restEmptyWidth: 40
 
-    // Side monitors: a smaller, muted notch
+    // Side monitors: a smaller, muted notch (not scaled)
     readonly property color sideBackground: Qt.alpha(Settings.palette.background, 0.85)
     readonly property color sideDotActive: Qt.alpha(Settings.palette.textBright, 0.85)
     readonly property int sideHeight: 12
     readonly property int sideRadius: 6
     readonly property int sidePadding: 8
     readonly property int sideDotSize: 4
+    readonly property int sideDotSpacing: 4
 
     // Floating states hang this far below the top edge
-    readonly property int floatGap: 8
-    readonly property int barHeight: 3 * unit
-    readonly property int barRadius: Math.round(12 * radiusScale)
+    readonly property int floatGap: px(8)
+    readonly property int barHeight: px(3 * unit)
+    readonly property int barRadius: px(12 * radiusScale)
     // Wide enough that the narrowest panel leaves the bar's bottom corners and
     // the lip's shoulders their full curve (owner 2026-12-12: one size, no
     // widening when a panel opens): 520 (design) or 480 + 2 x (12 + 16)
     readonly property int lipClearance: 2 * (barRadius + lipShoulderWidth)
-    readonly property int barMinWidth: Math.max(520, panelMinWidth + lipClearance)
+    readonly property int barMinWidth: Math.max(px(520), panelMinWidth + lipClearance)
     // The bar's limit, 60 % of the output (never below barMinWidth): the
     // tray folds its icons into a +n chip before the bar gets there. Only
     // the tray folds; other parts too wide for it still widen the bar.
     readonly property int barMaxWidth: Math.max(barMinWidth, Math.round(0.6 * screenWidth))
-    readonly property int barPadding: 16
-    readonly property int barGroupGap: 12
+    readonly property int barPadding: px(16)
+    readonly property int barGroupGap: px(12)
     // The spacing of the bar's left zone (the dots) and its right zone
-    readonly property int barLeftSpacing: 14
-    readonly property int barRightSpacing: 10
+    readonly property int barLeftSpacing: px(14)
+    readonly property int barRightSpacing: px(10)
+    // The bar's workspace dots: size, spacing, the active one's pill
+    readonly property int barDotSize: px(5)
+    readonly property int barDotSpacing: px(5)
+    readonly property int barDotActiveWidth: px(16)
     // A tray icon, and the spacing between tray icons (the right zone's)
-    readonly property int trayIconSize: 16
+    readonly property int trayIconSize: px(16)
     readonly property int traySpacing: barRightSpacing
     // The dot under a tray icon (or the +n chip) that asks for attention
-    readonly property int attentionDot: 4
+    readonly property int attentionDot: 2 * px(2)
     // The +n chip: its height and the room either side of its text
-    readonly property int chipHeight: 18
-    readonly property int chipPadding: 6
+    readonly property int chipHeight: px(18)
+    readonly property int chipPadding: px(6)
     // The line between a status part (the battery) and its neighbours
-    readonly property int statusDividerHeight: 14
+    readonly property int statusDividerHeight: px(14)
+    // How far around a small target (a tray icon, the layout name, a
+    // slider's track) a pointer still counts; around a workspace dot
+    readonly property int hitMargin: px(4)
+    readonly property int dotHitMargin: px(6)
+    // The synth's dots (Synth): columns this far apart, rows this far
+    // apart, the lowest row this far above the bar's bottom edge, a dot's
+    // radius (the one size not rounded to whole px: the canvas draws
+    // fractions), the mask's ramp
+    readonly property int synthColumnGap: px(5)
+    readonly property int synthRowGap: px(4)
+    readonly property int synthInset: px(6)
+    readonly property real synthDotRadius: 1.1 * sizeScale
+    readonly property int synthRamp: px(36)
 
     // Peek: one compact row for one event (volume, brightness, keyboard
     // light, notification); never wider than 40 % of the output
     readonly property int peekMaxWidth: Math.round(0.4 * screenWidth)
     // Owner 2026-12-12: smaller than the design's 25u x 3u (it read bigger
     // than the island): 22u x 2.5u, a third lower than the bar
-    readonly property int peekWidth: Math.min(22 * unit, peekMaxWidth)
-    readonly property int peekHeight: Math.round(2.5 * unit)
-    readonly property int peekRadius: Math.round(13 * radiusScale)
-    readonly property int peekPadding: 14
+    readonly property int peekWidth: Math.min(px(22 * unit), peekMaxWidth)
+    readonly property int peekHeight: px(2.5 * unit)
+    readonly property int peekRadius: px(13 * radiusScale)
+    readonly property int peekPadding: px(14)
     // A notification's peek: two lines (app and summary, then the body)
     // The same ratio smaller than the design's 32u x 4.2u
-    readonly property int notificationPeekWidth: Math.min(Math.round(28.3 * unit), peekMaxWidth)
-    readonly property int notificationPeekHeight: Math.round(3.7 * unit)
-    readonly property int notificationPeekRadius: Math.round(16 * radiusScale)
-    readonly property int notificationPeekPadding: 12
+    readonly property int notificationPeekWidth: Math.min(px(28.3 * unit), peekMaxWidth)
+    readonly property int notificationPeekHeight: px(3.7 * unit)
+    readonly property int notificationPeekRadius: px(16 * radiusScale)
+    readonly property int notificationPeekPadding: px(12)
+    // A notification peek's picture and its progress bar's width
+    readonly property int peekIconSize: px(24)
+    readonly property int peekProgressWidth: px(56)
     // Where a peek or the rest notch meets the top edge: concave fillets
-    // (IslandShape); they shrink to nothing as the bar floats down
-    readonly property int edgeFillet: 10
+    // (IslandShape); they shrink to nothing as the bar floats down. Scaled
+    // with the peeks that hang from them (one value, so nothing jumps when
+    // a peek grows out of the rest notch).
+    readonly property int edgeFillet: px(10)
 
     // The bar's centre zone (the clock) is at least this wide
-    readonly property int clockWidth: 210
+    readonly property int clockWidth: px(210)
 
     // Compact until a panel opens, then as wide as the panel. An item is a
     // dock icon's hit target and hover disc; items in a section are
     // dockIconSpacing apart, sections dockGroupGap either side of a 1 px
     // divider dockDividerHeight high.
-    readonly property int dockItemSize: Math.round(1.85 * unit)
-    readonly property int dockHeight: dockItemSize + 4
+    readonly property int dockItemSize: px(1.85 * unit)
+    readonly property int dockHeight: dockItemSize + px(4)
     // Above and below the dock inside its lip
-    readonly property int dockMargin: 2
-    readonly property int dockPadding: 16
-    readonly property int dockIconSize: 13
-    readonly property int dockIconSpacing: 3
-    readonly property int dockGroupGap: 5
-    readonly property int dockDividerHeight: 10
+    readonly property int dockMargin: px(2)
+    readonly property int dockPadding: px(16)
+    readonly property int dockIconSize: px(13)
+    readonly property int dockIconSpacing: px(3)
+    readonly property int dockGroupGap: px(5)
+    readonly property int dockDividerHeight: px(10)
+    // A count badge at a dock icon's top right: its height (and least
+    // width); it sticks out gap right of the glyph and gapSmall above it
+    readonly property int badgeSize: px(10)
 
     // The island's outline (IslandShape): the dock is a lip of the bar
     // with soft shoulders and rounded bottom corners; an open panel sits in
     // a sunken frame inset in it, which rises into a tab around the open
     // panel's dock icon
-    readonly property int lipShoulderWidth: 16
-    readonly property int lipShoulderHeight: 10
-    readonly property int lipRadius: Math.round(14 * radiusScale)
-    readonly property int frameInset: 6
-    readonly property int frameRadius: Math.round(9 * radiusScale)
-    readonly property int framePadding: 10
-    readonly property int tabWidth: 28
-    readonly property int tabRadius: Math.round(7 * radiusScale)
-    readonly property int tabFillet: 6
+    readonly property int lipShoulderWidth: px(16)
+    readonly property int lipShoulderHeight: px(10)
+    readonly property int lipRadius: px(14 * radiusScale)
+    readonly property int frameInset: px(6)
+    readonly property int frameRadius: px(9 * radiusScale)
+    readonly property int framePadding: px(10)
+    readonly property int tabWidth: px(28)
+    readonly property int tabRadius: px(7 * radiusScale)
+    readonly property int tabFillet: px(6)
+    // The line between bar and dock stops this far from the lip's sides
+    readonly property int separatorInset: px(10)
 
     // Panels open in the frame of the dock's lip, which is 0.9 of the bar
     // wide, between panelMinWidth and panelMaxWidth, never wider than the bar
     readonly property real panelWidthRatio: 0.9
-    readonly property int panelMinWidth: 40 * unit
-    readonly property int panelMaxWidth: 50 * unit
-    readonly property int panelRadius: Math.round(9 * radiusScale)
+    readonly property int panelMinWidth: px(40 * unit)
+    readonly property int panelMaxWidth: px(50 * unit)
+    readonly property int panelRadius: px(9 * radiusScale)
     readonly property int panelPadding: framePadding
+    // Between the blocks of a panel (PanelView's column)
+    readonly property int panelGap: px(10)
 
     // Rows (shell/patterns/ItemRow): one line, two lines; the padding
     // left and right, also the gap between lead, text and actions; the gap
     // between rows in a list
-    readonly property int rowHeight: Math.round(2.85 * unit)
-    readonly property int rowHeightTall: Math.round(3.85 * unit)
-    readonly property int rowRadius: Math.round(10 * radiusScale)
-    readonly property int rowPadding: 10
-    readonly property int rowGap: 2
+    readonly property int rowHeight: px(2.85 * unit)
+    readonly property int rowHeightTall: px(3.85 * unit)
+    readonly property int rowRadius: px(10 * radiusScale)
+    readonly property int rowPadding: px(10)
+    readonly property int rowGap: px(2)
     // A section label: the gap above it and under it
-    readonly property int sectionGapAbove: 12
-    readonly property int sectionGapBelow: 6
+    readonly property int sectionGapAbove: px(12)
+    readonly property int sectionGapBelow: px(6)
     // The fade at a scrolled list's cut edge
-    readonly property int scrollFade: 16
+    readonly property int scrollFade: px(16)
+
+    // Gaps inside a view, smallest first: lines of a text block, segments
+    // and tiles side by side; a number by its icon, items of a list;
+    // small things in a row (tags, buttons, a glyph and its label); the
+    // lines of a form, a notification's top and bottom, the power panel's
+    // padding; media controls; the cover and its text
+    readonly property int gapTight: px(2)
+    readonly property int gapSmall: px(4)
+    readonly property int gap: px(6)
+    readonly property int gapMedium: px(8)
+    readonly property int gapLarge: px(12)
+    readonly property int gapWide: px(14)
+
+    // Icons (Icon's default size); a small one (in an icon button or a
+    // segment); a medium one (a field's glyph, a level row's icon)
+    readonly property int iconSize: px(16)
+    // Taken from the icon button's box so they always share its parity and
+    // sit centred on whole pixels (12 and 14 at scale 1)
+    readonly property int iconSmall: iconButtonSize - 2 * px(5)
+    readonly property int iconMedium: iconButtonSize - 2 * px(4)
+    // App icons: a launcher row's, a notification's (and its group's)
+    readonly property int appIconSize: px(26)
+    readonly property int notificationIconSize: px(28)
+    readonly property int groupIconSize: px(18)
+    // A status dot (Server's services); the smaller one (VPN servers)
+    readonly property int statusDot: px(7)
+    readonly property int statusDotSmall: px(6)
+    // Pictures: album art, a clipboard image's height and widest, the
+    // wallpaper carousel's middle and side frames and the gap between them
+    readonly property int coverSize: px(64)
+    readonly property int thumbHeight: px(48)
+    readonly property int thumbMaxWidth: px(160)
+    readonly property int wallpaperFrameHeight: px(104)
+    readonly property int wallpaperSideHeight: px(66)
+    readonly property int wallpaperGap: px(7)
+    // The border of a selected picture
+    readonly property int selectedBorder: px(2)
+    // A form's labels (the join form)
+    readonly property int formLabelWidth: px(96)
 
     // Controls (shell/controls/): buttons, icon buttons and segments are
     // this high; a button's corners
-    readonly property int controlHeight: 22
-    readonly property int controlRadius: Math.round(6 * radiusScale)
-    // A segmented control's track and its raised segment
-    readonly property int segmentTrackRadius: Math.round(9 * radiusScale)
-    readonly property int segmentRadius: Math.round(7 * radiusScale)
-    // Slider, seek and progress tracks
-    readonly property int trackRadius: Math.round(2 * radiusScale)
+    readonly property int controlHeight: px(22)
+    readonly property int controlRadius: px(6 * radiusScale)
+    // A button's room either side, its icon and the gap after it
+    readonly property int buttonPadding: px(8)
+    readonly property int buttonIconSize: px(11)
+    readonly property int buttonIconGap: px(5)
+    // A segmented control's track and its raised segment; the track's
+    // inset around the segments, a segment's room either side
+    readonly property int segmentTrackRadius: px(9 * radiusScale)
+    readonly property int segmentRadius: px(7 * radiusScale)
+    readonly property int segmentInset: px(3)
+    readonly property int segmentPadding: px(10)
+    // A switch and its knob
+    readonly property int switchWidth: px(34)
+    readonly property int switchHeight: px(18)
+    // The knob keeps the same whole-pixel gap at the ends and top and bottom
+    readonly property int switchKnob: switchHeight - 2 * px(2)
+    // A slider (its whole height is the drag target)
+    readonly property int sliderWidth: px(120)
+    readonly property int sliderHeight: px(30)
+    // A seek bar's height (its pointer target)
+    readonly property int seekHeight: px(14)
+    // Slider, seek and progress tracks; a track that can't be moved
+    readonly property int trackHeight: px(4)
+    readonly property int trackHeightThin: px(3)
+    readonly property int trackRadius: px(2 * radiusScale)
+    // A field drawn with its underline (forms)
+    readonly property int fieldHeight: px(36)
     // Album art, wallpaper thumbnails
-    readonly property int pictureRadius: Math.round(10 * radiusScale)
-    readonly property int iconButtonSize: 22
+    readonly property int pictureRadius: px(10 * radiusScale)
+    readonly property int iconButtonSize: px(22)
     // A disabled control
     readonly property real disabledOpacity: 0.4
     // Tallest a panel can be, its padding included: 55 % of the output's height
     readonly property int panelMaxHeight: Math.round(0.55 * screenHeight)
 
-    // Lock screen (shell/lock/): swaylock's ring, the clock above it
+    // Lock screen (shell/lock/): swaylock's ring, the clock above it (not
+    // scaled)
     readonly property int lockRingSize: 120
     readonly property int lockRingWidth: 10
     readonly property int lockTextSize: 14
@@ -318,8 +432,8 @@ Singleton {
     readonly property int fadeInDuration: fade(110)
     readonly property int contentDelay: fade(60)
     readonly property int contentMove: geometry(180)
-    readonly property int contentRise: motion === "full" ? 4 : 0
-    readonly property int contentSlide: motion === "full" ? 12 : 0
+    readonly property int contentRise: motion === "full" ? px(4) : 0
+    readonly property int contentSlide: motion === "full" ? px(12) : 0
     // The dock fades in with the bar, and out more slowly as it folds away
     readonly property int dockFadeIn: fade(80)
     readonly property int dockFadeOut: fade(120)

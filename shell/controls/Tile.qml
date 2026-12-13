@@ -49,7 +49,7 @@ Rectangle {
         id: column
 
         anchors.centerIn: parent
-        spacing: 6
+        spacing: Theme.gap
 
         Icon {
             Layout.alignment: Qt.AlignHCenter

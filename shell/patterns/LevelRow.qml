@@ -30,7 +30,7 @@ ColumnLayout {
     Layout.leftMargin: Theme.rowPadding
     Layout.rightMargin: Theme.rowPadding
     Layout.bottomMargin: Theme.rowGap
-    spacing: 2
+    spacing: Theme.gapTight
 
     Label {
         Layout.fillWidth: true
@@ -69,8 +69,8 @@ ColumnLayout {
 
             Icon {
                 anchors.centerIn: parent
-                width: 14
-                height: 14
+                width: Theme.iconMedium
+                height: Theme.iconMedium
                 path: root.icon !== "" ? root.icon : Icons.x
                 color: root.muted ? Theme.inkMuted : Theme.inkDim
             }

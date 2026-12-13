@@ -12,7 +12,7 @@ ColumnLayout {
     property int titleSize: Theme.fontSize
 
     Layout.fillWidth: true
-    spacing: 2
+    spacing: Theme.gapTight
 
     Label {
         Layout.fillWidth: true

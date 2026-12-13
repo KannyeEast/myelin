@@ -1,7 +1,9 @@
 import QtQuick
 
+import qs.theme
+
 Rectangle {
-    implicitWidth: 7
-    implicitHeight: 7
+    implicitWidth: Theme.statusDot
+    implicitHeight: Theme.statusDot
     radius: width / 2
 }

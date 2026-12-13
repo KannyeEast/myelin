@@ -119,8 +119,8 @@ decided.
   Button with a `kind`, IconButton, Segmented, Switch, Slider, Field, Tile) -> patterns
   (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade) -> the island's shell ->
   views. Each layer uses only the ones above it; a variant is a property, never a second file.
-  Views compose and set no colours, sizes or animations of their own (older size literals go
-  panel by panel in phase D5). Controls grab their own press (TapHandler WithinBounds), so rows
+  Views compose and set no colours, sizes or animations of their own (every size is a Theme
+  token). Controls grab their own press (TapHandler WithinBounds), so rows
   don't check where a click landed. Chip, KeyHelp and keyboard focus on controls come later.
 - **One view registry (design v2).** `shell/registry/Views.qml` lists the island's views (id, title,
   dock icon, group, the setting that turns each on); IslandState's modes and on/off checks, the dock's
@@ -136,8 +136,12 @@ decided.
   insets are logical px (radii times `island.radius`). Limits are fractions of the island's output, which
   Island.qml hands to Theme (`outputWidth`/`outputHeight`): bar <= 60 % of the width (the tray
   folds into `+n` to keep it; other parts too wide still widen it), panel content <= 55 % of the height, peeks <= 40 % of the width. The panel is
-  clamp(480, 0.9 x bar, 600), never wider than the bar, and keeps its width while panels switch.
-  `island.scale` waits until the views' size literals are Theme tokens.
+  clamp(480, 0.9 x bar, 600) (in design px, before `island.scale`), never wider than the bar, and keeps its width while panels switch.
+  `island.scale` (default 1.15, the GNOME look: Adwaita's 39 px rows and 14 px text) multiplies the
+  sizes and the font size on top of the output's scale, through one helper (`Theme.px`, whole px)
+  applied once to each size written as a number or in units, never to one made of other sizes. The
+  output's fractions are not scaled; the lock screen, the side notches and the rest notch keep their
+  sizes (the edge fillets scale: peeks share them).
 - **Dock sections as a list (owner, 2026-12-12).** `dock.sections` is a list of `{ name, items }`, not the
   design's `"dock": { "find": [...] }` object: lists keep their order through the settings merge and Nix's
   JSON, objects don't, and `dock` keeps room for `dock.media` / `dock.badges`. `dock.items` (the old flat

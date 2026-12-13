@@ -83,10 +83,10 @@ Item {
         id: badgeDot
 
         visible: root.count > 0
-        x: glyph.x + glyph.width + 6 - width
-        y: glyph.y - 4
-        width: Math.max(10, badge.implicitWidth + 4)
-        height: 10
+        x: glyph.x + glyph.width + Theme.gap - width
+        y: glyph.y - Theme.gapSmall
+        width: Math.max(Theme.badgeSize, badge.implicitWidth + Theme.gapSmall)
+        height: Theme.badgeSize
         radius: height / 2
         color: Theme.accent
 
@@ -97,7 +97,7 @@ Item {
             text: root.count > 99 ? "99+" : root.count
             color: Theme.inkOnAccent
             tabular: true
-            font.pixelSize: 7
+            font.pixelSize: Theme.badgeFontSize
             font.weight: Font.Bold
         }
     }

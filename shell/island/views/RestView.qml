@@ -21,7 +21,7 @@ IslandView {
 
         anchors.centerIn: parent
         output: root.output
-        activeWidth: Theme.dotActiveWidth
+        activeWidth: Theme.restDotActiveWidth
         dotSize: Theme.restDotSize
         spacing: Theme.restDotSpacing
     }

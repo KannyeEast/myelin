@@ -18,7 +18,7 @@ Item {
 
     signal seeked(value: real)
 
-    implicitHeight: 14
+    implicitHeight: Theme.seekHeight
 
     function at(x: real): real {
         return Math.max(0, Math.min(1, x / width));
@@ -27,7 +27,7 @@ Item {
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: root.seekable ? 4 : 3
+        height: root.seekable ? Theme.trackHeight : Theme.trackHeightThin
         radius: Theme.trackRadius
         color: Theme.hairline
 

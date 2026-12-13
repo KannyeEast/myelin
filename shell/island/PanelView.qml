@@ -24,6 +24,6 @@ IslandView {
         x: root.padding
         y: root.padding
         width: root.width - 2 * root.padding
-        spacing: 10
+        spacing: Theme.panelGap
     }
 }

@@ -591,7 +591,7 @@ The defaults:
     "closeDelay": 3000,
     "restoreFocus": true,
     "peek": { "volume": 1500, "brightness": 1500, "keyboard": 1500 },
-    "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
+    "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1, "scale": 1.15,
     "motion": "full", "speed": 1,
     "fullscreen": { "hide": true, "notifications": "wait" }
   },
@@ -654,14 +654,15 @@ The defaults:
 ```
 
 The defaults are a GNOME look: Adwaita Sans, sentence-case bold headings, a hairline between bar
-and dock, Adwaita's shadow. The classic look (a monospace font, the palette's colours with a softer
-shadow, small upper-case labels, a groove between bar and dock) is these values:
+and dock, Adwaita's shadow, everything 1.15 times the design's size (Adwaita's 39 px rows and 14 px
+text). The classic look (a monospace font, the palette's colours with a softer shadow, small
+upper-case labels, a groove between bar and dock, the design's size) is these values:
 
 ```json
 {
   "fonts": { "ui": "JetBrains Mono" },
   "theme": { "source": "palette", "labels": "caps" },
-  "island": { "separator": "groove" }
+  "island": { "separator": "groove", "scale": 1 }
 }
 ```
 
@@ -690,10 +691,10 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   a fontconfig file of its own that includes the system's (`/etc/fonts/fonts.conf`, with the
   user's fonts and settings) and adds them, so they are there for the shell only. A session that
   sets its own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it back.
-- `fonts.size`: the island's font size in px (whole, 8 to 24), also its unit: everything that
-  holds text grows with it (the bar's and rows' heights, dock items, panel widths, peeks);
-  secondary text is 1 px smaller, small labels and key hints 2 px. The lock screen and the
-  side notches keep their own sizes.
+- `fonts.size`: the island's font size in px (whole, 8 to 24) before `island.scale`, also its
+  unit: everything that holds text grows with it (the bar's and rows' heights, dock items, panel
+  widths, peeks); secondary text is 1 px smaller, small labels and key hints 2 px (then both
+  scaled). The lock screen and the side notches keep their own sizes.
 - `fonts.uiSize`, `fonts.monoSize`: not used by the shell yet.
 - `theme.source`: where the colour set comes from: `"gnome"` (GNOME's colours, not read yet: the
   palette's for now; Adwaita's popover shadow, darker, with a 1 px dark outline) or `"palette"`
@@ -730,9 +731,15 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   light key stays.
 - `island.opacity`: how opaque the bar, the dock and peeks are, 0.8 to 1; panels are 0.01 less.
 - `island.radius`: multiplies every corner radius of the island, 0 to 1.5; 0 is square.
+- `island.scale`: multiplies every size of the island, 0.8 to 1.5, on top of the output's own
+  scale: heights, widths, gaps, icons, radii, the shadow and the font size (`fonts.size` 12 at
+  1.15 is 14 px text). `1` is the design's size. The limits that are parts of the output (the
+  bar's 60 % of its width, a panel's 55 % of its height, a peek's 40 %) stay as they are, and so
+  do the lock screen, the side monitors' notch and the rest notch (apart from its edge fillets,
+  which peeks share).
 - `island.motion`: how the island moves. `"full"`: the shape morphs (open 200 ms, close 150 ms,
   panel to panel 180 ms, peeks 180 ms in) and content fades in during the morph, rising 4 px or
-  sliding 12 px towards the new dock icon; `"reduced"`: the shape jumps, content still fades,
+  sliding 12 px (times `island.scale`) towards the new dock icon; `"reduced"`: the shape jumps, content still fades,
   nothing rises, slides or pulses, and the bar has no synth; `"off"`: nothing animates, states switch
   in one frame (no synth either).
 - `island.speed`: divides every duration of the island's motion, 0.5 to 2: `2` is twice as
@@ -992,9 +999,9 @@ The island is built in layers (design v2, "Components"), each using only the one
 `Slider`, `Field`, `Tile`), `shell/patterns/` (`qs.patterns`: `ItemRow` with its slots lead,
 title, subtitle, tag, trailing and actions, `LevelRow`, `Section`, `EmptyState`,
 `ScrollFade`), the island's shell (`shell/island/`) and the views (`shell/island/views/`). Views
-compose: they set no colour, size, radius or animation of their own (older size literals go panel
-by panel in design phase D5; `shell/widgets/` Icon, Label and Hairline are primitives every layer
-may use); when one needs a new look, a
+compose: they set no colour, size, radius or animation of their own (every size is a Theme token,
+which applies `island.scale` once through `Theme.px()`; `shell/widgets/` Icon, Label and Hairline
+are primitives every layer may use); when one needs a new look, a
 control or pattern grows a property. A row's actions show only while the pointer is on it or it is
 selected. Controls take their own clicks (their TapHandler grabs the press), so a row never needs
 to check where a click landed. The pattern is `ItemRow`, not `Row`: `import qs.patterns` would

@@ -58,7 +58,7 @@ Item {
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.bottom
-        anchors.topMargin: 2
+        anchors.topMargin: Theme.gapTight
         visible: root.attention
         width: Theme.attentionDot
         height: width
@@ -68,7 +68,7 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        anchors.margins: -4
+        anchors.margins: -Theme.hitMargin
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onClicked: mouse => {
             if (mouse.button === Qt.LeftButton && !root.item.onlyMenu)
@@ -84,14 +84,14 @@ Item {
     // per notch). A WheelHandler takes one orientation, so one for each.
     WheelHandler {
         target: null
-        margin: 4
+        margin: Theme.hitMargin
         orientation: Qt.Vertical
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: event => root.item.scroll(event.angleDelta.y, false)
     }
     WheelHandler {
         target: null
-        margin: 4
+        margin: Theme.hitMargin
         orientation: Qt.Horizontal
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: event => root.item.scroll(event.angleDelta.x, true)
@@ -101,7 +101,7 @@ Item {
         id: hover
 
         // Like the click area
-        margin: 4
+        margin: Theme.hitMargin
     }
 
     CaptionSource {

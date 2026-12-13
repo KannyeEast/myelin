@@ -92,11 +92,11 @@ Rectangle {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: Theme.gapTight
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.gap
 
                 Label {
                     // As wide as the text, so the tag sits right after it;
@@ -117,7 +117,7 @@ Rectangle {
 
                     // Only as wide as its items (a nested layout fills by default)
                     Layout.fillWidth: false
-                    spacing: 6
+                    spacing: Theme.gap
                 }
 
                 // Takes the room the title doesn't need: without an item
@@ -152,7 +152,7 @@ Rectangle {
             // Only as wide as its items (a nested layout fills by default)
             Layout.fillWidth: false
             visible: root.showActions
-            spacing: 6
+            spacing: Theme.gap
         }
     }
 }

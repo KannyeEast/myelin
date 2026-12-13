@@ -13,13 +13,13 @@ import qs.widgets
 PanelView {
     RowLayout {
         Layout.fillWidth: true
-        Layout.leftMargin: 6
-        Layout.rightMargin: 6
+        Layout.leftMargin: Theme.gap
+        Layout.rightMargin: Theme.gap
 
         TitleBlock {
             title: Server.name
             subtitle: "Up " + Server.uptime + " · CPU " + Server.cpu + "% · Disk " + Server.disk + "%"
-            titleSize: 13
+            titleSize: Theme.titleFontSize
         }
 
         Label {

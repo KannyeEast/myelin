@@ -17,7 +17,7 @@ Row {
     required property string output
     // Clicking a dot focuses its workspace
     property bool interactive: false
-    property int dotSize: 5
+    property int dotSize: Theme.barDotSize
     // The active workspace's pill
     property int activeWidth: dotSize * 3
     property color activeColor: Theme.accent
@@ -25,7 +25,7 @@ Row {
     readonly property var workspaces: Compositor.workspacesOn(output)
     readonly property int count: workspaces.length
 
-    spacing: 5
+    spacing: Theme.barDotSpacing
 
     // The dot nearest to x (in this row), -1 without dots
     function indexAt(x: real): int {
@@ -103,7 +103,7 @@ Row {
             TapHandler {
                 enabled: root.interactive
                 // Bigger target than the dot itself
-                margin: 6
+                margin: Theme.dotHitMargin
                 onTapped: Compositor.focusWorkspace(dot.modelData.id)
             }
         }

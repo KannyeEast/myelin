@@ -30,12 +30,12 @@ Rectangle {
 
     readonly property string look: armed ? "danger" : kind
     readonly property string shownText: busy && busyText !== "" ? busyText : armed && confirmText !== "" ? confirmText : text
-    readonly property int iconSize: 11
+    readonly property int iconSize: Theme.buttonIconSize
 
     signal clicked
 
     implicitHeight: Theme.controlHeight
-    implicitWidth: 2 * 8 + (icon !== "" ? iconSize + 5 : 0) + Math.ceil(Math.max(textSize.advanceWidth, busySize.advanceWidth, confirmSize.advanceWidth))
+    implicitWidth: 2 * Theme.buttonPadding + (icon !== "" ? iconSize + Theme.buttonIconGap : 0) + Math.ceil(Math.max(textSize.advanceWidth, busySize.advanceWidth, confirmSize.advanceWidth))
     radius: Theme.controlRadius
     color: look === "primary" ? Theme.accent : look === "danger" ? Theme.badSoft : Theme.fill
     border.width: 1
@@ -103,7 +103,7 @@ Rectangle {
 
     Row {
         anchors.centerIn: parent
-        spacing: 5
+        spacing: Theme.buttonIconGap
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter

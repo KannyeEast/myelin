@@ -44,7 +44,7 @@ PanelWindow {
             output: root.screen ? root.screen.name : ""
             // qmllint enable missing-property
             dotSize: Theme.sideDotSize
-            spacing: 4
+            spacing: Theme.sideDotSpacing
             activeColor: Theme.sideDotActive
         }
     }

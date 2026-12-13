@@ -19,8 +19,8 @@ Rectangle {
 
     signal picked(index: int)
 
-    implicitWidth: segments.implicitWidth + 2 * 2 + 2
-    implicitHeight: segments.implicitHeight + 2 * 2 + 2
+    implicitWidth: segments.implicitWidth + 2 * Theme.segmentInset
+    implicitHeight: segments.implicitHeight + 2 * Theme.segmentInset
     radius: Theme.segmentTrackRadius
     color: Theme.fillSubtle
     border.width: 1
@@ -33,8 +33,8 @@ Rectangle {
         id: segments
 
         anchors.fill: parent
-        anchors.margins: 3
-        spacing: 2
+        anchors.margins: Theme.segmentInset
+        spacing: Theme.gapTight
 
         Repeater {
             model: root.model
@@ -51,7 +51,7 @@ Rectangle {
 
                 Layout.fillWidth: root.stretch
                 Layout.preferredWidth: root.stretch ? 1 : implicitWidth
-                implicitWidth: content.implicitWidth + 2 * 10
+                implicitWidth: content.implicitWidth + 2 * Theme.segmentPadding
                 implicitHeight: Theme.controlHeight
                 radius: Theme.segmentRadius
                 color: chosen ? Theme.selection : "transparent"
@@ -81,13 +81,13 @@ Rectangle {
                     id: content
 
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: Theme.gap
 
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: segment.icon !== ""
-                        width: 12
-                        height: 12
+                        width: Theme.iconSmall
+                        height: Theme.iconSmall
                         path: segment.icon !== "" ? segment.icon : Icons.x
                         color: segment.chosen ? Theme.accent : Theme.inkDim
                     }

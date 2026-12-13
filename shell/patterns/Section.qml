@@ -45,7 +45,7 @@ ColumnLayout {
 
             // Only as wide as its items (a nested layout fills by default)
             Layout.fillWidth: false
-            spacing: 6
+            spacing: Theme.gap
         }
     }
 

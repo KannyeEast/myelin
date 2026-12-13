@@ -99,7 +99,7 @@ FocusScope {
 
     Layout.fillWidth: true
     implicitWidth: row.implicitWidth
-    implicitHeight: underline ? 36 : row.implicitHeight
+    implicitHeight: underline ? Theme.fieldHeight : row.implicitHeight
 
     onVisibleChanged: if (!visible)
         revealed = false
@@ -110,14 +110,14 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: root.underline ? 6 : 0
-        anchors.rightMargin: root.underline ? 2 : 0
-        spacing: 10
+        anchors.leftMargin: root.underline ? Theme.gap : 0
+        anchors.rightMargin: root.underline ? Theme.gapTight : 0
+        spacing: Theme.rowPadding
 
         Icon {
             visible: root.glyph !== ""
-            implicitWidth: 14
-            implicitHeight: 14
+            implicitWidth: Theme.iconMedium
+            implicitHeight: Theme.iconMedium
             path: root.glyph !== "" ? root.glyph : Icons.search
             color: root.glyphLit ? Theme.accent : Theme.inkDim
         }

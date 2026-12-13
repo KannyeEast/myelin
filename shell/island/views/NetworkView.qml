@@ -208,10 +208,10 @@ PanelView {
         property string label
 
         Layout.fillWidth: true
-        spacing: 10
+        spacing: Theme.rowPadding
 
         Label {
-            Layout.preferredWidth: 96
+            Layout.preferredWidth: Theme.formLabelWidth
             text: formRow.label
             color: Theme.inkDim
             font.pixelSize: Theme.smallFontSize
@@ -236,7 +236,7 @@ PanelView {
         }
     }
 
-    spacing: 4
+    spacing: Theme.gapSmall
     wantsKeyboard: passwordOpen || codeOpen || formOpen
     onActiveChanged: if (!active) closePassword()
     onWifiListOpenChanged: if (!wifiListOpen) closePassword()
@@ -342,8 +342,8 @@ PanelView {
             // Live strength over the unlit arcs (Lucide's partial Wi-Fi icons
             // lie on the full one)
             lead: Item {
-                implicitWidth: 16
-                implicitHeight: 16
+                implicitWidth: Theme.iconSize
+                implicitHeight: Theme.iconSize
 
                 Icon {
                     path: Icons.wifi
@@ -385,10 +385,10 @@ PanelView {
         id: passwordRow
 
         Layout.fillWidth: true
-        Layout.leftMargin: 10
-        Layout.rightMargin: 10
+        Layout.leftMargin: Theme.rowPadding
+        Layout.rightMargin: Theme.rowPadding
         visible: root.passwordOpen
-        spacing: 6
+        spacing: Theme.gap
 
         Label {
             Layout.fillWidth: true
@@ -399,7 +399,7 @@ PanelView {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: Theme.rowPadding
 
             Field {
                 id: passwordField
@@ -455,9 +455,9 @@ PanelView {
 
             readonly property bool eap: root.joinSecurity === "eap"
 
-            x: 10
-            width: joinScroll.width - 20
-            spacing: 8
+            x: Theme.rowPadding
+            width: joinScroll.width - 2 * Theme.rowPadding
+            spacing: Theme.gapMedium
 
             Label {
                 Layout.fillWidth: true
@@ -604,7 +604,8 @@ PanelView {
 
             Label {
                 Layout.fillWidth: true
-                Layout.leftMargin: 106
+                // Under the fields, past the labels
+                Layout.leftMargin: Theme.formLabelWidth + Theme.rowPadding
                 visible: joinForm.eap && root.joinCa === "none"
                 text: "Server not verified"
                 color: Theme.inkMuted
@@ -641,7 +642,7 @@ PanelView {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 14
+                spacing: Theme.gapWide
 
                 // A failure, else what is still missing
                 Label {
@@ -784,10 +785,10 @@ PanelView {
         readonly property bool display: Bluez.requestKind.startsWith("display")
 
         Layout.fillWidth: true
-        Layout.leftMargin: 10
-        Layout.rightMargin: 10
+        Layout.leftMargin: Theme.rowPadding
+        Layout.rightMargin: Theme.rowPadding
         visible: Bluez.requestKind !== ""
-        spacing: 6
+        spacing: Theme.gap
 
         Label {
             Layout.fillWidth: true
@@ -798,7 +799,7 @@ PanelView {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: Theme.rowPadding
 
             Field {
                 id: code

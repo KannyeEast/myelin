@@ -51,9 +51,9 @@ Singleton {
                 uiSize: 11,
                 mono: "Adwaita Mono",
                 monoSize: 11,
-                // The island's font size in px, also its unit: every size
-                // that holds text (bar and row heights, dock items, panel
-                // widths, peeks) follows it
+                // The island's font size in px before island.scale, also
+                // its unit: every size that holds text (bar and row
+                // heights, dock items, panel widths, peeks) follows it
                 size: 12
             },
             theme: {
@@ -121,6 +121,12 @@ Singleton {
                 // Multiplies every corner radius of the island (0..1.5);
                 // 0 is square
                 radius: 1,
+                // Multiplies every size of the island (0.8..1.5), on top of
+                // the output's scale: heights, widths, gaps, icons, the
+                // font size. 1 is the design's size; the default gives
+                // Adwaita's 39 px rows and 14 px text. Not the lock screen,
+                // the side monitors' notch or the rest notch.
+                scale: 1.15,
                 // How the island moves: "full"; "reduced": the shape jumps,
                 // content still fades, nothing rises or slides, no synth;
                 // "off": nothing animates, states switch in one frame
@@ -476,6 +482,10 @@ Singleton {
                 min: 0,
                 max: 1.5
             },
+            "island.scale": {
+                min: 0.8,
+                max: 1.5
+            },
             "island.motion": {
                 oneOf: ["full", "reduced", "off"]
             },
@@ -782,6 +792,7 @@ Singleton {
     readonly property bool islandShadow: values.island.shadow
     readonly property real islandOpacity: values.island.opacity
     readonly property real islandRadius: values.island.radius
+    readonly property real islandScale: values.island.scale
     readonly property string islandMotion: values.island.motion
     readonly property real islandSpeed: values.island.speed
     readonly property bool fullscreenHide: values.island.fullscreen.hide

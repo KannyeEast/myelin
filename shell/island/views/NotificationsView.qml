@@ -83,7 +83,7 @@ PanelView {
         property bool showApp: false
 
         Layout.fillWidth: true
-        implicitHeight: content.implicitHeight + 16
+        implicitHeight: content.implicitHeight + 2 * Theme.gapMedium
         radius: Theme.rowRadius
         color: "transparent"
 
@@ -105,25 +105,25 @@ PanelView {
         ColumnLayout {
             id: content
 
-            x: 10
-            y: 8
-            width: row.width - 20
-            spacing: 4
+            x: Theme.rowPadding
+            y: Theme.gapMedium
+            width: row.width - 2 * Theme.rowPadding
+            spacing: Theme.gapSmall
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: Theme.rowPadding
 
                 NotificationIcon {
                     Layout.alignment: Qt.AlignTop
-                    size: 28
+                    size: Theme.notificationIconSize
                     image: row.entry.image
                     icon: row.entry.appIcon
                 }
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 2
+                    spacing: Theme.gapTight
 
                     Label {
                         Layout.fillWidth: true
@@ -160,7 +160,7 @@ PanelView {
 
                 ColumnLayout {
                     Layout.alignment: Qt.AlignTop
-                    spacing: 4
+                    spacing: Theme.gapSmall
 
                     Label {
                         Layout.alignment: Qt.AlignRight
@@ -176,7 +176,7 @@ PanelView {
                         Layout.alignment: Qt.AlignRight
                         opacity: hover.hovered ? 1 : 0
                         enabled: hover.hovered
-                        spacing: 6
+                        spacing: Theme.gap
 
                         Button {
                             visible: row.showApp
@@ -195,9 +195,10 @@ PanelView {
 
             Rectangle {
                 Layout.fillWidth: true
-                Layout.leftMargin: 38
+                // Under the text, past the picture
+                Layout.leftMargin: Theme.notificationIconSize + Theme.rowPadding
                 visible: row.entry.progress >= 0
-                implicitHeight: 4
+                implicitHeight: Theme.trackHeight
                 radius: Theme.trackRadius
                 color: Theme.hover
 
@@ -212,9 +213,10 @@ PanelView {
             // Only while the app's notification lives (restored entries have none)
             RowLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: 38
+                // Under the text, past the picture
+                Layout.leftMargin: Theme.notificationIconSize + Theme.rowPadding
                 visible: row.entry.actions.length > 0
-                spacing: 6
+                spacing: Theme.gap
 
                 Repeater {
                     model: row.entry.actions
@@ -234,7 +236,7 @@ PanelView {
         }
     }
 
-    spacing: 6
+    spacing: Theme.gap
 
     Flickable {
         id: scroll
@@ -254,7 +256,7 @@ PanelView {
             id: list
 
             width: scroll.width
-            spacing: 4
+            spacing: Theme.gapSmall
 
             ItemRow {
                 title: "Do not disturb"
@@ -269,7 +271,7 @@ PanelView {
 
             RowLayout {
                 Layout.leftMargin: Theme.rowPadding
-                spacing: 6
+                spacing: Theme.gap
 
                 Button {
                     text: "1 hour"
@@ -350,14 +352,14 @@ PanelView {
                     readonly property int more: modelData.entries.length - 1
 
                     Layout.fillWidth: true
-                    spacing: 2
+                    spacing: Theme.gapTight
 
                     ItemRow {
                         title: group.modelData.appName + (group.more > 0 ? (group.open ? "" : ` · ${group.more} more`) : "")
                         onClicked: root.toggleGroup(group.modelData.key)
 
                         lead: NotificationIcon {
-                            size: 18
+                            size: Theme.groupIconSize
                             icon: group.modelData.appIcon
                         }
 

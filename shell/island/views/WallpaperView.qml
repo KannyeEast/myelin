@@ -35,8 +35,8 @@ PanelView {
 
     // Thumbnails are decoded at twice the middle frame's height; one size for
     // all three frames, so moving finds them in Qt's cache
-    readonly property int frameHeight: 104
-    readonly property int sideHeight: 66
+    readonly property int frameHeight: Theme.wallpaperFrameHeight
+    readonly property int sideHeight: Theme.wallpaperSideHeight
 
     function wrap(i: int): int {
         const n = items.length;
@@ -147,7 +147,7 @@ PanelView {
         enabled: opacity > 0
         radius: Theme.pictureRadius
         color: Theme.hover
-        border.width: middle ? 2 : 0
+        border.width: middle ? Theme.selectedBorder : 0
         border.color: Theme.accent
 
         Image {
@@ -175,7 +175,7 @@ PanelView {
 
         RowLayout {
             anchors.fill: parent
-            spacing: 7
+            spacing: Theme.wallpaperGap
 
             // Previous: only with three images or more (else it is the next one)
             Frame {
@@ -194,8 +194,8 @@ PanelView {
 
     RowLayout {
         Layout.fillWidth: true
-        Layout.leftMargin: 4
-        Layout.rightMargin: 4
+        Layout.leftMargin: Theme.gapSmall
+        Layout.rightMargin: Theme.gapSmall
         visible: root.items.length > 0
 
         Label {
@@ -215,7 +215,7 @@ PanelView {
 
     Label {
         Layout.fillWidth: true
-        Layout.leftMargin: 4
+        Layout.leftMargin: Theme.gapSmall
         visible: root.items.length === 0
         wrapMode: Text.Wrap
         color: Theme.inkMuted
@@ -225,7 +225,7 @@ PanelView {
     }
 
     Label {
-        Layout.leftMargin: 4
+        Layout.leftMargin: Theme.gapSmall
         visible: root.items.length > 0
         color: Theme.inkMuted
         mono: true

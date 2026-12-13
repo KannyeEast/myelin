@@ -69,7 +69,7 @@ IslandView {
         anchors.fill: parent
         anchors.leftMargin: root.padding
         anchors.rightMargin: root.padding
-        spacing: 10
+        spacing: Theme.rowPadding
 
         Icon {
             visible: root.kind !== "notification"
@@ -81,7 +81,7 @@ IslandView {
         Rectangle {
             Layout.fillWidth: true
             visible: root.isLevel
-            implicitHeight: 4
+            implicitHeight: Theme.trackHeight
             radius: Theme.trackRadius
             color: Theme.hover
 
@@ -105,7 +105,7 @@ IslandView {
         // progress
         NotificationIcon {
             visible: root.kind === "notification"
-            size: 24
+            size: Theme.peekIconSize
             image: root.entry?.image ?? ""
             icon: root.entry?.appIcon ?? ""
         }
@@ -136,8 +136,8 @@ IslandView {
 
         Rectangle {
             visible: root.kind === "notification" && (root.entry?.progress ?? -1) >= 0
-            implicitWidth: 56
-            implicitHeight: 4
+            implicitWidth: Theme.peekProgressWidth
+            implicitHeight: Theme.trackHeight
             radius: Theme.trackRadius
             color: Theme.hover
 

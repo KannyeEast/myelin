@@ -13,7 +13,7 @@ Item {
     property string image: ""
     // A themed icon name, "" if none
     property string icon: ""
-    property int size: 20
+    property int size: Theme.notificationIconSize
 
     readonly property string iconSource: icon !== "" ? Quickshell.iconPath(icon, true) : ""
 

@@ -33,18 +33,18 @@ Canvas {
     property bool sounding: false
 
     // Columns and rows of dots (design: 5 px apart, rows 4 px apart, the
-    // lowest 6 px above the bottom edge)
-    readonly property real columnGap: 5
-    readonly property real rowGap: 4
-    readonly property real bottomInset: 6
+    // lowest 6 px above the bottom edge, island.scale applied)
+    readonly property real columnGap: Theme.synthColumnGap
+    readonly property real rowGap: Theme.synthRowGap
+    readonly property real bottomInset: Theme.synthInset
     readonly property int rows: 4
-    readonly property real dotRadius: 1.1
+    readonly property real dotRadius: Theme.synthDotRadius
     // A lit dot's alpha (the design's 0.75)
     readonly property real strength: 0.75
     // The mask: nothing this close to a zone or the centre, then a ramp
     // this long up to full
     readonly property real clearGap: Theme.barGroupGap
-    readonly property real ramp: 36
+    readonly property real ramp: Theme.synthRamp
 
     opacity: 0
     // Also while a frame waits to be drawn at the start of a fade-in

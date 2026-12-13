@@ -390,7 +390,7 @@ IslandView {
         readonly property real room: Math.max(0, root.width - 2 * (Math.max(leftZone.implicitWidth, rightZone.implicitWidth) + Theme.barPadding + Theme.barGroupGap))
         // Tray icons are images; everything else is an Icons path
         readonly property bool image: /^(image|file|qrc|https?):|^\//.test(Caption.icon)
-        readonly property real iconRoom: Caption.icon === "" ? 0 : 16 + 6
+        readonly property real iconRoom: Caption.icon === "" ? 0 : Theme.iconSize + Theme.gap
 
         anchors.centerIn: parent
         width: room
@@ -425,14 +425,14 @@ IslandView {
             IconImage {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: Caption.icon !== "" && caption.image
-                implicitSize: 16
+                implicitSize: Theme.iconSize
                 source: caption.image ? Caption.icon : ""
                 asynchronous: true
             }
 
             Item {
                 visible: Caption.icon !== ""
-                width: 6
+                width: Theme.gap
                 height: 1
             }
 
@@ -468,13 +468,13 @@ IslandView {
 
             output: root.output
             interactive: true
-            activeWidth: Theme.dotActiveWidth
+            activeWidth: Theme.barDotActiveWidth
 
             // The caption names the dot nearest the pointer
             HoverHandler {
                 id: dotsHover
 
-                margin: 6
+                margin: Theme.dotHitMargin
             }
 
             CaptionSource {
@@ -529,11 +529,11 @@ IslandView {
             HoverHandler {
                 id: layoutHover
 
-                margin: 4
+                margin: Theme.hitMargin
             }
 
             TapHandler {
-                margin: 4
+                margin: Theme.hitMargin
                 onTapped: Compositor.switchLayout(1)
             }
 
@@ -565,7 +565,7 @@ IslandView {
             readonly property color tint: Power.batteryLow ? Theme.bad : Power.charging ? Theme.good : Theme.inkDim
             readonly property string glyph: Power.charging ? Icons.zap : Power.batteryLow ? Icons.batteryWarning : Power.batteryLevel > 2 / 3 ? Icons.batteryFull : Power.batteryLevel > 1 / 3 ? Icons.batteryMedium : Icons.batteryLow
 
-            spacing: 4
+            spacing: Theme.gapSmall
 
             HoverHandler {
                 id: batteryHover

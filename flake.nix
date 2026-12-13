@@ -121,6 +121,7 @@
             closeDelay = 5000;
             hover.open = false;
             separator = "groove";
+            scale = 1;
           };
           theme = {
             source = "palette";
@@ -179,6 +180,7 @@
             colours.accent = "#ff8800";
             island.hover.openDelay = -1;
             island.opacity = 0.5;
+            island.scale = 2;
             palette.accent = "not a colour";
             theme.source = "wallpaper";
             theme.labels = "small";
@@ -192,6 +194,7 @@
             "bar.tray.max should be a whole number, not 2.5"
             "island.hover.openDelay should be at least 0, not -1"
             "island.opacity should be at least 0.8, not 0.5"
+            "island.scale should be at most 1.5, not 2"
             "palette.accent is not a colour: not a colour"
             ''theme.source should be one of "gnome", "palette", not "wallpaper"''
             ''theme.labels should be one of "heading", "caps", not "small"''

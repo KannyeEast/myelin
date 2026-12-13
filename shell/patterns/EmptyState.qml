@@ -21,7 +21,7 @@ Item {
 
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        spacing: 2
+        spacing: Theme.gapTight
 
         Label {
             Layout.fillWidth: true
