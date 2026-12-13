@@ -39,8 +39,8 @@ Canvas {
     readonly property real bottomInset: 6
     readonly property int rows: 4
     readonly property real dotRadius: 1.1
-    // A lit dot's alpha: faint, the bar's quiet decoration
-    readonly property real strength: 0.14
+    // A lit dot's alpha (the design's 0.75)
+    readonly property real strength: 0.75
     // The mask: nothing this close to a zone or the centre, then a ramp
     // this long up to full
     readonly property real clearGap: Theme.barGroupGap

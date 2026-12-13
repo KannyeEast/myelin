@@ -729,7 +729,7 @@ The defaults:
   a shader, so the software renderer shows them in colour); `"color"` always in their own colours.
 - `bar.tray.max`: most tray icons on the bar (a whole number); the others fold into `+n`. `0`: no
   count limit, they fold only when the bar would pass 60 % of the output.
-- `bar.synth`: the synth, columns of up to four faint dots rising from the bar's bottom edge across
+- `bar.synth`: the synth, columns of up to four dots rising from the bar's bottom edge across
   its free space, following the spectrum of what plays (cava, at most 30 frames a second). The
   left channel sits left of the centre and the right one right of it, each with its low end next to
   the centre; a soft mask fades the dots out before every zone and the clock (or the caption while

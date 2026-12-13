@@ -225,7 +225,7 @@ decided.
    accent dot under it). It folds into a `+n` chip before the bar passes 60 % of the output, or past
    `bar.tray.max` icons; `+n` opens the tray list (`TrayView`, registry entry `tray`), a row per folded
    item (click activates, middle secondary-activates, right or its button opens the item's menu). The synth in the free space (on by default, `bar.synth`; it takes no
-   clicks): columns of up to four faint dots rising from the bar's bottom edge, following the output's
+   clicks): columns of up to four dots rising from the bar's bottom edge, following the output's
    spectrum from cava (stereo: the left channel left of the centre, the right one right of it, the low
    ends next to the centre), under a soft mask that fades them out before every zone and the centre (the
    caption's width while one shows, else the centre zone's); only while audio plays (in 400 ms, out
