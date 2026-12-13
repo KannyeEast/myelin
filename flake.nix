@@ -47,8 +47,7 @@
             pkgs.quickshell
             pkgs.cava # the synth's spectrum
             pkgs.libqalculate # the launcher's calculator (qalc)
-            # clipboard history (the package's patched one), with wl-clipboard and wtype (paste)
-            self.packages.${pkgs.stdenv.hostPlatform.system}.default.cliphist16
+            pkgs.cliphist # clipboard history, with wl-clipboard and wtype (paste)
             pkgs.wl-clipboard
             pkgs.wtype
             pkgs.ddcutil # brightness of external monitors (DDC/CI)
@@ -189,6 +188,7 @@
             max = 50;
             # An old key, still read (with a warning at run time only)
             maxItems = 200;
+            pasteKeys = "shift-insert";
           };
         };
         # ... and fails a bad one, naming each problem
@@ -216,6 +216,7 @@
             launcher.escape = "back";
             clipboard.max = 0;
             clipboard.maxItems = -1;
+            clipboard.pasteKeys = "insert";
           };
           expectedBuilderLogEntries = [
             "programs.myelin.settings has problems:"
@@ -239,6 +240,7 @@
             ''launcher.escape should be one of "clear", "close", not "back"''
             "clipboard.max should be at least 1, not 0"
             "clipboard.maxItems should be at least 0, not -1"
+            ''clipboard.pasteKeys should be one of "shift-insert", "auto", "ctrl-v", "ctrl-shift-v", not "insert"''
           ];
         };
       });

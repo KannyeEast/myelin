@@ -5,7 +5,8 @@ import Quickshell
 
 // The one place that knows which compositor runs. Everything else asks this file
 // for workspaces and their window counts, the keyboard layout, the focused
-// output, which outputs show a fullscreen window, to focus an output (and
+// output, which outputs show a fullscreen window, whether an output had a
+// window focused before the island, to focus an output (and
 // give the focus back to one) or an empty workspace, to switch the layout, to power the monitors
 // off and on and to log out; the backends (Niri, HyprlandIpc) are used only
 // here.
@@ -32,6 +33,15 @@ Singleton {
 
     function fullscreenOn(output: string): bool {
         return fullscreenOutputs.includes(output);
+    }
+
+    // Whether the output had a window focused before the island took the
+    // keyboard (where a clipboard paste goes; the island's own focus doesn't
+    // count). niri: the window it remembers there is still open and on it
+    // (none after a switch to an empty workspace). Hyprland and no
+    // compositor: true, not known.
+    function hasWindow(output: string): bool {
+        return backend === "niri" ? Niri.hasWindow(output) : true;
     }
 
     // Workspaces of one output, in the compositor's order: the ones the dots

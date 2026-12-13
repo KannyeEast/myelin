@@ -402,17 +402,22 @@ Singleton {
                 maxItems: 0,
                 // Images are kept (with thumbnails in the panel); at most
                 // maxImages of them and 256 MiB together, the oldest go
-                // first. 0 keeps none. One over 16 MiB is kept as a row
-                // "Image too large".
+                // first. 0 keeps none. One over 5 MB (cliphist's limit) is
+                // kept as a row "Image too large".
                 images: true,
                 maxImages: 50,
                 // Enter on an entry: "paste" copies it and pastes it into the
                 // focused window, "copy" only copies; Shift+Enter does the other
                 onPick: "paste",
-                // Keys the paste sends: "auto" is Ctrl+Shift+V in the
-                // terminals below and Ctrl+V elsewhere (images always Ctrl+V)
-                pasteKeys: "auto",
-                // App ids (as the compositor reports them, any case)
+                // Keys the paste sends: "shift-insert" (the entry also goes
+                // on the PRIMARY selection, which many terminals paste on
+                // Shift+Insert; when that fails, the "auto" keys), "ctrl-v",
+                // "ctrl-shift-v", or "auto":
+                // Ctrl+Shift+V in the terminals below and Ctrl+V elsewhere
+                // (images always Ctrl+V)
+                pasteKeys: "shift-insert",
+                // App ids (as the compositor reports them, any case) that
+                // get Ctrl+Shift+V under pasteKeys "auto" (and its fallback)
                 terminals: ["Alacritty", "kitty", "foot", "footclient", "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "org.gnome.Console", "org.gnome.Ptyxis", "org.kde.konsole", "konsole", "xterm", "st", "st-256color", "com.raggesilver.BlackBox", "rio"],
                 // ms between the window getting the keyboard back and the keys
                 pasteDelay: 100,
@@ -779,7 +784,7 @@ Singleton {
                 oneOf: ["paste", "copy"]
             },
             "clipboard.pasteKeys": {
-                oneOf: ["auto", "ctrl-v", "ctrl-shift-v"]
+                oneOf: ["shift-insert", "auto", "ctrl-v", "ctrl-shift-v"]
             },
             "clipboard.pasteDelay": {
                 min: 0,

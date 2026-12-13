@@ -26,8 +26,7 @@ programs.myelin.enable = true;
 
 This installs `myelin` (and `notify-send`, from libnotify, `xdg-terminal-exec` for the
 launcher's terminal apps and `xdg-open` for links in notifications; the package itself brings
-cava, qalc, and cliphist (its store limit raised to 16 MiB), wl-clipboard and wtype for the
-clipboard history, the Qt image
+cava, qalc, and cliphist, wl-clipboard and wtype for the clipboard history, the Qt image
 plugins for webp, tiff, avif, jxl and heif wallpapers, ddcutil for external monitors'
 brightness, dconf to read GNOME's style and accent colour (see "Colours from GNOME"), and the
 Adwaita Sans and Adwaita Mono fonts, for the shell only) and runs it as a systemd user service in the graphical session
@@ -513,15 +512,25 @@ cliphist watchers, such as home-manager's `services.cliphist`, or every copy is 
 in different places. Your own cliphist config and `CLIPHIST_*` variables don't affect it.
 
 - Enter pastes the entry into the window below: the island closes, the entry goes on the
-  clipboard and, once the window has the keyboard again, `wtype` presses Ctrl+V (Ctrl+Shift+V
-  in a terminal from `clipboard.terminals`; images always Ctrl+V). Shift+Enter only copies.
-  `clipboard.onPick: "copy"` swaps the two. A click does what Enter does. An image too large
-  to keep takes neither (there is nothing to copy).
+  clipboard and, once the window that had the focus has the keyboard again, `wtype` presses
+  Shift+Insert. Shift+Insert pastes the clipboard in most programs, but the PRIMARY selection
+  (the last text selected) in many terminals (Alacritty, foot, kitty, wezterm), so before the
+  keys the entry goes on the PRIMARY selection as well; what you had selected for a middle
+  click is replaced. When PRIMARY can't be set (the log says so, once), the paste presses
+  the `"auto"` keys instead, so a terminal never pastes an older selection.
+  `clipboard.pasteKeys` sends other keys instead (then PRIMARY is left alone): `"auto"`
+  presses Ctrl+V, or Ctrl+Shift+V in a terminal from `clipboard.terminals` (images always
+  Ctrl+V). Shift+Enter only copies. `clipboard.onPick: "copy"` swaps the two.
+  A click does what Enter does. An image too large to keep takes neither (there is nothing
+  to copy).
+- With no window to paste into (on niri: the island was opened over an empty workspace),
+  Enter only copies: no keys are sent (the log says `no window, copied only`).
 - Alt+P pins or unpins; after a pin the selection is on the pinned entry. Delete at the end of
   the search text (nothing selected in it) removes the entry and the selection moves to the
   next one; elsewhere in the text Delete edits it. With the pointer on a row, Pin (or Unpin)
   and × (Remove) show as buttons. Unpinning an entry the history no longer has puts it back
-  on top of the history.
+  on top of the history; one over 5 MB (kept by an older version) can't go back and stays
+  pinned, and such an entry can't be pinned (the log says why).
 - The trash at the end of the search field empties the history: click it twice within 2 s
   (the first click turns it into a red "Clear history?"); pinned entries stay. It is gone
   while the history is empty. With `clipboard.watch` off the field says "Not recording" over
@@ -550,9 +559,10 @@ What is kept:
   `clipboard.max` (after lowering it) is cut to it at the next copy, for good.
 - Images: png, jpeg, gif, bmp and tiff, at most `clipboard.maxImages` of them and at most
   256 MiB together; the oldest go first.
-- An entry is at most 16 MiB. A bigger image is kept as a row "Image too large" instead of its
-  data (Pin and Delete work on it, a pick copies nothing); bigger text isn't stored (the log
-  says `too-large`). Reading a copy stops just past 16 MiB.
+- An entry is at most 5 MB (5000000 bytes, cliphist's own limit). A bigger image is kept as a
+  row "Image too large" instead of its data (Pin and Delete work on it, a pick copies
+  nothing); bigger text isn't stored (the log says `too-large`). Reading a copy stops just
+  past 5 MB.
 - A copy whose data takes longer than 10 s to arrive isn't stored (the log says `timeout`).
 - A file manager's copy that offers only a list of files (`text/uri-list`, e.g. Nautilus) is
   kept as that list of `file://` URLs; it pastes as text.
@@ -891,7 +901,7 @@ The defaults:
   },
   "clipboard": {
     "watch": true, "history": "session", "max": 100, "images": true, "maxImages": 50,
-    "onPick": "paste", "pasteKeys": "auto",
+    "onPick": "paste", "pasteKeys": "shift-insert",
     "terminals": [
       "Alacritty", "kitty", "foot", "footclient", "org.wezfurlong.wezterm", "com.mitchellh.ghostty",
       "org.gnome.Console", "org.gnome.Ptyxis", "org.kde.konsole", "konsole", "xterm", "st",
@@ -1179,16 +1189,19 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   is cut to it at the next copy, for good.
 - `clipboard.maxItems`: an old key, still read: while it is set (not `0`), it wins over
   `clipboard.max`, with a warning in the log.
-- `clipboard.images`: store copied images (png, jpeg, gif, bmp, tiff; up to 16 MiB, a bigger one
+- `clipboard.images`: store copied images (png, jpeg, gif, bmp, tiff; up to 5 MB, a bigger one
   is kept as a row "Image too large").
 - `clipboard.maxImages`: most images in the history (0 or more); the oldest go first, also once
   the images add up to more than 256 MiB.
 - `clipboard.onPick`: what Enter and a click do: `"paste"` (copy, then paste into the window
   below) or `"copy"`; Shift+Enter does the other.
-- `clipboard.pasteKeys`: the keys a paste sends: `"auto"` (Ctrl+Shift+V in `terminals`, else
-  Ctrl+V), `"ctrl-v"` or `"ctrl-shift-v"`.
+- `clipboard.pasteKeys`: the keys a paste sends: `"shift-insert"` (the entry also goes on the
+  PRIMARY selection, which many terminals paste on Shift+Insert; when that fails, the
+  `"auto"` keys), `"auto"` (Ctrl+Shift+V in `terminals`, else Ctrl+V; images always Ctrl+V),
+  `"ctrl-v"` or `"ctrl-shift-v"`. Only `"shift-insert"` sets PRIMARY.
 - `clipboard.terminals`: app ids (as the compositor reports them, any case) that get
-  Ctrl+Shift+V. A list you set replaces the default list, so copy the defaults you want to keep.
+  Ctrl+Shift+V under `pasteKeys` `"auto"` (and when Shift+Insert falls back to it). A list you set replaces the default list, so copy
+  the defaults you want to keep.
 - `clipboard.pasteDelay`: ms between the window getting the keyboard back and the keys (0 to
   2000).
 - `clipboard.honorClear`: a program clearing the clipboard removes its copy from the history.

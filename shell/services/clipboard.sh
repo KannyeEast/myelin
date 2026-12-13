@@ -9,12 +9,19 @@
 #       `<action> state=… bytes=… type=…`, never the content.
 #   list <db>                         cliphist's list, previews up to 400 characters
 #   copy <db> <id> <mime type> <temp dir>
+#   primary <mime type> <temp dir>    what the clipboard holds now (as that
+#                                     type) onto the PRIMARY selection too,
+#                                     before a Shift+Insert paste; exit 1
+#                                     when nothing came, 3 when wl-copy
+#                                     --primary failed
 #   pin <history db> <pinned db> <id> <temp dir>
-#                                     prints the pinned copy's id
+#                                     prints the pinned copy's id; fails when
+#                                     cliphist didn't store it
 #   unpin <history db> <pinned db> <id> <temp dir> <max items> <max images>
 #                                     takes the entry off the pinned list; when
 #                                     the history no longer has it, it goes
-#                                     back there, on top
+#                                     back there, on top (and stays pinned
+#                                     when the history can't take it)
 #   delete <db> <id>
 #   wipe <db>
 #   thumb <db> <id> <file>            an image entry's bytes into <file>
@@ -51,10 +58,10 @@ unset CLIPHIST_DB_PATH CLIPHIST_MAX_ITEMS CLIPHIST_MAX_DEDUPE_SEARCH \
     CLIPHIST_MIN_STORE_LENGTH CLIPHIST_PREVIEW_WIDTH CLIPHIST_CONFIG_PATH
 
 tab=$(printf '\t')
-# The biggest entry stored, 16 MiB. cliphist's own limit is raised to the same
-# by the package (nix/package.nix; stock cliphist drops anything over 5 MB
-# without a word); keep the two equal.
-cap=16777216
+# The biggest entry stored: cliphist's own limit (its store drops anything
+# longer than 5*1e6 bytes without a word), so a bigger image becomes the
+# placeholder row instead of vanishing
+cap=5000000
 # Image bytes the history keeps at most, 256 MiB: the session history lives
 # in $XDG_RUNTIME_DIR, a tmpfs (RAM). The oldest images go first.
 budget=268435456
@@ -242,12 +249,43 @@ copy() {
     wl-copy --type "$type" <"$tmp"
 }
 
+# Puts what the clipboard holds now (the picked entry, set by `copy`) on the
+# PRIMARY selection as well, for a paste with Shift+Insert: terminals such as
+# Alacritty, foot, kitty and wezterm paste PRIMARY on it, other programs the
+# clipboard. Read from the clipboard, not decoded by id: the watcher stores
+# the pick's own copy again, and cliphist's dedupe deletes the old id. Read
+# like a fetch (at most $cap + 1 bytes, within $wait). Exit 1 when nothing
+# whole came, 3 when wl-copy --primary failed (no PRIMARY support): the
+# service then sends other keys, so a terminal never pastes an old PRIMARY.
+primary() {
+    # A password manager's offer that landed after the pick never goes to
+    # PRIMARY (it would outlive the manager's own clearing); the paste then
+    # uses the plain keys
+    wl-paste --list-types 2>/dev/null | grep -qx x-kde-passwordManagerHint && exit 1
+    mktmp "$2"
+    fetch "$1" && [ "$bytes" -le "$cap" ] || exit 1
+    wl-copy --primary --type "$1" <"$tmp" || exit 3
+}
+
+# Fails when <db> didn't take $tmp: its newest entry is the one from before
+# (<id before>). cliphist drops what is over its limit (an entry kept by an
+# earlier build with a higher one) or only whitespace without a word.
+taken() {
+    after=$(newest "$1")
+    if [ -z "$after" ] || [ "$after" = "$2" ]; then
+        echo "clipboard.sh: cliphist did not store the entry ($(wc -c <"$tmp") bytes)" >&2
+        return 1
+    fi
+}
+
 pin() {
     mktmp "$4"
     ch "$1" decode "$3" >"$tmp" || exit 1
     [ -s "$tmp" ] || exit 1
+    before=$(newest "$2")
     store "$2" "$pins" <"$tmp" || exit 1
-    newest "$2"
+    taken "$2" "$before" || exit 1
+    printf '%s\n' "$after"
 }
 
 unpin() {
@@ -256,9 +294,15 @@ unpin() {
     ch "$pdb" decode "$id" >"$tmp" || exit 1
     [ -s "$tmp" ] || exit 1
     if ! inhistory "$hdb" "$pdb" "$id"; then
+        # Over the cap (kept by an earlier build): cliphist would drop it
+        if [ "$(wc -c <"$tmp")" -gt "$cap" ]; then
+            echo "clipboard.sh: the entry is over $cap bytes, too large for the history; it stays pinned" >&2
+            exit 1
+        fi
         before=$(newest "$hdb")
         store "$hdb" "$max" <"$tmp" || exit 1
-        [ "$(newest "$hdb")" != "$before" ] && prune "$hdb" "$maximages"
+        taken "$hdb" "$before" || exit 1
+        prune "$hdb" "$maximages"
     fi
     printf '%s\n' "$id" | ch "$pdb" delete
 }
@@ -283,6 +327,7 @@ case $cmd in
 watch) watch "$@" ;;
 list) ch "$1" -preview-width 400 list ;;
 copy) copy "$@" ;;
+primary) primary "$@" ;;
 pin) pin "$@" ;;
 unpin) unpin "$@" ;;
 delete) printf '%s\n' "$2" | ch "$1" delete ;;

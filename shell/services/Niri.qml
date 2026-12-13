@@ -62,17 +62,23 @@ Singleton {
     property list<string> switched: []
 
     // Names of the outputs whose remembered toplevel is fullscreen there
-    readonly property var fullscreenOutputs: {
+    readonly property var fullscreenOutputs: Object.keys(lastFocused).filter(name => front(name)?.fullscreen ?? false)
+
+    // The toplevel remembered for the output `name` if it is still open and
+    // on it (the window in front there), else null
+    function front(name: string): var {
+        const t = lastFocused[name] ?? null;
         // qmllint disable missing-property
-        const alive = ToplevelManager.toplevels.values;
+        return t && ToplevelManager.toplevels.values.includes(t) && isOn(t, name) ? t : null;
         // qmllint enable missing-property
-        const out = [];
-        for (const name of Object.keys(lastFocused)) {
-            const t = lastFocused[name];
-            if (t && alive.includes(t) && t.fullscreen && isOn(t, name))
-                out.push(name);
-        }
-        return out;
+    }
+
+    // Whether a window had the focus on the output `name` before the island
+    // took it: its remembered toplevel (null after a switch to an empty
+    // workspace) is still in front there. An output with no entry yet (none
+    // focused there since the shell started) counts as having one.
+    function hasWindow(name: string): bool {
+        return !(name in lastFocused) || front(name) !== null;
     }
 
     // The toplevel `t` (or null) is on the output `name`

@@ -99,8 +99,8 @@ decided.
   watcher itself; picking an entry pastes it (copy-only is a setting); images are kept with thumbnails.
   Password manager copies can't be blocked in general, so the shell skips what is marked secret and makes
   programs' "clear clipboard" work: a clear removes that program's copy from the history.
-  Owner, 2026-12-13: an entry is at most 16 MiB (cliphist's own 5 MB limit is patched to match, so big
-  screenshots are kept), a bigger image stays as an "Image too large" row; `clipboard.max` (100) replaces
+  Owner, 2026-12-13: an entry is at most cliphist's own limit (5 MB; stock cliphist everywhere, no patched
+  build), a bigger image stays as an "Image too large" row; `clipboard.max` (100) replaces
   `maxItems`; unpinning an entry the history no longer has puts it back on top of the history.
   The look (owner, 2026-12-13): each row shows its kind; only the selected row opens (the pointer never
   selects, so only the keys and the first row on open do); the image too large to keep is a muted row with
@@ -121,9 +121,15 @@ decided.
   the pointer leaves (the design's "a click- or key-opened panel never closes on leave" becomes a
   setting, `island.closeDelay: 0`; the hover-opened bar takes the design's hover intent, 120/350 ms); the wallpaper still
   applies on Enter (live preview stays `wallpaper.preview`); the bar gains clicks (battery opens
-  Power, `+n` the tray list, the layout name switches on a click or scroll). Not taken: the
-  clipboard pastes with Ctrl+V / Ctrl+Shift+V through wtype, not the design's Shift+Insert, which
-  pastes the PRIMARY selection in Alacritty and others.
+  Power, `+n` the tray list, the layout name switches on a click or scroll).
+- **Clipboard paste key (owner, 2026-12-13):** a paste sends Shift+Insert (`clipboard.pasteKeys`
+  `"shift-insert"`), which works in terminals and other programs alike. Since many terminals (Alacritty,
+  foot, kitty, wezterm) paste the PRIMARY selection on it, the entry goes on PRIMARY too, but only when
+  Shift+Insert is about to be sent: not for a copy-only pick, not for the other keys (`"auto"`: Ctrl+V,
+  Ctrl+Shift+V in terminals; `"ctrl-v"`; `"ctrl-shift-v"`). When PRIMARY can't be set the paste sends the
+  `"auto"` keys instead, never Shift+Insert over an older PRIMARY.
+  With no window to paste into it only copies; that is decided from the focus before the island opened
+  (the island holding the keyboard hides the focused window).
 - **Colours by role (design v2).** Views use only `Theme`'s colour roles, filled from libadwaita's
   colours (`theme.source` `"gnome"`) or mapped by hand from the palette (`"palette"`) until a
   generator computes them (README "Colour roles"). The accent is two roles: `accent` for fills
@@ -605,16 +611,16 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   e.g. webp, avif, svg: cliphist's preview can't read them). `sensitive` and `nil` data is read to
   /dev/null, never written to a file. After an image, the oldest images go beyond `clipboard.maxImages`
   or beyond 256 MiB together (the sizes cliphist's list shows; the session history is in RAM).
-- 16 MiB cap: stdin and a fetched type are read through `head -c` 16 MiB + 1 byte, so a bigger offer
-  never lands in memory or a file whole, and the read stops there (closing the pipe early gives the
+- 5 MB cap (5000000 bytes, cliphist's own: its store drops anything longer): stdin and a fetched type are
+  read through `head -c` 5000000 + 1 bytes, so a bigger offer never lands in memory or a file whole,
+  and the read stops there (closing the pipe early gives the
   source EPIPE, as any paste that stops reading does); every read is cut off after 10 s (`timeout`), so
   a source that stalls can't hold up the watcher (wl-paste waits for the script). A copy cut off
   before it ended is not stored (logged `timeout`). A bigger image is stored as the text
   `\001myelin:too-large <type>` instead (Clip.js: kind `large`, "Image too large"; anything after the
   type, the byte count earlier placeholders carry, is ignored; `Clipboard.pick` copies nothing for it);
-  bigger text is skipped, logged `too-large`. The package's cliphist has its own 5 MB
-  limit raised to the same 16 MiB (`cliphist16` in nix/package.nix, a `substituteInPlace` appended to
-  nixpkgs' postPatch); the two places point at each other.
+  bigger text is skipped, logged `too-large`. The package uses stock cliphist; the script's cap equals
+  cliphist's limit, so nothing the script passes on is dropped by cliphist.
 - Clear rule: a `data` event whose text is 0 bytes or one NUL (Chromium's Bitwarden writes "\u0000")
   deletes the newest history entry only if that is the id the last event stored. The script reads the
   newest id before and after each store and records it in `$XDG_RUNTIME_DIR/myelin/clipboard-last` only
@@ -630,15 +636,26 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   paths are positional arguments, never part of a command string. Pins: decode from the history db, store
   into the pinned db (`-max-items` and `-max-dedupe-search` 10^9). Unpin: when no history entry has the
   same preview and checksum (`cksum`), the bytes are stored into the history first (on top), then the
-  pin is deleted.
+  pin is deleted. Both check that cliphist took the bytes (its newest id changed; it drops what is over its
+  limit or only whitespace without a word): else they fail, `pin` prints no id (the selection stays) and
+  `unpin` keeps the pin; an unpin over the cap (an entry kept by an earlier build) fails before the store.
 - Copy: decode into a temp file in `$XDG_RUNTIME_DIR/myelin` (umask 077, removed by a trap), fail on an
   empty or missing entry (an empty clipboard would look like a clear), then `wl-copy --type
   text/plain;charset=utf-8` or `image/<fmt>`. On failure the panel refreshes and nothing is pasted.
 - Paste: the island closes first; after the copy, the service waits (at most 1 s) for the island's window
   to lose the keyboard (`Window.active` of the view, bound into `Clipboard.islandFocused`) and for a focus
   restore to end (`Compositor.restoreTarget` empty, see "Keyboard"), then `clipboard.pasteDelay`, then
-  `wtype` (zwp_virtual_keyboard_v1). `ToplevelManager.activeToplevel` gives the app id for the terminal
-  check only.
+  `wtype` (zwp_virtual_keyboard_v1): `-M shift -k Insert -m shift` by default. Before the keys,
+  `Compositor.hasWindow(focusedOutput)` decides whether a window is there: niri's `Niri.lastFocused[output]`
+  (the toplevel last focused on that output; the island taking the keyboard leaves it alone, a switch to an
+  empty workspace sets null) still open and on that output; an output with no entry yet counts as having a
+  window; Hyprland and no compositor always paste. No window: nothing more, logged `no window, copied
+  only`. For Shift+Insert, `clipboard.sh primary <mime>` copies what the clipboard holds now (the pick, read
+  like a fetch: `wl-paste --type` within 10 s, at most the cap) into `wl-copy --primary`. Not decoded by id:
+  the watcher stores the pick's own copy again and cliphist's dedupe deletes the old id before the keys go.
+  On any failure (nothing read, exit 1; wl-copy --primary failed, exit 3) the keys are the `"auto"` ones
+  (`Clipboard.autoKeys`), warned once per run.
+  `ToplevelManager.activeToplevel` gives the app id for the `"auto"` terminal check only.
 - Lists: `cliphist list -preview-width 400` for both dbs on open and 150 ms after a stored or cleared event
   while open; entries keep their objects while id and preview are unchanged (ListView over a ScriptModel by
   identity). Only "please store something first" means empty; another failure keeps the entries and

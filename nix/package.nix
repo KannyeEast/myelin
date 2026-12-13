@@ -19,18 +19,6 @@
   myelin-plugin,
 }:
 
-let
-  # cliphist's store drops anything over 5 MB without a word, so most
-  # screenshots of a big monitor were lost. The clipboard keeps up to 16 MiB;
-  # shell/services/clipboard.sh reads at most that much and stores a bigger
-  # image as a placeholder row (its `cap`; keep the two equal). nixpkgs'
-  # own postPatch stays.
-  cliphist16 = cliphist.overrideAttrs (old: {
-    postPatch = (old.postPatch or "") + ''
-      substituteInPlace cliphist.go --replace-fail '5*1e6' '16*1024*1024'
-    '';
-  });
-in
 stdenvNoCC.mkDerivation {
   pname = "myelin";
   version = "0.1.0";
@@ -45,9 +33,8 @@ stdenvNoCC.mkDerivation {
   # `myelin` starts the shell; `myelin ipc call island toggle` talks to it.
   # QS_CONFIG_PATH selects this config for both, so no -p flag is needed.
   # cava feeds the synth (services/Spectrum.qml), qalc the launcher's
-  # calculator (services/Calculator.qml); cliphist (with a 16 MiB store
-  # limit, see cliphist16), wl-clipboard (wl-paste, wl-copy) and wtype keep
-  # and paste the clipboard history
+  # calculator (services/Calculator.qml); cliphist, wl-clipboard (wl-paste,
+  # wl-copy) and wtype keep and paste the clipboard history
   # (services/Clipboard.qml), whose helper script (services/clipboard.sh)
   # also needs coreutils and grep (coreutils' timeout limits its check of
   # copied paths; coreutils' env and sleep also run the
@@ -108,7 +95,7 @@ stdenvNoCC.mkDerivation {
         lib.makeBinPath [
           cava
           libqalculate
-          cliphist16
+          cliphist
           wl-clipboard
           wtype
           coreutils
@@ -122,9 +109,6 @@ stdenvNoCC.mkDerivation {
       --prefix QML_IMPORT_PATH : ${myelin-plugin}/lib/qt-6/qml
     runHook postInstall
   '';
-
-  # The devShell uses the same patched cliphist
-  passthru = { inherit cliphist16; };
 
   meta = {
     description = "Dynamic-Island-style desktop shell for niri and Hyprland";

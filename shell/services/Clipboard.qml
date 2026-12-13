@@ -18,8 +18,9 @@ import "Clip.js" as Clip
 //   "session" (RAM, gone at logout; survives a restart of the shell), else
 //   $XDG_STATE_HOME/myelin/clipboard.db. Newest first, at most clipboard.max
 //   entries (Settings.clipboardMax), of them at most clipboard.maxImages
-//   images and 256 MiB of them (clipboard.sh). An image over 16 MiB is kept
-//   as a placeholder entry (kind "large") that copies nothing.
+//   images and 256 MiB of them (clipboard.sh). An image over cliphist's
+//   limit (5 MB) is kept as a placeholder entry (kind "large") that copies
+//   nothing.
 // - Pinned: $XDG_STATE_HOME/myelin/clipboard-pinned.db, kept across reboots,
 //   never trimmed. Pinning copies an entry there; unpinning one the history
 //   no longer has puts it back on top of the history.
@@ -38,8 +39,11 @@ import "Clip.js" as Clip
 // keyboard back (islandFocused false, at most 1 s) and the focus is back on
 // the monitor a keybind opened the island from (Compositor.restoreTarget
 // empty, the restore gives up by itself after 1 s), after
-// clipboard.pasteDelay ms, wtype sends Ctrl+V (or Ctrl+Shift+V in a
-// terminal) to the focused window.
+// clipboard.pasteDelay ms, wtype sends clipboard.pasteKeys (Shift+Insert,
+// first putting the clipboard on the PRIMARY selection too; when that
+// fails, the "auto" keys) to the focused window. When that monitor had no
+// window focused before the island took the keyboard (Compositor.hasWindow:
+// an empty workspace), it only copies.
 Singleton {
     id: root
 
@@ -81,8 +85,12 @@ Singleton {
     readonly property int historyMax: Settings.clipboardMax
     readonly property var watchCommand: ["wl-paste", "--watch", "sh", script, "watch", historyDb, stateFile, String(historyMax), String(config.maxImages), config.images ? "1" : "0", config.honorClear ? "1" : "0", runDir]
 
-    readonly property list<string> ctrlV: ["-M", "ctrl", "v", "-m", "ctrl"]
-    readonly property list<string> ctrlShiftV: ["-M", "ctrl", "-M", "shift", "v", "-m", "shift", "-m", "ctrl"]
+    // wtype's arguments for each of clipboard.pasteKeys' keys
+    readonly property var keyArgs: ({
+            "shift-insert": ["-M", "shift", "-k", "Insert", "-m", "shift"],
+            "ctrl-v": ["-M", "ctrl", "v", "-m", "ctrl"],
+            "ctrl-shift-v": ["-M", "ctrl", "-M", "shift", "v", "-m", "shift", "-m", "ctrl"]
+        })
 
     // Entries of both lists matching `query`, pinned first (Clip.search)
     function search(query: string): var {
@@ -287,12 +295,14 @@ Singleton {
     }
 
     // Helper runs, one at a time: `args` for clipboard.sh, `done(code,
-    // stdout)` after
-    function run(args: var, done: var): void {
+    // stdout, stderr)` after. A failure is logged unless `quiet` (then
+    // `done` handles it).
+    function run(args: var, done: var, quiet: bool): void {
         jobs = jobs.concat([
             {
                 args: args,
-                done: done
+                done: done,
+                quiet: quiet ?? false
             }
         ]);
         nextJob();
@@ -309,23 +319,56 @@ Singleton {
         job.running = true;
     }
 
-    // The keys for a paste: the setting, else by the focused window
-    function pasteKeys(entry: var): var {
-        if (config.pasteKeys === "ctrl-v" || config.pasteKeys === "auto" && entry.kind === "image")
-            return ctrlV;
-        if (config.pasteKeys === "ctrl-shift-v")
-            return ctrlShiftV;
-        const top = ToplevelManager.activeToplevel;
-        const app = top ? top.appId.toLowerCase() : "";
-        return config.terminals.some(t => t.toLowerCase() === app) && app !== "" ? ctrlShiftV : ctrlV;
+    // The keys for a paste (a keyArgs name): the setting, "auto" by autoKeys
+    function pasteKeys(entry: var): string {
+        return config.pasteKeys !== "auto" ? config.pasteKeys : autoKeys(entry);
     }
 
+    // "auto": by the focused window, Ctrl+Shift+V in a terminal, else (and
+    // for an image) Ctrl+V
+    function autoKeys(entry: var): string {
+        if (entry.kind === "image")
+            return "ctrl-v";
+        const top = ToplevelManager.activeToplevel;
+        const app = top ? top.appId.toLowerCase() : "";
+        return config.terminals.some(t => t.toLowerCase() === app) && app !== "" ? "ctrl-shift-v" : "ctrl-v";
+    }
+
+    // The focus is back where the paste goes: keys for the window that had
+    // it before the island. None there (an empty workspace): copied only.
+    // Shift+Insert first puts the clipboard (the entry) on PRIMARY as well;
+    // when that fails the keys are autoKeys' instead (a terminal would paste
+    // an older PRIMARY), with one warning per run.
     function sendPaste(): void {
         const entry = pasteEntry;
         pasteEntry = null;
         if (!entry)
             return;
-        wtype.command = ["wtype"].concat(Array.from(pasteKeys(entry)));
+        if (!Compositor.hasWindow(Compositor.focusedOutput)) {
+            console.info("clipboard: no window, copied only");
+            return;
+        }
+        const keys = pasteKeys(entry);
+        if (keys === "shift-insert")
+            run(["primary", mimeOf(entry), runDir], (code, out, err) => {
+                if (code === 0) {
+                    typeKeys(keys);
+                    return;
+                }
+                const instead = autoKeys(entry);
+                if (!primaryWarned) {
+                    primaryWarned = true;
+                    console.warn(`clipboard: the PRIMARY selection could not be set (exit ${code}${err.trim() ? ": " + err.trim() : ""}); pasting with the "auto" keys (Ctrl+V, Ctrl+Shift+V in a terminal) instead of Shift+Insert`);
+                }
+                typeKeys(instead);
+            }, true);
+        else
+            typeKeys(keys);
+    }
+    property bool primaryWarned: false
+
+    function typeKeys(keys: string): void {
+        wtype.command = ["wtype"].concat(keyArgs[keys]);
         wtype.running = true;
     }
 
@@ -540,10 +583,10 @@ Singleton {
                 return;
             const done = current;
             current = null;
-            if (code !== 0)
+            if (code !== 0 && !done.quiet)
                 console.warn(`clipboard: ${done.args[0]} failed${jobErr.text.trim() ? ": " + jobErr.text.trim() : ""}`);
             if (done.done)
-                done.done(code, jobOut.text);
+                done.done(code, jobOut.text, jobErr.text);
             Qt.callLater(root.nextJob);
         }
 
