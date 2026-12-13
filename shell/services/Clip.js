@@ -12,8 +12,10 @@
 // - "image": cliphist's preview of image data. fmt, w, h, size (as cliphist
 //   gives it, "212 KiB"); text "png 800 × 500 · 212 KiB".
 // - "large": the placeholder clipboard.sh stores for an image over its cap
-//   (PLACEHOLDER and the image's type). fmt; text "image too large". It holds
-//   no image: picking it copies nothing.
+//   (PLACEHOLDER, the image's type and its size in bytes, "<n>+" when only
+//   that much was counted; older placeholders have no size). fmt, size
+//   ("20 MiB", "≥ 1024 MiB" or ""); text "Image too large". It holds no
+//   image: picking it copies nothing.
 // - "link": the text is one URL (http, https, file) or mailto: address.
 // - "colour": one colour, #rgb, #rrggbb, #rrggbbaa, rgb()/rgba() or oklch().
 //   swatch: Qt's "#aarrggbb".
@@ -27,7 +29,7 @@
 // A preview cliphist cut short (it ends in "…") is always "text".
 
 // The text clipboard.sh stores in place of an image over its cap, followed by
-// the image's type ("\u0001myelin:too-large image/png")
+// the image's type and size ("\u0001myelin:too-large image/png 20971520")
 const PLACEHOLDER = "\u0001myelin:too-large ";
 
 // cliphist's preview of an image: [[ binary data 12 KiB png 800x600 ]]
@@ -81,9 +83,12 @@ function entry(key, id, db, preview) {
         e.size = m[1];
         e.text = `${m[2]} ${m[3]} × ${m[4]} · ${m[1]}`;
     } else if (preview.startsWith(PLACEHOLDER)) {
+        const about = preview.substring(PLACEHOLDER.length).split(" ");
         e.kind = "large";
-        e.fmt = preview.substring(PLACEHOLDER.length).replace(/^image\//, "");
-        e.text = "image too large";
+        e.fmt = about[0].replace(/^image\//, "");
+        const n = /^([0-9]+)(\+?)$/.exec(about[1] ?? "");
+        e.size = n ? (n[2] !== "" ? "≥ " : "") + sizeText(Number(n[1])) : "";
+        e.text = "Image too large";
     } else if (!preview.endsWith("…")) {
         const swatch = colour(preview);
         if (swatch !== "") {
@@ -100,6 +105,18 @@ function entry(key, id, db, preview) {
     }
     e.map = Match.foldMap(e.text);
     return e;
+}
+
+// A byte count as cliphist writes an image's size: B, KiB or MiB, no decimals
+function sizeText(bytes) {
+    const units = ["B", "KiB", "MiB"];
+    let n = bytes;
+    let i = 0;
+    while (n >= 1024 && i < units.length - 1) {
+        n /= 1024;
+        i++;
+    }
+    return `${Math.round(n)} ${units[i]}`;
 }
 
 // The kind the panel shows: a text or link entry naming a file that exists

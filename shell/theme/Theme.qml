@@ -378,6 +378,16 @@ Singleton {
     readonly property int rowRadius: px(10 * radiusScale)
     readonly property int rowPadding: px(10)
     readonly property int rowGap: px(2)
+    // A row with a lead slot (ItemRow's leadSlot: the clipboard's kinds): the
+    // slot's width (rowIconSize high) and the row's padding left of it
+    readonly property int rowSlotWidth: px(32)
+    readonly property int rowSlotInset: px(2)
+    // An expanded row (ItemRow's expanded): the title wraps to this many
+    // lines at wrapLineHeight times the font's line height, with this inset
+    // above and below
+    readonly property int rowExpandedLines: 3
+    readonly property int rowExpandedInset: px(8)
+    readonly property real wrapLineHeight: 1.5
     // A line of a key help (patterns/KeyHelp)
     readonly property int keyRowHeight: px(2 * unit)
     // A section label: the gap above it and under it
@@ -399,7 +409,8 @@ Singleton {
     readonly property int gapWide: px(14)
 
     // Icons (Icon's default size); a small one (in an icon button or a
-    // segment); a medium one (a field's glyph, a level row's icon)
+    // segment); a medium one (a field's glyph, a level row's icon, the kind
+    // glyph in a row's lead slot: the design's 13 px)
     readonly property int iconSize: px(16)
     // Taken from the icon button's box so they always share its parity and
     // sit centred on whole pixels (12 and 14 at scale 1)
@@ -412,11 +423,19 @@ Singleton {
     // A status dot (Server's services); the smaller one (VPN servers)
     readonly property int statusDot: px(7)
     readonly property int statusDotSmall: px(6)
-    // Pictures: album art, a clipboard image's height and widest, the
-    // wallpaper carousel's middle and side frames and the gap between them
+    // Pictures: album art; a thumbnail in a row's lead slot (a clipboard
+    // image) and its corners; a picture in an expanded row (as high as this,
+    // its border included) and its corners; a colour sample in a lead slot
+    // and its corners; the wallpaper carousel's middle and side frames and
+    // the gap between them
     readonly property int coverSize: px(64)
-    readonly property int thumbHeight: px(48)
-    readonly property int thumbMaxWidth: px(160)
+    readonly property int thumbWidth: px(32)
+    readonly property int thumbHeight: px(22)
+    readonly property int thumbRadius: px(4 * radiusScale)
+    readonly property int previewHeight: px(96)
+    readonly property int previewRadius: px(6 * radiusScale)
+    readonly property int swatchSize: px(14)
+    readonly property int swatchRadius: px(4 * radiusScale)
     readonly property int wallpaperFrameHeight: px(104)
     readonly property int wallpaperSideHeight: px(66)
     readonly property int wallpaperGap: px(7)

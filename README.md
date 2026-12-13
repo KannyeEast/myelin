@@ -495,7 +495,17 @@ lasts until the shell restarts, and a warning says so).
 
 `myelin ipc call island open clipboard` (bind it to a key, e.g. Mod+V) opens the clipboard
 history: pinned entries first, then the history, newest first. Typing filters it (every word,
-any case, accents ignored). Images show as thumbnails with their format, dimensions and size.
+any case, accents ignored): pinned and history together, without their labels, the matched
+letters lit.
+
+Each row shows what kind of entry it is at its left: a link glyph for a URL or mail address, a
+file glyph for a path that exists (a long one is shortened in the middle), a swatch for a
+colour (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `oklch()`), a thumbnail for an image (its
+format, dimensions and size as the text), the image-off glyph for an image too large to keep
+(muted, its type and size on the right); plain text leaves the place empty, so every entry
+starts at one edge. The selected row (the first on open, then where the keys move; the pointer
+selects nothing) opens: a long text to three lines, an image to a bigger picture with its
+format, dimensions and size under it.
 
 The shell keeps the history itself: it runs `wl-paste --watch` with
 [cliphist](https://github.com/sentriz/cliphist) (both come with the package). Remove other
@@ -506,10 +516,13 @@ in different places. Your own cliphist config and `CLIPHIST_*` variables don't a
   clipboard and, once the window has the keyboard again, `wtype` presses Ctrl+V (Ctrl+Shift+V
   in a terminal from `clipboard.terminals`; images always Ctrl+V). Shift+Enter only copies.
   `clipboard.onPick: "copy"` swaps the two. A click does what Enter does.
-- Alt+P pins or unpins, Shift+Delete deletes the entry; hovering or selecting a row shows both
-  as buttons. Unpinning an entry the history no longer has puts it back on top of the history.
-  "Clear history" (click twice within 2 s: the first click turns it into "Clear history?")
-  empties the history; pinned entries stay.
+- Alt+P pins or unpins, Shift+Delete deletes the entry; with the pointer on a row, Pin (or
+  Unpin) and × (Remove) show as buttons. Unpinning an entry the history no longer has puts it
+  back on top of the history.
+- The trash at the end of the search field empties the history: click it twice within 2 s
+  (the first click turns it into a red "Clear history?"); pinned entries stay. It is gone
+  while the history is empty. With `clipboard.watch` off the field says "Not recording" over
+  the entries kept; with none kept the panel says "Clipboard history is off".
 - Up/Down, Tab/Shift+Tab, Ctrl+J/Ctrl+K, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Esc
   closes.
 
@@ -527,15 +540,16 @@ What is kept:
   `clipboard.max` (after lowering it) is cut to it at the next copy, for good.
 - Images: png, jpeg, gif, bmp and tiff, at most `clipboard.maxImages` of them and at most
   256 MiB together; the oldest go first.
-- An entry is at most 16 MiB. A bigger image is kept as a row "image too large" instead of its
-  data (Pin and Delete work on it, a pick copies nothing); bigger text isn't stored (the log
-  says `too-large`).
+- An entry is at most 16 MiB. A bigger image is kept as a row "Image too large" with its type
+  and size instead of its data (Pin and Delete work on it, a pick copies nothing; past 1 GiB
+  the size reads "≥ 1024 MiB"); bigger text isn't stored (the log says `too-large`).
+- A copy whose data takes longer than 10 s to arrive isn't stored (the log says `timeout`).
 - A file manager's copy that offers only a list of files (`text/uri-list`, e.g. Nautilus) is
   kept as that list of `file://` URLs; it pastes as text.
 
 RAM: `$XDG_RUNTIME_DIR` is a tmpfs (by default 10 % of RAM), so the session history takes
 memory: up to 256 MiB of images plus the text. Deleting entries or trimming the history doesn't
-shrink the database file; "Clear history" does. Thumbnails are decoded into
+shrink the database file; clearing the history (the trash) does. Thumbnails are decoded into
 `$XDG_RUNTIME_DIR/myelin/clipboard-images/` while the panel is open and deleted when it closes.
 
 Passwords:
@@ -1156,7 +1170,7 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
 - `clipboard.maxItems`: an old key, still read: while it is set (not `0`), it wins over
   `clipboard.max`, with a warning in the log.
 - `clipboard.images`: store copied images (png, jpeg, gif, bmp, tiff; up to 16 MiB, a bigger one
-  is kept as a row "image too large").
+  is kept as a row "Image too large").
 - `clipboard.maxImages`: most images in the history (0 or more); the oldest go first, also once
   the images add up to more than 256 MiB.
 - `clipboard.onPick`: what Enter and a click do: `"paste"` (copy, then paste into the window
@@ -1307,10 +1321,13 @@ title, subtitle, tag, trailing and actions, `LevelRow`, `Section`, `EmptyState`,
 `ScrollFade`, `HoverSelect`, `KeyHelp`: a panel's keys, one line each, from one list the panel
 declares), the island's shell (`shell/island/`) and the views (`shell/island/views/`). Views
 compose: they set no colour, size, radius or animation of their own (every size is a Theme token,
-which applies `island.scale` once through `Theme.px()`; `shell/widgets/` Icon, Label and Hairline
-are primitives every layer may use); when one needs a new look, a
+which applies `island.scale` once through `Theme.px()`; `shell/widgets/` Icon, Label, Hairline,
+Picture and Swatch are primitives every layer may use); when one needs a new look, a
 control or pattern grows a property. A row's actions show only while the pointer is on it or it is
-selected. Controls take their own clicks (their TapHandler grabs the press), so a row never needs
+selected (`actionsOnSelect: false`: only under the pointer); `leadSlot` gives every row of a list
+the same lead box, `expanded` lets a row's title wrap and shows its `media` (a picture). A
+`Field` can carry a `note` and a `trailing` control; an `IconButton` with `confirm` turns into
+a red button with its confirm text on the first click and acts on the second. Controls take their own clicks (their TapHandler grabs the press), so a row never needs
 to check where a click landed. The pattern is `ItemRow`, not `Row`: `import qs.patterns` would
 otherwise hide QtQuick's `Row`.
 

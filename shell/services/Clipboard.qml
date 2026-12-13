@@ -89,6 +89,16 @@ Singleton {
         return Clip.search(entries, pinned, query);
     }
 
+    // The letters of an entry's text a search lights (Clip.ranges)
+    function ranges(entry: var, query: string): var {
+        return Clip.ranges(entry, query);
+    }
+
+    // The kind a row shows: a named file that exists is "file" (Clip.kindOf)
+    function kindOf(entry: var): string {
+        return Clip.kindOf(entry, files);
+    }
+
     function dbPath(db: string): string {
         return db === "pinned" ? pinnedDb : historyDb;
     }

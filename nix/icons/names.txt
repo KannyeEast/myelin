@@ -70,3 +70,4 @@ mic
 file
 monitor
 settings
+image-off

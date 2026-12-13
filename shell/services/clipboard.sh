@@ -37,7 +37,7 @@
 # gives it on stdin), else the first of image/png, jpeg, gif, bmp, tiff (the
 # ones cliphist previews), else a text/uri-list (a file manager's copy) as
 # text. At most $cap bytes are read into memory: a bigger image is stored as
-# a placeholder text (PLACEHOLDER in Clip.js, a row "image too large"),
+# a placeholder text (PLACEHOLDER in Clip.js, a row "Image too large"),
 # bigger text is skipped. Copying what the history already has moves it to
 # the top (cliphist deletes the old copy; the search covers the whole history).
 
@@ -60,6 +60,13 @@ budget=268435456
 # Pinned entries are never trimmed, and a pin of what is pinned already
 # replaces it
 pins=1000000000
+# Seconds a copy's data may take to arrive, and bytes past $cap counted (not
+# kept) to tell a too-large image's size, 1 GiB: a source that never ends or
+# stalls can't hold up the watcher (wl-paste waits for this script; closing
+# the pipe early is what any paste does, the source gets EPIPE). A copy cut
+# off before it ended is not stored; past the count the size is "at least".
+wait=10
+seen=$((64 * cap))
 # Image entries prune() deleted, for the event line
 pruned=
 
@@ -99,13 +106,15 @@ watch() {
     note=
     case $ev in
     sensitive | nil)
-        # wl-paste waits for this script: the data is read, never kept
-        bytes=$(wc -c)
+        # The data is read (up to $seen, within $wait), never kept
+        bytes=$(timeout "$wait" head -c "$seen" | wc -c)
         ;;
     *)
         mktmp "$dir"
-        # The data must be read either way; more than $cap bytes are not kept
-        { head -c $((cap + 1)) >"$tmp"; cat >/dev/null; }
+        # The data is read either way: at most $cap + 1 bytes kept, the rest
+        # dropped (up to $seen, all within $wait); late: cut off by the time
+        late=0
+        timeout "$wait" sh -c 'head -c "$1" >"$2"; head -c "$3" >/dev/null' sh $((cap + 1)) "$tmp" "$seen" || late=1
         bytes=$(wc -c <"$tmp")
         # The offered types of the selection now (wl-paste gave text/plain
         # on stdin when it is offered, else the first type)
@@ -113,7 +122,10 @@ watch() {
         if printf '%s\n' "$types" | grep -q '^text/plain'; then
             type=text
             nonnul=$(tr -d '\000' <"$tmp" | head -c 1 | wc -c)
-            if [ "$bytes" -eq 0 ] || { [ "$bytes" -eq 1 ] && [ "$nonnul" -eq 0 ]; }; then
+            if [ "$late" = 1 ] && [ "$bytes" -le "$cap" ]; then
+                # Cut off: what came is not the copy (nor a clear)
+                note=" timeout"
+            elif [ "$bytes" -eq 0 ] || { [ "$bytes" -eq 1 ] && [ "$nonnul" -eq 0 ]; }; then
                 type=clear
                 if [ "$honour" = 1 ]; then
                     last=$(cat "$state" 2>/dev/null)
@@ -140,9 +152,10 @@ watch() {
             if [ "$type" != - ]; then
                 if [ "$images" = 1 ] && fetch "$type"; then
                     if [ "$bytes" -gt "$cap" ]; then
-                        # The row says "image too large"; Pin and Delete
-                        # still work on it, a pick copies nothing
-                        printf '\001myelin:too-large %s' "$type" >"$tmp"
+                        # The row says "Image too large" with the type and
+                        # the size; Pin and Delete still work on it, a pick
+                        # copies nothing
+                        printf '\001myelin:too-large %s %s' "$type" "$total" >"$tmp"
                         note=" too-large"
                     fi
                     keep "$db" "$max"
@@ -166,11 +179,26 @@ watch() {
     printf '%s state=%s bytes=%s type=%s%s%s\n' "$action" "$ev" "$bytes" "$type" "$note" "${pruned:+ pruned=$pruned}"
 }
 
-# The selection's data of <type> into $tmp (at most one byte over $cap) and
-# its size into $bytes; fails when nothing came
+# The selection's data of <type> into $tmp (at most one byte over $cap), its
+# size there into $bytes and its whole size into $total (the rest is counted
+# up to $seen and dropped, never kept; "<n>+" when the count stopped there or
+# the time ran out). Fails when nothing came or the data was cut off by the
+# time before $cap (note " timeout").
 fetch() {
-    wl-paste --no-newline --type "$1" | head -c $((cap + 1)) >"$tmp"
+    if rest=$(timeout "$wait" sh -c 'wl-paste --no-newline --type "$1" | { head -c "$2" >"$3"; head -c "$4" | wc -c; }' sh "$1" $((cap + 1)) "$tmp" "$seen"); then
+        late=0
+    else
+        late=1
+    fi
     bytes=$(wc -c <"$tmp")
+    if [ "$late" = 1 ] && [ "$bytes" -le "$cap" ]; then
+        note=" timeout"
+        return 1
+    fi
+    total=$((bytes + ${rest:-0}))
+    if [ "$late" = 1 ] || [ "${rest:-0}" -ge "$seen" ]; then
+        total="$total+"
+    fi
     [ "$bytes" -gt 0 ]
 }
 

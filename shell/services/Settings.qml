@@ -403,7 +403,7 @@ Singleton {
                 // Images are kept (with thumbnails in the panel); at most
                 // maxImages of them and 256 MiB together, the oldest go
                 // first. 0 keeps none. One over 16 MiB is kept as a row
-                // "image too large".
+                // "Image too large".
                 images: true,
                 maxImages: 50,
                 // Enter on an entry: "paste" copies it and pastes it into the

@@ -100,8 +100,11 @@ decided.
   Password manager copies can't be blocked in general, so the shell skips what is marked secret and makes
   programs' "clear clipboard" work: a clear removes that program's copy from the history.
   Owner, 2026-12-13: an entry is at most 16 MiB (cliphist's own 5 MB limit is patched to match, so big
-  screenshots are kept), a bigger image stays as an "image too large" row; `clipboard.max` (100) replaces
+  screenshots are kept), a bigger image stays as an "Image too large" row; `clipboard.max` (100) replaces
   `maxItems`; unpinning an entry the history no longer has puts it back on top of the history.
+  The look (owner, 2026-12-13): each row shows its kind; only the selected row opens (the pointer never
+  selects, so only the keys and the first row on open do); the image too large to keep is a muted row with
+  its type and size; the trash in the field clears in two steps; no footer, count or pinned marker.
 - **Wallpaper drawn by the shell (owner, 2026-12-11):** no swaybg; a background layer surface per monitor.
   Picker: a carousel; a pick applies on Enter; no rotation; the same image on every monitor. The other ways
   are settings: `wallpaper.preview`, `wallpaper.rotate` (timed, login), `wallpaper.perOutput`. A grid
@@ -135,7 +138,7 @@ decided.
   The generated `shell/theme/Icons.qml` is committed (no build step for `quickshell -p shell`,
   the lint, the gallery); the flake check `icons-current` catches drift.
 - **Five layers (design v2).** Theme (roles, sizes, motion, icons; with the primitives in
-  `shell/widgets/`: Icon, Label, Hairline) -> controls (`shell/controls/`:
+  `shell/widgets/`: Icon, Label, Hairline, Picture, Swatch) -> controls (`shell/controls/`:
   Button with a `kind`, IconButton, Segmented, Switch, Slider, Field, Tile) -> patterns
   (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect, KeyHelp) -> the island's shell ->
   views. Each layer uses only the ones above it; a variant is a property, never a second file.
@@ -599,10 +602,15 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   e.g. webp, avif, svg: cliphist's preview can't read them). `sensitive` and `nil` data is read to
   /dev/null, never written to a file. After an image, the oldest images go beyond `clipboard.maxImages`
   or beyond 256 MiB together (the sizes cliphist's list shows; the session history is in RAM).
-- 16 MiB cap: stdin and a fetched type are read through `head -c` 16 MiB + 1 byte (the rest drained), so
-  a bigger offer never lands in memory or a file whole. A bigger image is stored as the text
-  `\001myelin:too-large <type>` instead (Clip.js: kind `large`, "image too large"; `Clipboard.pick` copies
-  nothing for it); bigger text is skipped, logged `too-large`. The package's cliphist has its own 5 MB
+- 16 MiB cap: stdin and a fetched type are read through `head -c` 16 MiB + 1 byte, so a bigger offer
+  never lands in memory or a file whole; the rest is read and dropped (a fetched type's counted) up to
+  1 GiB, and every read is cut off after 10 s (`timeout`), so a source that never ends or stalls can't
+  hold up the watcher (wl-paste waits for the script; closing the pipe early gives the source EPIPE, as
+  any paste that stops reading does). A copy cut off before it ended is not stored (logged `timeout`).
+  A bigger image is stored as the text `\001myelin:too-large <type> <bytes>` instead (`<bytes>+` when the
+  count stopped at 1 GiB or the time ran out; Clip.js: kind `large`, "Image too large", `size` from the
+  bytes, "≥ …" for `+`; a placeholder without them has no size; `Clipboard.pick` copies nothing for it);
+  bigger text is skipped, logged `too-large`. The package's cliphist has its own 5 MB
   limit raised to the same 16 MiB (`cliphist16` in nix/package.nix, a `substituteInPlace` appended to
   nixpkgs' postPatch); the two places point at each other.
 - Clear rule: a `data` event whose text is 0 bytes or one NUL (Chromium's Bitwarden writes "\u0000")
@@ -639,9 +647,18 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   `theme/Oklab.js`; `swatch` as Qt's #aarrggbb) or `text`; a preview cut short ("…") is text. A text or
   link that is one `/…` or `~/…` path, or only file:// URLs (a uri-list), carries `path` (the first) and
   `more`; `Clip.kindOf(entry, Clipboard.files)` makes it `file` when the path exists, so one file:// URL
-  is a file when it exists, else a link. The view doesn't show kinds yet. Search folds like the launcher
+  is a file when it exists, else a link. Search folds like the launcher
   (`Match.fold`: any case, no accents), every word must be in the text; `Match.wordRanges` lights each
   word's first occurrence.
+- View (`island/views/ClipboardView.qml`): the search field (its `note` "Not recording" while
+  `clipboard.watch` is off and entries are kept, a trash IconButton with `confirm` as its `trailing` item, gone while the history
+  is empty) over one list; no footer, no count, no pinned marker. Rows are ItemRows with `leadSlot`
+  (the kind: link and file glyphs, a Swatch, a Picture thumbnail or the image glyph until it is decoded,
+  the image-off glyph for `large`; text leaves the slot empty), `actionsOnSelect: false` (Pin or Unpin and
+  × only under the pointer, no HoverSelect: the pointer never selects) and `expanded` on the selected row
+  (not a placeholder): the title wraps to three lines, an image shows a Picture `previewHeight` high as
+  `media` with its text as the caption. The `large` row is muted, its type and size as the detail. Section
+  labels drop while a query is typed; titles and captions light `Clipboard.ranges`.
 - File paths: after each list, `timeout 2 sh clipboard.sh exists <paths>` (`~` expanded by the service)
   in a process of its own, not the one-at-a-time job queue, so a hung network mount delays nothing; the
   paths printed before a timeout still count. The result is `Clipboard.files` ({ key: true }).

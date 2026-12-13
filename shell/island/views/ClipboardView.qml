@@ -12,12 +12,20 @@ import qs.theme
 import qs.widgets
 
 // Clipboard: pinned entries, then the history, newest first; type to search
-// (every word, any case, accents ignored). Enter (or a click) does clipboard.onPick: paste
-// into the window below (default) or copy only; Shift+Enter does the other.
-// Alt+P pins or unpins, Shift+Delete deletes the entry; hovering or selecting
-// a row shows the same as buttons. Up/Down, Tab/Shift+Tab, Ctrl+J/Ctrl+K,
-// Ctrl+N/Ctrl+P and PageUp/PageDown move. "Clear history" is a danger button: the first click
-// arms it ("Clear history?" for 2 s), the second clears; pinned entries stay.
+// (every word, any case, accents ignored; the section labels drop and the
+// matched letters light). Each row's lead slot shows its kind: a link or file
+// glyph, a colour's swatch, an image's thumbnail, an image too large to keep
+// (muted, its type and size on the right); plain text leaves it empty. The
+// selected row opens: its text to three lines, an image to a big picture
+// with its caption. Enter (or a click) does clipboard.onPick: paste into the
+// window below (default) or copy only; Shift+Enter does the other. Alt+P
+// pins or unpins, Shift+Delete deletes the entry; the pointer on a row shows
+// Pin (Unpin) and Remove as buttons. Up/Down, Tab/Shift+Tab, Ctrl+J/Ctrl+K,
+// Ctrl+N/Ctrl+P and PageUp/PageDown move. The trash at the field's end
+// clears the history: the first click arms it ("Clear history?" for 2 s),
+// the second clears; pinned entries stay. "Not recording" in the field while
+// clipboard.watch is off and entries are kept (none: "Clipboard history is
+// off" in the list's place).
 PanelView {
     id: root
 
@@ -34,9 +42,8 @@ PanelView {
     // before it pastes)
     readonly property bool windowActive: Window.active
 
-    // Height for the list: the panel's maximum less the search field and the
-    // line under the list, one gap each
-    readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - search.implicitHeight - footer.implicitHeight - 2 * spacing
+    // Height for the list: the panel's maximum less the search field and a gap
+    readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - search.implicitHeight - spacing
 
     function select(index: int): void {
         if (results.length === 0)
@@ -88,15 +95,15 @@ PanelView {
         return false;
     }
 
-    // The first click on "Clear history": the button asks for a second one
+    // The first click on the trash: it asks for a second one
     function armClear(): void {
-        clearButton.armed = true;
+        trash.armed = true;
     }
 
     wantsKeyboard: true
     onActiveChanged: {
         if (active) {
-            clearButton.armed = false;
+            trash.armed = false;
             search.reset();
         }
     }
@@ -133,18 +140,31 @@ PanelView {
         underline: true
         listKeys: true
         placeholder: "Search clipboard"
-        countText: String(root.results.length)
+        // Over kept entries only; with none the list says the history is off
+        note: !root.config.watch && Clipboard.entries.length + Clipboard.pinned.length > 0 ? "Not recording" : ""
         keyFilter: event => root.keys(event)
         onMoved: delta => root.select(root.selected + delta)
         onPaged: delta => root.select(root.selected + delta * root.pageRows())
         onAccepted: root.pick(root.results[root.selected], root.paste)
         onShiftAccepted: root.pick(root.results[root.selected], !root.paste)
         onCancelled: IslandState.close()
+
+        // Gone while the history is empty (pinned entries stay anyway)
+        trailing: IconButton {
+            id: trash
+
+            visible: Clipboard.entries.length > 0
+            icon: Icons.trash2
+            name: "Clear history"
+            confirm: true
+            confirmText: "Clear history?"
+            onClicked: Clipboard.clearHistory()
+        }
     }
 
     EmptyState {
         visible: root.results.length === 0
-        text: root.query !== "" ? "No match" : root.config.watch ? "Nothing copied yet" : "Clipboard history is off (clipboard.watch)"
+        text: root.query !== "" ? "No match" : root.config.watch ? "Nothing copied yet" : "Clipboard history is off"
     }
 
     ListView {
@@ -176,10 +196,19 @@ PanelView {
             required property int index
 
             readonly property bool pinned: modelData.db === "pinned"
+            readonly property string kind: Clipboard.kindOf(modelData)
+            readonly property bool selected: index === root.selected
+            // Only the selected row opens; a placeholder has nothing to show
+            readonly property bool expanded: selected && kind !== "large"
+            // An open image row: the picture, its text as the caption
+            readonly property bool picture: expanded && kind === "image"
             // A label over the first pinned row, and over the first history
-            // row when pinned ones are above it
-            readonly property string section: index === 0 ? (pinned ? "Pinned" : "") : root.results[index - 1]?.db !== modelData.db ? "History" : ""
+            // row when pinned ones are above it; none while searching
+            readonly property string section: root.query !== "" ? "" : index === 0 ? (pinned ? "Pinned" : "") : root.results[index - 1]?.db !== modelData.db ? "History" : ""
             readonly property string thumbnail: Clipboard.thumbnails[modelData.key] ?? ""
+            readonly property string thumbnailUrl: thumbnail !== "" ? "file://" + thumbnail : ""
+            readonly property var lit: root.query !== "" ? Clipboard.ranges(modelData, root.query) : []
+            readonly property string glyph: kind === "link" ? Icons.link : kind === "file" ? Icons.file : kind === "large" ? Icons.imageOff : kind === "image" && thumbnail === "" ? Icons.image : ""
 
             width: list.width
             implicitHeight: column.implicitHeight
@@ -200,75 +229,73 @@ PanelView {
                 }
 
                 ItemRow {
-                    title: cell.modelData.text
-                    // Image entries: their format, dimensions and size
-                    muted: cell.modelData.kind === "image"
-                    selected: cell.index === root.selected
+                    leadSlot: true
+                    actionsOnSelect: false
+                    selected: cell.selected
+                    expanded: cell.expanded
+                    title: cell.picture ? "" : cell.modelData.text
+                    titleMatches: cell.picture ? [] : cell.lit
+                    subtitle: cell.picture ? cell.modelData.text : ""
+                    subtitleMatches: cell.picture ? cell.lit : []
+                    // A path keeps its start and its file name
+                    titleElide: cell.kind === "file" ? Text.ElideMiddle : Text.ElideRight
+                    // An image too large to keep: no data, only what it was
+                    muted: cell.kind === "large"
+                    detail: cell.kind === "large" ? [cell.modelData.fmt, cell.modelData.size].filter(x => x !== "").join(" · ") : ""
+                    media: cell.kind === "image" ? preview : null
                     onClicked: root.pick(cell.modelData, root.paste)
 
-                    lead: Image {
-                        readonly property bool isImage: cell.modelData.kind === "image"
-
-                        visible: isImage
-                        height: isImage ? Theme.thumbHeight : 0
-                        width: isImage ? Math.min(Theme.thumbMaxWidth, Theme.thumbHeight * cell.modelData.w / Math.max(1, cell.modelData.h)) : 0
-                        source: cell.thumbnail !== "" ? "file://" + cell.thumbnail : ""
-                        // Decoded at twice the shown height, not the copy's
-                        // full size
-                        sourceSize.height: 2 * Theme.thumbHeight
-                        asynchronous: true
-                        fillMode: Image.PreserveAspectFit
-                    }
-
-                    // Pin marker; the actions take its place under the pointer
-                    trailing: Label {
-                        visible: cell.pinned
-                        text: "pinned"
-                        color: Theme.inkMuted
-                        font.pixelSize: Theme.tinyFontSize
-                    }
+                    lead: [
+                        Icon {
+                            anchors.centerIn: parent
+                            visible: cell.glyph !== "" && !cell.picture
+                            width: Theme.iconMedium
+                            height: Theme.iconMedium
+                            path: cell.glyph !== "" ? cell.glyph : Icons.image
+                            color: Theme.inkMuted
+                        },
+                        Swatch {
+                            anchors.centerIn: parent
+                            visible: cell.kind === "colour"
+                            color: cell.modelData.swatch !== "" ? cell.modelData.swatch : "transparent"
+                        },
+                        Picture {
+                            anchors.centerIn: parent
+                            visible: cell.kind === "image" && cell.thumbnail !== "" && !cell.picture
+                            width: Theme.thumbWidth
+                            height: Theme.thumbHeight
+                            radius: Theme.thumbRadius
+                            source: visible ? cell.thumbnailUrl : ""
+                        }
+                    ]
 
                     actions: [
                         Button {
+                            icon: cell.pinned ? "" : Icons.pin
                             text: cell.pinned ? "Unpin" : "Pin"
                             onClicked: root.togglePin(cell.modelData)
                         },
                         IconButton {
                             icon: Icons.x
-                            name: "Delete"
+                            name: "Remove"
                             onClicked: Clipboard.remove(cell.modelData)
                         }
                     ]
                 }
             }
-        }
-    }
 
-    RowLayout {
-        id: footer
+            // The open image row's picture: as high as Theme.previewHeight,
+            // as wide as the image's shape asks
+            Component {
+                id: preview
 
-        Layout.fillWidth: true
-        Layout.leftMargin: Theme.rowPadding
-        Layout.rightMargin: Theme.rowPadding
-
-        Label {
-            Layout.fillWidth: true
-            color: Theme.inkMuted
-            // Key hints in the mono font; the "not recording" note not
-            mono: root.config.watch
-            font.pixelSize: Theme.tinyFontSize
-            text: !root.config.watch ? "Not recording: clipboard.watch is off" : root.paste ? "Enter pastes · Shift+Enter copies · Alt+P pins · Shift+Del deletes" : "Enter copies · Shift+Enter pastes · Alt+P pins · Shift+Del deletes"
-        }
-
-        Button {
-            id: clearButton
-
-            visible: Clipboard.entries.length > 0
-            icon: Icons.trash2
-            text: "Clear history"
-            confirm: true
-            confirmText: "Clear history?"
-            onClicked: Clipboard.clearHistory()
+                Picture {
+                    implicitWidth: Math.round(Theme.previewHeight * cell.modelData.w / Math.max(1, cell.modelData.h))
+                    implicitHeight: Theme.previewHeight
+                    radius: Theme.previewRadius
+                    source: cell.thumbnailUrl
+                }
+            }
         }
     }
 }

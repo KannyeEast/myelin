@@ -9,6 +9,8 @@ import "Clip.js" as Clip
 // pinned lists as cliphist lists them (one preview per line; an image is
 // "[[ binary data 12 KiB png 800x600 ]]"), parsed and searched by the real
 // rules (Clip.js), with generated thumbnails; nothing is copied or pasted.
+// The files that exist are the world's wallpapers (world.wallpapers: dir and
+// item names).
 //
 // world.clipboard: { history: [preview], pinned: [preview], thumbnails: {
 // <preview>: <image> } }
@@ -32,11 +34,31 @@ Singleton {
         return out;
     }
 
+    // Entries naming a file that exists: { <key>: true }
+    readonly property var files: {
+        const walls = Fixture.world.wallpapers ?? {};
+        const there = (walls.items ?? []).map(item => `${walls.dir}/${item.name}`);
+        const out = {};
+        for (const e of entries.concat(pinned)) {
+            if (e.path !== "" && there.includes(e.path))
+                out[e.key] = true;
+        }
+        return out;
+    }
+
     property bool viewing: false
     property bool islandFocused: false
 
     function search(query: string): var {
         return Clip.search(entries, pinned, query);
+    }
+
+    function ranges(entry: var, query: string): var {
+        return Clip.ranges(entry, query);
+    }
+
+    function kindOf(entry: var): string {
+        return Clip.kindOf(entry, files);
     }
 
     // The previews as cliphist lists them, ids counted down from `firstId`

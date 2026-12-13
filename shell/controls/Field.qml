@@ -5,8 +5,10 @@ import qs.theme
 import qs.widgets
 
 // A text field: an optional leading glyph, the text (a placeholder while
-// empty), an optional count on the right and, with `password`, an eye
-// button that shows the text (hidden again when the field hides).
+// empty), an optional `note` on the right (a muted word about the list, e.g.
+// "Not recording"), with `password` an eye button that shows the text
+// (hidden again when the field hides), and at the end the `trailing` item (a
+// control for the list under the field, e.g. the clipboard's trash).
 // `underline`: a hairline under it (search fields over a list). `chip`: a
 // back chip in place of the glyph (the launcher's app whose actions show);
 // a click on it goes `back`.
@@ -35,8 +37,10 @@ FocusScope {
     property string glyph: ""
     // The glyph in the accent (the launcher's calculator and command modes)
     property bool glyphLit: false
-    // Right of the text, in inkMuted (e.g. a result count)
-    property string countText: ""
+    // Right of the text, in inkMuted; "" for none
+    property string note: ""
+    // Items at the row's end (a control)
+    property alias trailing: trailingSlot.data
     // A back chip's text in place of the glyph; "" for none
     property string chip: ""
     property bool password: false
@@ -178,10 +182,9 @@ FocusScope {
         }
 
         Label {
-            visible: root.countText !== ""
-            text: root.countText
+            visible: root.note !== ""
+            text: root.note
             color: Theme.inkMuted
-            tabular: true
             font.pixelSize: Theme.smallFontSize
         }
 
@@ -190,6 +193,16 @@ FocusScope {
             icon: root.revealed ? Icons.eyeOff : Icons.eye
             name: root.revealed ? "Hide password" : "Show password"
             onClicked: root.revealed = !root.revealed
+        }
+
+        RowLayout {
+            id: trailingSlot
+
+            // Only as wide as its items (a nested layout fills by default);
+            // out of the row while it has none
+            Layout.fillWidth: false
+            visible: children.length > 0
+            spacing: Theme.rowPadding
         }
     }
 
