@@ -4,8 +4,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 
-// Volume of the default output (sink), the outputs to pick from and the apps
-// playing audio, over PipeWire.
+// Volume of the default output (sink), the outputs to pick from, the apps
+// playing audio and the default output switching to another device, over
+// PipeWire.
 Singleton {
     id: root
 
@@ -43,6 +44,22 @@ Singleton {
     // ready, so the first value after that is taken without a signal
     property var last: null
 
+    // The default output became another one: its name, and whether it is
+    // headphones or a headset. Sent once the new sink stayed the default for
+    // `settleTime` ms, and only while the one before is still there: not at
+    // startup, not after a PipeWire restart (Quickshell drops every node),
+    // not when the output before went away (a headset turned off, or a
+    // Bluetooth headset switching profiles: its sink is a new node, and the
+    // default may pass another sink meanwhile, which the settle time
+    // hides), not for an output picked here (setDefaultSink).
+    signal switched(name: string, headphones: bool)
+
+    // The default output that stayed (a node), null for none
+    property var settled: null
+    // The output setDefaultSink() asked for, until the next settled one
+    property var picked: null
+    readonly property int settleTime: 500
+
     // Reads the sink itself, not the properties above: on a sink switch their
     // bindings may still hold the old sink's values when this runs
     function track(): void {
@@ -61,10 +78,38 @@ Singleton {
             adjusted(last.volume, last.muted);
     }
 
-    onReadyChanged: track()
-    onSinkChanged: track()
+    onReadyChanged: {
+        track();
+        settleTimer.restart();
+    }
+    onSinkChanged: {
+        track();
+        settleTimer.restart();
+    }
     onVolumeChanged: track()
     onMutedChanged: track()
+
+    // The sink stayed the default for settleTime: see switched. A sink not
+    // bound yet waits for onReadyChanged.
+    function settle(): void {
+        if (sink !== null && !ready)
+            return;
+        const before = settled;
+        settled = sink;
+        if (sink === null)
+            return;
+        const mine = sink === picked;
+        picked = null;
+        if (before !== null && before !== sink && nodes.includes(before) && !mine)
+            switched(sinkName(sink), ["headphone", "headset"].includes(sink.properties["device.form-factor"]));
+    }
+
+    Timer {
+        id: settleTimer
+
+        interval: root.settleTime
+        onTriggered: root.settle()
+    }
 
     function setVolume(value: real): void {
         if (ready)
@@ -88,10 +133,12 @@ Singleton {
     // Makes an output the default, as `wpctl set-default` does: WirePlumber
     // moves the streams over and remembers the choice. `sink` follows once
     // WirePlumber has switched; track() takes the new sink's first value
-    // without a signal, so no peek.
+    // without a signal, so no peek, and no `switched` either.
     function setDefaultSink(node: var): void {
-        if (node && sinks.includes(node))
+        if (node && sinks.includes(node)) {
+            picked = node;
             Pipewire.preferredDefaultAudioSink = node;
+        }
     }
 
     // An app's name: what it calls itself, else the node's own names

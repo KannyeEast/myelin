@@ -201,6 +201,25 @@ ShellRoot {
                 muted: muted
             });
         }
+        function onSwitched(name: string, headphones: bool): void {
+            Peeks.status("output", {
+                name: name,
+                headphones: headphones
+            });
+        }
+    }
+
+    // The keyboard layout switched (a key, not the compositor reconnecting):
+    // a status peek, with more than one layout
+    Connections {
+        target: Compositor
+
+        function onLayoutSwitched(): void {
+            if (Compositor.layoutCount > 1)
+                Peeks.status("layout", {
+                    name: Compositor.layoutName
+                });
+        }
     }
 
     // A brightness or keyboard light key peeks with the level it asked for.
@@ -240,9 +259,10 @@ ShellRoot {
         }
     }
 
-    // Notifications peek from their queue whenever Peeks lets one: the queue
-    // changed, the island is back at rest, a fullscreen window went away
-    function peekNotification(): void {
+    // The pairing request and notifications peek whenever Peeks lets one:
+    // the queue changed, the island is back at rest, a fullscreen window
+    // went away
+    function peekNext(): void {
         Peeks.pick();
     }
 
@@ -260,7 +280,7 @@ ShellRoot {
 
         // Any change: a critical one may arrive behind waiting ones
         function onQueueChanged(): void {
-            Qt.callLater(root.peekNotification);
+            Qt.callLater(root.peekNext);
         }
         // Dismissed, withdrawn by its app or replaced by a stack tag
         function onWithdrawn(entry: NotificationEntry): void {
@@ -282,9 +302,15 @@ ShellRoot {
             else
                 root.keepFocus();
         }
+        // The pointer left the peek: a pairing request held back meanwhile
+        // may take its place now
+        function onPeekHeldChanged(): void {
+            if (!IslandState.peekHeld)
+                Qt.callLater(root.peekNext);
+        }
         function onModeChanged(): void {
             if (IslandState.mode === "rest")
-                Qt.callLater(root.peekNotification);
+                Qt.callLater(root.peekNext);
             else if (IslandState.mode === "notifications")
                 Notifications.markSeen();
         }
@@ -292,28 +318,31 @@ ShellRoot {
         function onFullscreenWindowChanged(): void {
             if (!IslandState.fullscreenWindow)
                 Peeks.leftFullscreen();
-            Qt.callLater(root.peekNotification);
+            Qt.callLater(root.peekNext);
         }
         // A notification peek pushed away by another peek or an opened state
         // comes back later with the time it had left (Notifications.peekDone);
         // the summary's notifications leave the queue or keep waiting
-        // (Peeks.summaryDone)
+        // (Peeks.summaryDone); the pairing peek may come back (Peeks.pairingEnded)
         function onPeekEnded(kind: string, data: var, reason: string, remaining: int): void {
             if (kind === "notification")
                 Notifications.peekDone(data.entry ?? null, reason, remaining);
             else if (kind === "summary")
                 Peeks.summaryDone(reason, remaining);
+            else if (kind === "pairing")
+                Peeks.pairingEnded(reason);
         }
     }
 
     // A pairing request (often from the device's side) shows up where it can
-    // be answered: the network view opens on its Bluetooth part
+    // be answered: with the island closed a pairing peek with its answers,
+    // else (and for a code to type) the network view on its Bluetooth part
+    // (Peeks.request)
     Connections {
         target: Bluez
 
         function onRequestKindChanged(): void {
-            if (Bluez.requestKind !== "")
-                IslandState.open("network", false);
+            Peeks.request();
         }
     }
 

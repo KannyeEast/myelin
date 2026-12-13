@@ -291,7 +291,8 @@ Singleton {
     readonly property int synthRamp: px(36)
 
     // Peek: one compact row for one event (volume, brightness, keyboard
-    // light, notification); never wider than 40 % of the output
+    // light, a status change; the wide ones: a notification, the summary, a
+    // pairing request); never wider than 40 % of the output
     readonly property int peekMaxWidth: Math.round(0.4 * screenWidth)
     // Owner 2026-12-12: smaller than the design's 25u x 3u (it read bigger
     // than the island): 22u x 2.5u, a third lower than the bar
@@ -553,4 +554,9 @@ Singleton {
     readonly property int layoutScrollGap: dockScrollGap
     // A danger button's second step waits this long for the second click
     readonly property int confirmTimeout: 2000
+    // The pairing peek's answers take clicks only once it has shown this
+    // long, so a click meant for what was there before (a notification's
+    // action button in the same place) never lands on Pair or Allow. Not a
+    // motion: island.motion and island.speed don't change it.
+    readonly property int pairingArmDelay: 500
 }

@@ -130,8 +130,9 @@ States for `open`: `bar` and the views listed in `shell/registry/Views.qml` (`is
 prints them): `launcher`, `clipboard`, `network`, `vpn`, `server`, `sound`, `media`, `wallpaper`,
 `notifications`, `power`, `tray` (the tray items the bar has no room for; always on); `rest`
 closes. `mode` may also answer `peek`: the compact view of
-one event (a volume or brightness key, a notification) that closes on its own (a notification
-without a timeout stays until clicked or dismissed); `open peek` is refused. A state that is off
+one event (a volume or brightness key, a status change, a notification, a Bluetooth pairing
+request) that closes on its own (a notification without a timeout stays until clicked or
+dismissed, a pairing request until answered); `open peek` is refused. A state that is off
 (`island.states`; VPN and Server with `vpn.enable` and `server.enable`, off by default: their views
 show sample data until those modules are built) is refused with a warning in the log and has no
 dock icon. Every state that is on has an icon in the dock under the bar, in sections with a
@@ -192,9 +193,9 @@ focused monitor). A click on another monitor, or a bind that moved the focus mea
 focus where it went. Off with `island.restoreFocus: false` (the focus stays on the island's monitor).
 
 A fullscreen window (a video, a game) on the island's monitor hides the rest notch: nothing to see,
-hovering the top edge opens nothing. Peeks over it follow `peek.fullscreen` (see Peeks), and a
-keybind or a Bluetooth pairing request (when the network view is on) opens the island as usual;
-once closed it is hidden again. A side monitor's notch hides the same way.
+hovering the top edge opens nothing. Peeks over it follow `peek.fullscreen` (see Peeks; a
+Bluetooth pairing request always peeks), and a keybind or a pairing request that needs a code
+typed (when the network view is on) opens the island as usual; once closed it is hidden again. A side monitor's notch hides the same way.
 On niri this follows the window that last had the focus on that monitor: a floating window focused
 over the fullscreen one shows the notch, and windowed fullscreen (`toggle-windowed-fullscreen`)
 counts as fullscreen. Off with `island.fullscreen.hide: false`.
@@ -205,16 +206,21 @@ data, nothing happens on the system); the others are real.
 ## Peeks
 
 An event shows for a moment as a peek over the rest notch: a volume, brightness or keyboard light
-key, or a notification. One peek shows at a time (`island/Peeks.qml` holds the rules).
+key, a status change (the default output or the keyboard layout switched), a notification, or a
+Bluetooth pairing request. One peek shows at a time (`island/Peeks.qml` holds the rules).
 
 - How it looks: a key's peek is an icon, the level as a slider and its value; a repeat key moves the
-  fill in place (muted: a grey fill, the struck speaker and "Muted"). A notification's peek is wider:
+  fill in place (muted: a grey fill, the struck speaker and "Muted"). A status peek has the same
+  shape with text in place of the slider: "WH-1000XM4 · now playing here" (headphones or a
+  speaker), "Keyboard layout · English (US)". A notification's peek is wider:
   a lead (its picture, else its app's icon, else a glyph: a battery for a power notification, the
   Bluetooth sign for a Bluetooth one, else a bell), "App · Summary" (red when critical), one line of
   the body, and a right slot, the only part that changes: a progress bar, `+n` for the peeks waiting
   behind it, or, while the pointer is on it, its first two actions as buttons (the default one
-  primary; one without a label reads "Open"). A peek taking the place of one of the same size swaps
-  its content in place (a short cross-fade); one of another size reshapes the island.
+  primary; one without a label reads "Open"). The pairing peek is as wide: the Bluetooth sign,
+  "Bluetooth · Pixel 8 wants to pair", the code spaced in threes and its answers as buttons (see
+  Bluetooth pairing below). A peek taking the place of one of the same size swaps its content in
+  place (a short cross-fade); one of another size reshapes the island.
 - More notifications waiting than `peek.collapse` (3) collapse into one summary peek when the next
   one would show: "4 new · Signal, Thunderbird" and the newest one's line. It counts them live
   (new ones join it). A click opens the notifications view; when it times out or is dismissed
@@ -222,43 +228,86 @@ key, or a notification. One peek shows at a time (`island/Peeks.qml` holds the r
   notification) it comes back afterwards with the time it had left. Critical notifications never
   collapse, nor with `notifications.popups: "replace"`. `peek.collapse: 0` never collapses.
 
-- Which first: a critical notification, then a normal one, then a low one; within a kind, in the
-  order they came. A volume, brightness or keyboard light key shows at once, also over a critical
-  notification, and updates in place while the key repeats; it never waits (one that can't show
-  now is dropped). A higher peek pushes the one showing aside; that one comes back afterwards with
-  the time it had left (at least 1 s), or its whole time if the pointer was holding it. A
+- Which first: a Bluetooth pairing request, then a critical notification, then a normal one,
+  then a low one; within a kind, in the order they came. A volume, brightness or keyboard light
+  key shows at once, also over a critical notification or a pairing request, and updates in place
+  while the key repeats; it never waits (one that can't show now is dropped). A status peek never
+  waits either: it takes the place of a key's or another status peek or of a normal or low
+  notification, and is dropped over a pairing request or a critical notification. A higher peek
+  pushes the one showing aside; that one comes back afterwards with the time it had left (at least
+  1 s), or its whole time if the pointer was holding it. A
   notification of the same kind waits its turn (`notifications.popups: "replace"`: it replaces the
   one showing, a non-critical one never a critical one).
-- How long: a key's peek `peek.hold.level` (1.2 s) after the last key. A notification's comes from
+- How long: a key's peek `peek.hold.level` (1.2 s) after the last key, a status peek
+  `peek.hold.status` (1.5 s), a pairing request until it is answered or cancelled (a code shown to
+  type on the device: at most 60 s). A notification's comes from
   `notifications.timeout` by urgency: normal 5 s, low 2.5 s, critical until clicked (there is no
   separate peek hold for notifications); an app's own timeout wins
   (`notifications.respectAppTimeout`). The pointer on a peek holds it; it gets its full time again
   when the pointer leaves.
-- While the bar or a panel is open nothing peeks: a key only moves the open slider, and a
+- While the bar or a panel is open nothing peeks: a key only moves the open slider, a status
+  change is dropped, a pairing request switches to the network view, and a
   notification goes straight to the history (unread; the bell's badge pulses). Opening the island
   sends the notifications waiting, and one on the peek it pushed aside, to the history too.
   Critical ones still peek once the island is back at rest. `peek.whileOpen: "after"` keeps them
   waiting until then instead.
 - Do not disturb silences notifications only (critical ones still peek with
-  `notifications.dnd.allowCritical`); keys still peek.
+  `notifications.dnd.allowCritical`); keys, status changes and pairing requests still peek.
 - A fullscreen window on the island's monitor (with or without `island.fullscreen.hide`):
-  `peek.fullscreen: "quiet"` lets only keys and critical notifications peek. The others wait; once
-  the window is gone, those that came within `peek.fullscreenWait` (300 s) peek, older ones stay
-  in the history only (the bell counted them). `"all"` lets every notification peek but low ones,
-  `"none"` nothing (critical ones wait). A low notification never peeks over a fullscreen window.
+  `peek.fullscreen: "quiet"` lets only keys, critical notifications and pairing requests peek.
+  The other notifications wait (status changes are dropped); once the window is gone, those that
+  came within `peek.fullscreenWait` (300 s) peek, older ones stay in the history only (the bell
+  counted them). `"all"` lets every notification but low ones and status changes peek too,
+  `"none"` nothing but a pairing request (critical ones wait). A low notification never peeks over
+  a fullscreen window.
 - A click on a notification peek runs its default action (else its first; `peek.click: "panel"`
   skips the action); without actions it opens the state its `notifications.clickOpens` rule names
   (niri's screenshot notification: the clipboard, where the image is), else the notifications
-  view. A click on a key's peek opens the sound view. A clicked notification is seen and doesn't
-  peek again. Scrolling up over a peek (one notch; the direction the wheel or the fingers move,
+  view. A click on a key's peek or the output peek opens the sound view, on the pairing peek (not
+  on its buttons) the network view, on the layout peek it only ends it. A clicked notification is
+  seen and doesn't peek again. Scrolling up over a peek (one notch; the direction the wheel or the fingers move,
   also with natural scrolling) or a middle click ends it and keeps the notification in the history;
   scrolling down does nothing, so a scroll meant for the window below never acts. A right-click
   dismisses a notification (out of the history too); `myelin ipc call island dismissPeek` ends the
   peek and keeps it in the history. The pointer passing over a peek takes no focus and never grows
   it.
-- `peek.level: false` turns the keys' peeks off; `peek.notifications: false` keeps notifications in
-  the history only (critical ones still peek).
+- `peek.level: false` turns the keys' peeks off; `peek.status: false` the status peeks;
+  `peek.notifications: false` keeps notifications in the history only (critical ones still peek).
+- The output peek: the default output switched to another device, once the new one stayed the
+  default for half a second: a headset connected, or an output picked in another mixer. Not at
+  start, not after a PipeWire restart, not when the output before went away (a headset turned
+  off, or a Bluetooth headset switching profiles: its output is made anew), not for an output
+  picked in the sound view. The layout peek: the compositor switched the keyboard layout (a key;
+  the bar's layout part switches it with the bar open, so nothing peeks then), with more than one
+  layout; never when the compositor connects or re-reads the layouts.
 - The waiting notifications are not kept across a restart: afterwards they are only in the history.
+
+### Bluetooth pairing
+
+With the network view on (`island.states`) and `bluetooth.agent`, the shell answers BlueZ's
+pairing requests. With the island closed (at rest or showing a peek) a request peeks, answered
+right there:
+
+- a code to confirm (a phone pairing): "Bluetooth · Pixel 8 wants to pair", "Code 482 913",
+  Reject / Pair;
+- a device pairing from its side: "Bluetooth · Pixel 8", "Wants to pair", Reject / Allow; a
+  paired device asking for a service: "Wants to use a service", Reject / Allow;
+- a code shown to type on the device (a keyboard): "Type 019 283 on it", the digits typed so far
+  lit, Cancel only (it stops the pairing). It leaves after 60 s at most; the request stays in the network
+  view.
+
+The peek stays until the request is answered (here, by IPC or in the network view) or BlueZ
+cancels it, also in Do not disturb and over a fullscreen window (whatever `peek.fullscreen`
+says). A key's peek shows over it for a moment; a status change over it is dropped; it pushes a
+notification aside (a critical one too), which comes back after, but never one the pointer is on:
+it waits until the pointer leaves. Its buttons (and a click on it) take clicks only once it has
+shown for half a second (dimmed until then; again for a new request), so a click meant for what was
+there before, a notification's action button in the same place, never pairs. A click on the peek (not on a
+button) opens the network view on it; when that closes with the request still open, the peek
+comes back. Scrolling up, a middle or right click dismiss the peek only: the request stays open
+in the network view until BlueZ gives up. A code typed here (a passkey or PIN, a car kit, a TV)
+opens the network view on its Bluetooth part instead (typing needs the keyboard), and so does any
+request while the bar or a panel is open.
 
 ## Notifications
 
@@ -676,7 +725,7 @@ The defaults:
     "fullscreen": { "hide": true }
   },
   "peek": {
-    "hold": { "level": 1200 }, "level": true, "notifications": true,
+    "hold": { "level": 1200, "status": 1500 }, "level": true, "status": true, "notifications": true,
     "fullscreen": "quiet", "fullscreenWait": 300, "whileOpen": "history", "collapse": 3, "click": "action"
   },
   "bar": {
@@ -796,13 +845,14 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
 - `bluetooth.agent`: the shell is BlueZ's pairing agent (codes, devices pairing from their side,
   service requests). `false` for a system that runs its own agent (e.g. blueman); without any
   agent only devices that need no code pair. Also off while `network` is left out of
-  `island.states` (the prompts live in the network view).
+  `island.states` (the prompts live in the network view). See Bluetooth pairing.
 - `island.states`: the states that can open (by keybind, IPC, the dock, a peek click); one left
   out has no dock icon and a request to open it gets a warning. Names (the views
   `shell/registry/Views.qml` turns on with this setting): `launcher`, `clipboard`, `network`,
   `sound`, `media`, `wallpaper`, `notifications`, `power`. A state turned off while
-  open closes. A click on a peek whose state is off opens the peek's own state (sound for volume
-  and brightness, notifications for a notification), or nothing when that one is off too.
+  open closes. A click on a peek whose state is off opens the peek's own state (sound for volume,
+  brightness and the output, notifications for a notification, network for a pairing request),
+  or nothing when that one is off too.
 - `island.hover.open`: the pointer at the top edge opens the bar; `false`: it can't (keybinds, IPC
   and peeks only).
 - `island.hover.openDelay`, `island.hover.closeDelay`: ms the pointer rests on the notch before
@@ -843,12 +893,17 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   `peek.fullscreen` (`"show"` reads as `"all"`, `"wait"` as `"quiet"`), with a warning in the log.
 - `peek.hold.level`: ms a volume, brightness or keyboard light peek stays after the last key; 0:
   until clicked or dismissed. A notification's peek takes its time from `notifications.timeout`.
+- `peek.hold.status`: ms a status peek (output or keyboard layout switched) stays; 0: until clicked
+  or dismissed.
 - `peek.level`: volume, brightness and keyboard light keys peek.
+- `peek.status`: the default output switching to another device and the keyboard layout switching
+  peek (see Peeks).
 - `peek.notifications`: notifications peek; `false`: they only go to the history (critical ones
   still peek).
 - `peek.fullscreen`: what peeks while a fullscreen window covers the island's monitor:
-  `"quiet"` (keys and critical notifications), `"all"` (every notification but low ones) or
-  `"none"`. The notifications held back wait (see `peek.fullscreenWait`).
+  `"quiet"` (keys and critical notifications), `"all"` (also the other notifications but low ones,
+  and status changes) or `"none"`. A pairing request always peeks. The notifications held back
+  wait (see `peek.fullscreenWait`); keys and status changes held back are dropped.
 - `peek.fullscreenWait`: s; a notification held back by a fullscreen window peeks once the window
   is gone only if it came within this long, else it stays in the history only. `0`: none peeks
   afterwards.
@@ -1144,9 +1199,11 @@ check `icons-current` fails while the committed files differ from a fresh genera
 ## Layout
 
 - `shell/shell.qml`: the lock screen (its first child), picks the main monitor, a wallpaper window
-  and an idle dim per monitor, IPC handler, feeds events (keys, the notification queue) to `Peeks`
+  and an idle dim per monitor, IPC handler, feeds events (keys, status changes, the pairing
+  request, the notification queue) to `Peeks`
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, the peek showing), `Peeks`
-  (which event peeks and when: priorities, the fullscreen and while-open rules), `Island`
+  (which event peeks and when: priorities, the fullscreen and while-open rules), `PairAnswers`
+  (a pairing request's buttons, shared by the network view and the pairing peek), `Island`
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing island, Escape),
   `IslandShape` (its outline: edge sheet or floating bar, the dock's lip, the panel's frame
   and tab, the separator, the shadow), `Dock` and `DockItem` (the icons under the bar), `Caption`

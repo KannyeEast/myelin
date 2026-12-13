@@ -188,7 +188,7 @@ decided.
   and to the next or previous one on the wheel (the same notches), tray icons take their own clicks and
   wheel, `+n` opens the tray list, the battery opens Power.
 - **Pinned vs hover-opened.** A state opened on purpose (IPC, a dock click, a click on a peek, a
-  Bluetooth pairing request) is pinned. Hovering the top edge opens the bar unpinned: it takes no keyboard and
+  Bluetooth pairing request that opens the network view) is pinned. Hovering the top edge opens the bar unpinned: it takes no keyboard and
   closes 350 ms (`island.hover.closeDelay`) after the pointer leaves the island (bar, dock and an open
   panel count as one area); it opens 120 ms (`island.hover.openDelay`) after the pointer reached the notch. A dock click on a hover-opened bar pins; `toggle` pins a hover-opened
   bar or a peek as the bar, and closes anything pinned.
@@ -222,11 +222,13 @@ decided.
   set until the focus arrived (or 1 s passed); a clipboard paste waits for it. The launcher closes the
   island before it launches, so the new window opens on the restored output (niri places it on the
   focused one). Hyprland's `focusmonitor` is assumed to act the same (untested).
-- **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`peek.hold.level`;
-  a notification's from `notifications.timeout`, a critical one stays until clicked), then closes: a volume or
-  mute change of the default sink (not the first value, a sink switch or a PipeWire restart), a
-  brightness or keyboard light key (IPC `brightness`, not changes made elsewhere), a new
-  notification (queued, see "Notifications"). Only over the
+- **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`peek.hold.level`,
+  `peek.hold.status`; a notification's from `notifications.timeout`, a critical one stays until clicked, a
+  pairing request until answered), then closes: a volume or mute change of the default sink (not the first
+  value, a sink switch or a PipeWire restart), a brightness or keyboard light key (IPC `brightness`, not
+  changes made elsewhere), a status change (`Audio.switched`: the default output became another device;
+  `Compositor.layoutSwitched` with more than one layout), a new notification (queued, see
+  "Notifications"), a Bluetooth pairing request (see "Pairing peek"). Only over the
   rest notch, never over something open; the pointer on it holds it (its time restarts when the pointer
   leaves), a click opens the full state (sound, notifications) pinned; on a notification with actions it
   runs the default one instead (`peek.click: "action"`), one without actions opens what its
@@ -242,7 +244,11 @@ decided.
   app name: battery, Bluetooth, bell), two lines, right slot (progress `Track`, `+n` `Chip` = the queue's
   length, or under the pointer the first two actions as `Button`s, default primary, empty label "Open";
   buttons grab the press, so the peek's own click never fires under them). Passing over takes no focus and
-  never changes the size.
+  never changes the size. Status peeks (`Peeks.statusPeeks`: output, layout) are level-sized: `LevelRow`
+  with `text` in place of the slider and `valueText` ("WH-1000XM4" / "now playing here", "Keyboard layout" /
+  the layout's name). The pairing peek is wide: the Bluetooth glyph, title and code read live from `Bluez`
+  (empty once the request ended, while it fades out), the code spaced in threes with the digits typed on the
+  device in `Theme.accentInk` (styled text), `PairAnswers` in the right slot.
 - **Peek swap.** `IslandBody` has two `PeekView`s; `IslandState.peekSlot` names the one in use, and a view
   follows `peekKind`/`peekData` only while its slot is in use (it keeps its content while it fades out). A
   peek over a peek: a repeat of the same level key updates in place; any other goes to the other view,
@@ -264,7 +270,36 @@ decided.
   time while the pointer held it, at least 1 s) and `peekEnded` carries it; `Notifications.peekDone` puts
   the entry back at the queue's front with it (`NotificationEntry.remaining`, not saved), and its next peek
   shows that long. The design ranks a critical notification above a key; a key the user just pressed still
-  shows over it; the critical one comes back after.
+  shows over it; the critical one comes back after. Ranks (`Peeks.priorities`): level 0, pairing 1, critical
+  2, status 3, normal 4, low 5. A status change (`Peeks.status`) never waits: it shows at rest or over a
+  level, status, normal or low peek (a notification goes back to the queue), else it is dropped.
+- **Pairing peek.** The live Bluez request is one more source of `Peeks.pick`: requests
+  (every kind but `Peeks.entryKinds` passkey/pin; `Peeks.displayKinds` displayPasskey/displayPin only show a
+  code) peek with the island at rest or over any notification or status peek (a critical one too: it goes
+  back to the queue and comes back after), after a level peek ends, and never over a peek the pointer holds
+  (`IslandState.peekHeld`; shell.qml picks again when it turns false); nothing else picks while one waits.
+  Arming: `PairAnswers` in the peek is disabled (and the peek's own click ignored) until the view has been
+  fully in for `Theme.pairingArmDelay` (500 ms) with the same request kind and device (`PeekView.armedFor`),
+  so a click aimed at a notification's action buttons, which sit in the same right slot of a same-size
+  swap, never lands on Pair or Allow (Allow on authorize also trusts the device). Time: 0 (until
+  answered), the display kinds `Peeks.pairingCap` (60 s: nothing to answer, BlueZ never ends them). Always, whatever DnD and
+  `peek.fullscreen` say. shell.qml's `Bluez.onRequestKindChanged` calls `Peeks.request()`: "" ends the
+  peek; a kind answered on the peek with the island at rest or peeking picks; passkey/pin (typing needs the keyboard) and
+  any request with the bar or a panel open open the network view as before. `Peeks.pairingEnded`: a timeout
+  (the cap) or a dismiss (scroll up, middle or right click, IPC) ends it for that request
+  (`pairingDone`, reset by the next request change); pushed aside, opened over or clicked (opens network) it
+  comes back once the island is at rest while the request is open. The buttons (`island/PairAnswers.qml`,
+  also the network view's) call `Bluez.accept/reject/submit`; the agent clears the request at once, which
+  ends the peek. Event wiring stays in shell.qml (the gallery's shell sets fixture requests without a
+  listener in qs.island).
+- **Output switched.** `Audio.switched(name, headphones)`: the default sink settled (`settleTime` 500 ms
+  without a change) on another node than the one settled before, while that one still exists
+  (`Pipewire.nodes`). Quiet whenever the node before is gone: a device that left; a Bluetooth profile switch
+  (PipeWire makes the device's sink anew; Quickshell 0.3.2 nulls the default sink when its node is
+  destroyed, and the settle time hides WirePlumber passing another sink meanwhile); a PipeWire restart
+  (`PwConnection::onFatalError` -> `PwDefaultTracker::reset()` nulls the sink, `PwRegistry::reset()`
+  destroys every node). An output picked with `setDefaultSink` is quiet (`picked`). Headphones:
+  `device.form-factor` headphone or headset.
 - **Nothing peeks while the bar or a panel is open.** A notification goes to the history (the bell's badge
   pulses on `Notifications.arrived`); opening the island sends the waiting ones and one on the peek to the
   history too; critical ones still peek after. Mechanism: shell.qml binds `Notifications.routeToHistory`
@@ -277,9 +312,10 @@ decided.
   `peek.fullscreen` on their own (`IslandState.fullscreenWindow`, also with the notch not hidden): `"quiet"`
   lets keys and critical notifications through; the others wait, and on leaving fullscreen those that came
   more than `peek.fullscreenWait` (300 s) ago leave the queue (history only). `"all"` lets every
-  notification through but low ones, `"none"` nothing. The old `island.fullscreen.notifications` is still
+  notification through but low ones, and status changes, `"none"` nothing. A pairing request peeks under
+  all three. The old `island.fullscreen.notifications` is still
   read while set (`"show"` = `"all"`, `"wait"` = `"quiet"`; a warning from `Settings.apply()`, never from
-  `problems()`, so the Nix check passes). States opened on purpose (keybind, a pairing request) open
+  `problems()`, so the Nix check passes). States opened on purpose (keybind, a pairing request to type) open
   as usual and end hidden again. A side monitor's notch is unmapped while its output shows a fullscreen window.
   Detection is per output in the compositor layer (`Compositor.fullscreenOn`): Hyprland reports it per
   workspace (`hasFullscreen` of the output's active workspace); niri's IPC doesn't, so each output remembers the
@@ -388,9 +424,10 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 - The shell is BlueZ's pairing agent (`plugin/`, setting `bluetooth.agent`, on by default; off leaves pairing
   to the system's own agent). Capability KeyboardDisplay, registered as the default agent, so it also gets
   pairings the other device starts and service requests. Covers numeric comparison (phones), passkey shown for
-  typing on a keyboard, passkey and legacy PIN entry, incoming pairing and service authorization. A request
-  opens the network view on its Bluetooth part with a prompt row; `myelin ipc call bluetooth accept|reject|
-  submit <code>` answers it too. A device that pairs from its side or asks for a service is trusted once
+  typing on a keyboard, passkey and legacy PIN entry, incoming pairing and service authorization. With the
+  island closed a request to confirm, authorize or show peeks with its answers (see "Pairing peek"); a code
+  to type, or any request while the island is open, opens the network view on its Bluetooth part with a
+  prompt row; `myelin ipc call bluetooth accept|reject|submit <code>` answers it too. A device that pairs from its side or asks for a service is trusted once
   accepted, so it reconnects without asking. One agent per process survives a hot reload and registers again
   when bluetoothd restarts. BlueZ doesn't say when a later agent takes over as default; that one then gets the
   pairings the other side starts.

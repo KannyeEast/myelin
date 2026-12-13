@@ -153,16 +153,23 @@ Singleton {
                 hold: {
                     // ms a volume, brightness or keyboard light peek stays
                     // after the last key; 0 = until clicked or dismissed
-                    level: 1200
+                    level: 1200,
+                    // ms a status peek (output or keyboard layout switched)
+                    // stays; 0 = until clicked or dismissed
+                    status: 1500
                 },
                 // Volume, brightness and keyboard light keys peek
                 level: true,
+                // The default output switching to another device and the
+                // keyboard layout switching peek
+                status: true,
                 // Notifications peek; false: they only go to the history
                 // (critical ones still peek)
                 notifications: true,
                 // While a fullscreen window covers the island's monitor:
                 // "quiet" (level keys and critical notifications only),
-                // "all" (low ones still wait) or "none"
+                // "all" (also the others and status peeks; low ones still
+                // wait) or "none". A pairing request always peeks.
                 fullscreen: "quiet",
                 // s: a notification that waited out a fullscreen window
                 // peeks once the window is gone only if it came within
@@ -536,6 +543,9 @@ Singleton {
                 oneOf: ["", "wait", "show"]
             },
             "peek.hold.level": {
+                min: 0
+            },
+            "peek.hold.status": {
                 min: 0
             },
             "peek.fullscreen": {

@@ -9,13 +9,21 @@ import qs.services
 // Which event peeks, and when: the one place for the peek rules. IslandState
 // shows a peek; Notifications keeps the queue of notifications waiting to
 // peek (with Do not disturb, muted apps and stack tags); shell.qml feeds the
-// events in (level keys, the queue changing, the island at rest again).
+// events in (level keys, status changes, the pairing request, the queue
+// changing, the island at rest again).
 //
 // One peek at a time. A level key (volume, brightness, the keyboard light)
 // shows at once, over any peek, and never waits: one that can't show now is
-// dropped. Notifications wait in the queue and peek by priority, then in
-// order; a higher one pushes the one showing aside, which goes back to the
-// queue with the time it had left.
+// dropped. A status change (the default output or the keyboard layout
+// switched) never waits either: it takes the place of a level or status
+// peek or a notification, and is dropped over a pairing request or a
+// critical notification. An open Bluetooth pairing request that can be
+// answered with a click peeks until it is answered, over any notification
+// (also in Do not disturb and over a fullscreen window); a key or status
+// peek showing first ends before it. Notifications wait in the queue and
+// peek by priority, then in order; a higher one pushes the one showing
+// aside, which goes back to the queue with the time it had left (a pairing
+// peek pushed aside comes back while its request is open).
 //
 // More non-critical notifications waiting than peek.collapse collapse into
 // one summary peek (decided when the next peek is picked: until then the one
@@ -27,15 +35,40 @@ import qs.services
 Singleton {
     id: root
 
-    // Lower goes first. The design ranks a critical notification above a
-    // level key; a key the user just pressed still shows over one (it comes
-    // back after).
+    // Lower goes first. The design ranks a critical notification (and a
+    // pairing request) above a level key; a key the user just pressed still
+    // shows over one (it comes back after). A pairing request goes before
+    // a critical notification.
     readonly property var priorities: ({
             level: 0,
-            critical: 1,
-            normal: 3,
-            low: 4
+            pairing: 1,
+            critical: 2,
+            status: 3,
+            normal: 4,
+            low: 5
         })
+
+    // Status peeks: the default output switched, the keyboard layout
+    // switched
+    readonly property var statusPeeks: ["output", "layout"]
+
+    // Pairing requests (Bluez.requestKind) with a code to type here: they
+    // open the network view (typing needs the keyboard); every other kind (a
+    // code to confirm, a device pairing from its side, a service, a code
+    // shown) is answered on the peek
+    readonly property var entryKinds: ["passkey", "pin"]
+    // ... and those that show a code to type on the device: nothing to
+    // answer but Cancel
+    readonly property var displayKinds: ["displayPasskey", "displayPin"]
+    // ms the peek of a code shown for typing stays at most: nothing to answer
+    // there, and BlueZ never ends such a request by itself
+    readonly property int pairingCap: 60000
+    // The pairing peek of the open request ended for good (its time ran out,
+    // or it was dismissed): it doesn't come back for this request (the
+    // network view still shows it)
+    property bool pairingDone: false
+    // A pairing request to peek: open, answerable on the peek, not done
+    readonly property bool pairingWaiting: Bluez.requestKind !== "" && !entryKinds.includes(Bluez.requestKind) && !pairingDone
 
     // The notifications a summary peek stands for: the non-critical ones
     // waiting that may peek now (not low ones over a fullscreen window)
@@ -51,10 +84,11 @@ Singleton {
 
     // What may peek while a fullscreen window covers the island's output, by
     // peek.fullscreen; the others wait (notifications) or are dropped (level
-    // keys). A low notification never peeks over one.
+    // keys, status). A low notification never peeks over one; a pairing
+    // request always does.
     readonly property var fullscreenKinds: ({
             quiet: ["level", "critical"],
-            all: ["level", "critical", "normal"],
+            all: ["level", "critical", "normal", "status"],
             none: []
         })
 
@@ -82,6 +116,57 @@ Singleton {
             IslandState.peek(kind, data, -1, -1);
     }
 
+    // The priority of the peek showing (priorities), -1 at rest
+    function shownPriority(): int {
+        if (IslandState.mode !== "peek")
+            return -1;
+        const kind = IslandState.peekKind;
+        if (IslandState.levelPeeks.includes(kind))
+            return priorities.level;
+        if (statusPeeks.includes(kind))
+            return priorities.status;
+        if (kind === "notification")
+            return priorities[IslandState.peekData.entry ? kindOf(IslandState.peekData.entry) : "normal"];
+        return priorities[kind === "summary" ? "normal" : kind];
+    }
+
+    // A status change: `kind` "output" { name, headphones } (the default
+    // output switched to another device) or "layout" { name } (the keyboard
+    // layout switched). Shows now or never (see the top).
+    function status(kind: string, data: var): void {
+        if (!Settings.peek.status || !allowed("status"))
+            return;
+        const shown = shownPriority();
+        if (shown === priorities.level || shown === -1 || shown >= priorities.status)
+            IslandState.peek(kind, data, Settings.peek.hold.status, -1);
+    }
+
+    // The pairing request changed (shell.qml): one that can be answered on
+    // the peek peeks (pick), with the bar or a panel open the network view
+    // opens on it, as it does for a code to type; one that ended takes its
+    // peek with it
+    function request(): void {
+        pairingDone = false;
+        const kind = Bluez.requestKind;
+        if (kind === "") {
+            if (IslandState.mode === "peek" && IslandState.peekKind === "pairing")
+                IslandState.closeWith("dismissed");
+        } else if (!entryKinds.includes(kind) && !open) {
+            pick();
+        } else {
+            IslandState.open("network", false);
+        }
+    }
+
+    // How the pairing peek ended (IslandState.peekEnded): its time ran out or
+    // it was dismissed: not again for this request; else (pushed aside, the
+    // island opened over it, a click opened the network view) it comes back
+    // once the island is at rest, while the request is open
+    function pairingEnded(reason: string): void {
+        if (reason === "timeout" || reason === "dismissed")
+            pairingDone = true;
+    }
+
     // The waiting notification to peek next, or null: the first of the
     // highest priority among those that may peek now
     function best(): NotificationEntry {
@@ -93,16 +178,25 @@ Singleton {
         return pick;
     }
 
-    // Peeks the best waiting notification when it may: over the rest notch
-    // (or the summary, when it collapses), or over a notification peek of a
-    // lower priority (that one goes back to the queue) or one
-    // notifications.popups "replace" lets it replace (that one is done); a
-    // critical one over the summary. It waits behind a level peek and an
-    // open state. A summary with nothing left to stand for ends.
+    // Peeks the pairing request waiting, else the best waiting notification
+    // when it may: over the rest notch (or the summary, when it collapses),
+    // or over a notification peek of a lower priority (that one goes back to
+    // the queue) or one notifications.popups "replace" lets it replace (that
+    // one is done); a critical one over the summary. The pairing request
+    // goes over any notification or status peek, but not while the pointer
+    // holds it (a click meant for it must not land on Pair: shell.qml picks
+    // again when the pointer leaves); both wait behind a level peek and an
+    // open state, notifications also behind the pairing peek. A summary with
+    // nothing left to stand for ends.
     function pick(): void {
         const mode = IslandState.mode;
         if (mode !== "rest" && mode !== "peek")
             return;
+        if (pairingWaiting) {
+            if (mode === "rest" || shownPriority() > priorities.pairing && !IslandState.peekHeld)
+                IslandState.peek("pairing", {}, displayKinds.includes(Bluez.requestKind) ? pairingCap : 0, -1);
+            return;
+        }
         const summary = mode === "peek" && IslandState.peekKind === "summary";
         if (summary && collapsible.length === 0) {
             IslandState.closeWith("dismissed");

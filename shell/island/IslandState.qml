@@ -16,7 +16,8 @@ import qs.theme
 // and closes on its own a while after the pointer left it (Island.qml). A
 // hover-opened bar closes shortly after the pointer leaves. A peek is neither:
 // a compact view of one event that closes after a few seconds (a notification
-// without a timeout, e.g. a critical one, stays until clicked or dismissed).
+// without a timeout, e.g. a critical one, stays until clicked or dismissed,
+// a pairing request until answered).
 // Which event peeks, and when, is Peeks.qml's choice; this only shows it.
 Singleton {
     id: root
@@ -55,15 +56,18 @@ Singleton {
 
     // What the peek shows: "volume" { level, muted }, "brightness" { level }
     // (a brightness key), "keyboard" { level } (a keyboard light key),
-    // "notification" { entry } (a NotificationEntry, live while it shows),
-    // "summary" {} (the notifications waiting, collapsed into one: Peeks)
+    // "output" { name, headphones } (the default output switched), "layout"
+    // { name } (the keyboard layout switched), "notification" { entry } (a
+    // NotificationEntry, live while it shows), "summary" {} (the
+    // notifications waiting, collapsed into one: Peeks), "pairing" {} (the
+    // open Bluetooth pairing request, live from Bluez)
     property string peekKind: ""
     property var peekData: ({})
     // The level peeks (a repeat key updates one in place) and the wide ones
     // (two lines); a peek of the same width as the one showing swaps its
     // content in place, another one morphs the shape
     readonly property var levelPeeks: ["volume", "brightness", "keyboard"]
-    readonly property var widePeeks: ["notification", "summary"]
+    readonly property var widePeeks: ["notification", "summary", "pairing"]
     // Which of IslandBody's two peek views shows the peek (0 or 1): a peek
     // taking another's place goes to the other one, so the old content
     // fades out while the new one comes in
@@ -96,14 +100,18 @@ Singleton {
     property bool trayMenuOpen: false
 
     // The state a click on a peek opens (a notification's rules may name
-    // another: Notifications.clickTarget). Peek kinds are no views; the
-    // targets are checked against the registry at start.
+    // another: Notifications.clickTarget); "": none, the click ends the
+    // peek. Peek kinds are no views; the targets are checked against the
+    // registry at start.
     readonly property var peekTargets: ({
             volume: "sound",
             brightness: "sound",
             keyboard: "sound",
+            output: "sound",
+            layout: "",
             notification: "notifications",
-            summary: "notifications"
+            summary: "notifications",
+            pairing: "network"
         })
 
     // The island's output name (shell.qml sets it)
@@ -322,14 +330,14 @@ Singleton {
     // A click on the peek: `target` pinned, or with "" the full state behind
     // it (peekTargets). Not through open(): its "opened" would put a clicked
     // notification back in the queue to peek again. A target that is off
-    // falls back to the peek's own state; with that off too the peek just
-    // ends.
+    // falls back to the peek's own state; with that off too, or without a
+    // state behind it, the peek just ends.
     function openPeekTarget(target: string): void {
         if (mode !== "peek")
             return;
         const own = peekTargets[peekKind];
         let m = target || own;
-        if (!modes.includes(m) || m === "rest" || m === "peek" || !enabled(m)) {
+        if (m !== "" && (!modes.includes(m) || m === "rest" || m === "peek" || !enabled(m))) {
             const fallback = enabled(own) ? own : "";
             // The peek's own state being off is the user's choice: no warning
             if (m !== own) {
@@ -350,7 +358,7 @@ Singleton {
     // A peek target that is no view could never open
     function checkPeekTargets(): void {
         for (const kind of Object.keys(peekTargets)) {
-            if (!Views.ids.includes(peekTargets[kind]))
+            if (peekTargets[kind] !== "" && !Views.ids.includes(peekTargets[kind]))
                 console.warn(`island: the ${kind} peek opens ${peekTargets[kind]}, which is no view in shell/registry/Views.qml`);
         }
     }

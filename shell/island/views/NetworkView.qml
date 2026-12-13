@@ -31,7 +31,7 @@ PanelView {
     readonly property bool btListOpen: Bluez.available && Bluez.enabled && (section === "bluetooth" || section === "wifi" && !showWifi)
     readonly property bool passwordOpen: wifiListOpen && passwordFor !== ""
     // The pairing prompt asks for a code to type here
-    readonly property bool codeOpen: Bluez.requestKind === "passkey" || Bluez.requestKind === "pin"
+    readonly property bool codeOpen: answers.entry
 
     // The join form: open, and for "Other network…" (hidden, SSID typed) or
     // a scanned Enterprise network. Its values stay while the panel is
@@ -782,8 +782,6 @@ PanelView {
     ColumnLayout {
         id: pairRow
 
-        readonly property bool display: Bluez.requestKind.startsWith("display")
-
         Layout.fillWidth: true
         Layout.leftMargin: Theme.rowPadding
         Layout.rightMargin: Theme.rowPadding
@@ -822,16 +820,10 @@ PanelView {
                 visible: !root.codeOpen
             }
 
-            Button {
-                text: root.codeOpen || pairRow.display ? "Cancel" : "Reject"
-                onClicked: Bluez.reject()
-            }
+            PairAnswers {
+                id: answers
 
-            Button {
-                visible: !pairRow.display
-                kind: "primary"
-                text: root.codeOpen || Bluez.requestKind === "confirm" ? "Pair" : "Allow"
-                onClicked: root.codeOpen ? Bluez.submit(code.text) : Bluez.accept()
+                typed: code.text
             }
         }
 

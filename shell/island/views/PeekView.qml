@@ -15,7 +15,10 @@ import qs.widgets
 //
 // A level peek (volume, brightness, the keyboard light): an icon, the level
 // as a slider and its value; a repeat key moves the fill in place. Muted: a
-// grey fill, the struck speaker and "Muted".
+// grey fill, the struck speaker and "Muted". A status peek has the same
+// shape with text in place of the slider: "WH-1000XM4 · now playing here"
+// (the default output switched; headphones or a speaker), "Keyboard layout
+// · English (US)".
 //
 // A wide peek, one shape, one slot: a lead (the notification's picture, else
 // its app's icon, else a glyph for its kind), two lines ("App · Summary", one
@@ -23,14 +26,17 @@ import qs.widgets
 // `+n` for the peeks waiting, or under the pointer the first two actions as
 // buttons (the default one primary). The summary peek (more notifications
 // waiting than peek.collapse) is the same shape: "4 new · App, App" and the
-// newest one's line.
+// newest one's line. The pairing peek too: the Bluetooth glyph, "Bluetooth
+// · Pixel 8 wants to pair", the code (digits typed on the device so far
+// lit) and its answers (PairAnswers) in the right slot.
 //
 // The pointer: on it the peek waits (Island holds it) and never grows or
 // takes the focus. A click opens the full state behind it; on a
 // notification with actions it runs the default (else the first) action
 // instead (peek.click "action"), one without actions (or with peek.click
 // "panel") opens the state its notifications.clickOpens rule names (else
-// the history); the summary opens the history. Scrolling up or a middle
+// the history); the summary opens the history, the pairing peek the
+// network view, the layout peek nothing (it ends). Scrolling up or a middle
 // click dismisses it to the history; scrolling down does nothing. A
 // right-click dismisses a notification (out of the history too).
 //
@@ -65,6 +71,7 @@ IslandView {
     }
 
     readonly property bool isLevel: IslandState.levelPeeks.includes(kind)
+    readonly property bool isStatus: Peeks.statusPeeks.includes(kind)
     readonly property bool wide: IslandState.widePeeks.includes(kind)
     readonly property bool muted: kind === "volume" && info.muted === true
     // The notification on the peek; follows the app's updates while it shows,
@@ -79,17 +86,69 @@ IslandView {
     readonly property int padding: wide ? Theme.notificationPeekPadding : Theme.peekPadding
 
     // The dock's speaker, with an x when muted; a sun for brightness, a
-    // keyboard for its light
+    // keyboard for its light; headphones or the speaker for an output, the
+    // languages glyph for the layout
     readonly property var icons: ({
             volume: Icons.volume2,
             muted: Icons.volumeX,
             brightness: Icons.sun,
-            keyboard: Icons.keyboard
+            keyboard: Icons.keyboard,
+            output: info.headphones ? Icons.headphones : Icons.volume2,
+            layout: Icons.languages
         })
 
-    // The first line: "App · Summary", or the summary's "4 new · App, App"
-    // (empty for a notification gone while its peek fades out)
+    // The pairing request on the peek (empty once it ended, while the peek
+    // fades out)
+    readonly property string request: kind === "pairing" ? Bluez.requestKind : ""
+    // Its answers take clicks: the peek has been fully in for
+    // Theme.pairingArmDelay with this request (a new request or kind starts
+    // the wait again); until then they show disabled
+    property bool armed: false
+    readonly property string armedFor: kind === "pairing" && active && opacity === 1 && request !== "" ? request + "\n" + Bluez.requestName : ""
+
+    onArmedForChanged: {
+        armed = false;
+        if (armedFor !== "")
+            armTimer.restart();
+        else
+            armTimer.stop();
+    }
+
+    Timer {
+        id: armTimer
+
+        interval: Theme.pairingArmDelay
+        onTriggered: root.armed = true
+    }
+
+    // A status peek's text and the value with it
+    function statusText(): string {
+        return kind === "output" ? info.name ?? "" : "Keyboard layout";
+    }
+    function statusValue(): string {
+        return kind === "output" ? "now playing here" : info.name ?? "";
+    }
+
+    // A pairing code as styled text, a passkey (6 digits) spaced in threes
+    // ("482 913"); the first `lit` digits (typed on the device) in the
+    // accent
+    function code(text: string, lit: int): string {
+        const chars = Array.from(text).map(c => c === "<" ? "&lt;" : c === "&" ? "&amp;" : c);
+        const spaced = part => part.map((c, i) => (i > 0 && i % 3 === 0 && chars.length === 6 ? " " : "") + c).join("");
+        const all = spaced(chars);
+        if (lit <= 0)
+            return all;
+        const cut = spaced(chars.slice(0, lit)).length;
+        return `<font color="${Theme.accentInk}">${all.slice(0, cut)}</font>${all.slice(cut)}`;
+    }
+
+    // The first line: "App · Summary", or the summary's "4 new · App, App",
+    // or "Bluetooth · Pixel 8 wants to pair" for a code to confirm, else
+    // "Bluetooth · Pixel 8" (empty for a notification or request gone while
+    // its peek fades out)
     function title(): string {
+        if (kind === "pairing")
+            return request === "" ? "" : "Bluetooth · " + Bluez.requestName + (request === "confirm" ? " wants to pair" : "");
         if (kind !== "summary")
             return entry ? [entry.appName, entry.summary].filter(t => t !== "").join(" · ") : "";
         const apps = collapsed.map(e => e.appName).filter((a, i, all) => a !== "" && all.indexOf(a) === i);
@@ -97,14 +156,24 @@ IslandView {
     }
 
     // The second line: the body as one line; the summary's newest
-    // "Summary: body"
+    // "Summary: body"; the pairing request: its code to confirm, the code to
+    // type on the device, or what it wants
     function line(): string {
+        if (kind === "pairing") {
+            if (answers.display)
+                return "Type " + code(Bluez.requestCode, request === "displayPasskey" ? Bluez.requestEntered : 0) + " on it";
+            return request === "confirm" ? "Code " + code(Bluez.requestCode, 0) : request === "service" ? "Wants to use a service" : request === "authorize" ? "Wants to pair" : "";
+        }
         if (kind !== "summary")
             return entry ? Notifications.plainText(entry.body) : "";
         return newest ? [newest.summary, Notifications.plainText(newest.body)].filter(t => t !== "").join(": ") : "";
     }
 
+    // A click before the pairing answers are armed was meant for what was
+    // there before: it does nothing
     function clicked(): void {
+        if (kind === "pairing" && !armed)
+            return;
         if (kind === "notification" && Settings.peek.click === "action" && Notifications.invoke(entry, ""))
             IslandState.closeWith("clicked");
         else
@@ -174,23 +243,34 @@ IslandView {
     }
 
     // Volume, brightness, keyboard light: shown, not moved here (a click
-    // goes to the peek: it opens the sound view)
+    // goes to the peek: it opens the sound view). Status: text in place of
+    // the slider.
     LevelRow {
+        id: levelRow
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: root.padding
         anchors.rightMargin: root.padding
         anchors.verticalCenter: parent.verticalCenter
-        visible: root.isLevel
+        visible: root.isLevel || root.isStatus
         enabled: false
         icon: root.icons[root.muted ? "muted" : root.kind] ?? ""
         value: root.info.level ?? 0
         muted: root.muted
+        text: root.isStatus ? root.statusText() : ""
         // Only once it shows: a new peek's level is there at once
         animated: root.active && root.opacity === 1
     }
 
-    // Notification, summary: lead, two lines, right slot
+    Binding {
+        target: levelRow
+        property: "valueText"
+        value: root.statusValue()
+        when: root.isStatus
+    }
+
+    // Notification, summary, pairing: lead, two lines, right slot
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: root.padding
@@ -199,13 +279,14 @@ IslandView {
         spacing: Theme.rowPadding
 
         NotificationIcon {
-            // Not the bell for a notification gone while its peek fades out
-            opacity: root.entry !== null || root.kind === "summary" ? 1 : 0
+            // Not the bell for a notification or request gone while its peek
+            // fades out
+            opacity: root.entry !== null || root.kind === "summary" || root.request !== "" ? 1 : 0
             size: Theme.peekIconSize
             radius: Theme.peekPictureRadius
             image: root.entry?.image ?? ""
             icon: root.entry?.appIcon ?? ""
-            app: root.entry?.appName ?? ""
+            app: root.kind === "pairing" ? "Bluetooth" : root.entry?.appName ?? ""
         }
 
         ColumnLayout {
@@ -227,13 +308,15 @@ IslandView {
                 visible: text !== ""
                 text: root.line()
                 color: Theme.inkDim
+                tabular: root.kind === "pairing"
                 font.pixelSize: Theme.tinyFontSize
-                textFormat: Text.PlainText
+                textFormat: root.kind === "pairing" ? Text.StyledText : Text.PlainText
             }
         }
 
         // The right slot: progress and the count waiting; the actions while
-        // the pointer is on it
+        // the pointer is on it; a pairing request's answers (PairAnswers,
+        // armed: see above)
         Track {
             visible: root.actions.length === 0 && (root.entry?.progress ?? -1) >= 0
             implicitWidth: Theme.peekProgressWidth
@@ -244,6 +327,13 @@ IslandView {
         Chip {
             visible: root.actions.length === 0 && root.kind === "notification" && Notifications.queue.length > 0
             text: "+" + Notifications.queue.length
+        }
+
+        PairAnswers {
+            id: answers
+
+            visible: root.request !== ""
+            enabled: root.armed
         }
 
         Repeater {

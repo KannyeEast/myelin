@@ -35,6 +35,7 @@ Singleton {
     property bool streamsWanted: false
 
     signal adjusted(volume: real, muted: bool)
+    signal switched(name: string, headphones: bool)
 
     function setVolume(value: real): void {
     }

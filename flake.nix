@@ -128,6 +128,8 @@
           };
           peek = {
             hold.level = 1500;
+            hold.status = 2000;
+            status = false;
             whileOpen = "after";
             click = "panel";
           };
