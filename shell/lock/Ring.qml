@@ -13,8 +13,8 @@ Item {
     id: root
 
     readonly property string mode: Lock.state
-    readonly property color ringColor: mode === "verifying" ? Theme.accent : mode === "wrong" ? Theme.bad : Theme.borderSolid
-    readonly property color textColor: mode === "verifying" ? Theme.accent : mode === "wrong" ? Theme.bad : Theme.inkDim
+    readonly property color ringColor: mode === "verifying" ? Theme.accentInk : mode === "wrong" ? Theme.bad : Theme.borderSolid
+    readonly property color textColor: mode === "verifying" ? Theme.accentInk : mode === "wrong" ? Theme.bad : Theme.inkDim
     // Where the highlight starts (radians) and whether it shows
     property real angle: 0
     property bool lit: false
@@ -60,14 +60,14 @@ Item {
             if (root.lit && root.mode !== "verifying" && root.mode !== "wrong") {
                 ctx.beginPath();
                 ctx.arc(c, c, r, root.angle, root.angle + Math.PI / 3);
-                ctx.strokeStyle = Lock.lastBackspace ? Theme.bad : Theme.accent;
+                ctx.strokeStyle = Lock.lastBackspace ? Theme.bad : Theme.accentInk;
                 ctx.stroke();
             }
         }
     }
 
     // Repaints on anything the drawing reads
-    readonly property var drawn: [ringColor, angle, lit, Lock.lastBackspace, Theme.surfaceSolid, Theme.accent, Theme.bad, width]
+    readonly property var drawn: [ringColor, angle, lit, Lock.lastBackspace, Theme.surfaceSolid, Theme.accentInk, Theme.bad, width]
     onDrawnChanged: canvas.requestPaint()
 
     Label {

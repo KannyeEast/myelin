@@ -148,7 +148,7 @@ PanelView {
         radius: Theme.pictureRadius
         color: Theme.hover
         border.width: middle ? Theme.selectedBorder : 0
-        border.color: Theme.accent
+        border.color: Theme.accentInk
 
         Image {
             anchors.fill: parent

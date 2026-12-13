@@ -149,7 +149,7 @@ PanelView {
                         visible: row.entry.body !== ""
                         text: Notifications.styledText(row.entry.body)
                         textFormat: Text.StyledText
-                        linkColor: Theme.accent
+                        linkColor: Theme.accentInk
                         color: Theme.inkDim
                         font.pixelSize: Theme.smallFontSize
                         wrapMode: Text.Wrap

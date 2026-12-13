@@ -395,7 +395,8 @@ ShellRoot {
             const v = Theme[k];
             if (typeof v === "function" || k === "objectName" || k === "reloadableId" || k === "children")
                 continue;
-            theme[k] = typeof v === "object" ? String(v) : v;
+            // Colours print as #rrggbb, the colour tables as JSON
+            theme[k] = typeof v !== "object" ? v : String(v).startsWith("[object") ? JSON.stringify(v) : String(v);
         }
         tokensFile.setText(JSON.stringify({
             theme: theme,

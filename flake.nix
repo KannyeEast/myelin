@@ -51,6 +51,7 @@
             pkgs.wl-clipboard
             pkgs.wtype
             pkgs.ddcutil # brightness of external monitors (DDC/CI)
+            pkgs.dconf # GNOME's style and accent (theme.source "gnome")
             pkgs.kdePackages.qtdeclarative # qmllint, qmlls, qmlformat
             pkgs.nixfmt
           ];
@@ -183,6 +184,7 @@
             island.scale = 2;
             palette.accent = "not a colour";
             theme.source = "wallpaper";
+            theme.mode = "dim";
             theme.labels = "small";
           };
           expectedBuilderLogEntries = [
@@ -197,6 +199,7 @@
             "island.scale should be at most 1.5, not 2"
             "palette.accent is not a colour: not a colour"
             ''theme.source should be one of "gnome", "palette", not "wallpaper"''
+            ''theme.mode should be one of "auto", "dark", "light", not "dim"''
             ''theme.labels should be one of "heading", "caps", not "small"''
           ];
         };

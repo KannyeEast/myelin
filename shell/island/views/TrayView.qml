@@ -86,7 +86,7 @@ PanelView {
                 implicitWidth: Theme.attentionDot
                 implicitHeight: Theme.attentionDot
                 radius: Theme.attentionDot / 2
-                color: Theme.accent
+                color: Theme.accentInk
             }
 
             actions: IconButton {

@@ -352,7 +352,7 @@ PanelView {
 
                 Icon {
                     path: root.barsPath(Network.signalBars(net.modelData))
-                    color: net.modelData.connected ? Theme.accent : Theme.ink
+                    color: net.modelData.connected ? Theme.accentInk : Theme.ink
                 }
             }
 

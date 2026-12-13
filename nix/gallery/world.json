@@ -1,5 +1,6 @@
 {
   "screen": { "width": 1920, "height": 1080 },
+  "gnome": { "colorScheme": "prefer-dark", "accentColor": "blue" },
   "clock": { "now": "2026-12-11T09:41:00" },
   "window": {
     "lines": [

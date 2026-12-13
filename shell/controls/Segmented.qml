@@ -89,7 +89,7 @@ Rectangle {
                         width: Theme.iconSmall
                         height: Theme.iconSmall
                         path: segment.icon !== "" ? segment.icon : Icons.x
-                        color: segment.chosen ? Theme.accent : Theme.inkDim
+                        color: segment.chosen ? Theme.accentInk : Theme.inkDim
                     }
 
                     Label {

@@ -300,7 +300,7 @@ PanelView {
                     anchors.centerIn: parent
                     visible: !(row.kind === "app" || row.kind === "action")
                     path: row.kind === "run" ? Icons.dollarSign : Icons.equal
-                    color: Theme.accent
+                    color: Theme.accentInk
                 }
             }
 

@@ -37,7 +37,7 @@ in
       example = lib.literalExpression ''
         {
           outputs.main = "DP-1";
-          palette.accent = "#8aa2ff";
+          theme.mode = "dark";
           bar.right = [ "tray" "battery" ];
           idle.lock = 600;
         }

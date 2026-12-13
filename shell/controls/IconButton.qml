@@ -51,6 +51,6 @@ Rectangle {
         width: Theme.iconSmall
         height: Theme.iconSmall
         path: root.icon
-        color: root.active ? Theme.accent : root.kind === "danger" ? Theme.bad : hover.hovered ? Theme.ink : Theme.inkDim
+        color: root.active ? Theme.accentInk : root.kind === "danger" ? Theme.bad : hover.hovered ? Theme.ink : Theme.inkDim
     }
 }

@@ -57,12 +57,13 @@ Singleton {
                 size: 12
             },
             theme: {
-                // Where the colour set comes from: "gnome" (GNOME's colours,
-                // not read yet: the palette for now; Adwaita's shadow) or
-                // "palette" (the palette keys; the classic shadow)
+                // Where the colour set comes from: "gnome" (libadwaita's
+                // colours with GNOME's style and accent, followed live;
+                // Adwaita's shadow) or "palette" (the palette keys; the
+                // classic shadow)
                 source: "gnome",
-                // "auto", "dark" or "light": GNOME's light or dark style
-                // (not read yet); no effect with "palette"
+                // "auto" (GNOME's color-scheme), "dark" or "light": GNOME's
+                // light or dark style; no effect with "palette"
                 mode: "auto",
                 // Section labels: "heading" (sentence case, bold) or "caps"
                 // (small, upper case, letter-spaced)
@@ -401,7 +402,7 @@ Singleton {
                 poll: 1000
             },
             lock: {
-                // Behind the lock screen: "color" (palette.background) or
+                // Behind the lock screen: "color" (the theme's ground) or
                 // "wallpaper" (the current wallpaper, dimmed)
                 background: "color",
                 // Clock and date above the password ring

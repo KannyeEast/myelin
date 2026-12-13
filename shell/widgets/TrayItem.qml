@@ -51,7 +51,7 @@ Item {
         visible: root.tinted
         saturation: 0
         colorization: 1
-        colorizationColor: Settings.bar.tray.tint === "accent" ? Theme.accent : Theme.inkDim
+        colorizationColor: Settings.bar.tray.tint === "accent" ? Theme.accentInk : Theme.inkDim
     }
 
     // Asks for attention: an accent dot under the icon
@@ -63,7 +63,7 @@ Item {
         width: Theme.attentionDot
         height: width
         radius: width / 2
-        color: Theme.accent
+        color: Theme.accentInk
     }
 
     MouseArea {

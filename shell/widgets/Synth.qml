@@ -199,7 +199,7 @@ Canvas {
         const right = half > 0 ? bars.slice(bars.length - half) : bars;
         const centre = width / 2;
         const inner = centreHalf + clearGap;
-        ctx.fillStyle = Theme.accent;
+        ctx.fillStyle = Theme.accentInk;
         drawSide(ctx, left, inner, centre - leftEnd - clearGap, -1);
         drawSide(ctx, right, inner, rightStart - clearGap - centre, 1);
     }

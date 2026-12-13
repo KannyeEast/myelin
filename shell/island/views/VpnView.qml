@@ -77,7 +77,7 @@ PanelView {
                 lead: StatusDot {
                     implicitWidth: Theme.statusDotSmall
                     implicitHeight: Theme.statusDotSmall
-                    color: row.current ? Theme.accent : Theme.dotIdle
+                    color: row.current ? Theme.accentInk : Theme.dotIdle
                 }
 
                 trailing: Label {

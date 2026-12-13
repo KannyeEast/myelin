@@ -74,7 +74,7 @@ Item {
         width: Theme.dockIconSize
         height: Theme.dockIconSize
         path: root.path
-        color: root.open ? Theme.accent : root.color
+        color: root.open ? Theme.accentInk : root.color
     }
 
     // At the glyph's top right corner; its right edge stays put, so a wider

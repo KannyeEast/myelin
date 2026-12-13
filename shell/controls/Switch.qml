@@ -46,7 +46,7 @@ Rectangle {
         radius: width / 2
         anchors.verticalCenter: parent.verticalCenter
         x: root.checked ? root.width - width - inset : inset
-        color: Theme.ink
+        color: Theme.knob
 
         Behavior on x {
             NumberAnimation {

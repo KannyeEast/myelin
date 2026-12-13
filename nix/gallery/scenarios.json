@@ -223,6 +223,7 @@
 
   "scenarios": [
     { "name": "rest/default", "desc": "The notch at rest: hangs from the top edge with concave fillets; one dot per workspace, the active one a wider accent pill." },
+    { "name": "rest/light", "desc": "GNOME's light style (color-scheme \"default\" or \"prefer-light\"): the notch in the light ground (#f3f3f5), dark dots, the active pill in the accent.", "world": { "gnome": { "colorScheme": "prefer-light" } } },
     { "name": "rest/urgent", "desc": "An urgent workspace (brighter dot).", "world": { "compositor": { "workspaces": [{ "id": 1 }, { "id": 2, "active": true }, { "id": 3, "urgent": true }, { "id": 4 }] } } },
     { "name": "rest/one-workspace", "desc": "A single workspace.", "world": { "compositor": { "workspaces": [{ "id": 1, "active": true }] } } },
     { "name": "rest/many-workspaces", "desc": "Ten workspaces, one urgent.", "use": ["manyWorkspaces"] },
@@ -231,10 +232,13 @@
     { "name": "rest/fullscreen-hidden", "desc": "Full screen: a fullscreen window (a video) covers the output, the notch is not drawn (island.fullscreen.hide).", "target": "screen", "context": true, "fullscreenWindow": true, "world": { "compositor": { "fullscreen": true } } },
 
     { "name": "side/default", "desc": "Side monitors: a smaller passive strip with that monitor's workspaces.", "target": "side" },
+    { "name": "side/light", "desc": "The side strip in GNOME's light style: the light ground at 85 %, the dots dark.", "target": "side", "world": { "gnome": { "colorScheme": "prefer-light" } } },
     { "name": "side/urgent", "desc": "Side strip with an urgent workspace.", "target": "side", "world": { "compositor": { "workspaces": [{ "id": 1, "active": true }, { "id": 2, "urgent": true }, { "id": 3 }] } } },
     { "name": "side/many", "desc": "Side strip with ten workspaces.", "target": "side", "use": ["manyWorkspaces"] },
 
     { "name": "peek/volume", "desc": "Volume key: icon, level bar, percentage. Peeks hang from the top edge like the notch, with concave fillets.", "steps": [["peek", "volume", { "level": 0.62, "muted": false }]] },
+    { "name": "peek/volume-light", "desc": "The volume peek in GNOME's light style: white surface, the level in the accent fill, dark text.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "steps": [["peek", "volume", { "level": 0.62, "muted": false }]] },
+    { "name": "peek/notification-light", "desc": "A notification peek in GNOME's light style.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "steps": [["peek", "notification", { "entry": 0 }]] },
     { "name": "peek/volume-muted", "desc": "Volume peek while muted: speaker with an x, grey bar, \"Muted\".", "steps": [["peek", "volume", { "level": 0.62, "muted": true }]] },
     { "name": "peek/volume-zero", "desc": "Volume at 0%.", "steps": [["peek", "volume", { "level": 0, "muted": false }]] },
     { "name": "peek/volume-full", "desc": "Volume at 100% (a level above 100% fills the bar too).", "steps": [["peek", "volume", { "level": 1.0, "muted": false }]] },
@@ -251,6 +255,12 @@
     { "name": "peek/over-fullscreen", "desc": "Full screen: a volume peek over a fullscreen window (the notch itself is hidden there).", "target": "screen", "context": true, "fullscreenWindow": true, "world": { "compositor": { "fullscreen": true } }, "steps": [["peek", "volume", { "level": 0.4, "muted": false }]] },
 
     { "name": "bar/default", "desc": "The bar (desktop): workspace dots, clock in the middle, tray (bar.tray.tint \"accent\": the icons in the accent colour, their own colours under the pointer; the offscreen draft draws no shaders and shows them in colour); the synth in the free space (dots rising from the bar's bottom edge, the left channel left of the clock and the right one right of it, each with its low end next to the clock, a soft mask fading them out before the zones and the clock; drawn faint); the dock under it in the registry's sections (find, connect, listen, look, system) with a divider between them. Bar and dock are one outline: the dock is a lip with concave shoulders, a separator line (island.separator, the hairline by default) between them.", "steps": [["open", "bar"]] },
+    { "name": "bar/light", "desc": "theme.source \"gnome\" with GNOME's light style (color-scheme \"default\" or \"prefer-light\"): white bar and dock (libadwaita's header bar), text RGB 0 0 6 at 80 %, the active workspace and the open icon in the accent, idle dots and the hairline as dark overlays, the tray tinted in the light style's accent ink (darker than the fill).", "world": { "gnome": { "colorScheme": "prefer-light" } }, "steps": [["open", "bar"]] },
+    { "name": "bar/light-groove", "desc": "island.separator \"groove\" on the light style: a soft shade over a white line (not the dark style's black line).", "world": { "gnome": { "colorScheme": "prefer-light" } }, "settings": { "island": { "separator": "groove" } }, "steps": [["open", "bar"]] },
+    { "name": "bar/accent-purple", "desc": "GNOME's accent \"purple\" (#9141ac): the active workspace pill and the badge in the fill, the tray tint and the attention dots in the lighter accent ink.", "world": { "gnome": { "accentColor": "purple" } }, "steps": [["open", "bar"]] },
+    { "name": "bar/mode-light", "desc": "theme.mode \"light\" over GNOME's dark style (the world says prefer-dark): the light style anyway.", "settings": { "theme": { "mode": "light" } }, "steps": [["open", "bar"]] },
+    { "name": "bar/mode-dark", "desc": "theme.mode \"dark\" over GNOME's light style: the dark style anyway.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "settings": { "theme": { "mode": "dark" } }, "steps": [["open", "bar"]] },
+    { "name": "bar/gnome-unset", "desc": "GNOME's keys unset (a box that never ran GNOME) or an unknown accent name: dark and blue, the same as bar/default.", "world": { "gnome": { "colorScheme": "", "accentColor": "magenta" } }, "steps": [["open", "bar"]] },
     { "name": "bar/silent", "desc": "Nothing plays: no synth (it fades out over 1.2 s from the first silent frame and in over 0.4 s when audio starts).", "world": { "spectrum": [] }, "steps": [["open", "bar"]] },
     { "name": "bar/synth-off", "desc": "bar.synth off: no synth while audio plays (and cava doesn't run).", "settings": { "bar": { "synth": false } }, "steps": [["open", "bar"]] },
     { "name": "bar/synth-caption", "desc": "A caption in the centre (the pointer on the clock) while audio plays: the synth's mask moves out to the caption's width, so its dots never run under the text.", "steps": [["open", "bar"], ["settle"], ["hover", { "text": "09:41 · Fri 11 Dec" }], ["wait", 300]] },
@@ -309,6 +319,7 @@
     { "name": "bar/context", "desc": "Full screen: the bar and dock over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "bar"]] },
 
     { "name": "launcher/empty", "desc": "Launcher just opened: focused search field with caret, the most launched apps first, count \"n / total\".", "steps": [["open", "launcher"]] },
+    { "name": "launcher/light", "desc": "The launcher in GNOME's light style: the field's glyph in the accent ink, hints and counts in the muted ink.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "steps": [["open", "launcher"]] },
     { "name": "launcher/query", "desc": "A query (\"fi\"): best matches first, generic names right.", "steps": [["open", "launcher"], ["type", "fi"]] },
     { "name": "launcher/query-one", "desc": "A query with one match.", "steps": [["open", "launcher"], ["type", "inksc"]] },
     { "name": "launcher/no-match", "desc": "A query without a match: an empty list, \"0 / 24\".", "steps": [["open", "launcher"], ["type", "zzzz"]] },
@@ -329,6 +340,7 @@
     { "name": "launcher/context", "desc": "Full screen: the launcher over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "launcher"]] },
 
     { "name": "sound/default", "desc": "Sound: volume with mute, one display's brightness, the apps playing (one). The panel sits in the lip's sunken frame, which rises into a tab around the sound icon (no hover disc, accent glyph).", "steps": [["open", "sound"]] },
+    { "name": "sound/light", "desc": "The sound panel in GNOME's light style: sliders in the accent fill on dark tracks, the mute button, headings in dark ink.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "use": ["manySinks"], "steps": [["open", "sound"]] },
     { "name": "sound/muted", "desc": "Muted: \"Muted\" and the speaker with an x (also in the dock).", "world": { "audio": { "muted": true } }, "steps": [["open", "sound"]] },
     { "name": "sound/no-audio", "desc": "No default output (PipeWire not ready): volume 0, no mute button, no apps.", "world": { "audio": { "ready": false, "streams": [] } }, "steps": [["open", "sound"]] },
     { "name": "sound/apps-none", "desc": "Nothing playing: no Apps list.", "world": { "audio": { "streams": [] } }, "steps": [["open", "sound"]] },
@@ -360,6 +372,10 @@
     { "name": "media/context", "desc": "Full screen: the media panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "media"]] },
 
     { "name": "network/default", "desc": "Network: Wi-Fi row with switch, the list open (signal arcs, lock for secured, state, Disconnect/Forget), Bluetooth row, \"Other network…\".", "steps": [["open", "network"]] },
+    { "name": "network/light", "desc": "The network panel in GNOME's light style: the sunken frame in the light ground (#f3f3f5) under the white bar, the selected row a dark overlay, the switches in the accent fill, the connected network's arcs in the accent ink.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "steps": [["open", "network"]] },
+    { "name": "network/accent-purple", "desc": "GNOME's accent \"purple\": the switches in the fill (#9141ac, white knob), the connected network's arcs and the open dock icon in the dark style's accent ink (lighter, standalone).", "world": { "gnome": { "accentColor": "purple" } }, "steps": [["open", "network"]] },
+    { "name": "network/accent-slate", "desc": "GNOME's accent \"slate\" (#6f8396): a grey-blue fill, its ink lighter.", "world": { "gnome": { "accentColor": "slate" } }, "steps": [["open", "network"]] },
+    { "name": "network/light-purple", "desc": "Light style with the purple accent: the ink darker than the fill (lightness at most 0.5).", "world": { "gnome": { "colorScheme": "prefer-light", "accentColor": "purple" } }, "steps": [["open", "network"]] },
     { "name": "network/scale-1", "desc": "island.scale 1: the network panel at the design's size (34 px rows, 12 px text, the panel 480 px wide); the default 1.15 gives 39 px rows, 14 px text, 552 px. Compare with network/default.", "settings": { "island": { "scale": 1 } }, "steps": [["open", "network"]] },
     { "name": "network/scale-max", "desc": "island.scale 1.5 (the largest): 51 px rows, 18 px text, the panel 720 px wide; its height limit (55 % of the output) is not scaled, so a longer list scrolls sooner (this one still fits).", "settings": { "island": { "scale": 1.5 } }, "steps": [["open", "network"]] },
     { "name": "network/scanning", "desc": "No networks yet: \"Scanning…\".", "world": { "network": { "networks": [] } }, "steps": [["open", "network"]] },
@@ -408,6 +424,7 @@
     { "name": "network/context", "desc": "Full screen: the network panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "network"]] },
 
     { "name": "notifications/default", "desc": "Notifications: Do not disturb, its quick choices, the history grouped by app (newest entry per app, \"· n more\").", "steps": [["open", "notifications"]] },
+    { "name": "notifications/light", "desc": "Notifications in GNOME's light style: the Do-not-disturb segments (the chosen one in the selection grey), app names, ages and links readable on the light ground.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "steps": [["open", "notifications"]] },
     { "name": "notifications/empty", "desc": "Empty history: \"Nothing new\", no Clear all.", "world": { "notifications": { "history": [] } }, "steps": [["open", "notifications"]] },
     { "name": "notifications/many", "desc": "Fourteen entries in eight groups: progress, a critical one, actions, a link; scrolls.", "use": ["manyNotifications"], "steps": [["open", "notifications"]] },
     { "name": "notifications/many-scrolled", "desc": "The same, scrolled to the end.", "use": ["manyNotifications"], "steps": [["open", "notifications"], ["settle"], ["scroll", "notifications", "end"]] },
@@ -422,6 +439,7 @@
     { "name": "notifications/context", "desc": "Full screen: the notifications panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "notifications"]] },
 
     { "name": "clipboard/default", "desc": "Clipboard: search field, Pinned and History, image rows with thumbnails, the footer with keys and Clear history.", "steps": [["open", "clipboard"]] },
+    { "name": "clipboard/light", "desc": "The clipboard in GNOME's light style: section headings, key hints and the footer.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "steps": [["open", "clipboard"]] },
     { "name": "clipboard/empty", "desc": "Nothing copied yet.", "world": { "clipboard": { "history": [], "pinned": [] } }, "steps": [["open", "clipboard"]] },
     { "name": "clipboard/history-only", "desc": "History without pinned entries: no section labels.", "world": { "clipboard": { "pinned": [] } }, "steps": [["open", "clipboard"]] },
     { "name": "clipboard/many", "desc": "Twenty-six entries: the list scrolls.", "use": ["manyClipboard"], "steps": [["open", "clipboard"]] },
@@ -452,6 +470,7 @@
     { "name": "tray/hover", "desc": "The pointer on a row of an item with a menu (udiskie): the menu button (ellipsis) shows; it opens the item's own menu under the row. Telegram asks for attention: the accent dot after its name.", "world": { "tray": [{ "id": "nm-applet", "title": "Network", "icon": "@/images/tray-01.png" }, { "id": "steam", "title": "Steam", "icon": "@/images/tray-02.png" }, { "id": "nextcloud", "title": "Nextcloud", "icon": "@/images/tray-03.png" }, { "id": "keepassxc", "title": "KeePassXC", "icon": "@/images/tray-04.png" }, { "id": "discord", "title": "Discord", "icon": "@/images/tray-05.png" }, { "id": "syncthing", "title": "Syncthing", "icon": "@/images/tray-06.png" }, { "id": "blueman", "title": "Bluetooth", "icon": "@/images/tray-07.png" }, { "id": "udiskie", "title": "udiskie", "icon": "@/images/tray-08.png", "hasMenu": true }, { "id": "flameshot", "title": "Flameshot", "icon": "@/images/tray-09.png" }, { "id": "telegram", "title": "Telegram", "icon": "@/images/tray-10.png", "status": "attention" }, { "id": "solaar", "title": "Solaar", "icon": "@/images/tray-11.png" }, { "id": "copyq", "title": "CopyQ", "icon": "@/images/tray-12.png" }] }, "steps": [["open", "tray"], ["settle"], ["hover", { "prop": "title", "value": "udiskie" }]] },
     { "name": "tray/empty", "desc": "The tray list with nothing hidden (four items, all on the bar): \"Nothing hidden in the tray\".", "steps": [["open", "tray"]] },
     { "name": "power/default", "desc": "Power: profile switcher (power-profiles-daemon), the actions as tiles: Lock, Sleep, Restart, Shut down, Log out.", "steps": [["open", "power"]] },
+    { "name": "power/light", "desc": "The power panel in GNOME's light style: the profile toggle group in the selection grey, tiles as dark overlays.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "steps": [["open", "power"]] },
     { "name": "power/no-profiles", "desc": "Without power-profiles-daemon: actions only.", "world": { "power": { "profiles": false } }, "steps": [["open", "power"]] },
     { "name": "power/no-performance", "desc": "No performance profile: Saver and Balanced.", "world": { "power": { "performance": false, "profile": "saver" } }, "steps": [["open", "power"]] },
     { "name": "power/hover", "desc": "The pointer on Shut down.", "steps": [["open", "power"], ["settle"], ["hover", { "text": "Shut down" }]] },
@@ -463,7 +482,7 @@
     { "name": "server/default", "desc": "Server (sample data until its module exists): status line, services.", "settings": { "server": { "enable": true } }, "steps": [["open", "server"]] },
     { "name": "server/unreachable", "desc": "Server unreachable, services stopped.", "settings": { "server": { "enable": true } }, "world": { "server": { "reachable": false, "services": [{ "name": "web", "running": false }, { "name": "db", "running": false }] } }, "steps": [["open", "server"]] },
 
-    { "name": "lock/idle", "desc": "Lock screen (palette background): clock, date, the ring, no message.", "target": "screen", "lock": "main" },
+    { "name": "lock/idle", "desc": "Lock screen (the colour set's ground: GNOME's dark style by default): clock, date, the ring, no message.", "target": "screen", "lock": "main" },
     { "name": "lock/typing", "desc": "Typing: a lit arc on the ring for each key.", "target": "screen", "lock": "main", "world": { "lock": { "state": "typing", "buffer": "secret", "strokes": 6 } }, "late": [["ring", { "angle": 0.9, "lit": true }]] },
     { "name": "lock/backspace", "desc": "Backspace: the arc in red.", "target": "screen", "lock": "main", "world": { "lock": { "state": "typing", "buffer": "secre", "strokes": 7, "lastBackspace": true } }, "late": [["ring", { "angle": 2.4, "lit": true }]] },
     { "name": "lock/verifying", "desc": "Checking the password: accent ring, \"Verifying\".", "target": "screen", "lock": "main", "world": { "lock": { "state": "verifying" } } },
@@ -473,6 +492,8 @@
     { "name": "lock/error", "desc": "A PAM error under the ring (red).", "target": "screen", "lock": "main", "world": { "lock": { "state": "wrong", "message": "Authentication service cannot retrieve authentication info", "error": true } } },
     { "name": "lock/no-clock", "desc": "lock.clock off: the ring alone.", "target": "screen", "lock": "main", "settings": { "lock": { "clock": false } } },
     { "name": "lock/wallpaper", "desc": "lock.background \"wallpaper\": the wallpaper dimmed behind.", "target": "screen", "lock": "main", "settings": { "lock": { "background": "wallpaper" } } },
+    { "name": "lock/light", "desc": "The lock screen in GNOME's light style: the light ground, dark clock, the idle ring a light grey on the white circle.", "target": "screen", "lock": "main", "world": { "gnome": { "colorScheme": "prefer-light" } } },
+    { "name": "lock/wallpaper-light", "desc": "lock.background \"wallpaper\" in GNOME's light style: the wallpaper under a light veil (the ground at 60 %), so the dark clock stays readable.", "target": "screen", "lock": "main", "world": { "gnome": { "colorScheme": "prefer-light" } }, "settings": { "lock": { "background": "wallpaper" } } },
     { "name": "lock/second-monitor", "desc": "Another monitor while locked: only the background.", "target": "screen", "lock": "side" },
     { "name": "lock/second-monitor-wallpaper", "desc": "Another monitor with lock.background \"wallpaper\".", "target": "screen", "lock": "side", "settings": { "lock": { "background": "wallpaper" } } },
 

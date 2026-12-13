@@ -13,6 +13,7 @@
   coreutils,
   gnugrep,
   ddcutil,
+  dconf,
   kdePackages,
   adwaita-fonts,
   myelin-plugin,
@@ -37,8 +38,9 @@ stdenvNoCC.mkDerivation {
   # (services/Clipboard.qml), whose helper script (services/clipboard.sh)
   # also needs coreutils and grep. ddcutil sets external monitors' brightness
   # over DDC/CI (services/Brightness.qml; the built-in panel goes through
-  # the system's busctl, which has to match the running logind). All of them
-  # run from the shell itself, so they come with the package. The wallpaper (services/Wallpapers.qml,
+  # the system's busctl, which has to match the running logind). dconf reads
+  # and watches GNOME's style and accent colour (services/GnomeTheme.qml). All
+  # of them run from the shell itself, so they come with the package. The wallpaper (services/Wallpapers.qml,
   # wallpaper/) reads webp and tiff through qtimageformats' Qt image plugins
   # and avif, jxl and heif through kimageformats' (both built against the
   # same qtbase as quickshell); without them those files fail to load.
@@ -97,6 +99,7 @@ stdenvNoCC.mkDerivation {
           coreutils
           gnugrep
           ddcutil
+          dconf
         ]
       } \
       --prefix QT_PLUGIN_PATH : ${kdePackages.qtimageformats}/lib/qt-6/plugins \

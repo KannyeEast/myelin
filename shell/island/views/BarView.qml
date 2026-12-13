@@ -663,7 +663,7 @@ IslandView {
                     width: Theme.attentionDot
                     height: width
                     radius: width / 2
-                    color: Theme.accent
+                    color: Theme.accentInk
                 }
 
                 HoverHandler {

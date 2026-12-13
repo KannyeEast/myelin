@@ -119,7 +119,7 @@ FocusScope {
             implicitWidth: Theme.iconMedium
             implicitHeight: Theme.iconMedium
             path: root.glyph !== "" ? root.glyph : Icons.search
-            color: root.glyphLit ? Theme.accent : Theme.inkDim
+            color: root.glyphLit ? Theme.accentInk : Theme.inkDim
         }
 
         TextInput {

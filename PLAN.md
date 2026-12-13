@@ -67,9 +67,22 @@ decided.
   before. Theme sizes and timings come in a later round.
 - **The look: GNOME's by default.** Adwaita Sans, section labels as sentence-case bold headings
   (`theme.labels`), a hairline between bar and dock (`island.separator`), Adwaita's popover shadow with
-  a 1 px dark outline; the colour set is `theme.source` (`"gnome"`: GNOME's colours, not read yet, the
-  palette until then; `"palette"`: the palette and the classic shadow) and `theme.mode`. The earlier
-  look stays as option values (README, "the classic look").
+  a 1 px dark outline; the colour set is `theme.source` (`"gnome"`: libadwaita's colours in GNOME's
+  style with GNOME's accent; `"palette"`: the palette and the classic shadow) and `theme.mode`. The
+  earlier look stays as option values (README, "the classic look").
+- **Colours from GNOME, live (owner, 2026-12-13).** `services/GnomeTheme.qml` reads
+  `org.gnome.desktop.interface` `color-scheme` and `accent-color` with the `dconf` tool (shipped on
+  the package's `PATH`): `dconf read` when the source turns on, `dconf watch` while it is on. Not
+  gsettings (it needs the schemas and GIO's dconf module on the wrapper) and not the
+  xdg-desktop-portal Settings interface (it needs a running portal): dconf reads the user's database
+  itself and needs no GNOME session. Unset `color-scheme` is dark (a box that never ran GNOME),
+  `"default"` and `"prefer-light"` light (GNOME's meaning), `theme.mode` overrides; an unset or
+  unknown accent is blue. The values are libadwaita 1.10's, not the design's hex (its status colours
+  come from an older libadwaita): dark surface `#2e2e32` (header bar), sunken `#252529` (secondary
+  sidebar backdrop); light `#ffffff` and `#f3f3f5`; the accent fills, its standalone colour (OKLab
+  lightness clamped like `adw_rgba_to_standalone`, `theme/Oklab.js`, which the theme generator
+  reuses) colours text, glyphs, lines and dots (`accentInk`), and good, warn and bad are the
+  standalone success, warning and error colours. README "Colour roles" has the table.
 - **Fonts:** the island's text uses `fonts.ui` (Adwaita Sans); `fonts.mono` (Adwaita Mono) only code,
   commands and keys (the launcher's command and calculator rows, key hints). Numbers that change
   (the clock, percentages, counts, times) have tabular digits (`Label.tabular`), so they don't jitter.
@@ -103,8 +116,12 @@ decided.
   Power, `+n` the tray list, the layout name switches on a click or scroll). Not taken: the
   clipboard pastes with Ctrl+V / Ctrl+Shift+V through wtype, not the design's Shift+Insert, which
   pastes the PRIMARY selection in Alacritty and others.
-- **Colours by role (design v2).** Views use only `Theme`'s colour roles, mapped by hand from the
-  palette until a generator computes them (README "Colour roles"); no role is named `on…` (a QML
+- **Colours by role (design v2).** Views use only `Theme`'s colour roles, filled from libadwaita's
+  colours (`theme.source` `"gnome"`) or mapped by hand from the palette (`"palette"`) until a
+  generator computes them (README "Colour roles"). The accent is two roles: `accent` for fills
+  (switches, slider and progress fills, primary buttons, badges, the active workspace; anything
+  carrying `inkOnAccent`) and `accentInk` for text, glyphs, lines and dots alone on a surface; the
+  selected segment of a toggle group stays `selection` grey. No role is named `on…` (a QML
   property `onFoo` beside `foo` reads as a handler and stays black).
 - **Icons: Lucide, converted to paths at build time (design v2).** Every glyph the island draws is a
   Lucide icon (ISC); app and tray icons stay from the icon theme. nixpkgs has no lucide-static
@@ -507,8 +524,8 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 
 ## Lock and idle
 
-- Built (owner's picks 2026-12-11, the other ways are settings): swaylock's look (solid `palette.background`,
-  the ring in palette colours), clock and date and the ring only on the island's monitor, password only (no
+- Built (owner's picks 2026-12-11, the other ways are settings): swaylock's look (the theme's solid ground,
+  the ring in the theme's colours), clock and date and the ring only on the island's monitor, password only (no
   fingerprint), idle as swayidle did (lock 15 min, monitors off 20 min, lock before sleep, no suspend; dim and
   suspend exist, off).
 - `services/Lock.qml` keeps the wish (`wanted`) apart from the real lock: `lock/LockScreen.qml` binds the
@@ -545,4 +562,4 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 ## Design files
 
 The design draft (HTML prototypes from a Claude Design handoff) is not in this repo. Recreate the look, not
-the structure. Colours in the draft are replaced by the palette setting.
+the structure. Colours in the draft are replaced by the colour set (libadwaita's colours or the palette).
