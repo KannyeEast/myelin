@@ -19,7 +19,8 @@ import qs.widgets
 // `wraps` is true for Up/Down only: a list may wrap round on those; Ctrl+K
 // no longer deletes to the end of the text), PageUp/PageDown by a page,
 // Shift+Enter is `shiftAccepted`, Right at the end of the text (nothing
-// selected) goes `forward`; Left at the start of the text (nothing
+// selected) goes `forward`, Delete there (no modifier) is `deleteItem`
+// (elsewhere it deletes text as usual); Left at the start of the text (nothing
 // selected) goes `back` while `backOnLeft` is set, Backspace on an empty
 // field while `backOnEmpty` is; a panel's own keys go to `keyFilter` first
 // (the launcher takes Tab there to switch its mode). Without `listKeys`, Tab moves the focus as usual (a
@@ -63,6 +64,7 @@ FocusScope {
     signal cancelled
     signal forward
     signal back
+    signal deleteItem
 
     // Replaces the text, cursor at its end (the launcher's mode switch)
     function setText(t: string): void {
@@ -104,6 +106,8 @@ FocusScope {
             paged(1);
         else if (event.key === Qt.Key_Right && !shift && input.cursorPosition === input.length && input.selectedText === "")
             forward();
+        else if (event.key === Qt.Key_Delete && !(event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier)) && input.cursorPosition === input.length && input.selectedText === "")
+            deleteItem();
         else if (event.key === Qt.Key_Left && !shift && backOnLeft && input.cursorPosition === 0 && input.selectedText === "")
             back();
         else if (event.key === Qt.Key_Backspace && backOnEmpty && input.length === 0)

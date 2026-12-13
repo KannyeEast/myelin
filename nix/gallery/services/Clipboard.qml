@@ -70,7 +70,7 @@ Singleton {
     function pick(entry: var, paste: bool): void {
     }
 
-    function pin(entry: var): void {
+    function pin(entry: var, done: var): void {
     }
 
     function unpin(entry: var): void {

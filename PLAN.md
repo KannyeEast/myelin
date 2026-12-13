@@ -104,7 +104,9 @@ decided.
   `maxItems`; unpinning an entry the history no longer has puts it back on top of the history.
   The look (owner, 2026-12-13): each row shows its kind; only the selected row opens (the pointer never
   selects, so only the keys and the first row on open do); the image too large to keep is a muted row with
-  its type and size; the trash in the field clears in two steps; no footer, count or pinned marker.
+  only its glyph and "Image too large" (owner, 2026-12-13: no type or size); the trash in the field clears
+  in two steps; no footer, count or pinned marker. The keys (owner, 2026-12-13): Delete removes the entry,
+  Esc follows `launcher.escape`, F1 and `?` show the keys.
 - **Wallpaper drawn by the shell (owner, 2026-12-11):** no swaybg; a background layer surface per monitor.
   Picker: a carousel; a pick applies on Enter; no rotation; the same image on every monitor. The other ways
   are settings: `wallpaper.preview`, `wallpaper.rotate` (timed, login), `wallpaper.perOutput`. A grid
@@ -543,7 +545,8 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   is the earlier close-at-once. The island's own rule (a click pressed before a close is dropped)
   is untouched: the launcher's Esc closes through `IslandState.close()` like any other.
 - Key help: F1 anywhere, `?` only on the empty app search (elsewhere it is text), shows KeyHelp in
-  place of the rows; any key closes it (one that types goes on into the field). The rows come from
+  place of the rows; any key closes it (one that types goes on into the field). KeyHelp holds the
+  rule (`open`, `keys(event, questionOpens)`); the view says where `?` opens it. The rows come from
   the view's one `keyList` (a line per key with what it does in each mode, following
   `launcher.shiftEnter`, `launcher.escape`, `launcher.tab` and the modes turned on).
 - Shift+Enter (owner 2026-12-12, the design's): on an app or an action it opens it on a new empty
@@ -603,13 +606,12 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   /dev/null, never written to a file. After an image, the oldest images go beyond `clipboard.maxImages`
   or beyond 256 MiB together (the sizes cliphist's list shows; the session history is in RAM).
 - 16 MiB cap: stdin and a fetched type are read through `head -c` 16 MiB + 1 byte, so a bigger offer
-  never lands in memory or a file whole; the rest is read and dropped (a fetched type's counted) up to
-  1 GiB, and every read is cut off after 10 s (`timeout`), so a source that never ends or stalls can't
-  hold up the watcher (wl-paste waits for the script; closing the pipe early gives the source EPIPE, as
-  any paste that stops reading does). A copy cut off before it ended is not stored (logged `timeout`).
-  A bigger image is stored as the text `\001myelin:too-large <type> <bytes>` instead (`<bytes>+` when the
-  count stopped at 1 GiB or the time ran out; Clip.js: kind `large`, "Image too large", `size` from the
-  bytes, "≥ …" for `+`; a placeholder without them has no size; `Clipboard.pick` copies nothing for it);
+  never lands in memory or a file whole, and the read stops there (closing the pipe early gives the
+  source EPIPE, as any paste that stops reading does); every read is cut off after 10 s (`timeout`), so
+  a source that stalls can't hold up the watcher (wl-paste waits for the script). A copy cut off
+  before it ended is not stored (logged `timeout`). A bigger image is stored as the text
+  `\001myelin:too-large <type>` instead (Clip.js: kind `large`, "Image too large"; anything after the
+  type, the byte count earlier placeholders carry, is ignored; `Clipboard.pick` copies nothing for it);
   bigger text is skipped, logged `too-large`. The package's cliphist has its own 5 MB
   limit raised to the same 16 MiB (`cliphist16` in nix/package.nix, a `substituteInPlace` appended to
   nixpkgs' postPatch); the two places point at each other.
@@ -657,8 +659,26 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   the image-off glyph for `large`; text leaves the slot empty), `actionsOnSelect: false` (Pin or Unpin and
   × only under the pointer, no HoverSelect: the pointer never selects) and `expanded` on the selected row
   (not a placeholder): the title wraps to three lines, an image shows a Picture `previewHeight` high as
-  `media` with its text as the caption. The `large` row is muted, its type and size as the detail. Section
+  `media` with its text as the caption. The `large` row is muted, nothing on its right. Section
   labels drop while a query is typed; titles and captions light `Clipboard.ranges`.
+- Keys: the search field takes them (Field `listKeys`). Up/Down wrap round (`PanelView.moveSelection`,
+  shared with the launcher), Tab/Shift+Tab, Ctrl+J/K and Ctrl+N/P stop at the ends, PageUp/PageDown move by a page.
+  Enter and Shift+Enter follow `clipboard.onPick`; the view skips a `large` entry (nothing closes, and
+  the service copies nothing for it anyway). Alt+P pins or unpins. Delete with the cursor at the end of
+  the text and nothing selected in it is Field's `deleteItem`: the entry goes; elsewhere Delete edits
+  the text. Esc follows `launcher.escape` (one setting for both search panels; the rule and its key
+  help text are PanelView's `clearOrClose` and `escText`): empties the field, on an empty one closes.
+  F1, or `?` on the empty field, shows KeyHelp from the view's one `keyList` (following
+  `clipboard.onPick` and `launcher.escape`); any key closes it, and only a printable character
+  without Ctrl or Alt goes on into the field (Delete, Alt+P and the arrows never reach the hidden
+  rows).
+- Selection: the first row on open; after a refresh the selected entry by its key; when it is gone (a
+  Delete), the same place, clamped, which is the next entry. A pin is followed explicitly: `clipboard.sh
+  pin` prints the pinned copy's id, `Clipboard.pin(entry, done)` hands `done` its key `pinned-<id>`
+  before the lists are read again, and the view selects that key once the pinned list has it (no match
+  by preview: a cut-short text's history copy stays listed beside it). A changed query goes to the top.
+  The selected row grows when it opens, so the list brings it into view (`positionViewAtIndex` Contain)
+  on the next turn of the event loop after each change.
 - File paths: after each list, `timeout 2 sh clipboard.sh exists <paths>` (`~` expanded by the service)
   in a process of its own, not the one-at-a-time job queue, so a hung network mount delays nothing; the
   paths printed before a timeout still count. The result is `Clipboard.files` ({ key: true }).

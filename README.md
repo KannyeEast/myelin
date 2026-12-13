@@ -415,8 +415,8 @@ shrinks with the results. Nothing matching shows "No apps match".
   `launcher.escape: "close"` closes at once, text or not.
 - F1, or `?` on the empty app search, shows the launcher's keys in place of the rows, with what
   each does in the mode the field is in (keys that do nothing there are left out). Any key
-  closes it again: Esc and keys that don't type only close it, a key that types closes it and
-  goes into the field. Elsewhere `?` is just text.
+  closes it again: a letter or other character typed without Ctrl or Alt closes it and goes
+  into the field; any other key (Esc, Delete, the arrows, Alt+P, …) only closes it. Elsewhere `?` is just text.
 - The pointer selects the row it moves onto; a list that changes under a pointer that stays
   still keeps the keyboard's selection (the row under the pointer only gets the lighter hover
   fill).
@@ -502,8 +502,8 @@ Each row shows what kind of entry it is at its left: a link glyph for a URL or m
 file glyph for a path that exists (a long one is shortened in the middle), a swatch for a
 colour (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `oklch()`), a thumbnail for an image (its
 format, dimensions and size as the text), the image-off glyph for an image too large to keep
-(muted, its type and size on the right); plain text leaves the place empty, so every entry
-starts at one edge. The selected row (the first on open, then where the keys move; the pointer
+(a muted row "Image too large"); plain text leaves the place empty, so every entry starts at
+one edge. The selected row (the first on open, then where the keys move; the pointer
 selects nothing) opens: a long text to three lines, an image to a bigger picture with its
 format, dimensions and size under it.
 
@@ -515,16 +515,26 @@ in different places. Your own cliphist config and `CLIPHIST_*` variables don't a
 - Enter pastes the entry into the window below: the island closes, the entry goes on the
   clipboard and, once the window has the keyboard again, `wtype` presses Ctrl+V (Ctrl+Shift+V
   in a terminal from `clipboard.terminals`; images always Ctrl+V). Shift+Enter only copies.
-  `clipboard.onPick: "copy"` swaps the two. A click does what Enter does.
-- Alt+P pins or unpins, Shift+Delete deletes the entry; with the pointer on a row, Pin (or
-  Unpin) and × (Remove) show as buttons. Unpinning an entry the history no longer has puts it
-  back on top of the history.
+  `clipboard.onPick: "copy"` swaps the two. A click does what Enter does. An image too large
+  to keep takes neither (there is nothing to copy).
+- Alt+P pins or unpins; after a pin the selection is on the pinned entry. Delete at the end of
+  the search text (nothing selected in it) removes the entry and the selection moves to the
+  next one; elsewhere in the text Delete edits it. With the pointer on a row, Pin (or Unpin)
+  and × (Remove) show as buttons. Unpinning an entry the history no longer has puts it back
+  on top of the history.
 - The trash at the end of the search field empties the history: click it twice within 2 s
   (the first click turns it into a red "Clear history?"); pinned entries stay. It is gone
   while the history is empty. With `clipboard.watch` off the field says "Not recording" over
   the entries kept; with none kept the panel says "Clipboard history is off".
-- Up/Down, Tab/Shift+Tab, Ctrl+J/Ctrl+K, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Esc
-  closes.
+- Up/Down move (wrapping round from the last entry to the first and back), so do
+  Tab/Shift+Tab, Ctrl+J/Ctrl+K and Ctrl+N/Ctrl+P (stopping at the ends); PageUp/PageDown move
+  by a page.
+- Esc empties the search field; on an empty field it closes the island. It follows the
+  launcher's setting: `launcher.escape: "close"` closes at once, text or not.
+- F1, or `?` on the empty search field, shows the clipboard's keys in place of the rows (Enter
+  and Shift+Enter as `clipboard.onPick` sets them, Esc as `launcher.escape` does). Any key
+  closes it again: a letter or other character typed without Ctrl or Alt closes it and goes
+  into the field; any other key (Esc, Delete, the arrows, Alt+P, …) only closes it. Elsewhere `?` is just text.
 
 Like Windows' clipboard history, the history lasts for the session: it lives in
 `$XDG_RUNTIME_DIR/myelin/clipboard.db` (in RAM, gone at logout or reboot; a restart of the
@@ -540,9 +550,9 @@ What is kept:
   `clipboard.max` (after lowering it) is cut to it at the next copy, for good.
 - Images: png, jpeg, gif, bmp and tiff, at most `clipboard.maxImages` of them and at most
   256 MiB together; the oldest go first.
-- An entry is at most 16 MiB. A bigger image is kept as a row "Image too large" with its type
-  and size instead of its data (Pin and Delete work on it, a pick copies nothing; past 1 GiB
-  the size reads "≥ 1024 MiB"); bigger text isn't stored (the log says `too-large`).
+- An entry is at most 16 MiB. A bigger image is kept as a row "Image too large" instead of its
+  data (Pin and Delete work on it, a pick copies nothing); bigger text isn't stored (the log
+  says `too-large`). Reading a copy stops just past 16 MiB.
 - A copy whose data takes longer than 10 s to arrive isn't stored (the log says `timeout`).
 - A file manager's copy that offers only a list of files (`text/uri-list`, e.g. Nautilus) is
   kept as that list of `file://` URLs; it pastes as text.
@@ -1160,7 +1170,7 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
 - `launcher.shiftEnter`: Shift+Enter in the app search: `"workspace"` (the selected app on a
   new empty workspace) or `"run"` (the typed text as a command).
 - `launcher.escape`: `"clear"` (Esc empties the field, closes on an empty one) or `"close"`
-  (Esc closes at once).
+  (Esc closes at once). The clipboard's search field follows it too.
 - `clipboard.watch`: the shell stores what is copied (see Clipboard); `false` stores nothing
   new, the panel still shows what is kept.
 - `clipboard.history`: `"session"` (until logout, in RAM) or `"persistent"` (on disk, across
@@ -1319,14 +1329,15 @@ The island is built in layers (design v2, "Components"), each using only the one
 `Slider`, `Field`, `Tile`), `shell/patterns/` (`qs.patterns`: `ItemRow` with its slots lead,
 title, subtitle, tag, trailing and actions, `LevelRow`, `Section`, `EmptyState`,
 `ScrollFade`, `HoverSelect`, `KeyHelp`: a panel's keys, one line each, from one list the panel
-declares), the island's shell (`shell/island/`) and the views (`shell/island/views/`). Views
+declares; it opens on F1 or `?` and closes on any key by itself), the island's shell (`shell/island/`) and the views (`shell/island/views/`). Views
 compose: they set no colour, size, radius or animation of their own (every size is a Theme token,
 which applies `island.scale` once through `Theme.px()`; `shell/widgets/` Icon, Label, Hairline,
 Picture and Swatch are primitives every layer may use); when one needs a new look, a
 control or pattern grows a property. A row's actions show only while the pointer is on it or it is
 selected (`actionsOnSelect: false`: only under the pointer); `leadSlot` gives every row of a list
 the same lead box, `expanded` lets a row's title wrap and shows its `media` (a picture). A
-`Field` can carry a `note` and a `trailing` control; an `IconButton` with `confirm` turns into
+`Field` can carry a `note` and a `trailing` control, and in a list field Delete at the end of
+the text is `deleteItem`; an `IconButton` with `confirm` turns into
 a red button with its confirm text on the first click and acts on the second. Controls take their own clicks (their TapHandler grabs the press), so a row never needs
 to check where a click landed. The pattern is `ItemRow`, not `Row`: `import qs.patterns` would
 otherwise hide QtQuick's `Row`.

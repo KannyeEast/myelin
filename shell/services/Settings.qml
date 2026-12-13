@@ -382,8 +382,8 @@ Singleton {
                 // selected app on a new empty workspace; "run" runs the typed
                 // text as a command
                 shiftEnter: "workspace",
-                // Esc: "clear" empties the field, and closes on an empty one;
-                // "close" closes at once
+                // Esc in the launcher and the clipboard: "clear" empties the
+                // field, and closes on an empty one; "close" closes at once
                 escape: "clear"
             },
             clipboard: {

@@ -106,7 +106,7 @@ PanelView {
     property bool keepAfterFlash: false
 
     // The key help shows in place of the rows
-    property bool helpOpen: false
+    property alias helpOpen: help.open
 
     // The keys and what they do in the app search, an app's actions, the
     // calculator and the command mode ("": nothing there; no `actions`: as
@@ -116,7 +116,7 @@ PanelView {
     readonly property var keyList: {
         const modeTab = config.tab === "mode";
         const nextMode = modeTab && modes.length > 1 ? "The next or previous mode" : "";
-        const esc = config.escape === "clear" ? "Clear the field; close when empty" : "Close";
+        const esc = escText;
         const newWorkspace = config.shiftEnter === "workspace";
         return [
             {
@@ -242,15 +242,6 @@ PanelView {
             list.positionViewAtIndex(selected - offset, ListView.Contain);
     }
 
-    // Up/Down (`wraps`) go round from the last row to the first and back;
-    // the other keys stop at the ends
-    function move(delta: int, wraps: bool): void {
-        const n = rows.length;
-        if (n === 0)
-            return;
-        select(wraps ? ((selected + delta) % n + n) % n : selected + delta);
-    }
-
     // Rows that fit the list's height, for PageUp/PageDown
     function pageRows(): int {
         const row = list.itemAtIndex(Math.max(0, selected - offset));
@@ -351,15 +342,13 @@ PanelView {
         Apps.runCommand(query, false);
     }
 
-    // Esc: out of the actions first; then (launcher.escape "clear") the
-    // text goes, and on an empty field the island closes
+    // Esc: out of the actions first, then the search panels' rule
+    // (clearOrClose)
     function cancel(): void {
         if (actionsOf)
             closeActions();
-        else if (config.escape === "clear" && query !== "")
-            search.setText("");
         else
-            IslandState.close();
+            clearOrClose(search);
     }
 
     // Tab and Shift+Tab under launcher.tab "mode": the next or previous mode,
@@ -370,17 +359,9 @@ PanelView {
     function keys(event: var): bool {
         // A key queued behind a typed "=" or "$" acts on the switched mode
         switchOnText();
-        // F1, or "?" on the empty app search: the key help. While it shows,
-        // any key closes it; a key that types goes on into the field.
-        const help = event.key === Qt.Key_F1 || event.text === "?" && current === "apps" && !actionsOf && query === "";
-        if (helpOpen) {
-            helpOpen = false;
-            return help || event.text === "" || event.text < " " || (event.modifiers & Qt.ControlModifier) !== 0;
-        }
-        if (help) {
-            helpOpen = true;
+        // F1, or "?" on the empty app search: the key help
+        if (help.keys(event, current === "apps" && !actionsOf && query === ""))
             return true;
-        }
         if (config.tab !== "mode" || actionsOf !== null || event.modifiers & Qt.ControlModifier)
             return false;
         if (event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab)
@@ -457,7 +438,7 @@ PanelView {
         backOnLeft: root.actionsOf !== null
         backOnEmpty: root.actionsOf !== null || root.current !== "apps"
         keyFilter: event => root.keys(event)
-        onMoved: (delta, wraps) => root.move(delta, wraps)
+        onMoved: (delta, wraps) => root.moveSelection(root.selected, root.rows.length, delta, wraps, root.select)
         onPaged: delta => root.select(root.selected + delta * root.pageRows())
         onAccepted: root.activate(root.rows[root.selected], false)
         onShiftAccepted: root.shiftActivate()
@@ -467,7 +448,8 @@ PanelView {
     }
 
     KeyHelp {
-        visible: root.helpOpen
+        id: help
+
         rows: root.helpRows
     }
 

@@ -133,10 +133,17 @@ Singleton {
         });
     }
 
-    function pin(entry: var): void {
+    // Copies the entry to the pinned list; `done(key)`, if given, gets the
+    // pinned copy's key before the lists are read again
+    function pin(entry: var, done: var): void {
         if (entry.db === "pinned")
             return;
-        run(["pin", historyDb, pinnedDb, entry.id, runDir], () => refresh());
+        run(["pin", historyDb, pinnedDb, entry.id, runDir], (code, out) => {
+            const id = out.trim();
+            if (code === 0 && /^[0-9]+$/.test(id) && done)
+                done(Clip.keyOf("pinned", id));
+            refresh();
+        });
     }
 
     // Off the pinned list; back on top of the history when it has gone from
@@ -279,7 +286,8 @@ Singleton {
         thumbJob.running = true;
     }
 
-    // Helper runs, one at a time: `args` for clipboard.sh, `done(code)` after
+    // Helper runs, one at a time: `args` for clipboard.sh, `done(code,
+    // stdout)` after
     function run(args: var, done: var): void {
         jobs = jobs.concat([
             {
@@ -535,10 +543,13 @@ Singleton {
             if (code !== 0)
                 console.warn(`clipboard: ${done.args[0]} failed${jobErr.text.trim() ? ": " + jobErr.text.trim() : ""}`);
             if (done.done)
-                done.done(code);
+                done.done(code, jobOut.text);
             Qt.callLater(root.nextJob);
         }
 
+        stdout: StdioCollector {
+            id: jobOut
+        }
         stderr: StdioCollector {
             id: jobErr
         }
