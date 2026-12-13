@@ -6,8 +6,9 @@ import Quickshell.Io
 
 // Spectrum of what the default output plays, from cava (`cava` on PATH; the
 // package wraps it in) with services/cava.conf. Runs only while something sets
-// `wanted` (the synth while it is on screen). PipeWire's peak levels can't do
-// this: mastered music is peak-limited, so its peaks stay flat through the beat.
+// `wanted` (the synth while it may show: the bar open, bar.synth, full
+// motion). PipeWire's peak levels can't do this: mastered music is
+// peak-limited, so its peaks stay flat through the beat.
 Singleton {
     id: root
 
@@ -62,7 +63,7 @@ Singleton {
             retries--;
             retry.start();
         } else {
-            console.warn(`spectrum: cava stopped, the synth stays flat${lastError ? ": " + lastError : ""}`);
+            console.warn(`spectrum: cava stopped, the synth stays hidden${lastError ? ": " + lastError : ""}`);
         }
     }
 
@@ -100,10 +101,11 @@ Singleton {
             cava.running = true
     }
 
-    // No frame for a while (cava sleeps in silence, or stalls): flat panel
+    // No frame for a while (cava sleeps after 1 s of silence, or stalls):
+    // no bars, so the synth fades out about 2 s after the sound stopped
     Timer {
         id: silence
-        interval: 1500
+        interval: 1000
         onTriggered: root.clear()
     }
 }

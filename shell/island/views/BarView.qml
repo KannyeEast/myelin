@@ -319,16 +319,16 @@ IslandView {
 
     // The bar's free space takes no clicks: only its parts do (see above)
     Synth {
-        // All the free space between the left and right zones
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.left: leftZone.right
-        anchors.right: rightZone.left
-        anchors.leftMargin: Theme.barGroupGap
-        anchors.rightMargin: Theme.barGroupGap
-        // Off: hidden, and cava doesn't run
-        visible: Settings.bar.synth
-        running: root.active && Settings.bar.synth
+        // Over the whole bar, masked to the free space between the side
+        // zones and the centre: the caption while one shows, else the centre
+        // zone, at their drawn widths
+        anchors.fill: parent
+        leftEnd: leftZone.x + leftZone.width
+        rightStart: rightZone.x
+        centreHalf: (root.captioned ? Caption.contentWidth : centerZone.width) / 2
+        // Off (bar.synth false, the bar closed, island.motion not "full"):
+        // nothing drawn, and cava doesn't run
+        running: root.active && Settings.bar.synth && Theme.motion === "full"
     }
 
     // Centred on the bar, whatever sits left and right of it. Under a

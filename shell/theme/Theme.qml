@@ -321,6 +321,10 @@ Singleton {
     readonly property int captionFade: geometry(100)
     readonly property int captionDelay: 250
     readonly property int captionReturn: 400
+    // The bar's synth fades in when audio starts and out once it is silent
+    // (it shows with full motion only)
+    readonly property int synthFadeIn: fade(400)
+    readonly property int synthFadeOut: fade(1200)
     // Scrolling over the dock steps one panel per wheel notch, then drops
     // what comes in for this long, so a fast spin or a touchpad flick
     // doesn't race through the panels

@@ -224,8 +224,13 @@ decided.
    renderer, which draws no shaders) and in colour under the pointer or while one asks for attention (an
    accent dot under it). It folds into a `+n` chip before the bar passes 60 % of the output, or past
    `bar.tray.max` icons; `+n` opens the tray list (`TrayView`, registry entry `tray`), a row per folded
-   item (click activates, middle secondary-activates, right or its button opens the item's menu). A faint LED dot matrix in the free space around the clock (on by
-   default, `bar.synth`; its columns follow the output's spectrum, from cava; it takes no clicks). No media
+   item (click activates, middle secondary-activates, right or its button opens the item's menu). The synth in the free space (on by default, `bar.synth`; it takes no
+   clicks): columns of up to four faint dots rising from the bar's bottom edge, following the output's
+   spectrum from cava (stereo: the left channel left of the centre, the right one right of it, the low
+   ends next to the centre), under a soft mask that fades them out before every zone and the centre (the
+   caption's width while one shows, else the centre zone's); only while audio plays (in 400 ms, out
+   1200 ms after about 2 s of silence) and with full `island.motion`. cava runs only while it may show:
+   the bar open, `bar.synth`, full motion. No media
    title under the clock (owner: distracting); it is in the media state. Under the bar hangs a compact dock
    with an icon per state in sections with dividers (launcher, clipboard | network, VPN, server | sound, media
    | wallpaper | notifications, power: the views of `shell/registry/Views.qml`; `dock.sections`; VPN and

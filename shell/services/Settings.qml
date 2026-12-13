@@ -106,8 +106,8 @@ Singleton {
                 // 0 is square
                 radius: 1,
                 // How the island moves: "full"; "reduced": the shape jumps,
-                // content still fades, nothing rises or slides; "off":
-                // nothing animates, states switch in one frame
+                // content still fades, nothing rises or slides, no synth;
+                // "off": nothing animates, states switch in one frame
                 motion: "full",
                 // Divides every duration (0.5..2): 2 is twice as fast, 0.5
                 // half as fast
@@ -133,8 +133,9 @@ Singleton {
                 left: ["workspaces"],
                 center: ["clock"],
                 right: ["layout", "tray", "battery"],
-                // The LED panel following the spectrum (cava) in the free
-                // space; off: cava doesn't run
+                // Dots rising from the bottom edge in the free space while
+                // audio plays (cava's spectrum; full motion only); off:
+                // cava doesn't run
                 synth: true,
                 // The caption slot: hovering a dock icon, a workspace dot,
                 // the clock, the keyboard layout, the battery, a tray item or

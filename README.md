@@ -12,7 +12,8 @@ nix run . -- ipc show                      # list IPC functions
 ```
 
 The bar's synth needs [cava](https://github.com/karlstav/cava) at runtime; the package puts it on
-`PATH`, `nix develop` provides it (with `bar.synth: false` cava never runs). Joining new WPA-Enterprise (802.1X) and hidden Wi-Fi networks
+`PATH`, `nix develop` provides it (it runs only while the bar is open with `bar.synth` on and full `island.motion`; with
+`bar.synth: false` or `island.motion` other than `"full"` it never runs). Joining new WPA-Enterprise (802.1X) and hidden Wi-Fi networks
 needs `nmcli` on `PATH` from the system's NetworkManager; it isn't bundled, as it has to match the
 running NetworkManager. Without it those entries are hidden; everything else works.
 
@@ -701,7 +702,8 @@ The defaults:
 - `island.motion`: how the island moves. `"full"`: the shape morphs (open 200 ms, close 150 ms,
   panel to panel 180 ms, peeks 180 ms in) and content fades in during the morph, rising 4 px or
   sliding 12 px towards the new dock icon; `"reduced"`: the shape jumps, content still fades,
-  nothing rises, slides or pulses; `"off"`: nothing animates, states switch in one frame.
+  nothing rises, slides or pulses, and the bar has no synth; `"off"`: nothing animates, states switch
+  in one frame (no synth either).
 - `island.speed`: divides every duration of the island's motion, 0.5 to 2: `2` is twice as
   fast, `0.5` half as fast (the design calls it a multiplier; a speed that slows down when
   raised reads backwards).
@@ -727,8 +729,13 @@ The defaults:
   a shader, so the software renderer shows them in colour); `"color"` always in their own colours.
 - `bar.tray.max`: most tray icons on the bar (a whole number); the others fold into `+n`. `0`: no
   count limit, they fold only when the bar would pass 60 % of the output.
-- `bar.synth`: the LED panel in the bar's free space, following the spectrum; `false` hides it and
-  cava doesn't run.
+- `bar.synth`: the synth, columns of up to four faint dots rising from the bar's bottom edge across
+  its free space, following the spectrum of what plays (cava, at most 30 frames a second). The
+  left channel sits left of the centre and the right one right of it, each with its low end next to
+  the centre; a soft mask fades the dots out before every zone and the clock (or the caption while
+  one shows), following their widths as they change. Drawn only while audio plays: it fades in over
+  400 ms when sound starts and out over 1200 ms about 2 s after it stops; only with `island.motion`
+  `"full"`. `false` hides it and cava doesn't run.
 - `bar.caption`: the caption slot: hovering a dock icon, a workspace dot, the clock, the keyboard
   layout, the battery, a tray item or `+n` names it in the bar's centre in place of the clock (with full `island.motion` the
   two cross-fade); `false` keeps the clock.
