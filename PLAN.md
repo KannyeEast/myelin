@@ -134,11 +134,11 @@ decided.
 - **Five layers (design v2).** Theme (roles, sizes, motion, icons; with the primitives in
   `shell/widgets/`: Icon, Label, Hairline) -> controls (`shell/controls/`:
   Button with a `kind`, IconButton, Segmented, Switch, Slider, Field, Tile) -> patterns
-  (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade) -> the island's shell ->
+  (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect) -> the island's shell ->
   views. Each layer uses only the ones above it; a variant is a property, never a second file.
   Views compose and set no colours, sizes or animations of their own (every size is a Theme
   token). Controls grab their own press (TapHandler WithinBounds), so rows
-  don't check where a click landed. Chip, KeyHelp and keyboard focus on controls come later.
+  don't check where a click landed. KeyHelp and keyboard focus on controls come later.
 - **One view registry (design v2).** `shell/registry/Views.qml` lists the island's views (id, title,
   dock icon, group, the setting that turns each on); IslandState's modes and on/off checks, the dock's
   icons, the IPC (`island open`, `island views`) and the defaults and rules of `island.states`,
@@ -505,19 +505,42 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   and leaves them as they are.
 - Calculator (`services/Calculator.qml`, `Calc.js`): a recursive-descent parser, no eval; `^` right-
   associative and above a sign, `%` remainder, division by zero an error row. What it can't parse goes to
-  `qalc -t -- <text>` (`launcher.qalc`, only with the `=` prefix, not in "auto"): 150 ms debounce, one
-  process, stopped on new input and after 2 s. qalc's command(), export(), load() and plot() run commands or
+  `qalc -t -- <text>` (`launcher.qalc`, only in the calculator mode, not in "auto"): 150 ms debounce, one
+  process, stopped on new input and after 2 s; `waiting` (the row's "…") is true while that process runs,
+  so the ellipsis never flickers while typing, and `viaQalc` marks its answers ("via qalc"). qalc's command(), export(), load() and plot() run commands or
   touch files, also as `2export(` or via `\u` escapes, so text containing those names, a quote or a
   backslash never goes to it. The result is copied through `Clipboard.copyText` (Quickshell.clipboardText)
-  before the island closes, while it still has the keyboard.
+  while the island still has the keyboard; the row flashes (`ItemRow.flash()`, `Theme.flashDuration`) and
+  its `flashed` signal closes the island.
+- Look: the field and rows only (no counter, no hints). App rows are `ItemRow`s one line high
+  (`Theme.rowIconSize` lead, `rowInset` above and below): the icon, the name, the generic name as the
+  row's `detail` (muted, right; it shrinks first, to `Theme.rowDetailShare` of the row, then the name
+  elides), the lit letters as `titleMatches`/`detailMatches` (ItemRow builds the StyledText with `&`, `<`
+  and `>` escaped; views never build colour markup), the `›` in the row's `actions`. The list shows
+  `launcher.rows` rows at most, never past `panelMaxHeight`, then scrolls under a `ScrollFade`. A row's
+  actions are folded to no width while hidden rather than made invisible: a hidden layout doesn't follow
+  its items, so an action that became visible meanwhile never counted (the calculator's copy button).
+- Pointer: `patterns/HoverSelect` selects the row the pointer moves onto. Qt also reports hover when the
+  scene changes under a still pointer (a list re-sorting while typing); HoverSelect compares the pointer's
+  scene position with the last one and ignores those, and the first position after the pointer came in
+  only counts as the start.
 - Keys: the search field takes them all in one handler before TextInput (Enter with and without Shift,
   Tab and Backtab so the focus stays); Right opens actions only at the end of the text with nothing
-  selected, Left goes back only while actions show, else both move the cursor.
-- Modes (owner 2026-12-11): Tab cycles apps, `=` calculator, `$` command (Shift+Tab backwards) by rewriting
-  the prefix of the typed text, so a mode is still just its prefix and typing `=` or `$` works as before.
-  Modes turned off are skipped; with only apps Tab does nothing. The launcher's `keyFilter` takes Tab
-  first; in an app's actions it leaves Tab to the field (moves). `launcher.tab: "next"` keeps the earlier
-  Tab = move. The field's square shows the mode's prefix; the apps placeholder lists the other modes.
+  selected; in an app's actions Left at the start of the text and Backspace on an empty filter go back
+  (Field `backOnLeft`, `backOnEmpty`), else they edit.
+- Actions: the app's name is a back chip in the field (Field `chip`, the `Chip` widget with an icon); the
+  text filters the actions (`Apps.actionsMatching`); the results' query and selected app are kept and put
+  back on the way out.
+- Modes (owner 2026-12-11): the field has a mode of its own (apps, calculator, command), shown by its
+  glyph and placeholder. Typing or pasting `=` or `$` first in the app search switches to that mode on the
+  text change and drops the character, on the next turn of the event loop (text set from inside the change
+  handler never reaches the view's `query` binding); the mode is set before the text, so the change this
+  makes finds the field out of the app search and doesn't switch again. Backspace on the empty field goes back to
+  apps. Tab cycles apps, calculator, command (Shift+Tab backwards) keeping the text; modes turned off are
+  skipped (their character is then plain text); with only apps Tab does nothing. The launcher's
+  `keyFilter` takes Tab first; in an app's actions it leaves Tab to the field (moves). `launcher.tab:
+  "next"` keeps the earlier Tab = move. The calculation or the command is one row over the list (also the
+  "auto" calculation, with the matching apps under an "Apps" section).
 
 ## Clipboard
 

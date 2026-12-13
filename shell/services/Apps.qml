@@ -96,6 +96,13 @@ Singleton {
         return Match.ranges(keys, Match.fold(query.trim()));
     }
 
+    // The app's actions whose name holds `query` (case and accents ignored),
+    // in the entry's order
+    function actionsMatching(item: var, query: string): var {
+        const q = Match.fold(query.trim());
+        return item.actions.filter(a => q === "" || Match.fold(a.name).includes(q));
+    }
+
     // Starts the app (a terminal app inside launcher.terminal) and counts it
     function launch(item: var): void {
         const e = item.entry;

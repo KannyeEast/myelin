@@ -31,7 +31,7 @@ function evaluate(input) {
     return { parsed: true, ok: true, value: value, text: format(value), error: "" };
 }
 
-// Text that should count as a calculation without the = prefix: it parses
+// Text that should count as a calculation outside the calculator mode: it parses
 // and has an operator (a plain number is not a calculation)
 function looksLikeMath(input) {
     const s = String(input);

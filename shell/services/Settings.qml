@@ -355,13 +355,14 @@ Singleton {
                 // Each launch gets its own systemd scope under app.slice
                 // (systemd-run), so it lives on when the shell restarts
                 scope: true,
-                // "prefix": "=2*(3+4)" calculates; "auto": anything typed
-                // that is a calculation; "off"
+                // "prefix": "=" typed first switches to the calculator;
+                // "auto": also anything typed that is a calculation; "off"
                 calculator: "prefix",
-                // With the = prefix, qalc (when on PATH) answers what the
+                // In the calculator mode, qalc (when on PATH) answers what the
                 // built-in can't: units, functions, conversions
                 qalc: true,
-                // "$ cmd" runs a command; Shift+Enter runs the typed text
+                // "$" typed first switches to the command mode; Shift+Enter
+                // runs the typed text
                 run: true,
                 // "mode": Tab switches between apps, calculator and command
                 // (Shift+Tab backwards); "next": Tab and Shift+Tab move the
@@ -369,6 +370,9 @@ Singleton {
                 tab: "mode",
                 // Most results listed
                 maxResults: 50,
+                // Rows the list shows before it scrolls (never taller than
+                // the panel can be)
+                rows: 8,
                 // Days after which a launch counts half as much in the
                 // order of the apps (at least 1)
                 frecency: 14
@@ -720,6 +724,10 @@ Singleton {
                 oneOf: ["mode", "next"]
             },
             "launcher.maxResults": {
+                min: 1,
+                integer: true
+            },
+            "launcher.rows": {
                 min: 1,
                 integer: true
             },

@@ -19,7 +19,7 @@ import "Calc.js" as Calc
 Singleton {
     id: root
 
-    // What to calculate (the launcher sets it while its = prefix is typed)
+    // What to calculate (the launcher sets it in its calculator mode)
     property string expression: ""
 
     readonly property var builtin: Calc.evaluate(expression)
@@ -34,8 +34,13 @@ Singleton {
 
     // The result to show and copy, "" while there is none
     readonly property string result: builtin.ok ? builtin.text : forQalc && qalcFor === expression && !qalcFailed ? qalcText : ""
+    // The result is qalc's (the launcher says "via qalc")
+    readonly property bool viaQalc: !builtin.ok && result !== ""
     // Still waiting for qalc
     readonly property bool pending: forQalc && qalcFor !== expression
+    // qalc is working on it (from 150 ms after the last change: the
+    // launcher shows "…" only then, so typing doesn't flicker)
+    readonly property bool waiting: pending && qalc.running
     // Why there is no result ("" while there is one or one is pending)
     readonly property string error: result !== "" || pending ? "" : builtin.parsed || !forQalc ? builtin.error : "no result"
 

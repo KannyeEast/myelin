@@ -377,23 +377,52 @@ order, best first:
 Among apps that match equally well, the one with the higher frecency comes first: every launch
 counts, half as much after `launcher.frecency` days (14), so an app used a lot long ago gives
 way to one used this week. Then the one with more of its name typed (the shorter name), then by
-name. An empty field lists all apps by frecency.
+name. An empty field lists all apps by frecency, the first one selected.
+
+The panel is the field and rows, nothing else. Each row has the app's icon, its name and, on
+the right in a lighter colour, its generic name ("Web Browser"); the letters the search matched
+are lit in the accent colour (the matched run, or each letter of a letters-in-order match), on
+the name or else on the generic name. A long generic name shrinks first, down to 40 % of the
+row, then the name is cut short. `launcher.rows` (8) rows show, never more than the panel's
+height allows; the rest scrolls, with a fade where the list is cut, and the panel grows and
+shrinks with the results. Nothing matching shows "No apps match".
 
 - Up/Down, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Enter starts the app and closes the
   island, Esc closes.
-- Tab switches the mode, keeping what is typed: apps, `=` calculator, `$` command, then apps
-  again (Shift+Tab the other way); a mode turned off (`launcher.calculator`, `launcher.run`) is
-  skipped. The square before the text shows `=` or `$` in those modes. In an app's actions Tab
-  and Shift+Tab move like Down and Up. `launcher.tab: "next"` makes them move everywhere.
-- Right (at the end of the text), or a click on the chevron (›), lists the app's actions ("New private
-  window"); Enter runs one, Left or Esc goes back.
-- `=` calculates: `=2*(3+4)` shows 14, Enter copies it. The built-in knows numbers, `+ - * /`,
-  `^` (power, `-2^2` is -4, `2^3^2` is 512), `%` (remainder) and parentheses. 
-  [qalc](https://qalculate.github.io/) (part of the package) answers the rest (`=5 km to mi`,
-  `=sqrt(2)`); text with `command`, `export`, `load`, `plot`, a quote or a backslash never goes
-  to qalc, as those can run commands or touch files.
-- `$` runs a command: `$ notify-send hi`, Enter runs it with `sh -c` in `$HOME`. Shift+Enter
-  runs whatever is typed as a command, with or without the `$`.
+- The pointer selects the row it moves onto; a list that changes under a pointer that stays
+  still keeps the keyboard's selection (the row under the pointer only gets the lighter hover
+  fill).
+- Right (at the end of the text), or a click on the chevron (›, on the selected or hovered row
+  of an app that has actions), lists the app's actions ("New private window"): the app's name
+  moves into the field as a back chip and typing filters the actions. Enter runs one; Left at
+  the start of the field, Backspace on an empty field, a click on the chip or Esc go back to the
+  results as they were (the same text, the same app selected).
+
+The field has three modes, and the glyph at its start says which: a magnifier for apps, `=` for
+the calculator, a prompt for commands. The placeholder says what it does: "Search apps",
+"Calculate", "Run a command".
+
+- Typing `=` or `$` first (or pasting text that starts with one) switches to the calculator or
+  the command mode; the character goes into the glyph, not the text. Backspace on the empty
+  field goes back to apps.
+- Tab switches the mode, keeping what is typed: apps, calculator, command, then apps again
+  (Shift+Tab the other way); a mode turned off (`launcher.calculator`, `launcher.run`) is
+  skipped, and then its `=` or `$` is plain text. In an app's actions Tab and Shift+Tab move like
+  Down and Up. `launcher.tab: "next"` makes them move everywhere.
+- The calculator shows one row with the result, selected: `2*(3+4)` shows 14. Enter (or the
+  copy button on the row) copies it, the row lights for a moment and the island closes. The
+  built-in knows numbers, `+ - * /`, `^` (power, `-2^2` is -4, `2^3^2` is 512), `%`
+  (remainder) and parentheses. [qalc](https://qalculate.github.io/) (part of the package)
+  answers the rest (`5 km to mi`, `sqrt(2)`), and the row then says "via qalc"; while qalc
+  works the row shows "…" (from 150 ms after the last key). An unfinished calculation shows
+  why, in a lighter colour; one qalc can't answer shows "no result". Text with `command`,
+  `export`, `load`, `plot`, a quote or a backslash never goes to qalc, as those can run
+  commands or touch files. With `launcher.calculator: "auto"` a calculation typed in the app
+  search gets the top row, the matching apps follow under "Apps" (qalc only in the calculator
+  mode).
+- The command mode shows one row with the command: `notify-send hi`, Enter runs it with
+  `sh -c` in `$HOME`. Shift+Enter runs whatever is typed as a command, in the app search too
+  (not in the calculator or an app's actions).
 
 Every launch runs in a systemd scope of its own under `app.slice` (`systemd-run --user
 --scope`, unit `app-myelin-<desktop id>-<random>.scope`), so apps outlive a restart or crash of
@@ -768,7 +797,7 @@ The defaults:
   },
   "launcher": {
     "terminal": ["xdg-terminal-exec"], "scope": true, "calculator": "prefix", "qalc": true,
-    "run": true, "tab": "mode", "maxResults": 50, "frecency": 14
+    "run": true, "tab": "mode", "maxResults": 50, "rows": 8, "frecency": 14
   },
   "clipboard": {
     "watch": true, "history": "session", "maxItems": 750, "images": true, "maxImages": 50,
@@ -1033,13 +1062,17 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   app's command is appended, e.g. `["alacritty", "-e"]`.
 - `launcher.scope`: start each launch in its own systemd scope (see Launcher); `false` starts
   apps as the shell's children (a shell restart ends them).
-- `launcher.calculator`: `"prefix"` (calculate after `=`), `"auto"` (also any typed text that
-  is a calculation, its result above the apps; qalc only after `=`) or `"off"`.
+- `launcher.calculator`: `"prefix"` (`=` typed first switches to the calculator), `"auto"`
+  (also any typed text that is a calculation, its result above the apps; qalc only in the
+  calculator) or `"off"` (`=` is plain text).
 - `launcher.qalc`: use qalc, when it is on `PATH`, for what the built-in calculator can't read.
-- `launcher.run`: `$` and Shift+Enter run commands.
+- `launcher.run`: the command mode (`$` typed first) and Shift+Enter run commands; off, `$` is
+  plain text.
 - `launcher.tab`: `"mode"` (Tab switches between apps, calculator and command, Shift+Tab back)
   or `"next"` (Tab and Shift+Tab move the selection like Down and Up).
 - `launcher.maxResults`: most apps listed (at least 1).
+- `launcher.rows`: rows the list shows before it scrolls (a whole number, at least 1); the
+  panel's height limit still applies.
 - `launcher.frecency`: days after which a launch counts half as much in the order of the apps
   (at least 1; see Launcher).
 - `clipboard.watch`: the shell stores what is copied (see Clipboard); `false` stores nothing

@@ -107,6 +107,9 @@ Singleton {
     // chevron-right
     readonly property string chevronRight: "M 9,18 L 15,12 L 9,6"
 
+    // chevron-left
+    readonly property string chevronLeft: "M 15,18 L 9,12 L 15,6"
+
     // chevron-down
     readonly property string chevronDown: "M 6,9 L 12,15 L 18,9"
 
@@ -145,6 +148,12 @@ Singleton {
 
     // dollar-sign
     readonly property string dollarSign: "M 12,3 L 12,21 M 17,5 L 9.5,5 A 3.5,3.5 0 0,0 9.5,12 L 14.5,12 A 3.5,3.5 0 0,1 14.5,19 L 6,19"
+
+    // copy
+    readonly property string copy: "M 10,8 L 20,8 A 2,2 0 0,1 22,10 L 22,20 A 2,2 0 0,1 20,22 L 10,22 A 2,2 0 0,1 8,20 L 8,10 A 2,2 0 0,1 10,8 Z M 4,16 C 2.9,16 2,15.1 2,14 L 2,4 C 2,2.9 2.9,2 4,2 L 14,2 C 15.1,2 16,2.9 16,4"
+
+    // terminal
+    readonly property string terminal: "M 12,19 L 20,19 M 4,17 L 10,11 L 4,5"
 
     // languages
     readonly property string languages: "M 5,8 L 11,14 M 4,14 L 10,8 L 12,5 M 2,5 L 14,5 M 7,2 L 8,2 M 22,22 L 17,12 L 12,22 M 14,18 L 20,18"

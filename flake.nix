@@ -171,7 +171,10 @@
               items = [ "power" ];
             }
           ];
-          launcher.frecency = 7;
+          launcher = {
+            frecency = 7;
+            rows = 6;
+          };
           notifications.clickOpens = [
             {
               app = "niri";
@@ -198,6 +201,7 @@
             theme.labels = "small";
             peek.fullscreen = "loud";
             launcher.frecency = 0;
+            launcher.rows = 0.5;
           };
           expectedBuilderLogEntries = [
             "programs.myelin.settings has problems:"
@@ -215,6 +219,7 @@
             ''theme.labels should be one of "heading", "caps", not "small"''
             ''peek.fullscreen should be one of "quiet", "all", "none", not "loud"''
             "launcher.frecency should be at least 1, not 0"
+            "launcher.rows should be at least 1, not 0.5"
           ];
         };
       });

@@ -365,9 +365,16 @@ Singleton {
 
     // Rows (shell/patterns/ItemRow): one line, two lines; the padding
     // left and right, also the gap between lead, text and actions; the gap
-    // between rows in a list
+    // between rows in a list. A row's lead (an app icon) is rowIconSize,
+    // with rowInset above and below it, so a row with an icon is one line
+    // high; a taller lead (a picture) makes the row taller by as much.
     readonly property int rowHeight: px(2.85 * unit)
     readonly property int rowHeightTall: px(3.85 * unit)
+    readonly property int rowIconSize: px(20)
+    readonly property int rowInset: Math.floor((rowHeight - rowIconSize) / 2)
+    // A row's detail (the launcher's generic name) shrinks before the title
+    // does, down to this share of the row
+    readonly property real rowDetailShare: 0.4
     readonly property int rowRadius: px(10 * radiusScale)
     readonly property int rowPadding: px(10)
     readonly property int rowGap: px(2)
@@ -396,8 +403,8 @@ Singleton {
     // sit centred on whole pixels (12 and 14 at scale 1)
     readonly property int iconSmall: iconButtonSize - 2 * px(5)
     readonly property int iconMedium: iconButtonSize - 2 * px(4)
-    // App icons: a launcher row's, a notification's (and its group's)
-    readonly property int appIconSize: px(26)
+    // App icons: a notification's (and its group's); a launcher row's is
+    // rowIconSize
     readonly property int notificationIconSize: px(28)
     readonly property int groupIconSize: px(18)
     // A status dot (Server's services); the smaller one (VPN servers)
@@ -526,6 +533,9 @@ Singleton {
     // Small things inside a view: dots, toggles, row highlights, the lit
     // dock icon, a level peek's fill moving on a repeat key
     readonly property int quickDuration: fade(100)
+    // A row lit for a moment to confirm its action (the launcher's result
+    // copied) before the island closes
+    readonly property int flashDuration: fade(100)
     // The bell badge when something arrives while the island is open
     readonly property int pulseDuration: geometry(240)
     // A hover fill on rows and controls fades in, then out more slowly

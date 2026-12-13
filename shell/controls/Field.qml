@@ -7,15 +7,18 @@ import qs.widgets
 // A text field: an optional leading glyph, the text (a placeholder while
 // empty), an optional count on the right and, with `password`, an eye
 // button that shows the text (hidden again when the field hides).
-// `underline`: a hairline under it (search fields over a list).
+// `underline`: a hairline under it (search fields over a list). `chip`: a
+// back chip in place of the glyph (the launcher's app whose actions show);
+// a click on it goes `back`.
 //
 // Enter emits `accepted`, Esc `cancelled`. With `listKeys` (a search field
 // over a list) the keys for the list come out as signals too: Up/Down,
 // Ctrl+P/Ctrl+N and Shift+Tab/Tab move by one, PageUp/PageDown by a page,
 // Shift+Enter is `shiftAccepted`, Right at the end of the text (nothing
-// selected) goes `forward`, Left goes `back` while `backOnLeft` is set; a
-// panel's own keys go to `keyFilter` first (the launcher takes Tab there to
-// switch its mode). Without `listKeys`, Tab moves the focus as usual (a
+// selected) goes `forward`; Left at the start of the text (nothing
+// selected) goes `back` while `backOnLeft` is set, Backspace on an empty
+// field while `backOnEmpty` is; a panel's own keys go to `keyFilter` first
+// (the launcher takes Tab there to switch its mode). Without `listKeys`, Tab moves the focus as usual (a
 // form). Ctrl+Tab and Ctrl+Shift+Tab go on unhandled (the island steps
 // between panels with them). The root is a FocusScope: forceActiveFocus()
 // puts the focus in the text.
@@ -32,11 +35,15 @@ FocusScope {
     property bool glyphLit: false
     // Right of the text, in inkMuted (e.g. a result count)
     property string countText: ""
+    // A back chip's text in place of the glyph; "" for none
+    property string chip: ""
     property bool password: false
     property bool underline: false
     property bool listKeys: false
-    // Left goes to the list instead of the cursor (a sub-list is open)
+    // Left at the start of the text goes back (a sub-list is open)
     property bool backOnLeft: false
+    // Backspace on an empty field goes back (a sub-list or a mode is open)
+    property bool backOnEmpty: false
     // function(event): true when the panel took the key (e.g. Alt+P); it runs
     // before the keys above
     property var keyFilter: null
@@ -91,7 +98,9 @@ FocusScope {
             paged(1);
         else if (event.key === Qt.Key_Right && !shift && input.cursorPosition === input.length && input.selectedText === "")
             forward();
-        else if (event.key === Qt.Key_Left && !shift && backOnLeft)
+        else if (event.key === Qt.Key_Left && !shift && backOnLeft && input.cursorPosition === 0 && input.selectedText === "")
+            back();
+        else if (event.key === Qt.Key_Backspace && backOnEmpty && input.length === 0)
             back();
         else
             event.accepted = false;
@@ -114,8 +123,24 @@ FocusScope {
         anchors.rightMargin: root.underline ? Theme.gapTight : 0
         spacing: Theme.rowPadding
 
+        Chip {
+            visible: root.chip !== ""
+            text: root.chip
+            icon: Icons.chevronLeft
+            lit: chipHover.hovered
+
+            HoverHandler {
+                id: chipHover
+            }
+
+            TapHandler {
+                gesturePolicy: TapHandler.WithinBounds
+                onTapped: root.back()
+            }
+        }
+
         Icon {
-            visible: root.glyph !== ""
+            visible: root.glyph !== "" && root.chip === ""
             implicitWidth: Theme.iconMedium
             implicitHeight: Theme.iconMedium
             path: root.glyph !== "" ? root.glyph : Icons.search
