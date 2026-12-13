@@ -4,14 +4,15 @@ import QtQuick
 import Quickshell
 
 // The one place that knows which compositor runs. Everything else asks this file
-// for workspaces, the focused output, which outputs show a fullscreen window,
-// to focus an output (and give the focus back to one), to power the monitors
+// for workspaces and their window counts, the keyboard layout, the focused
+// output, which outputs show a fullscreen window, to focus an output (and
+// give the focus back to one), to switch the layout, to power the monitors
 // off and on and to log out; the backends (Niri, HyprlandIpc) are used only
 // here.
 //
-// Workspace: { id, index, name, output, active, focused, urgent }
+// Workspace: { id, index, name, output, active, focused, urgent, empty }
 // id is what focusWorkspace takes, index the order on its output, output the
-// output name as in ShellScreen.name.
+// output name as in ShellScreen.name; empty: no window on it.
 Singleton {
     id: root
 
@@ -33,9 +34,72 @@ Singleton {
         return fullscreenOutputs.includes(output);
     }
 
-    // Workspaces of one output, in the compositor's order
+    // Workspaces of one output, in the compositor's order: the ones the dots
+    // show (workspaces.empty false leaves out the empty ones, except the
+    // active one)
+    // Each keeps `place`: its 1-based position among ALL of the output's
+    // workspaces (niri's idx), also when empty ones are left out
     function workspacesOn(output: string): var {
-        return workspaces.filter(ws => ws.output === output).sort((a, b) => a.index - b.index);
+        const all = Settings.workspaces.empty;
+        return workspaces.filter(ws => ws.output === output).sort((a, b) => a.index - b.index).map((ws, i) => Object.assign({}, ws, {
+                place: i + 1
+            })).filter(ws => all || ws.active || !ws.empty);
+    }
+
+    // Workspace id -> how many windows it holds (absent: none). Reassigned
+    // only when a count changes (a window opens, closes or moves), not on a
+    // title or focus change.
+    property var windowCounts: ({})
+    readonly property var backendCounts: backend === "niri" ? Niri.windowCounts : backend === "hyprland" ? HyprlandIpc.windowCounts : ({})
+
+    function windowCount(id: var): int {
+        return windowCounts[id] ?? 0;
+    }
+
+    function sameCounts(a: var, b: var): bool {
+        const keys = Object.keys(a);
+        return keys.length === Object.keys(b).length && keys.every(k => a[k] === b[k]);
+    }
+
+    onBackendCountsChanged: {
+        if (!sameCounts(backendCounts, windowCounts))
+            windowCounts = backendCounts;
+    }
+
+    // The keyboard layouts: how many, the active one's index, its name
+    // ("English (US)") and short name ("EN": niri's names through Xkb,
+    // Hyprland's layout codes)
+    readonly property int layoutCount: backend === "niri" ? Niri.layoutNames.length : backend === "hyprland" ? HyprlandIpc.layoutCodes.length : 0
+    readonly property int layoutIndex: backend === "niri" ? Niri.layoutIndex : backend === "hyprland" ? HyprlandIpc.layoutIndex : 0
+    readonly property string layoutName: backend === "niri" ? (Niri.layoutNames[Niri.layoutIndex] ?? "") : backend === "hyprland" ? HyprlandIpc.layoutName : ""
+    readonly property string layoutShort: backend === "niri" ? Xkb.shortName(layoutName) : backend === "hyprland" ? (HyprlandIpc.layoutCodes[HyprlandIpc.layoutIndex] ?? "").toUpperCase() : ""
+
+    // The active layout changed (a key, a click on the bar's layout part);
+    // not when the layouts are read again or the compositor reconnects
+    signal layoutSwitched
+
+    // step 1: the next layout, -1: the previous one
+    function switchLayout(step: int): void {
+        if (backend === "niri")
+            Niri.switchLayout(step);
+        else if (backend === "hyprland")
+            HyprlandIpc.switchLayout(step);
+    }
+
+    Connections {
+        target: root.backend === "niri" ? Niri : null
+
+        function onLayoutSwitched(): void {
+            root.layoutSwitched();
+        }
+    }
+
+    Connections {
+        target: root.backend === "hyprland" ? HyprlandIpc : null
+
+        function onLayoutSwitched(): void {
+            root.layoutSwitched();
+        }
     }
 
     function focusWorkspace(id: var): void {
@@ -121,6 +185,7 @@ Singleton {
     }
 
     Component.onCompleted: {
+        windowCounts = backendCounts;
         if (backend === "")
             console.warn("compositor: neither niri nor Hyprland found, no workspaces");
     }

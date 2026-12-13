@@ -4,7 +4,9 @@ import QtQuick
 import Quickshell
 
 // Gallery fixture for services/Compositor.qml: the world's workspaces (on
-// every output) and fullscreen flag; actions do nothing.
+// every output, each with its window count `windows`), keyboard layouts
+// (`layouts`, names, and `layoutIndex`) and fullscreen flag; actions do
+// nothing.
 Singleton {
     id: root
 
@@ -21,12 +23,36 @@ Singleton {
         return fullscreen;
     }
 
+    // workspaces.empty as in the real one
     function workspacesOn(output: string): var {
-        return workspaces.map(ws => ({
+        const all = Settings.workspaces.empty;
+        return workspaces.filter(ws => all || (ws.active ?? false) || (ws.windows ?? 0) > 0).map(ws => ({
                     id: ws.id,
                     active: ws.active ?? false,
-                    urgent: ws.urgent ?? false
+                    urgent: ws.urgent ?? false,
+                    empty: (ws.windows ?? 0) === 0
                 }));
+    }
+
+    readonly property var windowCounts: workspaces.reduce((acc, ws) => {
+        if ((ws.windows ?? 0) > 0)
+            acc[ws.id] = ws.windows;
+        return acc;
+    }, {})
+
+    function windowCount(id: var): int {
+        return windowCounts[id] ?? 0;
+    }
+
+    readonly property var layouts: data.layouts ?? []
+    readonly property int layoutCount: layouts.length
+    readonly property int layoutIndex: data.layoutIndex ?? 0
+    readonly property string layoutName: layouts[layoutIndex] ?? ""
+    readonly property string layoutShort: Xkb.shortName(layoutName)
+
+    signal layoutSwitched
+
+    function switchLayout(step: int): void {
     }
 
     function focusWorkspace(id: var): void {

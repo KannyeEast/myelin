@@ -128,11 +128,13 @@
               "battery"
             ];
             battery = "always";
+            layout = "off";
             tray = {
               tint = "color";
               max = 0;
             };
           };
+          workspaces.empty = false;
           tray.hide = [ ];
           fonts.size = 13;
           dock.sections = [

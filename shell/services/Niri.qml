@@ -7,14 +7,16 @@ import Quickshell.Wayland
 
 // niri backend of Compositor, over niri's IPC socket ($NIRI_SOCKET) and, for
 // fullscreen, the focused toplevel (Quickshell.Wayland); nothing else uses it.
-// raw: niri's own workspace objects { id, idx, name, output, is_active, is_focused, is_urgent }
+// raw: niri's own workspace objects { id, idx, name, output, is_active,
+// is_focused, is_urgent, active_window_id }
 Singleton {
     id: root
 
     readonly property bool available: socketPath !== ""
     readonly property bool connected: events.connected
     property var raw: []
-    // In the shape Compositor expects
+    // In the shape Compositor expects. A workspace without an active window
+    // has no window at all.
     readonly property var workspaces: raw.map(ws => ({
                 id: ws.id,
                 index: ws.idx,
@@ -22,8 +24,23 @@ Singleton {
                 output: ws.output ?? "",
                 active: ws.is_active,
                 focused: ws.is_focused,
-                urgent: ws.is_urgent
+                urgent: ws.is_urgent,
+                empty: ws.active_window_id === null || ws.active_window_id === undefined
             }))
+
+    // The keyboard layouts: niri's names ("English (US)") and the active one
+    property var layoutNames: []
+    property int layoutIndex: 0
+    // The active layout changed (KeyboardLayoutSwitched); not when the
+    // layouts themselves change or the event stream (re)connects
+    signal layoutSwitched
+
+    // Window id -> its workspace id (null: on none), from the window events.
+    // Changed in place: only windowCounts notifies.
+    property var windowSpaces: ({})
+    // Workspace id -> how many windows it holds (none: absent); reassigned
+    // only when a count changes, so a title change notifies no one
+    property var windowCounts: ({})
 
     // Only one workspace across all outputs is focused; its output is the focused one
     readonly property string focusedOutput: raw.find(ws => ws.is_focused)?.output ?? ""
@@ -105,6 +122,25 @@ Singleton {
         settle.restart();
     }
 
+    // step 1: the next layout, -1: the previous one (niri wraps around)
+    function switchLayout(step: int): void {
+        send({ Action: { SwitchLayout: { layout: step > 0 ? "Next" : "Prev" } } });
+    }
+
+    // Counts windowSpaces per workspace into windowCounts, when that changes
+    function recount(): void {
+        const counts = {};
+        for (const id of Object.keys(windowSpaces)) {
+            const ws = windowSpaces[id];
+            if (ws !== null && ws !== undefined)
+                counts[ws] = (counts[ws] ?? 0) + 1;
+        }
+        const keys = Object.keys(counts);
+        const old = Object.keys(windowCounts);
+        if (keys.length !== old.length || keys.some(k => windowCounts[k] !== counts[k]))
+            windowCounts = counts;
+    }
+
     function focusWorkspace(id: int): void {
         send({ Action: { FocusWorkspace: { reference: { Id: id } } } });
     }
@@ -156,6 +192,44 @@ Singleton {
         } else if (event.WorkspaceUrgencyChanged) {
             const { id, urgent } = event.WorkspaceUrgencyChanged;
             raw = raw.map(ws => ws.id === id ? Object.assign({}, ws, { is_urgent: urgent }) : ws);
+        } else if (event.WorkspaceActiveWindowChanged) {
+            // Only whether a workspace has an active window (any window)
+            // matters: the focus moving between its windows changes nothing
+            const { workspace_id, active_window_id } = event.WorkspaceActiveWindowChanged;
+            const none = active_window_id === null || active_window_id === undefined;
+            const target = raw.find(ws => ws.id === workspace_id);
+            if (target && (target.active_window_id === null || target.active_window_id === undefined) !== none)
+                raw = raw.map(ws => ws.id === workspace_id ? Object.assign({}, ws, { active_window_id }) : ws);
+        } else if (event.WindowsChanged) {
+            const spaces = {};
+            for (const w of event.WindowsChanged.windows)
+                spaces[w.id] = w.workspace_id ?? null;
+            windowSpaces = spaces;
+            recount();
+        } else if (event.WindowOpenedOrChanged) {
+            // Mostly a title change: nothing to count then
+            const w = event.WindowOpenedOrChanged.window;
+            const ws = w.workspace_id ?? null;
+            if (w.id in windowSpaces && windowSpaces[w.id] === ws)
+                return;
+            windowSpaces[w.id] = ws;
+            recount();
+        } else if (event.WindowClosed) {
+            const id = event.WindowClosed.id;
+            if (!(id in windowSpaces))
+                return;
+            delete windowSpaces[id];
+            recount();
+        } else if (event.KeyboardLayoutsChanged) {
+            const { names, current_idx } = event.KeyboardLayoutsChanged.keyboard_layouts;
+            layoutNames = names;
+            layoutIndex = current_idx;
+        } else if (event.KeyboardLayoutSwitched) {
+            const idx = event.KeyboardLayoutSwitched.idx;
+            if (idx === layoutIndex)
+                return;
+            layoutIndex = idx;
+            layoutSwitched();
         }
     }
 

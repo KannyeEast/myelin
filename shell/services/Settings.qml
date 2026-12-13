@@ -125,10 +125,10 @@ Singleton {
             },
             bar: {
                 // What the bar shows in each zone, in order: "workspaces"
-                // (the dots), "clock", "layout" (the keyboard layout; shows
-                // nothing yet), "tray", "battery" (see `battery` below). The
-                // centre zone sits in the middle of the bar; a name may
-                // appear more than once. A 1 x 14 divider parts the battery
+                // (the dots), "clock", "layout" (the keyboard layout's short
+                // name, see `layout` below), "tray", "battery" (see `battery`
+                // below). The centre zone sits in the middle of the bar; a
+                // name may appear more than once. A 1 x 14 divider parts the battery
                 // from its neighbours in the zone.
                 left: ["workspaces"],
                 center: ["clock"],
@@ -137,14 +137,18 @@ Singleton {
                 // space; off: cava doesn't run
                 synth: true,
                 // The caption slot: hovering a dock icon, a workspace dot,
-                // the clock, the battery, a tray item or `+n` names it (and its
-                // one fact) in the centre zone, in place of the clock;
-                // false keeps the clock
+                // the clock, the keyboard layout, the battery, a tray item or
+                // `+n` names it (and its one fact) in the centre zone, in
+                // place of the clock; false keeps the clock
                 caption: true,
                 // The battery: "auto" only with a laptop battery; "always"
                 // also another power source UPower reports (a UPS on a
                 // desktop), hidden only when there is none; "off" never
                 battery: "auto",
+                // The keyboard layout's short name ("EN"): "auto" only with
+                // more than one layout; "off" never. A click switches to the
+                // next layout, the wheel to the next or previous one.
+                layout: "auto",
                 tray: {
                     // "accent" draws the tray icons in the accent colour, "mono" in
                     // the dim text colour, both with
@@ -157,6 +161,11 @@ Singleton {
                     // limit, 60 % of the output)
                     max: 6
                 }
+            },
+            workspaces: {
+                // Dots also for workspaces without a window; false shows
+                // only the ones with windows and the active one
+                empty: true
             },
             clock: {
                 // Qt date formats (HH:mm, h:mm AP, ddd d MMM, …); text in
@@ -472,6 +481,9 @@ Singleton {
             "bar.battery": {
                 oneOf: ["auto", "always", "off"]
             },
+            "bar.layout": {
+                oneOf: ["auto", "off"]
+            },
             "bar.tray.tint": {
                 oneOf: ["accent", "mono", "color"]
             },
@@ -748,6 +760,7 @@ Singleton {
     readonly property bool fullscreenHide: values.island.fullscreen.hide
     readonly property string fullscreenNotifications: values.island.fullscreen.notifications
     readonly property var bar: values.bar
+    readonly property var workspaces: values.workspaces
     readonly property var clock: values.clock
     readonly property var dock: values.dock
     // The dock's sections as the dock shows them: dock.sections, else

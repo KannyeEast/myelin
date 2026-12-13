@@ -19,11 +19,13 @@
     "focusedOutput": "GALLERY-1",
     "fullscreen": false,
     "workspaces": [
-      { "id": 1 },
-      { "id": 2, "active": true },
+      { "id": 1, "windows": 3 },
+      { "id": 2, "active": true, "windows": 2 },
       { "id": 3 },
-      { "id": 4 }
-    ]
+      { "id": 4, "windows": 1 }
+    ],
+    "layouts": ["English (US)"],
+    "layoutIndex": 0
   },
   "power": { "battery": null, "profiles": true, "profile": "balanced", "performance": true },
   "tray": [

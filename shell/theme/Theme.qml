@@ -328,6 +328,8 @@ Singleton {
     // The same for scrolling over the bar's workspace dots (one workspace
     // per notch)
     readonly property int workspaceScrollGap: dockScrollGap
+    // ... and over the bar's keyboard layout (one layout per notch)
+    readonly property int layoutScrollGap: dockScrollGap
     // A danger button's second step waits this long for the second click
     readonly property int confirmTimeout: 2000
 }

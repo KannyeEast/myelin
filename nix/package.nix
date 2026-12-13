@@ -2,6 +2,8 @@
   lib,
   stdenvNoCC,
   makeWrapper,
+  python3,
+  xkeyboard-config,
   quickshell,
   cava,
   libqalculate,
@@ -21,7 +23,10 @@ stdenvNoCC.mkDerivation {
 
   src = ../shell;
 
-  nativeBuildInputs = [ makeWrapper ];
+  nativeBuildInputs = [
+    makeWrapper
+    python3
+  ];
 
   # `myelin` starts the shell; `myelin ipc call island toggle` talks to it.
   # QS_CONFIG_PATH selects this config for both, so no -p flag is needed.
@@ -51,6 +56,12 @@ stdenvNoCC.mkDerivation {
     runHook preInstall
     mkdir -p $out/share/myelin
     cp -r . $out/share/myelin
+    # The keyboard layouts' short names ("English (US)" -> "en") for
+    # services/Xkb.qml, from xkeyboard-config's rules (nix/xkb-layouts.py);
+    # python3 only runs here, at build time
+    python3 ${./xkb-layouts.py} $out/share/myelin/services/xkb-layouts.json \
+      ${xkeyboard-config}/share/X11/xkb/rules/evdev.xml \
+      ${xkeyboard-config}/share/X11/xkb/rules/evdev.extras.xml
     makeWrapper ${lib.getExe' quickshell "quickshell"} $out/bin/myelin \
       --run 'export MYELIN_ORIG=1; for v in QT_PLUGIN_PATH NIXPKGS_QT6_QML_IMPORT_PATH QML_IMPORT_PATH XDG_DATA_DIRS PATH; do if [ -n "''${!v+set}" ]; then export "MYELIN_ORIG_$v=''${!v}"; fi; done' \
       --set QS_CONFIG_PATH $out/share/myelin \

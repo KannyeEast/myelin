@@ -135,7 +135,9 @@ dock icon. Every state that is on has an icon in the dock under the bar, in sect
 divider between them (`dock.sections` sets the sections and the order); the tray list has no
 icon unless `dock.sections` lists `tray`. The bar's free space takes no clicks, only its parts: a
 workspace dot focuses its workspace, and the wheel anywhere over the dots' zone goes to the
-previous or next workspace (one per notch, 150 ms apart, stopping at the ends); a tray icon
+previous or next workspace (one per notch, 150 ms apart, stopping at the ends); the keyboard
+layout's short name switches to the next layout on a click and to the next or previous one on
+the wheel (one per notch, 150 ms apart, wrapping around); a tray icon
 activates on a click, secondary-activates on a middle click, opens its menu on a right click and
 passes the wheel to its app; `+n` opens the tray list; the battery opens Power.
 A click on a dock icon opens its panel, switches to it from another one, and on the open one's
@@ -145,8 +147,9 @@ the ends), and Ctrl+Tab / Ctrl+Shift+Tab do the same with the keyboard, wrapping
 a text field; a panel without a dock icon goes to the first or last). The bell's badge counts up to
 99+ and pulses once when a notification arrives while the bar or a panel is open.
 The bar's centre is the island's only tooltip, the caption slot (`bar.caption`): after 250 ms on
-a dock icon, a workspace dot, the clock, the battery, a tray item or `+n`, its name (and its one
-fact: the date and week, the battery's time left, the tray tooltip's first line; "6 more") shows
+a dock icon, a workspace dot, the clock, the keyboard layout, the battery, a tray item or `+n`, its
+name (and its one fact: the workspace's windows, "Workspace 3 · 2 windows"; the date and week; the
+layout's full name; the battery's time left; the tray tooltip's first line; "6 more") shows
 there in place of the clock, elided to the room between the side zones; moving to another item
 swaps it at once, and the clock returns 400 ms after the pointer left. The bar keeps its width.
 
@@ -556,7 +559,7 @@ build checks the files first (see Run).
 
 The bar has three zones, `bar.left`, `bar.center` (in the middle of the bar) and `bar.right`, each
 a list of parts in the order shown: `workspaces` (the dots), `clock`, `layout` (the keyboard
-layout; shows nothing yet), `tray` and `battery` (`bar.battery`). A 1 x 14 divider parts the
+layout's short name, `bar.layout`), `tray` and `battery` (`bar.battery`). A 1 x 14 divider parts the
 battery from its neighbours in a zone. The bar is at most 60 % of the output wide: before the tray
 would pass that, or pass `bar.tray.max` icons, its last icons fold into a `+n` chip (an accent dot
 on it when one of them asks for attention); a click on `+n` opens the tray list, a row per folded
@@ -592,9 +595,10 @@ The defaults:
   },
   "bar": {
     "left": ["workspaces"], "center": ["clock"], "right": ["layout", "tray", "battery"],
-    "synth": true, "caption": true, "battery": "auto",
+    "synth": true, "caption": true, "battery": "auto", "layout": "auto",
     "tray": { "tint": "accent", "max": 6 }
   },
+  "workspaces": { "empty": true },
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
   "dock": { "sections": [], "items": [], "badges": true, "media": "always" },
   "tray": { "hide": [] },
@@ -711,10 +715,13 @@ The defaults:
   in the queue until the fullscreen window is gone (critical ones still show), `"show"` peeks them
   as usual.
 - `bar.left`, `bar.center`, `bar.right`: the parts in each zone of the bar, in order: `workspaces`,
-  `clock`, `layout` (shows nothing yet), `tray`, `battery`. A list may be empty and may name a part
+  `clock`, `layout`, `tray`, `battery`. A list may be empty and may name a part
   twice; an unknown name drops that list to its default.
 - `bar.battery`: `"auto"`: the battery only on a laptop; `"always"`: also another power source
   UPower reports (a UPS on a desktop), hidden only when there is none; `"off"`: never.
+- `bar.layout`: the keyboard layout's short name (`EN`, from xkeyboard-config's indicator for
+  the layout niri names; Hyprland's layout code, `US`): `"auto"`: only with more than one layout;
+  `"off"`: never.
 - `bar.tray.tint`: `"accent"` draws the tray icons in the accent colour, `"mono"` in the dim text
   colour (both: their own colours under the pointer and while an item asks for attention; drawn by
   a shader, so the software renderer shows them in colour); `"color"` always in their own colours.
@@ -722,9 +729,11 @@ The defaults:
   count limit, they fold only when the bar would pass 60 % of the output.
 - `bar.synth`: the LED panel in the bar's free space, following the spectrum; `false` hides it and
   cava doesn't run.
-- `bar.caption`: the caption slot: hovering a dock icon, a workspace dot, the clock, the battery,
-  a tray item or `+n` names it in the bar's centre in place of the clock (with full `island.motion` the
+- `bar.caption`: the caption slot: hovering a dock icon, a workspace dot, the clock, the keyboard
+  layout, the battery, a tray item or `+n` names it in the bar's centre in place of the clock (with full `island.motion` the
   two cross-fade); `false` keeps the clock.
+- `workspaces.empty`: dots (on the bar, the rest notch and the side strips) also for workspaces
+  without a window; `false`: only the ones with windows, and the active one.
 - `clock.time`, `clock.date`: Qt date formats (as `Qt.formatDateTime` takes them, not empty) for
   the bar and the lock screen, e.g. `"h:mm AP"`, `"dddd d MMMM"`; text in single quotes stays as
   it is. A format with seconds (`s`) makes the clock tick every second.
@@ -975,7 +984,10 @@ check `icons-current` fails while the committed files differ from a fresh genera
   the setting that turns each on) that IslandState, the dock, the IPC and the settings rules read
 - `shell/services/`: backends as singletons with small interfaces; a real backend replaces
   a mock by keeping the file's interface. `Compositor` is the compositor layer (workspaces,
-  focused output, fullscreen), with the backends `Niri` and `HyprlandIpc`; `Spectrum` runs cava (with `cava.conf`) for the synth;
+  window counts, keyboard layout, focused output, fullscreen), with the backends `Niri` and
+  `HyprlandIpc`; `Xkb` gives a keyboard layout's short name (from `xkb-layouts.json`, which the
+  package builds from xkeyboard-config with `nix/xkb-layouts.py`; run from the repo, the first two
+  letters); `Spectrum` runs cava (with `cava.conf`) for the synth;
   `Bluez` is Bluetooth (the name `Bluetooth` is Quickshell's singleton); `Apps` is the launcher's
   search and ranking (with `AppUsage`, its usage file), `Launch` starts apps and commands in
   their own scope, `Calculator` (with `Calc.js`) the launcher's calculator; `Notifications` is the

@@ -11,8 +11,9 @@ import qs.widgets
 // Normal bar: three zones of parts (bar.left, bar.center, bar.right: the
 // workspace dots, the clock, the keyboard layout, the tray, the battery)
 // over the synth. The state icons live in the dock under it. The centre is
-// also the caption slot (Caption): a hovered dot, clock, battery, tray item
-// or dock icon names itself there in place of the centre zone.
+// also the caption slot (Caption): a hovered dot, clock, keyboard layout,
+// battery, tray item or dock icon names itself there in place of the
+// centre zone.
 //
 // The bar stays within Theme.barMaxWidth by folding the tray: the first tray
 // part draws only as many icons as its zone has room for (and at most
@@ -21,9 +22,11 @@ import qs.widgets
 // wide for the limit still widen the bar.
 //
 // Input: a workspace dot focuses its workspace, the wheel anywhere over the
-// zone holding the dots steps to the previous or next one; tray icons take
-// their own clicks and wheel (TrayItem); +n opens the tray list; the battery
-// opens Power. The rest of the bar takes no clicks.
+// zone holding the dots steps to the previous or next one; the keyboard
+// layout switches to the next one on a click, the next or previous one on
+// the wheel; tray icons take their own clicks and wheel (TrayItem); +n opens
+// the tray list; the battery opens Power. The rest of the bar takes no
+// clicks.
 IslandView {
     id: root
 
@@ -76,27 +79,42 @@ IslandView {
         return Math.min(total, fit, max > 0 ? max : total);
     }
 
-    // Wheel deltas over the dots' zone summed towards one notch (120, a
-    // mouse wheel's step; a touchpad sends many small ones)
-    property real wheelSum: 0
+    // Wheel deltas summed towards one notch (120, a mouse wheel's step; a
+    // touchpad sends many small ones); after a step the deltas of its
+    // interval are dropped. step(): -1 for a notch up, 1 down, the way the
+    // wheel turns also under natural scrolling (inverted); 0 until a notch.
+    component Notches: Timer {
+        property real sum: 0
 
-    // Up: the previous workspace, down: the next, the way the wheel turns
-    // also under natural scrolling (inverted). After a step the deltas of
-    // workspaceScrollGap are dropped.
+        function step(event: var): int {
+            if (running)
+                return 0;
+            const d = event.angleDelta.y * (event.inverted ? -1 : 1);
+            // A turn the other way starts over
+            if (d * sum < 0)
+                sum = 0;
+            sum += d;
+            if (Math.abs(sum) < 120)
+                return 0;
+            const notch = sum > 0 ? -1 : 1;
+            sum = 0;
+            restart();
+            return notch;
+        }
+    }
+
+    // Up: the previous workspace, down: the next
     function scrolled(event: WheelEvent): void {
-        if (wheelGap.running)
-            return;
-        const d = event.angleDelta.y * (event.inverted ? -1 : 1);
-        // A turn the other way starts over
-        if (d * wheelSum < 0)
-            wheelSum = 0;
-        wheelSum += d;
-        if (Math.abs(wheelSum) < 120)
-            return;
-        const step = wheelSum > 0 ? -1 : 1;
-        wheelSum = 0;
-        wheelGap.restart();
-        stepWorkspace(step);
+        const step = workspaceNotches.step(event);
+        if (step !== 0)
+            stepWorkspace(step);
+    }
+
+    // Up: the previous keyboard layout, down: the next
+    function layoutScrolled(event: WheelEvent): void {
+        const step = layoutNotches.step(event);
+        if (step !== 0)
+            Compositor.switchLayout(step);
     }
 
     // Focuses the workspace before (-1) or after (1) the active one among
@@ -109,10 +127,16 @@ IslandView {
             Compositor.focusWorkspace(all[j].id);
     }
 
-    Timer {
-        id: wheelGap
+    Notches {
+        id: workspaceNotches
 
         interval: Theme.workspaceScrollGap
+    }
+
+    Notches {
+        id: layoutNotches
+
+        interval: Theme.layoutScrollGap
     }
 
     // The centre zone stays centred, so the wider side sets the width on both sides
@@ -124,15 +148,17 @@ IslandView {
     readonly property bool captioned: Caption.active
 
     // "Workspace 3": the number a compositor names it by (Hyprland's default
-    // names), else its place among the dots; a named workspace's name comes
-    // as the detail
+    // names), else its place among the output's workspaces (also counting
+    // ones workspaces.empty hides); the detail is a named
+    // workspace's name and its windows: "2 windows", "1 window", "empty"
     function workspaceName(ws: var, index: int): string {
         const name = ws.name ?? "";
-        return "Workspace " + (/^\d+$/.test(name) ? name : index + 1);
+        return "Workspace " + (/^\d+$/.test(name) ? name : (ws.place ?? index + 1));
     }
-    function workspaceDetail(ws: var): string {
+    function workspaceDetail(ws: var, windows: int): string {
         const name = ws.name ?? "";
-        return /^\d+$/.test(name) ? "" : name;
+        const count = windows === 0 ? "empty" : windows === 1 ? "1 window" : windows + " windows";
+        return /^\d+$/.test(name) || name === "" ? count : name + " · " + count;
     }
 
     // "3 h 10 min", "40 min", "2 h"
@@ -455,7 +481,7 @@ IslandView {
 
                 hovered: workspace !== null
                 name: workspace ? root.workspaceName(workspace, index) : ""
-                detail: workspace ? root.workspaceDetail(workspace) : ""
+                detail: workspace ? root.workspaceDetail(workspace, Compositor.windowCount(workspace.id)) : ""
             }
         }
     }
@@ -481,12 +507,45 @@ IslandView {
         }
     }
 
-    // The keyboard layout: not built yet, shows nothing
+    // The keyboard layout's short name ("EN"), with more than one layout
+    // (bar.layout "auto"). A click: the next layout; the wheel: the next or
+    // previous one.
     Component {
         id: layoutPart
 
-        Item {
-            readonly property bool shown: false
+        Label {
+            id: layout
+
+            readonly property bool shown: Settings.bar.layout === "auto" && Compositor.layoutCount > 1
+
+            text: Compositor.layoutShort
+            color: layoutHover.hovered ? Theme.ink : Theme.inkDim
+            font.pixelSize: Theme.smallFontSize
+            font.weight: Font.DemiBold
+
+            HoverHandler {
+                id: layoutHover
+
+                margin: 4
+            }
+
+            TapHandler {
+                margin: 4
+                onTapped: Compositor.switchLayout(1)
+            }
+
+            WheelHandler {
+                target: null
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: event => root.layoutScrolled(event)
+            }
+
+            CaptionSource {
+                hovered: layoutHover.hovered
+                icon: Icons.keyboard
+                name: "Keyboard layout"
+                detail: Compositor.layoutName
+            }
         }
     }
 

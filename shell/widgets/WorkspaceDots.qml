@@ -1,11 +1,16 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 
 import qs.services
 import qs.theme
 
-// One dot per workspace on an output; the active one is a wider accent pill.
+// One dot per workspace on an output (Compositor.workspacesOn: with
+// workspaces.empty false only the ones with windows and the active one);
+// the active one is a wider accent pill. An urgent workspace's dot turns
+// ink and pulses once when it becomes urgent (Theme.pulseDuration: only
+// with full motion).
 Row {
     id: root
 
@@ -40,12 +45,22 @@ Row {
     Repeater {
         id: dots
 
-        model: root.workspaces
+        // Keyed by id: a workspace keeps its dot while its state changes
+        // (modelData follows), so the pulse and the width animation run on
+        // the same item
+        model: ScriptModel {
+            values: root.workspaces
+            objectProp: "id"
+        }
 
         Rectangle {
             id: dot
 
             required property var modelData
+            readonly property bool urgent: modelData.urgent
+
+            onUrgentChanged: if (urgent && Theme.pulseDuration > 0)
+                pulse.restart()
 
             anchors.verticalCenter: parent.verticalCenter
             width: dot.modelData.active ? root.activeWidth : root.dotSize
@@ -62,6 +77,26 @@ Row {
             Behavior on color {
                 ColorAnimation {
                     duration: Theme.quickDuration
+                }
+            }
+
+            // 1 -> 1.8 -> 1 over pulseDuration
+            SequentialAnimation {
+                id: pulse
+
+                NumberAnimation {
+                    target: dot
+                    property: "scale"
+                    to: 1.8
+                    duration: Theme.pulseDuration / 2
+                    easing.type: Easing.OutCubic
+                }
+                NumberAnimation {
+                    target: dot
+                    property: "scale"
+                    to: 1
+                    duration: Theme.pulseDuration / 2
+                    easing.type: Easing.InOutCubic
                 }
             }
 

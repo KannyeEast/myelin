@@ -29,7 +29,8 @@ decided.
   MPRIS, PipeWire, multi-monitor, animations, IPC. amane (Rust) was considered and dropped: no tray,
   multi-monitor unchecked.
 - **Compositors: niri and Hyprland**, both first-class, behind one small compositor layer: `services/Compositor.qml`
-  with the backends `Niri.qml` (niri's IPC socket) and `HyprlandIpc.qml` (Quickshell.Hyprland). The focused
+  with the backends `Niri.qml` (niri's IPC socket) and `HyprlandIpc.qml` (Quickshell.Hyprland; the keyboard
+  layouts over Hyprland's request socket, `j/devices` and `switchxkblayout`, no hyprctl). The focused
   window's title comes from `ToplevelManager.activeToplevel` (Quickshell.Wayland), which needs no backend.
   Everything else uses Wayland protocols both support (layer-shell, ext-session-lock, ext-idle-notify).
 - **Clean seams.** Each backend is its own component with a small, fixed interface the island uses, e.g.
@@ -148,8 +149,9 @@ decided.
   state that is on has one), hovering the top edge (the bar; `island.hover.open`), events (a peek). A state
   that is off (`island.states`, `vpn.enable`, `server.enable`) opens by none of them and closes when turned off. The bar's free space takes no clicks, only its
   parts: a workspace dot focuses its workspace and the wheel over the dots' zone steps to the previous or
-  next one (120 per notch, 150 ms apart), tray icons take their own clicks and wheel, `+n` opens the tray
-  list, the battery opens Power.
+  next one (120 per notch, 150 ms apart), the keyboard layout's name switches to the next layout on a click
+  and to the next or previous one on the wheel (the same notches), tray icons take their own clicks and
+  wheel, `+n` opens the tray list, the battery opens Power.
 - **Pinned vs hover-opened.** A state opened on purpose (IPC, a dock click, a click on a peek, a
   Bluetooth pairing request) is pinned. Hovering the top edge opens the bar unpinned: it takes no keyboard and
   closes 350 ms (`island.hover.closeDelay`) after the pointer leaves the island (bar, dock and an open
@@ -210,11 +212,14 @@ decided.
 
 ## States (from the design draft "Island Shell v2")
 
-1. Rest: thin notch at the top edge (16px), workspace dots only. Peek: a compact row in its place for one
-   event (see "How the island works")
+1. Rest: thin notch at the top edge (16px), workspace dots only (`workspaces.empty` false: only the ones
+   with windows and the active one; an urgent one's dot turns ink and pulses once). Peek: a compact row in
+   its place for one event (see "How the island works")
 2. Normal bar: workspaces, clock in the centre, tray and battery on the right, the battery at the outer edge
    after a 1 x 14 divider (the default zones, `bar.left/center/right`; `bar.battery`: only a laptop battery,
-   also a UPS, or none; the keyboard layout's slot before the tray is empty until it is built). The tray
+   also a UPS, or none; before the tray the keyboard layout's short name, `EN`, with more than one layout,
+   `bar.layout`: niri's layout names through xkeyboard-config's indicators (a JSON the package builds,
+   `services/Xkb.qml`, which the lock screen will reuse), Hyprland's layout codes). The tray
    draws its icons in the accent colour (`bar.tray.tint` accent, owner 2026-12-13; or mono: dim; a MultiEffect beside a hidden icon; not with the software
    renderer, which draws no shaders) and in colour under the pointer or while one asks for attention (an
    accent dot under it). It folds into a `+n` chip before the bar passes 60 % of the output, or past
@@ -226,7 +231,9 @@ decided.
    | wallpaper | notifications, power: the views of `shell/registry/Views.qml`; `dock.sections`; VPN and
    server only with `vpn.enable` / `server.enable`). Shown on hover; the keybind pins it. The centre is the
    island's only tooltip, the caption slot (design v2, `bar.caption`; `shell/island/Caption.qml`): 250 ms on a
-   dock icon, a workspace dot, the clock, the battery or a tray item names it there in place of the clock;
+   dock icon, a workspace dot ("Workspace 3 · 2 windows": `Compositor.windowCount`, niri from its window
+   events, Hyprland from Quickshell's toplevels per workspace), the clock, the keyboard layout ("Keyboard
+   layout · English (US)"), the battery or a tray item names it there in place of the clock;
    another item swaps at once, the clock returns 400 ms after the last hover, nothing resizes the bar
 3. Launcher: search apps, ranked by how often they are launched; their actions; a calculator (`=`) and
    a command runner (`$`, Shift+Enter). See "Launcher"
