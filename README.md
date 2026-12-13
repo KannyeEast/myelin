@@ -361,11 +361,23 @@ Files (they hold message texts: codes, chats). The folders are made 0700 and the
 ## Launcher
 
 `myelin ipc call island open launcher` (bind it to a key, see above) opens a search over the
-installed apps (their desktop entries; hidden ones left out). It matches the name first (its
-start, a word's start, anywhere, the letters in order, a small typo), then the generic name
-("browser"), keywords, desktop id, comment and categories, case and accents ignored. Apps
-launched often rank higher among similar matches, never above a much better one; an empty field
-lists the most launched first.
+installed apps (their desktop entries; hidden ones left out), case and accents ignored. The
+order, best first:
+
+1. the name is what is typed,
+2. the name starts with it,
+3. a word of the name starts with it,
+4. its letters in order in the name (`ffx` finds Firefox),
+5. the generic name ("browser"),
+6. the keywords (they match but are never shown),
+7. the desktop id or (from 3 letters on) the comment or the start of a category,
+8. the program the entry runs (its `Exec` line, past `env`, `flatpak run` and `VAR=value`),
+9. the start of a word of the name with a small typo (one edit, two from 8 letters on).
+
+Among apps that match equally well, the one with the higher frecency comes first: every launch
+counts, half as much after `launcher.frecency` days (14), so an app used a lot long ago gives
+way to one used this week. Then the one with more of its name typed (the shorter name), then by
+name. An empty field lists all apps by frecency.
 
 - Up/Down, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Enter starts the app and closes the
   island, Esc closes.
@@ -396,9 +408,11 @@ Apps that need a terminal (`Terminal=true`, e.g. htop) start in `launcher.termin
 installs it), which picks the terminal from `~/.config/xdg-terminals.list` (one desktop id per
 line, e.g. `Alacritty.desktop`): create that file if the system doesn't set one.
 
-How often each app was launched is kept in `$XDG_STATE_HOME/myelin/launcher-usage.json` (else
-`~/.local/state/myelin/`; folder 0700, file 600). Apps that are gone and weren't launched for 90
-days are dropped from it. A file that isn't valid JSON is never overwritten (a warning says so);
+Each app's frecency (a score, the time of that score, its last launch) is kept in
+`$XDG_STATE_HOME/myelin/launcher-usage.json` (else `~/.local/state/myelin/`; folder 0700, file
+600). A file with plain launch counts from an earlier version is read (each count becomes the
+score at the app's last launch) and written in the new form on the next launch. Apps that are
+gone and weren't launched for 90 days are dropped from it. A file that isn't valid JSON is never overwritten (a warning says so);
 delete it to start over.
 
 ## Clipboard
@@ -754,7 +768,7 @@ The defaults:
   },
   "launcher": {
     "terminal": ["xdg-terminal-exec"], "scope": true, "calculator": "prefix", "qalc": true,
-    "run": true, "tab": "mode", "maxResults": 50
+    "run": true, "tab": "mode", "maxResults": 50, "frecency": 14
   },
   "clipboard": {
     "watch": true, "history": "session", "maxItems": 750, "images": true, "maxImages": 50,
@@ -1026,6 +1040,8 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
 - `launcher.tab`: `"mode"` (Tab switches between apps, calculator and command, Shift+Tab back)
   or `"next"` (Tab and Shift+Tab move the selection like Down and Up).
 - `launcher.maxResults`: most apps listed (at least 1).
+- `launcher.frecency`: days after which a launch counts half as much in the order of the apps
+  (at least 1; see Launcher).
 - `clipboard.watch`: the shell stores what is copied (see Clipboard); `false` stores nothing
   new, the panel still shows what is kept.
 - `clipboard.history`: `"session"` (until logout, in RAM) or `"persistent"` (on disk, across
@@ -1219,7 +1235,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   package builds from xkeyboard-config with `nix/xkb-layouts.py`; run from the repo, the first two
   letters); `Spectrum` runs cava (with `cava.conf`) for the synth;
   `Bluez` is Bluetooth (the name `Bluetooth` is Quickshell's singleton); `Apps` is the launcher's
-  search and ranking (with `AppUsage`, its usage file), `Launch` starts apps and commands in
+  search and ranking (with `Match.js`, the matching, and `AppUsage`, the frecency file), `Launch` starts apps and commands in
   their own scope, `Calculator` (with `Calc.js`) the launcher's calculator; `Notifications` is the
   notification server (queue, Do not disturb, mutes, history), with `NotificationEntry` (one
   notification) and `NotificationStore` (its files and image cache); `Clipboard` is the

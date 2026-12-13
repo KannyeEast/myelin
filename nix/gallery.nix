@@ -104,7 +104,7 @@ writeShellApplication {
     else
       echo '{}' > "$run/config/myelin/settings.json"
     fi
-    # The launcher's "most launched" order
+    # The launcher's frecency order
     cp "$cfg/gallery/launcher-usage.json" "$run/state/myelin/launcher-usage.json"
     chmod -R u+w "$run"
 

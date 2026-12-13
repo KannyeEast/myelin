@@ -368,7 +368,10 @@ Singleton {
                 // selection like Down and Up
                 tab: "mode",
                 // Most results listed
-                maxResults: 50
+                maxResults: 50,
+                // Days after which a launch counts half as much in the
+                // order of the apps (at least 1)
+                frecency: 14
             },
             clipboard: {
                 // The shell keeps the history itself (cliphist + wl-paste);
@@ -719,6 +722,9 @@ Singleton {
             "launcher.maxResults": {
                 min: 1,
                 integer: true
+            },
+            "launcher.frecency": {
+                min: 1
             },
             "clipboard.history": {
                 oneOf: ["session", "persistent"]

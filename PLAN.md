@@ -356,7 +356,7 @@ decided.
    events, Hyprland from Quickshell's toplevels per workspace), the clock, the keyboard layout ("Keyboard
    layout · English (US)"), the battery or a tray item names it there in place of the clock;
    another item swaps at once, the clock returns 400 ms after the last hover, nothing resizes the bar
-3. Launcher: search apps, ranked by how often they are launched; their actions; a calculator (`=`) and
+3. Launcher: search apps, ranked by how well they match, then by frecency; their actions; a calculator (`=`) and
    a command runner (`$`, Shift+Enter). See "Launcher"
 4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume with mute, a brightness slider
    per display and one for the keyboard light (see "Brightness");
@@ -470,11 +470,22 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 - Built: `services/Apps.qml` over Quickshell's DesktopEntries (Type=Application, not Hidden/NoDisplay,
   rescanned live). A search index (lowercase, accents dropped) is built once per scan, not per keystroke;
   items stay the same objects, so the list (a ListView over a ScriptModel compared by identity) keeps its
-  rows while typing. Ranking: name (whole, start, word start, inside, letters in order, a typo of one edit,
-  two from 8 letters), then generic name, keywords, desktop id, comment (3+ letters), categories. Usage adds
-  a bonus capped at 150, below the 300 between a name-start and a name-inside match, so frequency reorders
-  similar matches only. Empty query: most launched, then by name; `launcher.maxResults` rows.
-- Usage counts (`services/AppUsage.qml`): `launcher-usage.json` in the state folder, 0700/600 like the
+  rows while typing. Matching lives in `services/Match.js`: tiers, best first: the name is the query, it starts
+  with the query, a word of the name starts with it, its letters in order (fuzzy), generic name, keywords (match,
+  never shown), desktop id / comment (3+ letters) / a category's start (3+ letters), the Exec basename
+  (`entry.command`, past `VAR=value`, `env` with its options and `flatpak run` with its options), a typo of
+  the start of a name word (one edit, two from 8 letters) last. Ties: frecency, then the typed share of the
+  name (shorter name first), then the name. Empty query: frecency, then name; `launcher.maxResults` rows.
+  OnlyShowIn is not applied (Quickshell 0.3.2 doesn't expose it).
+- Lit letters: texts are folded one character at a time (NFD, marks dropped, lowercase) and each folded
+  character keeps the [from, to) of the original it came from, so a match maps back even where folding
+  changes the length (decomposed accents, Hangul). `Apps.ranges(keys, query)` gives { name, generic }
+  ranges in the original texts: the name's run (start, word start, inside) or each fuzzy letter, else the
+  generic name's run. Computed per row from (item.keys, query), never stored on the items.
+- Frecency (`services/AppUsage.qml`): per app { score, at, lastUsed, name }; value(now) = score x
+  2^(-(now - at) / H), H = `launcher.frecency` days (14, at least 1); a launch sets score = value(now) + 1,
+  at = now (even when the stored `at` lies ahead). A version 1 file ({ count, lastUsed }) is read as score =
+  count at lastUsed and written as version 2; times ahead of now are read as now. `launcher-usage.json` in the state folder, 0700/600 like the
   notification files. Never written before it was read (a launch before that is merged afterwards); an
   empty file is a fresh start; broken JSON or another format is never overwritten. Pruning only on save
   and only for ids missing from a non-empty app list that weren't launched for 90 days. Actions count for

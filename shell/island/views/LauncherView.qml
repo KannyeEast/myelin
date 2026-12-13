@@ -12,8 +12,8 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// Launcher: type to search apps (best match first; an empty field lists the
-// most launched), Enter starts the selected one and closes the island.
+// Launcher: type to search apps (best match first; an empty field lists them
+// by frecency), Enter starts the selected one and closes the island.
 // Up/Down, Ctrl+N/Ctrl+P and PageUp/PageDown move; Right (or a click on ›)
 // lists the app's actions ("New private window"), Left or Esc goes back.
 // "=" starts a calculation (Enter copies the result), "$" a command to run;

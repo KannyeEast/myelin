@@ -24,6 +24,7 @@ Singleton {
                 genericName: a.generic ?? "",
                 icon: a.icon ?? "",
                 comment: a.comment ?? "",
+                command: a.command ?? [],
                 keywords: a.keywords ?? [],
                 categories: a.categories ?? [],
                 actions: (a.actions ?? []).map(x => ({

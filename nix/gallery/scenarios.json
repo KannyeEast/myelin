@@ -334,7 +334,7 @@
     { "name": "bar/dock-vpn-server-down", "desc": "VPN disconnected (muted shield) and Server unreachable (red).", "settings": { "vpn": { "enable": true }, "server": { "enable": true } }, "world": { "vpn": { "connected": false }, "server": { "reachable": false } }, "steps": [["open", "bar"]] },
     { "name": "bar/context", "desc": "Full screen: the bar and dock over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "bar"]] },
 
-    { "name": "launcher/empty", "desc": "Launcher just opened: focused search field with caret, the most launched apps first, count \"n / total\".", "steps": [["open", "launcher"]] },
+    { "name": "launcher/empty", "desc": "Launcher just opened: focused search field with caret, the most used apps first (frecency), count \"n / total\".", "steps": [["open", "launcher"]] },
     { "name": "launcher/light", "desc": "The launcher in GNOME's light style: the field's glyph in the accent ink, hints and counts in the muted ink.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "steps": [["open", "launcher"]] },
     { "name": "launcher/query", "desc": "A query (\"fi\"): best matches first, generic names right.", "steps": [["open", "launcher"], ["type", "fi"]] },
     { "name": "launcher/query-one", "desc": "A query with one match.", "steps": [["open", "launcher"], ["type", "inksc"]] },
