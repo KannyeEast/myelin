@@ -754,6 +754,7 @@ PanelView {
                     visible: device.modelData.batteryAvailable
                     text: Math.round(device.modelData.battery * 100) + "%"
                     color: Theme.inkDim
+                    tabular: true
                     font.pixelSize: Theme.smallFontSize
                 },
                 Button {

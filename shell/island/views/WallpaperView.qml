@@ -208,6 +208,7 @@ PanelView {
         Label {
             color: Theme.inkMuted
             font.pixelSize: Theme.smallFontSize
+            tabular: true
             text: `${root.selected + 1} / ${root.items.length}`
         }
     }
@@ -227,6 +228,7 @@ PanelView {
         Layout.leftMargin: 4
         visible: root.items.length > 0
         color: Theme.inkMuted
+        mono: true
         font.pixelSize: Theme.tinyFontSize
         text: "←/→ move · Enter sets · Esc closes"
     }

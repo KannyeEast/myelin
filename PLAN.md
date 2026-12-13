@@ -8,7 +8,8 @@ decided.
 
 - Generic: it runs on any machine. Everything specific to one machine or one person (monitor names, servers,
   VPN provider, colours, fonts, times) is a setting, set by the user's dotfile or Nix config, never in this
-  repo. Built-in defaults are only a starting point (fonts default to the generic `sans-serif`/`monospace`).
+  repo. Built-in defaults are only a starting point (the fonts default to Adwaita Sans and Adwaita Mono,
+  which come with the package; see "Fonts" under Decided).
 - Behaviour is a setting too. Where the owner picks between ways something can work (how long a peek shows,
   queue or replace, how long history keeps things, Do-not-disturb), the pick is the default and the other
   ways stay selectable through settings.
@@ -64,7 +65,19 @@ decided.
   icons and order (`dock.items`), hidden tray items (`tray.hide`), hover opening and its delays
   (`island.hover.*`) and the low-battery threshold (`battery.low`) are settings; the defaults are the look
   before. Theme sizes and timings come in a later round.
-- **Fonts:** the island's own text uses the monospace font setting. The UI font setting is for the other apps.
+- **The look: GNOME's by default.** Adwaita Sans, section labels as sentence-case bold headings
+  (`theme.labels`), a hairline between bar and dock (`island.separator`), Adwaita's popover shadow with
+  a 1 px dark outline; the colour set is `theme.source` (`"gnome"`: GNOME's colours, not read yet, the
+  palette until then; `"palette"`: the palette and the classic shadow) and `theme.mode`. The earlier
+  look stays as option values (README, "the classic look").
+- **Fonts:** the island's text uses `fonts.ui` (Adwaita Sans); `fonts.mono` (Adwaita Mono) only code,
+  commands and keys (the launcher's command and calculator rows, key hints). Numbers that change
+  (the clock, percentages, counts, times) have tabular digits (`Label.tabular`), so they don't jitter.
+  The package brings adwaita-fonts for the shell only: its wrapper sets `FONTCONFIG_FILE` to a
+  fonts.conf of its own that includes `/etc/fonts/fonts.conf` (the user's fonts and settings) and
+  adds the fonts' folder; launched apps get the session's value back. Not a QML FontLoader (it
+  registers only a file's first face, so the variable Adwaita Sans' bold would be faked) and not
+  nixpkgs' makeFontsConf (it leaves out `/etc/fonts`, the user's fonts).
 - Sizes and motion come from the design draft and live in `shell/theme/Theme.qml`.
 - **No media peek.** A peek on a track change was built and dropped (owner, 2026-12-10): not even worth an
   option, an exception to "behaviour is a setting". The media state shows the track.
@@ -124,7 +137,7 @@ decided.
   Island.qml hands to Theme (`outputWidth`/`outputHeight`): bar <= 60 % of the width (the tray
   folds into `+n` to keep it; other parts too wide still widen it), panel content <= 55 % of the height, peeks <= 40 % of the width. The panel is
   clamp(480, 0.9 x bar, 600), never wider than the bar, and keeps its width while panels switch.
-  `island.scale` waits until the views' size literals are gone (D5).
+  `island.scale` waits until the views' size literals are Theme tokens.
 - **Dock sections as a list (owner, 2026-12-12).** `dock.sections` is a list of `{ name, items }`, not the
   design's `"dock": { "find": [...] }` object: lists keep their order through the settings merge and Nix's
   JSON, objects don't, and `dock` keeps room for `dock.media` / `dock.badges`. `dock.items` (the old flat
@@ -271,8 +284,8 @@ rest notch and peeks hang from the top edge with concave fillets; the bar floats
 corners round, and the fillets shrink away as it leaves the edge. The dock is a lip of the bar with concave
 shoulders; with a panel the lip is the panel's width and holds the panel in a sunken frame that rises into a
 tab around the open panel's dock icon (that icon has no hover disc, its glyph takes the accent). A line
-(`island.separator`) parts bar and dock. One shadow for all of it: a blurred copy of the outline beside it,
-never a `layer.effect` (the software renderer, used by the gallery, then draws nothing). The path is a function
+(`island.separator`) parts bar and dock. One shadow for all of it: a blurred copy of the outline beside it
+(with `theme.source` "gnome" also a 1 px dark outline around the shape), never a `layer.effect` (the software renderer, used by the gallery, then draws nothing). The path is a function
 of a few animated numbers in `IslandBody` (header size and position, corner radius, lip width and depth, frame
 height, tab position and rise); the lip is clamped to the header, so the outline never crosses itself.
 
@@ -370,7 +383,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   the NixOS module installs); actions follow their app's Terminal key.
 - Environment: the package's wrapper and Quickshell's prefix (not set) Qt plugin and QML paths,
   `XDG_DATA_DIRS` and `PATH`; unsetting them would also wipe the session's own values (qt6ct, icon
-  themes). So the wrapper's first line saves them as `MYELIN_ORIG_<name>` (only where set, so unset and
+  themes). The wrapper also sets `FONTCONFIG_FILE` (the shell's own fonts, see "Fonts"). So the wrapper's first line saves them as `MYELIN_ORIG_<name>` (only where set, so unset and
   empty stay apart; `MYELIN_ORIG=1` marks the snapshot), and a launch restores each (unset where it was
   unset) and drops the `MYELIN_ORIG*` variables and `QS_CONFIG_PATH`. A run from source has no snapshot
   and leaves them as they are.

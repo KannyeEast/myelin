@@ -252,6 +252,8 @@ PanelView {
         Label {
             Layout.fillWidth: true
             color: Theme.inkMuted
+            // Key hints in the mono font; the "not recording" note not
+            mono: root.config.watch
             font.pixelSize: Theme.tinyFontSize
             text: !root.config.watch ? "Not recording: clipboard.watch is off" : root.paste ? "Enter pastes · Shift+Enter copies · Alt+P pins · Shift+Del deletes" : "Enter copies · Shift+Enter pastes · Alt+P pins · Shift+Del deletes"
         }

@@ -97,6 +97,7 @@ IslandView {
             visible: root.isLevel
             text: root.muted ? "Muted" : Math.round((root.info.level ?? 0) * 100) + "%"
             color: Theme.inkDim
+            tabular: true
             font.pixelSize: Theme.smallFontSize
         }
 

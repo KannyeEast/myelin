@@ -266,6 +266,8 @@ PanelView {
             selected: index === root.selected
             // A calculation still running or failed
             muted: kind === "calc" && Calculator.result === "" || kind === "auto" && !(root.autoCalc?.ok ?? false)
+            // A command or a calculation: code, in the mono font
+            mono: kind === "run" || kind === "calc" || kind === "auto"
             title: {
                 switch (kind) {
                 case "app":
@@ -303,9 +305,11 @@ PanelView {
             }
 
             trailing: [
+                // An app's generic name, or a key hint ("Enter copies")
                 Label {
                     visible: text !== ""
                     color: Theme.inkMuted
+                    mono: row.kind !== "app"
                     font.pixelSize: Theme.smallFontSize
                     textFormat: Text.PlainText
                     text: row.hint

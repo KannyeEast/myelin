@@ -16,10 +16,10 @@ import Quickshell.Io
 //
 // The launched program gets the environment the shell was started with, minus
 // what the package's wrapper added for the shell itself: nix/package.nix saves
-// QT_PLUGIN_PATH, NIXPKGS_QT6_QML_IMPORT_PATH, QML_IMPORT_PATH, XDG_DATA_DIRS
-// and PATH as MYELIN_ORIG_<name> (and MYELIN_ORIG=1) before its own and
-// Quickshell's wrapper prefix them; each is put back here, or unset where it
-// was unset. Without those (a run from source) the variables stay as they
+// QT_PLUGIN_PATH, NIXPKGS_QT6_QML_IMPORT_PATH, QML_IMPORT_PATH, XDG_DATA_DIRS,
+// PATH and FONTCONFIG_FILE as MYELIN_ORIG_<name> (and MYELIN_ORIG=1) before
+// its own and Quickshell's wrapper prefix or set them; each is put back here,
+// or unset where it was unset. Without those (a run from source) the variables stay as they
 // are. QS_CONFIG_PATH, which selects the shell's own config, is always
 // removed: a Quickshell app started from here would load myelin instead.
 //
@@ -27,8 +27,9 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // The variables nix/package.nix saves before its wrappers prefix them
-    readonly property list<string> wrapped: ["QT_PLUGIN_PATH", "NIXPKGS_QT6_QML_IMPORT_PATH", "QML_IMPORT_PATH", "XDG_DATA_DIRS", "PATH"]
+    // The variables nix/package.nix saves before its wrappers prefix or set
+    // them (FONTCONFIG_FILE: the shell's own fonts.conf with its fonts)
+    readonly property list<string> wrapped: ["QT_PLUGIN_PATH", "NIXPKGS_QT6_QML_IMPORT_PATH", "QML_IMPORT_PATH", "XDG_DATA_DIRS", "PATH", "FONTCONFIG_FILE"]
 
     // Tools on PATH, found once at start (`tools` below). Until then the
     // launch assumes systemd-run is there.

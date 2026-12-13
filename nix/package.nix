@@ -14,6 +14,7 @@
   gnugrep,
   ddcutil,
   kdePackages,
+  adwaita-fonts,
   myelin-plugin,
 }:
 
@@ -46,9 +47,19 @@ stdenvNoCC.mkDerivation {
   # services/Lock.qml); Qt reads it, Quickshell adds no import paths of its
   # own.
   #
+  # The island's default fonts (fonts.ui "Adwaita Sans", fonts.mono "Adwaita
+  # Mono") come with the package and are found by the shell only: the
+  # wrapper points FONTCONFIG_FILE at etc/fonts/fonts.conf, which includes the
+  # system's /etc/fonts/fonts.conf (the user's fonts and settings) and adds
+  # adwaita-fonts' folder. Not a QML FontLoader: that registers only the
+  # first face of a font file, and Adwaita Sans is a variable font whose
+  # bold and semibold are named instances in the same file (they would be
+  # faked by smearing the regular). A session that sets its own
+  # FONTCONFIG_FILE loses it inside the shell.
+  #
   # The first line saves the variables this wrapper and Quickshell's own one
-  # (which runs after it) prefix, as MYELIN_ORIG_<name>, set only where the
-  # variable was set (so unset and empty stay apart), plus MYELIN_ORIG=1.
+  # (which runs after it) prefix or set, as MYELIN_ORIG_<name>, set only where
+  # the variable was set (so unset and empty stay apart), plus MYELIN_ORIG=1.
   # Apps the launcher starts get them back (services/Launch.qml); otherwise
   # they would inherit the shell's Qt plugin and QML paths, and a Qt app
   # could load plugins of another Qt build.
@@ -62,9 +73,20 @@ stdenvNoCC.mkDerivation {
     python3 ${./xkb-layouts.py} $out/share/myelin/services/xkb-layouts.json \
       ${xkeyboard-config}/share/X11/xkb/rules/evdev.xml \
       ${xkeyboard-config}/share/X11/xkb/rules/evdev.extras.xml
+    mkdir -p $out/etc/fonts
+    cat > $out/etc/fonts/fonts.conf <<EOF
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+      <dir>${adwaita-fonts}/share/fonts</dir>
+      <cachedir prefix="xdg">fontconfig</cachedir>
+    </fontconfig>
+    EOF
     makeWrapper ${lib.getExe' quickshell "quickshell"} $out/bin/myelin \
-      --run 'export MYELIN_ORIG=1; for v in QT_PLUGIN_PATH NIXPKGS_QT6_QML_IMPORT_PATH QML_IMPORT_PATH XDG_DATA_DIRS PATH; do if [ -n "''${!v+set}" ]; then export "MYELIN_ORIG_$v=''${!v}"; fi; done' \
+      --run 'export MYELIN_ORIG=1; for v in QT_PLUGIN_PATH NIXPKGS_QT6_QML_IMPORT_PATH QML_IMPORT_PATH XDG_DATA_DIRS PATH FONTCONFIG_FILE; do if [ -n "''${!v+set}" ]; then export "MYELIN_ORIG_$v=''${!v}"; fi; done' \
       --set QS_CONFIG_PATH $out/share/myelin \
+      --set FONTCONFIG_FILE $out/etc/fonts/fonts.conf \
       --prefix PATH : ${
         lib.makeBinPath [
           cava

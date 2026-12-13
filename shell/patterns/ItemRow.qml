@@ -14,7 +14,8 @@ import qs.widgets
 // the selection fill. A click emits `clicked`, a right or middle click
 // `secondaryClicked` with its button; a click on a control in the row is the
 // control's own (controls grab the press). `muted` dims the
-// title (a result still pending). Disabled: dimmed, no clicks.
+// title (a result still pending); `mono` sets it in the mono font (a command,
+// a calculation). Disabled: dimmed, no clicks.
 //
 // Named ItemRow, not Row: a view importing qs.patterns would get it in
 // place of QtQuick's Row.
@@ -25,6 +26,7 @@ Rectangle {
     property string subtitle: ""
     property bool selected: false
     property bool muted: false
+    property bool mono: false
     property alias lead: leadBox.data
     property alias tag: tagRow.data
     property alias trailing: trailingRow.data
@@ -106,6 +108,7 @@ Rectangle {
                     visible: root.title !== ""
                     text: root.title
                     textFormat: Text.PlainText
+                    mono: root.mono
                     color: root.muted ? Theme.inkMuted : Theme.ink
                 }
 

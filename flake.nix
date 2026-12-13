@@ -120,6 +120,12 @@
           island = {
             closeDelay = 5000;
             hover.open = false;
+            separator = "groove";
+          };
+          theme = {
+            source = "palette";
+            mode = "auto";
+            labels = "caps";
           };
           bar = {
             right = [
@@ -136,7 +142,11 @@
           };
           workspaces.empty = false;
           tray.hide = [ ];
-          fonts.size = 13;
+          fonts = {
+            size = 13;
+            ui = "JetBrains Mono";
+            mono = "JetBrains Mono";
+          };
           dock.sections = [
             {
               name = "find";
@@ -170,6 +180,8 @@
             island.hover.openDelay = -1;
             island.opacity = 0.5;
             palette.accent = "not a colour";
+            theme.source = "wallpaper";
+            theme.labels = "small";
           };
           expectedBuilderLogEntries = [
             "programs.myelin.settings has problems:"
@@ -181,6 +193,8 @@
             "island.hover.openDelay should be at least 0, not -1"
             "island.opacity should be at least 0.8, not 0.5"
             "palette.accent is not a colour: not a colour"
+            ''theme.source should be one of "gnome", "palette", not "wallpaper"''
+            ''theme.labels should be one of "heading", "caps", not "small"''
           ];
         };
       });

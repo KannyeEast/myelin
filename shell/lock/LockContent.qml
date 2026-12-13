@@ -105,6 +105,7 @@ Item {
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Clock.time
+                tabular: true
                 font.pixelSize: Theme.lockClockSize
             }
 

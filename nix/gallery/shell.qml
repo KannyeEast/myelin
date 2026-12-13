@@ -464,7 +464,7 @@ ShellRoot {
 
             visible: false
             text: "x"
-            font.family: Theme.font
+            font.family: Theme.monoFont
         }
 
         Text {
@@ -472,7 +472,7 @@ ShellRoot {
 
             visible: false
             text: "x"
-            font.family: Settings.fonts.ui
+            font.family: Theme.font
         }
 
         // The screen of the scenarios; moves only to bring a hover target

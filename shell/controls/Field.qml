@@ -154,6 +154,7 @@ FocusScope {
             visible: root.countText !== ""
             text: root.countText
             color: Theme.inkMuted
+            tabular: true
             font.pixelSize: Theme.smallFontSize
         }
 

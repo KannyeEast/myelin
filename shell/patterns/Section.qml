@@ -4,9 +4,10 @@ import QtQuick.Layouts
 import qs.theme
 import qs.widgets
 
-// A section: its label (upper case, small, spaced, inkMuted; the gaps of
-// Theme.sectionGapAbove and sectionGapBelow around it, none above with
-// `first`), optional `trailing` items on the label's line (e.g. "Clear
+// A section: its label (theme.labels: a bold heading in ink at the body
+// size, the title as written, in sentence case; or with "caps" upper case,
+// small, letter-spaced, inkMuted; the gaps of Theme.sectionGapAbove and
+// sectionGapBelow around it, none above with `first`), optional `trailing` items on the label's line (e.g. "Clear
 // all") and the content under it. Without content it is the label alone, for
 // a list whose rows follow it (a ListView, a Repeater).
 ColumnLayout {
@@ -31,12 +32,12 @@ ColumnLayout {
 
         Label {
             Layout.fillWidth: true
-            text: root.title.toUpperCase()
+            text: Theme.capsLabels ? root.title.toUpperCase() : root.title
             textFormat: Text.PlainText
-            color: Theme.inkMuted
-            font.pixelSize: Theme.tinyFontSize
-            font.weight: Font.DemiBold
-            font.letterSpacing: 0.12 * Theme.tinyFontSize
+            color: Theme.capsLabels ? Theme.inkMuted : Theme.ink
+            font.pixelSize: Theme.capsLabels ? Theme.tinyFontSize : Theme.fontSize
+            font.weight: Theme.capsLabels ? Font.DemiBold : Font.Bold
+            font.letterSpacing: Theme.capsLabels ? 0.12 * Theme.tinyFontSize : 0
         }
 
         RowLayout {

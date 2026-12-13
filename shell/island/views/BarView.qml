@@ -51,7 +51,8 @@ IslandView {
     // How many tray icons it draws; the tray list shows the others
     readonly property int trayCount: foldZone === "left" ? leftZone.trayCount : foldZone === "center" ? centerZone.trayCount : foldZone === "right" ? rightZone.trayCount : 0
     // The widest the +n chip gets: its text with as many digits as the tray
-    // has items (the bar's font is monospace)
+    // has items (tabular digits: every count with that many digits is as
+    // wide)
     readonly property real chipReserve: Math.ceil(chipMetrics.advanceWidth) + 2 * Theme.chipPadding
 
     Binding {
@@ -65,6 +66,7 @@ IslandView {
 
         font.family: Theme.font
         font.pixelSize: Theme.tinyFontSize
+        font.features: Theme.tabularDigits
         text: "+" + Tray.shown.length
     }
 
@@ -493,6 +495,7 @@ IslandView {
             readonly property bool shown: true
 
             text: Clock.bar
+            tabular: true
             font.weight: Font.DemiBold
 
             HoverHandler {
@@ -590,6 +593,7 @@ IslandView {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Math.round(Power.batteryLevel * 100) + "%"
                 color: battery.tint
+                tabular: true
                 font.pixelSize: Theme.smallFontSize
             }
         }
@@ -647,6 +651,7 @@ IslandView {
                     anchors.centerIn: parent
                     text: "+" + chip.more
                     color: chipHover.hovered ? Theme.ink : Theme.inkDim
+                    tabular: true
                     font.pixelSize: Theme.tinyFontSize
                 }
 

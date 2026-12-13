@@ -95,6 +95,7 @@ PanelView {
                 visible: Media.timed
                 text: root.clock(seekBar.dragging ? seekBar.shown * Media.length : Media.elapsed) + " / " + root.clock(Media.length)
                 color: Theme.inkMuted
+                tabular: true
                 font.pixelSize: Theme.smallFontSize
             }
         }

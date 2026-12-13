@@ -89,14 +89,17 @@ ColumnLayout {
             text: root.valueText
             elide: Text.ElideNone
             color: Theme.inkDim
+            tabular: true
             font.pixelSize: Theme.smallFontSize
 
-            // The value's room doesn't change with it, so the slider holds still
+            // The value's room doesn't change with it, so the slider holds
+            // still (with tabular digits "100%" is narrower than "Muted")
             TextMetrics {
                 id: widest
 
                 font.family: Theme.font
                 font.pixelSize: Theme.smallFontSize
+                font.features: Theme.tabularDigits
                 text: "Muted"
             }
         }

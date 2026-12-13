@@ -27,8 +27,8 @@ programs.myelin.enable = true;
 This installs `myelin` (and `notify-send`, from libnotify, `xdg-terminal-exec` for the
 launcher's terminal apps and `xdg-open` for links in notifications; the package itself brings
 cava, qalc, and cliphist, wl-clipboard and wtype for the clipboard history, the Qt image
-plugins for webp, tiff, avif, jxl and heif wallpapers, and ddcutil for external monitors'
-brightness) and runs it as a systemd user service in the graphical session
+plugins for webp, tiff, avif, jxl and heif wallpapers, ddcutil for external monitors'
+brightness, and the Adwaita Sans and Adwaita Mono fonts, for the shell only) and runs it as a systemd user service in the graphical session
 (`graphical-session.target`, restarted on a crash, logs in `journalctl --user -u myelin`). The
 service keeps the system's `PATH`, so `nmcli`, `loginctl`, `systemctl` and `busctl` match the
 running system. It also turns on `hardware.i2c.enable` (access to `/dev/i2c-*` for ddcutil, see
@@ -283,7 +283,7 @@ Every launch runs in a systemd scope of its own under `app.slice` (`systemd-run 
 --scope`, unit `app-myelin-<desktop id>-<random>.scope`), so apps outlive a restart or crash of
 the shell; links from notifications start the same way. The app gets the environment the shell
 was started with, without what the package's wrapper adds for the shell itself (Qt plugin and
-QML paths, `XDG_DATA_DIRS`, `PATH`, `QS_CONFIG_PATH`). Without `systemd-run` apps start as the
+QML paths, `XDG_DATA_DIRS`, `PATH`, `FONTCONFIG_FILE`, `QS_CONFIG_PATH`). Without `systemd-run` apps start as the
 shell's children and end with it (a warning in the log). The log lists every launch's command
 line.
 
@@ -580,7 +580,8 @@ The defaults:
     "text": "#a5b6cf", "textBright": "#e6e8ee", "accent": "#8aa2ff", "urgent": "#ff6b7a",
     "green": "#95d3af", "yellow": "#f1d8a5", "magenta": "#c79bf0", "cyan": "#98d3ee"
   },
-  "fonts": { "ui": "sans-serif", "uiSize": 11, "mono": "monospace", "monoSize": 11, "size": 12 },
+  "fonts": { "ui": "Adwaita Sans", "uiSize": 11, "mono": "Adwaita Mono", "monoSize": 11, "size": 12 },
+  "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
   "bluetooth": { "agent": true },
   "island": {
     "states": [
@@ -590,7 +591,7 @@ The defaults:
     "closeDelay": 3000,
     "restoreFocus": true,
     "peek": { "volume": 1500, "brightness": 1500, "keyboard": 1500 },
-    "separator": "auto", "shadow": true, "opacity": 0.97, "radius": 1,
+    "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
     "motion": "full", "speed": 1,
     "fullscreen": { "hide": true, "notifications": "wait" }
   },
@@ -652,10 +653,25 @@ The defaults:
 }
 ```
 
+The defaults are a GNOME look: Adwaita Sans, sentence-case bold headings, a hairline between bar
+and dock, Adwaita's shadow. The classic look (a monospace font, the palette's colours with a softer
+shadow, small upper-case labels, a groove between bar and dock) is these values:
+
+```json
+{
+  "fonts": { "ui": "JetBrains Mono" },
+  "theme": { "source": "palette", "labels": "caps" },
+  "island": { "separator": "groove" }
+}
+```
+
+JetBrains Mono doesn't come with myelin: any installed monospace font does.
+
 - `outputs.main`: the monitor that carries the island, by output name (e.g. `DP-1`) or a part of the
   model name. Empty: the largest monitor.
 - `palette.*`: the colours the shell's colour roles are made from (see "Colour roles" under
-  Develop); the views use only the roles.
+  Develop); the views use only the roles. They are the colour set of `theme.source` `"palette"`;
+  `"gnome"` takes GNOME's colours, which aren't read yet: until then the palette applies there too.
   - `palette.background`: panels, the rest and side notches, text on an accent fill, the lock screen.
   - `palette.surface`: the bar, peeks and dock, the inside of the lock screen's ring.
   - `palette.selection`: row highlight and hover.
@@ -667,12 +683,27 @@ The defaults:
   - `palette.green`: success, charging.
   - `palette.yellow`: warnings (no view uses it yet).
   - `palette.magenta`, `palette.cyan`: not used by the shell yet.
-- `fonts.mono`: the island's font.
+- `fonts.ui`: the island's font, for all its text but code, commands and keys.
+- `fonts.mono`: the font of code, commands and keys: the launcher's command and calculator
+  rows, key hints.
+  Adwaita Sans and Adwaita Mono come with myelin: the package's wrapper sets `FONTCONFIG_FILE` to
+  a fontconfig file of its own that includes the system's (`/etc/fonts/fonts.conf`, with the
+  user's fonts and settings) and adds them, so they are there for the shell only. A session that
+  sets its own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it back.
 - `fonts.size`: the island's font size in px (whole, 8 to 24), also its unit: everything that
   holds text grows with it (the bar's and rows' heights, dock items, panel widths, peeks);
-  secondary text is 1 px smaller, section labels and key hints 2 px. The lock screen and the
+  secondary text is 1 px smaller, small labels and key hints 2 px. The lock screen and the
   side notches keep their own sizes.
-- `fonts.ui`, `fonts.uiSize`, `fonts.monoSize`: not used by the shell yet.
+- `fonts.uiSize`, `fonts.monoSize`: not used by the shell yet.
+- `theme.source`: where the colour set comes from: `"gnome"` (GNOME's colours, not read yet: the
+  palette's for now; Adwaita's popover shadow, darker, with a 1 px dark outline) or `"palette"`
+  (the `palette.*` keys; the classic shadow, softer, without the outline).
+- `theme.mode`: `"auto"`, `"dark"` or `"light"`, for GNOME's light and dark styles (not read
+  yet). With `"palette"` it has no effect (the palette's own colours) and a value other than
+  `"auto"` gets a warning.
+- `theme.labels`: section labels (Output, Apps, Pinned, ...): `"heading"`, a bold heading in
+  sentence case at the text size, or `"caps"`, small, upper case and letter-spaced in the muted
+  text colour.
 - `bluetooth.agent`: the shell is BlueZ's pairing agent (codes, devices pairing from their side,
   service requests). `false` for a system that runs its own agent (e.g. blueman); without any
   agent only devices that need no code pair. Also off while `network` is left out of
@@ -707,10 +738,11 @@ The defaults:
 - `island.speed`: divides every duration of the island's motion, 0.5 to 2: `2` is twice as
   fast, `0.5` half as fast (the design calls it a multiplier; a speed that slows down when
   raised reads backwards).
-- `island.separator`: the line between the bar and the dock: `"groove"` (a dark line over a
-  light one), `"hairline"` (one faded line) or `"auto"` (the groove on a dark surface, the
+- `island.separator`: the line between the bar and the dock: `"hairline"` (one faded line),
+  `"groove"` (a dark line over a light one) or `"auto"` (the groove on a dark surface, the
   hairline on a light one).
-- `island.shadow`: the drop shadow under the island; `false`: none.
+- `island.shadow`: the drop shadow under the island (its look follows `theme.source`); `false`:
+  none.
 - `island.fullscreen.hide`: a fullscreen window hides the rest notch on its monitor (and a side
   monitor's notch).
 - `island.fullscreen.notifications`: while the notch is hidden, `"wait"` keeps notification peeks

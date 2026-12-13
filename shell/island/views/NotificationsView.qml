@@ -166,6 +166,7 @@ PanelView {
                         Layout.alignment: Qt.AlignRight
                         text: root.age(row.entry.time)
                         color: Theme.inkMuted
+                        tabular: true
                         font.pixelSize: Theme.tinyFontSize
                     }
 

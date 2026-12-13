@@ -29,6 +29,7 @@ Singleton {
                 // monitor that carries the island. Empty: the largest monitor.
                 main: ""
             },
+            // The colours of theme.source "palette"
             palette: {
                 background: "#0c0c12",
                 surface: "#1c1e27",
@@ -44,14 +45,28 @@ Singleton {
                 cyan: "#98d3ee"
             },
             fonts: {
-                ui: "sans-serif",
+                // The island's text; mono only for code, commands and keys
+                // (both come with the package)
+                ui: "Adwaita Sans",
                 uiSize: 11,
-                mono: "monospace",
+                mono: "Adwaita Mono",
                 monoSize: 11,
                 // The island's font size in px, also its unit: every size
                 // that holds text (bar and row heights, dock items, panel
                 // widths, peeks) follows it
                 size: 12
+            },
+            theme: {
+                // Where the colour set comes from: "gnome" (GNOME's colours,
+                // not read yet: the palette for now; Adwaita's shadow) or
+                // "palette" (the palette keys; the classic shadow)
+                source: "gnome",
+                // "auto", "dark" or "light": GNOME's light or dark style
+                // (not read yet); no effect with "palette"
+                mode: "auto",
+                // Section labels: "heading" (sentence case, bold) or "caps"
+                // (small, upper case, letter-spaced)
+                labels: "heading"
             },
             bluetooth: {
                 // The shell is BlueZ's pairing agent (PIN, passkey, confirm,
@@ -93,10 +108,11 @@ Singleton {
                     brightness: 1500,
                     keyboard: 1500
                 },
-                // The line between the bar and the dock: "groove" (a dark line
-                // over a light one), "hairline" (one faded line), "auto" (the
-                // groove on a dark surface, the hairline on a light one)
-                separator: "auto",
+                // The line between the bar and the dock: "hairline" (one
+                // faded line), "groove" (a dark line over a light one),
+                // "auto" (the groove on a dark surface, the hairline on a
+                // light one)
+                separator: "hairline",
                 // The drop shadow under the island
                 shadow: true,
                 // How opaque the bar, the dock and peeks are (0.8..1);
@@ -450,7 +466,7 @@ Singleton {
                 min: 0
             },
             "island.separator": {
-                oneOf: ["auto", "groove", "hairline"]
+                oneOf: ["hairline", "groove", "auto"]
             },
             "island.opacity": {
                 min: 0.8,
@@ -504,6 +520,15 @@ Singleton {
                 min: 8,
                 max: 24,
                 integer: true
+            },
+            "theme.source": {
+                oneOf: ["gnome", "palette"]
+            },
+            "theme.mode": {
+                oneOf: ["auto", "dark", "light"]
+            },
+            "theme.labels": {
+                oneOf: ["heading", "caps"]
             },
             "dock.sections": {
                 element: "object",
@@ -746,6 +771,7 @@ Singleton {
     readonly property string mainOutput: values.outputs.main
     readonly property var palette: values.palette
     readonly property var fonts: values.fonts
+    readonly property var theme: values.theme
     readonly property bool bluetoothAgent: values.bluetooth.agent
     readonly property var islandStates: values.island.states
     readonly property var hover: values.island.hover
@@ -992,6 +1018,8 @@ Singleton {
         values = mergeLayer(v, file, path, below);
         if (values.dock.sections.length > 0 && values.dock.items.length > 0)
             console.warn("settings: dock.items is ignored while dock.sections is set (dock.items is the old form of the dock)");
+        if (values.theme.source === "palette" && values.theme.mode !== "auto")
+            console.warn(`settings: theme.mode "${values.theme.mode}" has no effect with theme.source "palette" (the palette's own colours are used)`);
     }
 
     function mergeLayer(base: var, layer: var, name: string, below: string): var {

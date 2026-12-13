@@ -5,9 +5,10 @@ import Quickshell
 
 import qs.services
 
-// Look and motion. Colours and the font come from Settings (palette,
-// fonts.mono, fonts.size); sizes and motion from design v2 ("Tokens",
-// "Anatomy"). Sizes come in three kinds: font units (multiples of `unit`,
+// Look and motion. Colours, fonts and the look's variants come from
+// Settings (palette, fonts, theme, island.separator; IslandShape switches
+// the shadow on and off with island.shadow); sizes
+// and motion from design v2 ("Tokens", "Anatomy"). Sizes come in three kinds: font units (multiples of `unit`,
 // the font size: everything that holds text), logical px (radii, gaps,
 // borders, insets; radii times island.radius) and fractions of the output
 // (limits, never sizes).
@@ -57,7 +58,6 @@ Singleton {
     readonly property color divider: Qt.alpha(ink, 0.12)
     readonly property color hairline: Qt.alpha(ink, 0.08)
     readonly property color dotIdle: Qt.alpha(ink, 0.36)
-    readonly property color shadow: Qt.rgba(0, 0, 0, 0.55)
     // The line between the bar and the dock (island.separator): the
     // hairline; the groove's dark line and the lighter one under it
     readonly property color separatorHairline: Qt.alpha(ink, 0.14)
@@ -75,16 +75,27 @@ Singleton {
     readonly property color badSoft: Qt.alpha(bad, 0.12)
     readonly property color badBorder: Qt.alpha(bad, 0.30)
 
-    // The family and the size from the settings (fonts.mono, fonts.size),
-    // not fonts.monoSize (that is the terminal's size, for a theme export
-    // later). Body text, secondary text, section labels and key hints.
-    readonly property string font: Settings.fonts.mono
+    // The families and the size from the settings (fonts.ui, fonts.mono,
+    // fonts.size), not fonts.uiSize or fonts.monoSize (other apps' sizes,
+    // for a theme export later). `font` is the island's text; `monoFont`
+    // only code, commands and keys (Label's `mono`). Then the sizes of body
+    // text, secondary text, small labels and key hints.
+    readonly property string font: Settings.fonts.ui
+    readonly property string monoFont: Settings.fonts.mono
+    // The font features of a number that changes (Label's `tabular`, and
+    // the metrics that measure one): tabular digits, all as wide as "0"
+    readonly property var tabularDigits: ({
+            "tnum": 1
+        })
     readonly property int fontSize: unit
     readonly property int smallFontSize: unit - 1
     readonly property int tinyFontSize: unit - 2
     // The font unit: sizes that hold text are multiples of it (design v2
     // "Units"); the design's numbers are at 12
     readonly property int unit: Settings.fonts.size
+    // Section labels (theme.labels): sentence-case bold headings, or small
+    // upper-case letter-spaced labels with "caps"
+    readonly property bool capsLabels: Settings.theme.labels === "caps"
 
     // island.radius: every corner radius of the island is its px value times this
     readonly property real radiusScale: Settings.islandRadius
@@ -101,9 +112,16 @@ Singleton {
     // transparent around the island
     readonly property int shadowMargin: 48
     readonly property int surfaceHeight: floatGap + barHeight + dockHeight + 2 * dockMargin + panelMaxHeight + frameInset + shadowMargin
-    // The island's one shadow (island.shadow): this far down, blurred this much
-    readonly property int shadowOffset: 8
-    readonly property int shadowBlur: 18
+    // The island's one shadow (island.shadow): this far down, blurred this
+    // much, this dark, and a thin dark outline around the shape. The set
+    // follows the colour set (theme.source): Adwaita's popover shadow with
+    // "gnome" (0 4 14, black 45 %, a 1 px outline in black 35 %), the
+    // classic one with "palette" (0 8 18, black 55 %, no outline).
+    readonly property bool gnomeShadow: Settings.theme.source === "gnome"
+    readonly property int shadowOffset: gnomeShadow ? 4 : 8
+    readonly property int shadowBlur: gnomeShadow ? 14 : 18
+    readonly property color shadow: Qt.rgba(0, 0, 0, gnomeShadow ? 0.45 : 0.55)
+    readonly property color shadowOutline: gnomeShadow ? Qt.rgba(0, 0, 0, 0.35) : "transparent"
 
     // Rest: a thin notch at the top edge. Reserves no space, so it hovers over
     // whatever reaches past niri's gap. Without workspaces it is an empty

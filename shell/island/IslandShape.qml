@@ -9,7 +9,7 @@ import qs.theme
 // the surface colour for the header (rest notch, peek or bar), with the dock
 // as a lip under the bar; the open panel's sunken frame rising into a tab
 // around its dock icon; the line between bar and dock; one shadow under all
-// of it.
+// of it, with a thin dark outline around the shape in Adwaita's set.
 //
 // The paths are a pure function of the properties below; IslandBody animates
 // them. Hanging from the top edge (headerY 0), the header is an edge sheet:
@@ -192,6 +192,25 @@ Item {
         blur: 1
         brightness: -1
         opacity: Theme.shadow.a
+    }
+
+    // The shadow's outline (Theme.shadowOutline, transparent in the classic
+    // set): the outline's path stroked 3 px wide under the shape, so 1 px of
+    // it shows outside the shape's own 1 px border (centred on the path)
+    Shape {
+        anchors.fill: outline
+        visible: Settings.islandShadow && Theme.shadowOutline.a > 0
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: Theme.shadowOutline
+            strokeWidth: 3
+
+            PathSvg {
+                path: root.geometry.outline
+            }
+        }
     }
 
     // No children: the shadow's source is exactly the outline. Shape's

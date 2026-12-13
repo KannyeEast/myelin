@@ -96,6 +96,7 @@ Item {
             anchors.centerIn: parent
             text: root.count > 99 ? "99+" : root.count
             color: Theme.inkOnAccent
+            tabular: true
             font.pixelSize: 7
             font.weight: Font.Bold
         }
