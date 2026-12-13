@@ -24,9 +24,8 @@ Singleton {
     readonly property int unread: history.filter(e => !e.seen).length
 
     property list<NotificationEntry> queue: []
-    readonly property NotificationEntry next: queue.length > 0 ? queue[0] : null
-    readonly property NotificationEntry nextCritical: queue.find(e => e.critical) ?? null
     property NotificationEntry showing: null
+    property bool routeToHistory: false
 
     readonly property bool dnd: data.dnd ?? false
     readonly property real dndUntil: dnd && (data.dndMinutes ?? 0) > 0 ? Fixture.now.getTime() + data.dndMinutes * 60000 : 0
@@ -84,7 +83,10 @@ Singleton {
         return 0;
     }
 
-    function peekDone(e: NotificationEntry, reason: string): void {
+    function peekDone(e: NotificationEntry, reason: string, remaining: int): void {
+    }
+
+    function unqueue(list: var): void {
     }
 
     function dismiss(e: NotificationEntry): void {

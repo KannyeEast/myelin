@@ -101,13 +101,13 @@ Singleton {
                 // to that monitor (its window). false: it stays on the
                 // island's monitor.
                 restoreFocus: true,
-                // How long a peek (the compact view of one event) stays, in ms.
-                // A notification's peek takes its time from notifications.timeout.
+                // Old keys, still read while set (a set one wins over
+                // peek.hold.level, with a warning): ms a volume, brightness or
+                // keyboard light peek stays; -1 = not set
                 peek: {
-                    volume: 1500,
-                    // A brightness key (displays) and a keyboard light key
-                    brightness: 1500,
-                    keyboard: 1500
+                    volume: -1,
+                    brightness: -1,
+                    keyboard: -1
                 },
                 // The line between the bar and the dock: "hairline" (one
                 // faded line), "groove" (a dark line over a light one),
@@ -140,11 +140,45 @@ Singleton {
                     // hides the rest notch and the hover zone; on a side
                     // monitor it hides that monitor's notch
                     hide: true,
-                    // While hidden: "wait" keeps notification peeks in the
-                    // queue until the fullscreen window is gone (critical
-                    // ones still show); "show" peeks them as usual
-                    notifications: "wait"
+                    // Old key, still read while set (it wins over
+                    // peek.fullscreen, with a warning): "show" reads as
+                    // peek.fullscreen "all", "wait" as "quiet"; "" = not set
+                    notifications: ""
                 }
+            },
+            // Peeks: the compact view of one event over the rest notch. One
+            // shows at a time; a notification's time comes from
+            // notifications.timeout.
+            peek: {
+                hold: {
+                    // ms a volume, brightness or keyboard light peek stays
+                    // after the last key; 0 = until clicked or dismissed
+                    level: 1200
+                },
+                // Volume, brightness and keyboard light keys peek
+                level: true,
+                // Notifications peek; false: they only go to the history
+                // (critical ones still peek)
+                notifications: true,
+                // While a fullscreen window covers the island's monitor:
+                // "quiet" (level keys and critical notifications only),
+                // "all" (low ones still wait) or "none"
+                fullscreen: "quiet",
+                // s: a notification that waited out a fullscreen window
+                // peeks once the window is gone only if it came within
+                // this long; older ones stay in the history. 0 = none peeks
+                // afterwards.
+                fullscreenWait: 300,
+                // A notification that comes while the bar or a panel is
+                // open: "history" (it goes to the history, the bell's
+                // badge pulses; critical ones still peek after) or "after"
+                // (it peeks once the island is back at rest)
+                whileOpen: "history",
+                // A click on a notification peek: "action" runs its
+                // default action (else its first; without actions it opens
+                // what notifications.clickOpens names); "panel" always
+                // opens that state (the notifications view by default)
+                click: "action"
             },
             bar: {
                 // What the bar shows in each zone, in order: "workspaces"
@@ -249,7 +283,7 @@ Singleton {
                 respectAppTimeout: true,
                 // ms a peek shows, by urgency; 0 = until clicked or dismissed
                 timeout: {
-                    low: 5000,
+                    low: 2500,
                     normal: 5000,
                     critical: 0
                 },
@@ -464,13 +498,13 @@ Singleton {
                 min: 0
             },
             "island.peek.volume": {
-                min: 0
+                min: -1
             },
             "island.peek.brightness": {
-                min: 0
+                min: -1
             },
             "island.peek.keyboard": {
-                min: 0
+                min: -1
             },
             "island.separator": {
                 oneOf: ["hairline", "groove", "auto"]
@@ -495,7 +529,22 @@ Singleton {
                 max: 2
             },
             "island.fullscreen.notifications": {
-                oneOf: ["wait", "show"]
+                oneOf: ["", "wait", "show"]
+            },
+            "peek.hold.level": {
+                min: 0
+            },
+            "peek.fullscreen": {
+                oneOf: ["quiet", "all", "none"]
+            },
+            "peek.fullscreenWait": {
+                min: 0
+            },
+            "peek.whileOpen": {
+                oneOf: ["history", "after"]
+            },
+            "peek.click": {
+                oneOf: ["action", "panel"]
             },
             "bar.left": {
                 each: among(barParts)
@@ -769,6 +818,28 @@ Singleton {
         return x => names.includes(x) ? "" : `unknown name "${x}" (known: ${names.join(", ")})`;
     }
 
+    // Keys of earlier versions that are still read while set (not at their
+    // default), and the key that replaces each; apply() warns about one that
+    // is set
+    readonly property var oldKeys: [
+        {
+            key: "island.peek.volume",
+            use: "peek.hold.level"
+        },
+        {
+            key: "island.peek.brightness",
+            use: "peek.hold.level"
+        },
+        {
+            key: "island.peek.keyboard",
+            use: "peek.hold.level"
+        },
+        {
+            key: "island.fullscreen.notifications",
+            use: "peek.fullscreen"
+        }
+    ]
+
     // What the user's file set, as parsed (for the settings page later)
     property var file: ({})
     // What each system file set, as parsed, by path ({} while it is missing)
@@ -788,7 +859,18 @@ Singleton {
     readonly property var hover: values.island.hover
     readonly property int islandCloseDelay: values.island.closeDelay
     readonly property bool islandRestoreFocus: values.island.restoreFocus
-    readonly property var peekDurations: values.island.peek
+    readonly property var peek: values.peek
+    // ms each level peek stays: peek.hold.level, or an old island.peek.<kind>
+    // that is still set
+    readonly property var peekDurations: {
+        const hold = values.peek.hold.level;
+        const out = {};
+        for (const kind of ["volume", "brightness", "keyboard"]) {
+            const key = "island.peek." + kind;
+            out[kind] = valueAt(key) !== defaultAt(key) ? valueAt(key) : hold;
+        }
+        return out;
+    }
     readonly property string islandSeparator: values.island.separator
     readonly property bool islandShadow: values.island.shadow
     readonly property real islandOpacity: values.island.opacity
@@ -797,7 +879,12 @@ Singleton {
     readonly property string islandMotion: values.island.motion
     readonly property real islandSpeed: values.island.speed
     readonly property bool fullscreenHide: values.island.fullscreen.hide
-    readonly property string fullscreenNotifications: values.island.fullscreen.notifications
+    // peek.fullscreen, or what an old island.fullscreen.notifications that is
+    // still set reads as
+    readonly property string peekFullscreen: {
+        const old = values.island.fullscreen.notifications;
+        return old === "show" ? "all" : old === "wait" ? defaults.peek.fullscreen : values.peek.fullscreen;
+    }
     readonly property var bar: values.bar
     readonly property var workspaces: values.workspaces
     readonly property var clock: values.clock
@@ -1032,6 +1119,10 @@ Singleton {
             console.warn("settings: dock.items is ignored while dock.sections is set (dock.items is the old form of the dock)");
         if (values.theme.source === "palette" && values.theme.mode !== "auto")
             console.warn(`settings: theme.mode "${values.theme.mode}" has no effect with theme.source "palette" (the palette's own colours are used)`);
+        for (const o of oldKeys) {
+            if (valueAt(o.key) !== defaultAt(o.key))
+                console.warn(`settings: ${o.key} is an old key, use ${o.use} (while it is set, it wins)`);
+        }
     }
 
     function mergeLayer(base: var, layer: var, name: string, below: string): var {

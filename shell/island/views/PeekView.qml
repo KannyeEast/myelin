@@ -10,9 +10,10 @@ import qs.widgets
 // light, a notification),
 // shown for a moment instead of the bar. A click opens the full state behind
 // it; on a notification with actions it runs the default (else the first)
-// action instead, one without actions opens the state its
-// notifications.clickOpens rule names (else the history). A right-click
-// dismisses. It hangs from the top edge like the rest notch.
+// action instead (peek.click "action"), one without actions (or with
+// peek.click "panel") opens the state its notifications.clickOpens rule names
+// (else the history). A right-click dismisses. It hangs from the top edge
+// like the rest notch.
 IslandView {
     id: root
 
@@ -40,7 +41,7 @@ IslandView {
         })
 
     function clicked(): void {
-        if (kind === "notification" && Notifications.invoke(entry, ""))
+        if (kind === "notification" && Settings.peek.click === "action" && Notifications.invoke(entry, ""))
             IslandState.closeWith("clicked");
         else
             IslandState.openPeekTarget(kind === "notification" ? Notifications.clickTarget(entry) : "");

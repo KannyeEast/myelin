@@ -123,6 +123,13 @@
             hover.open = false;
             separator = "groove";
             scale = 1;
+            # An old key, still read (with a warning at run time only)
+            fullscreen.notifications = "show";
+          };
+          peek = {
+            hold.level = 1500;
+            whileOpen = "after";
+            click = "panel";
           };
           theme = {
             source = "palette";
@@ -186,6 +193,7 @@
             theme.source = "wallpaper";
             theme.mode = "dim";
             theme.labels = "small";
+            peek.fullscreen = "loud";
           };
           expectedBuilderLogEntries = [
             "programs.myelin.settings has problems:"
@@ -201,6 +209,7 @@
             ''theme.source should be one of "gnome", "palette", not "wallpaper"''
             ''theme.mode should be one of "auto", "dark", "light", not "dim"''
             ''theme.labels should be one of "heading", "caps", not "small"''
+            ''peek.fullscreen should be one of "quiet", "all", "none", not "loud"''
           ];
         };
       });

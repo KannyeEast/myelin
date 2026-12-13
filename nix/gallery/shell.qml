@@ -224,7 +224,7 @@ ShellRoot {
                 data = {
                     entry: Notifications.history[data.entry ?? 0] ?? null
                 };
-            IslandState.peek(st[1], data, 0);
+            IslandState.peek(st[1], data, 0, -1);
             return 30;
         }
         if (op === "call") {

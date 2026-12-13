@@ -18,6 +18,7 @@
     { "view": "peek", "branch": "notification: image, bell, long, no body, no app, progress, critical", "scenarios": ["peek/notification", "peek/notification-no-image", "peek/notification-long", "peek/notification-no-body", "peek/notification-progress", "peek/notification-critical"] },
     { "view": "peek", "branch": "notification with a themed app icon", "unreachable": "icon themes differ per machine; fixtures use pictures or the bell" },
     { "view": "peek", "branch": "on the desktop, over a fullscreen window", "scenarios": ["peek/context-volume", "peek/context-notification", "peek/over-fullscreen"] },
+    { "view": "peek", "branch": "which peek shows when: priority and preemption, Do not disturb, while the bar or a panel is open, fullscreen (peek.fullscreen, peek.fullscreenWait), peek.click", "unreachable": "behaviour over time, not a look; the README's Peeks section has the rules" },
     { "view": "bar", "branch": "dots, clock, tray, synth (playing, silent, off, island.motion not full)", "scenarios": ["bar/default", "bar/silent", "bar/synth-off", "bar/synth-reduced"] },
     { "view": "bar", "branch": "synth mask pushed back by a caption, by a wide clock, by many tray icons", "scenarios": ["bar/synth-caption", "bar/clock-long", "bar/tray-many"] },
     { "view": "bar", "branch": "synth fading in and out", "unreachable": "motion (in over 400 ms when audio starts, out over 1200 ms from the first silent frame): stills show it fully in or gone" },

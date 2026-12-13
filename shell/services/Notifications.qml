@@ -8,9 +8,9 @@ import Quickshell.Services.Notifications
 // The notification server (org.freedesktop.Notifications, through Quickshell's
 // NotificationServer): the history, the queue of peeks, Do not disturb and
 // muted apps. Quickshell only receives; timeouts, history, queue and rules
-// live here. The island shows the peeks (shell.qml takes `next`, or
-// `nextCritical` while the island waits over a fullscreen window; IslandState
-// tells how a peek ended through peekDone()).
+// live here. The island picks which waiting one peeks and when (island/
+// Peeks.qml), takes it with take() and tells how its peek ended through
+// peekDone().
 //
 // Only one server can own the bus name: another one (mako, dunst, or its D-Bus
 // activation file) must be gone first; Quickshell takes the name over when
@@ -26,12 +26,9 @@ Singleton {
     readonly property list<NotificationEntry> history: entries.filter(e => e.inHistory)
     readonly property int unread: history.filter(e => !e.seen).length
 
-    // Waiting to peek, the next one first
+    // Waiting to peek, in order of arrival (one pushed aside goes back to the
+    // front); the island picks from it by priority
     property list<NotificationEntry> queue: []
-    readonly property NotificationEntry next: queue.length > 0 ? queue[0] : null
-    // The first critical one waiting: it shows while the others wait (over a
-    // fullscreen window), so it may skip the queue
-    readonly property NotificationEntry nextCritical: queue.find(e => e.critical) ?? null
     // On the peek right now (take() sets it, peekDone() clears it)
     property NotificationEntry showing: null
 
@@ -41,6 +38,9 @@ Singleton {
     // Muted app keys (NotificationEntry.appKey); muted apps go to the history
     // without a peek
     property list<string> mutedApps: []
+    // Non-critical ones go to the history without a peek, and the waiting
+    // ones leave the queue (the island sets it: island/Peeks.qml)
+    property bool routeToHistory: false
 
     // A notification was added (after the rules ran)
     signal arrived(NotificationEntry entry)
@@ -63,8 +63,8 @@ Singleton {
         return config.popups === "replace" && showing !== null && e !== null && (e.critical || !showing.critical);
     }
 
-    // Takes `e` (`next` or `nextCritical`) off the queue; it is `showing`
-    // until peekDone()
+    // Takes `e` (from the queue) off the queue; it is `showing` until
+    // peekDone(). Its remaining time is used up (the island reads it first).
     function take(e: NotificationEntry): NotificationEntry {
         if (e === null || !queue.includes(e))
             return null;
@@ -78,6 +78,7 @@ Singleton {
                 removeEntry(old, "dismiss");
         }
         queue = queue.filter(x => x !== e);
+        e.remaining = -1;
         showing = e;
         return e;
     }
@@ -94,7 +95,9 @@ Singleton {
         return e.urgency === NotificationUrgency.Low ? t.low : t.normal;
     }
 
-    // ms the peek of `e` shows, 0 = until clicked or dismissed
+    // ms the peek of `e` shows (its full time), 0 = until clicked or
+    // dismissed. One pushed aside first shows what it had left
+    // (NotificationEntry.remaining).
     function peekDuration(e: NotificationEntry): int {
         const ms = timeoutOf(e);
         if (ms > 0 || e.critical || config.stickyNormal === "stay")
@@ -109,17 +112,24 @@ Singleton {
         return timeoutOf(e) === 0;
     }
 
-    // How the peek of `e` ended (IslandState.peekEnded reasons)
-    function peekDone(e: NotificationEntry, reason: string): void {
+    // How the peek of `e` ended (IslandState.peekEnded reasons), and the ms it
+    // had left
+    function peekDone(e: NotificationEntry, reason: string, remaining: int): void {
         if (e === null || e !== showing)
             return;
         showing = null;
         switch (reason) {
         case "replaced":
         case "opened":
-            // Shown again when the island is back at rest; opening the
-            // notifications view empties the queue right after (markSeen)
-            queue = [e, ...queue];
+            // Back to the front of the queue with the time it had left, when
+            // it may still peek; opening the notifications view empties the
+            // queue right after (markSeen)
+            if (mayPeek(e)) {
+                e.remaining = remaining;
+                queue = [e, ...queue];
+            } else if (!e.inHistory) {
+                removeEntry(e, "dismiss");
+            }
             break;
         case "clicked":
             // Its action ran or its state opened: seen, and done peeking
@@ -227,8 +237,7 @@ Singleton {
     function dndUntilTime(on: bool, until: real): void {
         dnd = on;
         dndUntil = on ? until : 0;
-        if (on)
-            queue = queue.filter(e => e.critical && config.dnd.allowCritical || keepOutOfQueue(e));
+        dropHeldBack();
         saveState();
     }
 
@@ -236,8 +245,17 @@ Singleton {
         if (key === "" || mutedApps.includes(key))
             return;
         mutedApps = [...mutedApps, key];
-        queue = queue.filter(e => e.appKey !== key || keepOutOfQueue(e));
+        dropHeldBack();
         saveState();
+    }
+
+    onRouteToHistoryChanged: dropHeldBack()
+
+    // Out of the queue without a peek: kept in the history, a transient one
+    // dismissed
+    function unqueue(list: var): void {
+        const gone = new Set(list);
+        queue = queue.filter(e => !gone.has(e) || keepOutOfQueue(e));
     }
 
     function unmuteApp(key: string): void {
@@ -291,14 +309,23 @@ Singleton {
     }
 
     // Peeks at all? Not under Do not disturb (critical ones may), not for a
-    // muted app
+    // muted app, not while routed to the history (critical ones may)
     function mayPeek(e: NotificationEntry): bool {
         if (mutedApps.includes(e.appKey))
+            return false;
+        if (routeToHistory && !e.critical)
             return false;
         return !dnd || e.critical && config.dnd.allowCritical;
     }
 
+    // The waiting ones that may no longer peek leave the queue
+    function dropHeldBack(): void {
+        queue = queue.filter(e => mayPeek(e) || keepOutOfQueue(e));
+    }
+
+    // A new peek of `e` (it came, or came again), with its full time
     function enqueue(e: NotificationEntry, at: int): void {
+        e.remaining = -1;
         if (config.popups === "replace") {
             for (const x of queue)
                 keepOutOfQueue(x);
@@ -433,6 +460,8 @@ Singleton {
         if (config.dedupeWindow > 0) {
             const same = entries.find(x => x.appKey === key && x.summary === n.summary && x.body === n.body && x.urgency === n.urgency && now - x.time < config.dedupeWindow);
             if (same) {
+                // Its next peek gets its full time
+                same.remaining = -1;
                 if (same === showing)
                     repeated(same);
                 return;
@@ -489,6 +518,8 @@ Singleton {
         if (textChanged) {
             e.time = Date.now();
             e.seen = false;
+            // New text: its next peek gets its full time
+            e.remaining = -1;
             // Newest first again
             entries = [e, ...entries.filter(x => x !== e)];
         }

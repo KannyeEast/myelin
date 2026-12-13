@@ -17,6 +17,7 @@ import qs.theme
 // hover-opened bar closes shortly after the pointer leaves. A peek is neither:
 // a compact view of one event that closes after a few seconds (a notification
 // without a timeout, e.g. a critical one, stays until clicked or dismissed).
+// Which event peeks, and when, is Peeks.qml's choice; this only shows it.
 Singleton {
     id: root
 
@@ -56,16 +57,24 @@ Singleton {
     // "notification" { entry } (a NotificationEntry, live while it shows)
     property string peekKind: ""
     property var peekData: ({})
-    // ms the current peek shows; 0 = until clicked or dismissed
+    // ms the current peek shows (its full time); 0 = until clicked or
+    // dismissed
     property int peekDuration: 0
+    // When its time last started (Date.now()), for the time it has left
+    property real peekStartedAt: 0
+    // A peek pushed aside comes back with at least this many ms (or its whole
+    // time, if shorter)
+    readonly property int peekMinRemaining: 1000
 
-    // A peek ended: its kind and data, and why: "timeout", "clicked" (its
-    // action ran, or a click opened its state: openPeekTarget), "dismissed"
-    // (right-click, close, Escape), "replaced" (another peek took its place)
-    // or "opened" (a state opened over it: open, toggle, IPC, a pairing
-    // request).
+    // A peek ended: its kind and data, why, and the ms it had left. Reasons:
+    // "timeout", "clicked" (its action ran, or a click opened its state:
+    // openPeekTarget), "dismissed" (right-click, close, Escape, the IPC's
+    // dismissPeek), "replaced" (another peek took its place) or "opened" (a
+    // state opened over it: open, toggle, IPC, a pairing request). Left:
+    // what its timer had to run, the whole time while the pointer held it,
+    // 0 for one without a time.
     // Sent before the mode changes, from endPeek() only.
-    signal peekEnded(kind: string, data: var, reason: string)
+    signal peekEnded(kind: string, data: var, reason: string, remaining: int)
 
     // The pointer is on the island (Island sets it through holdPeek()): a
     // peek under it waits, also when a new event comes in meanwhile
@@ -87,9 +96,11 @@ Singleton {
 
     // The island's output name (shell.qml sets it)
     property string output: ""
-    // A fullscreen window (a video) covers the island's output and
-    // island.fullscreen.hide is on
-    readonly property bool fullscreen: Settings.fullscreenHide && output !== "" && Compositor.fullscreenOn(output)
+    // A fullscreen window (a video) covers the island's output (the peek
+    // rules read it: peek.fullscreen)
+    readonly property bool fullscreenWindow: output !== "" && Compositor.fullscreenOn(output)
+    // ... and island.fullscreen.hide is on
+    readonly property bool fullscreen: Settings.fullscreenHide && fullscreenWindow
     // At rest over that window: the notch is not drawn and takes no input, the
     // top edge opens nothing. Peeks and states opened on purpose still show;
     // once they close, the island is hidden again.
@@ -188,8 +199,19 @@ Singleton {
     function endPeek(reason: string): void {
         if (mode !== "peek")
             return;
+        const left = peekLeft();
         peekTimer.stop();
-        peekEnded(peekKind, peekData, reason);
+        peekEnded(peekKind, peekData, reason, left);
+    }
+
+    // ms the peek showing has left (see peekEnded)
+    function peekLeft(): int {
+        if (peekDuration <= 0)
+            return 0;
+        if (!peekTimer.running)
+            return peekDuration;
+        const interval = peekTimer.interval;
+        return Math.max(Math.min(peekMinRemaining, interval), interval - (Date.now() - peekStartedAt));
     }
 
     // Pin the bar open, or close whatever is pinned. A hover-opened bar or a
@@ -223,8 +245,12 @@ Singleton {
     // Shows an event for a moment. Only over the rest notch or another peek,
     // never over something the user opened; a second peek ends the first one
     // and restarts the time. `duration` in ms, 0 = until clicked or
-    // dismissed, -1 = island.peek.<kind>.
-    function peek(kind: string, data: var, duration: int): void {
+    // dismissed, -1 = the kind's own (Settings.peekDurations). `first` > 0:
+    // the first run of its time is that long instead (a peek pushed aside
+    // coming back with what it had left); a repeat or the pointer leaving
+    // gives it its full time again. Events come through Peeks, which decides
+    // whether they may show.
+    function peek(kind: string, data: var, duration: int, first: int): void {
         if (mode !== "rest" && mode !== "peek")
             return;
         if (!(kind in peekTargets)) {
@@ -237,17 +263,23 @@ Singleton {
         peekDuration = (duration ?? -1) >= 0 ? duration : Settings.peekDurations[kind] ?? 0;
         go("peek");
         pinned = false;
-        restartPeek();
+        runPeekTimer(first > 0 ? first : peekDuration);
     }
 
     // The current peek gets its full time again (a repeat of the same
     // notification); one without a time or under the pointer stays as it is
     function restartPeek(): void {
-        if (mode !== "peek")
-            return;
+        if (mode === "peek")
+            runPeekTimer(peekDuration);
+    }
+
+    // Starts the peek's timer for `ms` (not under the pointer, not for a
+    // peek without a time)
+    function runPeekTimer(ms: int): void {
         peekTimer.stop();
         if (!peekHeld && peekDuration > 0) {
-            peekTimer.interval = peekDuration;
+            peekTimer.interval = ms;
+            peekStartedAt = Date.now();
             peekTimer.start();
         }
     }

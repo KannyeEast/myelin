@@ -105,7 +105,8 @@ IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what i
 `open <state>`, `close`, `mode` (the current state), `views` (one line per view, also those
 switched off: its name, title, group and `on` or `off`, separated by tabs; the names `open`,
 `dock.sections` and `dock.items` take; `island.states` takes those not switched by `vpn.enable` /
-`server.enable`).
+`server.enable`), `dismissPeek` (ends the peek showing; a notification stays in the history, see
+Peeks).
 `myelin ipc call settings reload` re-reads every settings file.
 `myelin ipc call bluetooth <fn>` answers an open Bluetooth pairing request: `accept`, `reject`,
 `submit <code>` (a passkey or PIN).
@@ -191,15 +192,54 @@ focused monitor). A click on another monitor, or a bind that moved the focus mea
 focus where it went. Off with `island.restoreFocus: false` (the focus stays on the island's monitor).
 
 A fullscreen window (a video, a game) on the island's monitor hides the rest notch: nothing to see,
-hovering the top edge opens nothing. Volume and brightness peeks still show, notification peeks wait until the
-window leaves fullscreen (critical ones show at once), and a keybind or a Bluetooth pairing request
-(when the network view is on) opens the island as usual; once closed it is hidden again. A side monitor's notch hides the same way.
+hovering the top edge opens nothing. Peeks over it follow `peek.fullscreen` (see Peeks), and a
+keybind or a Bluetooth pairing request (when the network view is on) opens the island as usual;
+once closed it is hidden again. A side monitor's notch hides the same way.
 On niri this follows the window that last had the focus on that monitor: a floating window focused
 over the fullscreen one shows the notch, and windowed fullscreen (`toggle-windowed-fullscreen`)
 counts as fullscreen. Off with `island.fullscreen.hide: false`.
 
 Services that say so in the comment at the top of their file in `shell/services/` are mocks (sample
 data, nothing happens on the system); the others are real.
+
+## Peeks
+
+An event shows for a moment as a peek over the rest notch: a volume, brightness or keyboard light
+key, or a notification. One peek shows at a time (`island/Peeks.qml` holds the rules).
+
+- Which first: a critical notification, then a normal one, then a low one; within a kind, in the
+  order they came. A volume, brightness or keyboard light key shows at once, also over a critical
+  notification, and updates in place while the key repeats; it never waits (one that can't show
+  now is dropped). A higher peek pushes the one showing aside; that one comes back afterwards with
+  the time it had left (at least 1 s), or its whole time if the pointer was holding it. A
+  notification of the same kind waits its turn (`notifications.popups: "replace"`: it replaces the
+  one showing, a non-critical one never a critical one).
+- How long: a key's peek `peek.hold.level` (1.2 s) after the last key. A notification's comes from
+  `notifications.timeout` by urgency: normal 5 s, low 2.5 s, critical until clicked (there is no
+  separate peek hold for notifications); an app's own timeout wins
+  (`notifications.respectAppTimeout`). The pointer on a peek holds it; it gets its full time again
+  when the pointer leaves.
+- While the bar or a panel is open nothing peeks: a key only moves the open slider, and a
+  notification goes straight to the history (unread; the bell's badge pulses). Opening the island
+  sends the notifications waiting, and one on the peek it pushed aside, to the history too.
+  Critical ones still peek once the island is back at rest. `peek.whileOpen: "after"` keeps them
+  waiting until then instead.
+- Do not disturb silences notifications only (critical ones still peek with
+  `notifications.dnd.allowCritical`); keys still peek.
+- A fullscreen window on the island's monitor (with or without `island.fullscreen.hide`):
+  `peek.fullscreen: "quiet"` lets only keys and critical notifications peek. The others wait; once
+  the window is gone, those that came within `peek.fullscreenWait` (300 s) peek, older ones stay
+  in the history only (the bell counted them). `"all"` lets every notification peek but low ones,
+  `"none"` nothing (critical ones wait). A low notification never peeks over a fullscreen window.
+- A click on a notification peek runs its default action (else its first; `peek.click: "panel"`
+  skips the action); without actions it opens the state its `notifications.clickOpens` rule names
+  (niri's screenshot notification: the clipboard, where the image is), else the notifications
+  view. A click on a key's peek opens the sound view. A clicked notification is seen and doesn't
+  peek again. A right-click dismisses a notification (out of the history too); `myelin ipc call
+  island dismissPeek` ends the peek and keeps it in the history.
+- `peek.level: false` turns the keys' peeks off; `peek.notifications: false` keeps notifications in
+  the history only (critical ones still peek).
+- The waiting notifications are not kept across a restart: afterwards they are only in the history.
 
 ## Notifications
 
@@ -216,14 +256,8 @@ gdbus call --session --dest org.freedesktop.Notifications --object-path /org/fre
 which should answer `('quickshell', 'quickshell', …)`.
 
 - A new notification peeks over the rest notch: its picture, app, summary, one line of the body
-  and a progress bar (the `value` hint). Peeks queue and show one at a time; one that arrives
-  while something is open waits until the island is back at rest, and one pushed away by a
-  volume peek comes back after it. Over a fullscreen window they wait (see above); after a long
-  video they come one after another, at most `notifications.queueMax` of them. The pointer on the peek holds it. A click runs the
-  notification's default action (else its first); without actions it opens the state its
-  `notifications.clickOpens` rule names (niri's screenshot notification: the clipboard, where
-  the image is), else the notifications view. A clicked notification is seen and doesn't peek
-  again. A right-click dismisses. Critical ones stay until clicked or dismissed.
+  and a progress bar (the `value` hint). Which one peeks when, and what a click does: see Peeks.
+  At most `notifications.queueMax` wait. Critical ones stay until clicked or dismissed.
 - Everything goes to the history (the notifications view), also while a peek isn't shown. The
   dock's bell counts what hasn't been seen; opening the view marks all as seen and drops the
   peeks still waiting. The view groups by app (a group shows its newest entry until opened),
@@ -617,10 +651,13 @@ The defaults:
     "hover": { "open": true, "openDelay": 120, "closeDelay": 350 },
     "closeDelay": 3000,
     "restoreFocus": true,
-    "peek": { "volume": 1500, "brightness": 1500, "keyboard": 1500 },
     "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1, "scale": 1.15,
     "motion": "full", "speed": 1,
-    "fullscreen": { "hide": true, "notifications": "wait" }
+    "fullscreen": { "hide": true }
+  },
+  "peek": {
+    "hold": { "level": 1200 }, "level": true, "notifications": true,
+    "fullscreen": "quiet", "fullscreenWait": 300, "whileOpen": "history", "click": "action"
   },
   "bar": {
     "left": ["workspaces"], "center": ["clock"], "right": ["layout", "tray", "battery"],
@@ -636,7 +673,7 @@ The defaults:
   "server": { "enable": false },
   "notifications": {
     "popups": "queue", "queueMax": 32, "respectAppTimeout": true,
-    "timeout": { "low": 5000, "normal": 5000, "critical": 0 },
+    "timeout": { "low": 2500, "normal": 5000, "critical": 0 },
     "stickyNormal": "cap", "repeekOnUpdate": "summary", "dedupeWindow": 3000,
     "stackTags": true, "progress": true,
     "clickOpens": [{ "app": "niri", "summary": "Screenshot captured", "open": "clipboard" }],
@@ -756,10 +793,9 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
 - `island.restoreFocus`: a keybind on another monitor moved the focus to the island's; when the
   island closes, the focus goes back to that monitor's window. `false`: it stays on the island's
   monitor.
-- `island.peek.volume`: ms a peek of a volume change stays (a notification's comes from
-  `notifications.timeout`).
-- `island.peek.brightness`, `island.peek.keyboard`: ms a peek of a brightness key or a keyboard
-  light key stays.
+- `island.peek.volume`, `island.peek.brightness`, `island.peek.keyboard`: old keys, still read:
+  while one is set (ms, not `-1`), it wins over `peek.hold.level` for that key's peek, with a
+  warning in the log.
 - `island.opacity`: how opaque the bar, the dock and peeks are, 0.8 to 1; panels are 0.01 less.
 - `island.radius`: multiplies every corner radius of the island, 0 to 1.5; 0 is square.
 - `island.scale`: multiplies every size of the island, 0.8 to 1.5, on top of the output's own
@@ -783,9 +819,25 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   none.
 - `island.fullscreen.hide`: a fullscreen window hides the rest notch on its monitor (and a side
   monitor's notch).
-- `island.fullscreen.notifications`: while the notch is hidden, `"wait"` keeps notification peeks
-  in the queue until the fullscreen window is gone (critical ones still show), `"show"` peeks them
-  as usual.
+- `island.fullscreen.notifications`: an old key, still read: while it is set, it wins over
+  `peek.fullscreen` (`"show"` reads as `"all"`, `"wait"` as `"quiet"`), with a warning in the log.
+- `peek.hold.level`: ms a volume, brightness or keyboard light peek stays after the last key; 0:
+  until clicked or dismissed. A notification's peek takes its time from `notifications.timeout`.
+- `peek.level`: volume, brightness and keyboard light keys peek.
+- `peek.notifications`: notifications peek; `false`: they only go to the history (critical ones
+  still peek).
+- `peek.fullscreen`: what peeks while a fullscreen window covers the island's monitor:
+  `"quiet"` (keys and critical notifications), `"all"` (every notification but low ones) or
+  `"none"`. The notifications held back wait (see `peek.fullscreenWait`).
+- `peek.fullscreenWait`: s; a notification held back by a fullscreen window peeks once the window
+  is gone only if it came within this long, else it stays in the history only. `0`: none peeks
+  afterwards.
+- `peek.whileOpen`: a notification that comes while the bar or a panel is open: `"history"` (it
+  goes to the history; critical ones still peek after) or `"after"` (it peeks once the island is
+  back at rest).
+- `peek.click`: a click on a notification peek: `"action"` runs its default action (else its
+  first; without actions it opens what `notifications.clickOpens` names), `"panel"` opens that
+  state (the notifications view unless a rule names another).
 - `bar.left`, `bar.center`, `bar.right`: the parts in each zone of the bar, in order: `workspaces`,
   `clock`, `layout`, `tray`, `battery`. A list may be empty and may name a part
   twice; an unknown name drops that list to its default.
@@ -854,8 +906,9 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   one stays in the history only.
 - `notifications.respectAppTimeout`: an app's own timeout wins over `timeout` (not for critical
   ones).
-- `notifications.timeout.low`, `.normal`, `.critical`: ms a peek shows, by urgency; 0: until
-  clicked or dismissed (for low and normal only with `stickyNormal: "stay"`).
+- `notifications.timeout.low`, `.normal`, `.critical`: ms a notification's peek shows, by urgency
+  (2.5 s, 5 s, until clicked); 0: until clicked or dismissed (for low and normal only with
+  `stickyNormal: "stay"`).
 - `notifications.stickyNormal`: a non-critical notification without a timeout (the app's 0, or
   `timeout` 0): `"cap"` shows it for the normal timeout (5000 if that is 0), then it waits in the
   history; `"stay"` keeps it on the peek.
@@ -1069,8 +1122,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
 ## Layout
 
 - `shell/shell.qml`: the lock screen (its first child), picks the main monitor, a wallpaper window
-  and an idle dim per monitor, IPC handler, hands queued notifications to the peek
-- `shell/island/`: `IslandState` (current mode, pinned or hover-opened, peeks), `Island`
+  and an idle dim per monitor, IPC handler, feeds events (keys, the notification queue) to `Peeks`
+- `shell/island/`: `IslandState` (current mode, pinned or hover-opened, the peek showing), `Peeks`
+  (which event peeks and when: priorities, the fullscreen and while-open rules), `Island`
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing island, Escape),
   `IslandShape` (its outline: edge sheet or floating bar, the dock's lip, the panel's frame
   and tab, the separator, the shadow), `Dock` and `DockItem` (the icons under the bar), `Caption`

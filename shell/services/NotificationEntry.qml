@@ -44,6 +44,9 @@ QtObject {
     property bool seen: false
     // Kept in the history (and its file); a transient one only peeks
     property bool inHistory: true
+    // ms its peek had left when another peek or an opened state pushed it
+    // aside; its next peek shows that long. -1: none. Not saved.
+    property int remaining: -1
 
     // Mute and group key: the desktop entry, else the app name
     readonly property string appKey: desktopEntry !== "" ? desktopEntry : appName

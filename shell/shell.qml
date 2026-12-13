@@ -175,6 +175,12 @@ ShellRoot {
         function views(): string {
             return Views.all.map(v => [v.id, v.title, v.group, IslandState.enabled(v.id) ? "on" : "off"].join("\t")).join("\n");
         }
+        // Ends the peek showing; a notification stays in the history (the
+        // next waiting one may peek)
+        function dismissPeek(): void {
+            if (IslandState.mode === "peek")
+                IslandState.closeWith("dismissed");
+        }
     }
 
     // Tells IslandState which output it is on, for the fullscreen check
@@ -184,28 +190,27 @@ ShellRoot {
         value: root.mainScreen ? root.mainScreen.name : ""
     }
 
-    // Events peek: only over the rest notch (IslandState.peek), so never while
-    // the sound state is open. A volume peek also shows over a fullscreen
-    // window.
+    // Events peek through Peeks (the rules: island/Peeks.qml): only over the
+    // rest notch or a peek, so never while the sound state is open.
     Connections {
         target: Audio
 
         function onAdjusted(volume: real, muted: bool): void {
-            IslandState.peek("volume", {
+            Peeks.level("volume", {
                 level: volume,
                 muted: muted
-            }, -1);
+            });
         }
     }
 
-    // A brightness or keyboard light key peeks with the level it asked for
-    // (also over a fullscreen window, like volume). Changes made elsewhere
-    // (another tool, a firmware hotkey) move the sliders but don't peek.
+    // A brightness or keyboard light key peeks with the level it asked for.
+    // Changes made elsewhere (another tool, a firmware hotkey) move the
+    // sliders but don't peek.
     function peekBrightness(kind: string, device: var): void {
         if (device !== null)
-            IslandState.peek(kind, {
+            Peeks.level(kind, {
                 level: Brightness.levelOf(device, device.target)
-            }, -1);
+            });
     }
 
     // myelin ipc call brightness up
@@ -235,22 +240,18 @@ ShellRoot {
         }
     }
 
-    // Notifications peek one at a time from their queue, whenever the island
-    // is back at rest (or, in "replace" mode, over the notification showing).
-    // Over a fullscreen window with island.fullscreen.notifications "wait",
-    // only critical ones peek; the others wait until the window is gone.
+    // Notifications peek from their queue whenever Peeks lets one: the queue
+    // changed, the island is back at rest, a fullscreen window went away
     function peekNotification(): void {
-        const waiting = IslandState.fullscreen && Settings.fullscreenNotifications === "wait";
-        const e = waiting ? Notifications.nextCritical : Notifications.next;
-        if (e === null)
-            return;
-        const free = IslandState.mode === "rest" || IslandState.mode === "peek" && IslandState.peekKind === "notification" && Notifications.preempts(e);
-        if (!free)
-            return;
-        Notifications.take(e);
-        IslandState.peek("notification", {
-            entry: e
-        }, Notifications.peekDuration(e));
+        Peeks.pick();
+    }
+
+    // While the bar or a panel is open (peek.whileOpen "history") or
+    // peek.notifications is off, non-critical ones go to the history
+    Binding {
+        target: Notifications
+        property: "routeToHistory"
+        value: Peeks.routeToHistory
     }
 
     // Also keeps the Notifications singleton (the server) loaded from the start
@@ -287,15 +288,17 @@ ShellRoot {
             else if (IslandState.mode === "notifications")
                 Notifications.markSeen();
         }
-        // The fullscreen window went away: what waited peeks now
-        function onFullscreenChanged(): void {
+        // The fullscreen window went away: what waited not too long peeks now
+        function onFullscreenWindowChanged(): void {
+            if (!IslandState.fullscreenWindow)
+                Peeks.leftFullscreen();
             Qt.callLater(root.peekNotification);
         }
         // A notification peek pushed away by another peek or an opened state
-        // comes back later (Notifications.peekDone)
-        function onPeekEnded(kind: string, data: var, reason: string): void {
+        // comes back later with the time it had left (Notifications.peekDone)
+        function onPeekEnded(kind: string, data: var, reason: string, remaining: int): void {
             if (kind === "notification")
-                Notifications.peekDone(data.entry ?? null, reason);
+                Notifications.peekDone(data.entry ?? null, reason, remaining);
         }
     }
 

@@ -221,19 +221,40 @@ decided.
   set until the focus arrived (or 1 s passed); a clipboard paste waits for it. The launcher closes the
   island before it launches, so the new window opens on the restored output (niri places it on the
   focused one). Hyprland's `focusmonitor` is assumed to act the same (untested).
-- **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`island.peek.*`;
+- **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`peek.hold.level`;
   a notification's from `notifications.timeout`, a critical one stays until clicked), then closes: a volume or
   mute change of the default sink (not the first value, a sink switch or a PipeWire restart), a
   brightness or keyboard light key (IPC `brightness`, not changes made elsewhere), a new
   notification (queued, see "Notifications"). Only over the
   rest notch, never over something open; the pointer on it holds it (its time restarts when the pointer
   leaves), a click opens the full state (sound, notifications) pinned; on a notification with actions it
-  runs the default one instead, one without actions opens what its `notifications.clickOpens` rule names
-  (default: niri's screenshot notification opens the clipboard), and a right-click dismisses.
+  runs the default one instead (`peek.click: "action"`), one without actions opens what its
+  `notifications.clickOpens` rule names (default: niri's screenshot notification opens the clipboard), and
+  a right-click dismisses. IPC `island dismissPeek` ends a peek, the notification stays in the history.
+- **Which peek, when: one selector.** `island/Peeks.qml` holds the rules; IslandState shows a peek and
+  times it, `Notifications` keeps the queue (with Do not disturb, mutes, stack tags, `queueMax`), shell.qml
+  feeds the events in. Priority: a key (volume, brightness, keyboard light) shows at once over any peek and
+  never waits (dropped when it can't show); then critical, normal, low notifications, each in arrival order.
+  A higher one pushes the one showing aside: `IslandState.endPeek` measures the time it had left (the whole
+  time while the pointer held it, at least 1 s) and `peekEnded` carries it; `Notifications.peekDone` puts
+  the entry back at the queue's front with it (`NotificationEntry.remaining`, not saved), and its next peek
+  shows that long. The design ranks a critical notification above a key; a key the user just pressed still
+  shows over it; the critical one comes back after.
+- **Nothing peeks while the bar or a panel is open.** A notification goes to the history (the bell's badge
+  pulses on `Notifications.arrived`); opening the island sends the waiting ones and one on the peek to the
+  history too; critical ones still peek after. Mechanism: shell.qml binds `Notifications.routeToHistory`
+  to `Peeks.routeToHistory`, which the service's `mayPeek()` reads (it also covers `peek.notifications:
+  false`); turning it on drops the waiting non-critical ones like turning Do not disturb on does. `peek.whileOpen:
+  "after"` keeps them waiting and peeks them once the island closes. Do not disturb still silences
+  notifications only.
 - **Fullscreen.** A fullscreen window (a video) on the island's output hides the rest notch
-  (`island.fullscreen.hide`, on by default): not drawn, no input, the top edge opens nothing. Volume and
-  brightness peeks still show; notification peeks wait in the queue until the window is gone (`island.fullscreen.notifications`:
-  `"wait"`, or `"show"`), critical ones still show. States opened on purpose (keybind, a pairing request) open
+  (`island.fullscreen.hide`, on by default): not drawn, no input, the top edge opens nothing. Peeks follow
+  `peek.fullscreen` on their own (`IslandState.fullscreenWindow`, also with the notch not hidden): `"quiet"`
+  lets keys and critical notifications through; the others wait, and on leaving fullscreen those that came
+  more than `peek.fullscreenWait` (300 s) ago leave the queue (history only). `"all"` lets every
+  notification through but low ones, `"none"` nothing. The old `island.fullscreen.notifications` is still
+  read while set (`"show"` = `"all"`, `"wait"` = `"quiet"`; a warning from `Settings.apply()`, never from
+  `problems()`, so the Nix check passes). States opened on purpose (keybind, a pairing request) open
   as usual and end hidden again. A side monitor's notch is unmapped while its output shows a fullscreen window.
   Detection is per output in the compositor layer (`Compositor.fullscreenOn`): Hyprland reports it per
   workspace (`hasFullscreen` of the output's active workspace); niri's IPC doesn't, so each output remembers the
@@ -360,13 +381,14 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   restarts at 1 each run). While the app's notification lives, the entry links to it and copies its in-place
   updates (replaces_id); the link turns null before the object goes away (a `closed()` handler never calls
   dismiss() or expire(): the id is still mapped then).
-- Peeks queue (`notifications.popups`: queue or replace). shell.qml takes `Notifications.next` whenever the
-  island is at rest (over a fullscreen window with `island.fullscreen.notifications: "wait"` only
-  `nextCritical`, which skips the waiting ones) and peeks it with the entry's own time (`notifications.timeout.*`, the app's timeout when
-  `respectAppTimeout`; critical ones keep the critical timeout, 0: until clicked). `IslandState.peekEnded`
+- Peeks queue (`notifications.popups`: queue or replace). `Peeks.pick()` takes the best waiting entry
+  (see "Which peek, when") whenever it may show and peeks it with the entry's own time (`notifications.timeout.*`, the app's timeout when
+  `respectAppTimeout`; critical ones keep the critical timeout, 0: until clicked; one pushed aside its
+  remaining time). `IslandState.peekEnded`
   (one place, with a reason: timeout, clicked, dismissed, replaced, opened) tells `Notifications.peekDone`; a
-  notification pushed away by another peek or an opened state goes back to the front of the queue, unless the
-  notifications view opened (all seen, queue emptied). A click ends the peek as "clicked" (the action ran or
+  notification pushed away by another peek or an opened state goes back to the front of the queue when it
+  may still peek, unless the notifications view opened (all seen, queue emptied). The queue isn't saved:
+  after a restart the waiting ones are only in the history. A click ends the peek as "clicked" (the action ran or
   `IslandState.openPeekTarget` opened its state directly, not through `open()`, whose "opened" would requeue
   it): seen, done. Which state a click opens comes from `Notifications.clickTarget` (rules matched on app name
   and summary); the service returns a name only, IslandState checks it and falls back to the history. Peek timeout under `history.keep: "dismissed"` does not
