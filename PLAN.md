@@ -99,6 +99,9 @@ decided.
   watcher itself; picking an entry pastes it (copy-only is a setting); images are kept with thumbnails.
   Password manager copies can't be blocked in general, so the shell skips what is marked secret and makes
   programs' "clear clipboard" work: a clear removes that program's copy from the history.
+  Owner, 2026-12-13: an entry is at most 16 MiB (cliphist's own 5 MB limit is patched to match, so big
+  screenshots are kept), a bigger image stays as an "image too large" row; `clipboard.max` (100) replaces
+  `maxItems`; unpinning an entry the history no longer has puts it back on top of the history.
 - **Wallpaper drawn by the shell (owner, 2026-12-11):** no swaybg; a background layer surface per monitor.
   Picker: a carousel; a pick applies on Enter; no rotation; the same image on every monitor. The other ways
   are settings: `wallpaper.preview`, `wallpaper.rotate` (timed, login), `wallpaper.perOutput`. A grid
@@ -591,19 +594,33 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   warning; not found: one warning, no retries). wl-paste runs the script once per selection change and
   waits for it, so events are serial. The script asks `wl-paste --list-types`: a `text/plain*` type
   offered stores stdin (wl-paste gave text/plain;charset=utf-8 first); else the first of image/png, jpeg,
-  gif, bmp, tiff is fetched with `wl-paste --type` (stdin, some other type, is discarded); else nothing.
-  After an image, images beyond `clipboard.maxImages` are deleted (tmpfs).
+  gif, bmp, tiff is fetched with `wl-paste --type` (stdin, some other type, is discarded); else a
+  `text/uri-list` (a file manager's copy) is fetched and stored as text; else nothing (other `image/*`,
+  e.g. webp, avif, svg: cliphist's preview can't read them). `sensitive` and `nil` data is read to
+  /dev/null, never written to a file. After an image, the oldest images go beyond `clipboard.maxImages`
+  or beyond 256 MiB together (the sizes cliphist's list shows; the session history is in RAM).
+- 16 MiB cap: stdin and a fetched type are read through `head -c` 16 MiB + 1 byte (the rest drained), so
+  a bigger offer never lands in memory or a file whole. A bigger image is stored as the text
+  `\001myelin:too-large <type>` instead (Clip.js: kind `large`, "image too large"; `Clipboard.pick` copies
+  nothing for it); bigger text is skipped, logged `too-large`. The package's cliphist has its own 5 MB
+  limit raised to the same 16 MiB (`cliphist16` in nix/package.nix, a `substituteInPlace` appended to
+  nixpkgs' postPatch); the two places point at each other.
 - Clear rule: a `data` event whose text is 0 bytes or one NUL (Chromium's Bitwarden writes "\u0000")
   deletes the newest history entry only if that is the id the last event stored. The script reads the
   newest id before and after each store and records it in `$XDG_RUNTIME_DIR/myelin/clipboard-last` only
-  if it changed; `sensitive` (x-kde-passwordManagerHint), a store cliphist skipped (over 5 MB, whitespace
-  only), NUL-only text, images off and unknown types record "skipped", and so does a clear. `nil` (selection
+  if it changed; `sensitive` (x-kde-passwordManagerHint offered, whatever its value), a copy not stored
+  (over the cap, whitespace only), NUL-only text, images off and unknown types record "skipped", and so
+  does a clear. `nil` (selection
   gone) never deletes and leaves the record alone: Zen clears Bitwarden's copy as `nil` followed by 0-byte
   text (seen on hardware 2026-12-11), so the clear must still match the stored id after a `nil`. Whitespace-only text is no clear (copying a blank line deletes nothing).
 - Every cliphist call goes through the script: `umask 077`, `-config-path=` (empty: no config file),
-  explicit `-db-path`, `-max-dedupe-search 100`, `-min-store-length 0` (and `-max-items` on store), the
-  `CLIPHIST_*` variables unset. Ids and paths are positional arguments, never part of a command string.
-  Pins: decode from the history db, store into the pinned db (`-max-items` 10^9).
+  explicit `-db-path`, `-min-store-length 0`, the `CLIPHIST_*` variables unset; a store into the history
+  passes `-max-items` and `-max-dedupe-search` both `clipboard.max` (`Settings.clipboardMax`: an old
+  `clipboard.maxItems` still set wins), so copying anything the history has moves it to the top. Ids and
+  paths are positional arguments, never part of a command string. Pins: decode from the history db, store
+  into the pinned db (`-max-items` and `-max-dedupe-search` 10^9). Unpin: when no history entry has the
+  same preview and checksum (`cksum`), the bytes are stored into the history first (on top), then the
+  pin is deleted.
 - Copy: decode into a temp file in `$XDG_RUNTIME_DIR/myelin` (umask 077, removed by a trap), fail on an
   empty or missing entry (an empty clipboard would look like a clear), then `wl-copy --type
   text/plain;charset=utf-8` or `image/<fmt>`. On failure the panel refreshes and nothing is pasted.
@@ -616,9 +633,22 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   while open; entries keep their objects while id and preview are unchanged (ListView over a ScriptModel by
   identity). Only "please store something first" means empty; another failure keeps the entries and
   retries once after 300 ms. A history text entry with the same (uncut) preview as a pinned one is hidden.
-- Thumbnails: decoded per visible image row, one at a time, to `$XDG_RUNTIME_DIR/myelin/clipboard-images/
-  <db>-<id>.<fmt>` (600); emptied at start, files of entries gone are removed after each list. Images load
-  asynchronously at twice the shown height.
+- Entries (`services/Clip.js`, shared with the gallery fixture): parse, search and lit ranges. Each entry
+  has a `kind` from its preview: `image`, `large` (the placeholder), `link` (one http, https or file URL,
+  or a mailto: address), `colour` (#rgb, #rrggbb, #rrggbbaa, rgb()/rgba(), oklch() through
+  `theme/Oklab.js`; `swatch` as Qt's #aarrggbb) or `text`; a preview cut short ("…") is text. A text or
+  link that is one `/…` or `~/…` path, or only file:// URLs (a uri-list), carries `path` (the first) and
+  `more`; `Clip.kindOf(entry, Clipboard.files)` makes it `file` when the path exists, so one file:// URL
+  is a file when it exists, else a link. The view doesn't show kinds yet. Search folds like the launcher
+  (`Match.fold`: any case, no accents), every word must be in the text; `Match.wordRanges` lights each
+  word's first occurrence.
+- File paths: after each list, `timeout 2 sh clipboard.sh exists <paths>` (`~` expanded by the service)
+  in a process of its own, not the one-at-a-time job queue, so a hung network mount delays nothing; the
+  paths printed before a timeout still count. The result is `Clipboard.files` ({ key: true }).
+- Thumbnails: decoded per image row while the panel is open, one at a time, to
+  `$XDG_RUNTIME_DIR/myelin/clipboard-images/<db>-<id>.<fmt>` (600); emptied at start and whenever the
+  panel closes (they take RAM; the rows that asked are decoded again on the next open), files of entries
+  gone are removed after each list. Images load asynchronously at twice the shown height.
 
 ## Wallpaper
 

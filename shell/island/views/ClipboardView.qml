@@ -12,7 +12,7 @@ import qs.theme
 import qs.widgets
 
 // Clipboard: pinned entries, then the history, newest first; type to search
-// (every word, any case). Enter (or a click) does clipboard.onPick: paste
+// (every word, any case, accents ignored). Enter (or a click) does clipboard.onPick: paste
 // into the window below (default) or copy only; Shift+Enter does the other.
 // Alt+P pins or unpins, Shift+Delete deletes the entry; hovering or selecting
 // a row shows the same as buttons. Up/Down, Tab/Shift+Tab, Ctrl+J/Ctrl+K,
@@ -184,7 +184,7 @@ PanelView {
             width: list.width
             implicitHeight: column.implicitHeight
 
-            Component.onCompleted: if (modelData.image)
+            Component.onCompleted: if (modelData.kind === "image")
                 Clipboard.requestThumbnail(modelData)
 
             ColumnLayout {
@@ -202,14 +202,16 @@ PanelView {
                 ItemRow {
                     title: cell.modelData.text
                     // Image entries: their format, dimensions and size
-                    muted: cell.modelData.image
+                    muted: cell.modelData.kind === "image"
                     selected: cell.index === root.selected
                     onClicked: root.pick(cell.modelData, root.paste)
 
                     lead: Image {
-                        visible: cell.modelData.image
-                        height: cell.modelData.image ? Theme.thumbHeight : 0
-                        width: cell.modelData.image ? Math.min(Theme.thumbMaxWidth, Theme.thumbHeight * cell.modelData.w / Math.max(1, cell.modelData.h)) : 0
+                        readonly property bool isImage: cell.modelData.kind === "image"
+
+                        visible: isImage
+                        height: isImage ? Theme.thumbHeight : 0
+                        width: isImage ? Math.min(Theme.thumbMaxWidth, Theme.thumbHeight * cell.modelData.w / Math.max(1, cell.modelData.h)) : 0
                         source: cell.thumbnail !== "" ? "file://" + cell.thumbnail : ""
                         // Decoded at twice the shown height, not the copy's
                         // full size

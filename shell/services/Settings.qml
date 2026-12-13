@@ -394,9 +394,16 @@ Singleton {
                 // "persistent": in $XDG_STATE_HOME/myelin/. Pinned entries
                 // always persist.
                 history: "session",
-                maxItems: 750,
+                // History entries kept; the oldest go first. A history
+                // longer than this is cut at the next copy, for good.
+                max: 100,
+                // Old key, still read while set (it wins over max, with a
+                // warning): history entries kept; 0 = not set
+                maxItems: 0,
                 // Images are kept (with thumbnails in the panel); at most
-                // maxImages of them, the oldest go first. 0 keeps none.
+                // maxImages of them and 256 MiB together, the oldest go
+                // first. 0 keeps none. One over 16 MiB is kept as a row
+                // "image too large".
                 images: true,
                 maxImages: 50,
                 // Enter on an entry: "paste" copies it and pastes it into the
@@ -756,8 +763,12 @@ Singleton {
             "clipboard.history": {
                 oneOf: ["session", "persistent"]
             },
-            "clipboard.maxItems": {
+            "clipboard.max": {
                 min: 1,
+                integer: true
+            },
+            "clipboard.maxItems": {
+                min: 0,
                 integer: true
             },
             "clipboard.maxImages": {
@@ -888,6 +899,10 @@ Singleton {
         {
             key: "island.fullscreen.notifications",
             use: "peek.fullscreen"
+        },
+        {
+            key: "clipboard.maxItems",
+            use: "clipboard.max"
         }
     ]
 
@@ -955,6 +970,9 @@ Singleton {
     readonly property var notifications: values.notifications
     readonly property var launcher: values.launcher
     readonly property var clipboard: values.clipboard
+    // History entries kept: clipboard.max, or an old clipboard.maxItems that
+    // is still set
+    readonly property int clipboardMax: valueAt("clipboard.maxItems") !== defaultAt("clipboard.maxItems") ? valueAt("clipboard.maxItems") : values.clipboard.max
     readonly property var wallpaper: values.wallpaper
     readonly property var brightness: values.brightness
     readonly property var lock: values.lock

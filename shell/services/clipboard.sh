@@ -10,9 +10,14 @@
 #   list <db>                         cliphist's list, previews up to 400 characters
 #   copy <db> <id> <mime type> <temp dir>
 #   pin <history db> <pinned db> <id> <temp dir>
+#   unpin <history db> <pinned db> <id> <temp dir> <max items> <max images>
+#                                     takes the entry off the pinned list; when
+#                                     the history no longer has it, it goes
+#                                     back there, on top
 #   delete <db> <id>
 #   wipe <db>
 #   thumb <db> <id> <file>            an image entry's bytes into <file>
+#   exists <path>...                  prints the paths that exist, one per line
 #   init <dir>...                     makes the folders (700) where missing
 #   empty <dir>                       removes the files in <dir>
 #   remove <file>...
@@ -21,12 +26,20 @@
 # is empty (0 bytes) or a single NUL byte (Chromium's Bitwarden extension
 # writes "\u0000"). That removes the newest history entry, but only when it is
 # the one the last event stored: after a password manager copy (`sensitive`,
-# not stored) or a store cliphist skipped (too big, only whitespace, images
-# off), the state file says "skipped" and a clear removes nothing. Copying a
+# not stored) or a copy that wasn't stored (over the cap, only whitespace,
+# images off), the state file says "skipped" and a clear removes nothing. Copying a
 # blank line is not a clear. A selection that is gone (`nil`: its program
 # exited, or it was cleared) leaves the state file as it is and deletes
 # nothing itself: Firefox/Zen clear (Bitwarden's "Clear clipboard") as `nil`
 # followed by empty text, and the empty text must still find the copy.
+#
+# What is stored (watch): text when a text/plain type is offered (wl-paste
+# gives it on stdin), else the first of image/png, jpeg, gif, bmp, tiff (the
+# ones cliphist previews), else a text/uri-list (a file manager's copy) as
+# text. At most $cap bytes are read into memory: a bigger image is stored as
+# a placeholder text (PLACEHOLDER in Clip.js, a row "image too large"),
+# bigger text is skipped. Copying what the history already has moves it to
+# the top (cliphist deletes the old copy; the search covers the whole history).
 
 set -u
 umask 077
@@ -37,6 +50,16 @@ unset CLIPHIST_DB_PATH CLIPHIST_MAX_ITEMS CLIPHIST_MAX_DEDUPE_SEARCH \
     CLIPHIST_MIN_STORE_LENGTH CLIPHIST_PREVIEW_WIDTH CLIPHIST_CONFIG_PATH
 
 tab=$(printf '\t')
+# The biggest entry stored, 16 MiB. cliphist's own limit is raised to the same
+# by the package (nix/package.nix; stock cliphist drops anything over 5 MB
+# without a word); keep the two equal.
+cap=16777216
+# Image bytes the history keeps at most, 256 MiB: the session history lives
+# in $XDG_RUNTIME_DIR, a tmpfs (RAM). The oldest images go first.
+budget=268435456
+# Pinned entries are never trimmed, and a pin of what is pinned already
+# replaces it
+pins=1000000000
 # Image entries prune() deleted, for the event line
 pruned=
 
@@ -44,7 +67,13 @@ pruned=
 ch() {
     db=$1
     shift
-    cliphist -config-path= -db-path "$db" -max-dedupe-search 100 -min-store-length 0 "$@"
+    cliphist -config-path= -db-path "$db" -min-store-length 0 "$@"
+}
+
+# Stores stdin in <db>, which keeps at most <n> entries; a copy of the same
+# bytes anywhere in it goes (the new one is on top)
+store() {
+    ch "$1" -max-dedupe-search "$2" -max-items "$2" store
 }
 
 # The newest entry's id, or nothing (empty or missing database).
@@ -64,16 +93,20 @@ watch() {
     ev=${CLIPBOARD_STATE:-data}
     # cliphist store reads it too ("clear" would delete its newest entry)
     unset CLIPBOARD_STATE
-    mktmp "$dir"
-    # wl-paste waits for this script; the data must be read either way
-    cat >"$tmp"
-    bytes=$(wc -c <"$tmp")
     type=-
     action=skipped
     record=skipped
+    note=
     case $ev in
-    sensitive | nil) ;;
+    sensitive | nil)
+        # wl-paste waits for this script: the data is read, never kept
+        bytes=$(wc -c)
+        ;;
     *)
+        mktmp "$dir"
+        # The data must be read either way; more than $cap bytes are not kept
+        { head -c $((cap + 1)) >"$tmp"; cat >/dev/null; }
+        bytes=$(wc -c <"$tmp")
         # The offered types of the selection now (wl-paste gave text/plain
         # on stdin when it is offered, else the first type)
         types=$(wl-paste --list-types 2>/dev/null)
@@ -89,17 +122,13 @@ watch() {
                         printf '%s\n' "$top" | ch "$db" delete && action=cleared
                     fi
                 fi
+            elif [ "$bytes" -gt "$cap" ]; then
+                note=" too-large"
             elif [ "$nonnul" -eq 0 ]; then
                 # Only NUL bytes: never stored
                 :
             else
-                before=$(newest "$db")
-                ch "$db" -max-items "$max" store <"$tmp"
-                after=$(newest "$db")
-                if [ -n "$after" ] && [ "$after" != "$before" ]; then
-                    action=stored
-                    record=$after
-                fi
+                keep "$db" "$max"
             fi
         else
             for t in image/png image/jpeg image/gif image/bmp image/tiff; do
@@ -108,16 +137,25 @@ watch() {
                     break
                 fi
             done
-            if [ "$type" != - ] && [ "$images" = 1 ]; then
-                if wl-paste --no-newline --type "$type" >"$tmp"; then
-                    bytes=$(wc -c <"$tmp")
-                    before=$(newest "$db")
-                    [ "$bytes" -gt 0 ] && ch "$db" -max-items "$max" store <"$tmp"
-                    after=$(newest "$db")
-                    if [ -n "$after" ] && [ "$after" != "$before" ]; then
-                        action=stored
-                        record=$after
-                        prune "$db" "$maximages"
+            if [ "$type" != - ]; then
+                if [ "$images" = 1 ] && fetch "$type"; then
+                    if [ "$bytes" -gt "$cap" ]; then
+                        # The row says "image too large"; Pin and Delete
+                        # still work on it, a pick copies nothing
+                        printf '\001myelin:too-large %s' "$type" >"$tmp"
+                        note=" too-large"
+                    fi
+                    keep "$db" "$max"
+                    [ "$action" = stored ] && prune "$db" "$maximages"
+                fi
+            elif printf '%s\n' "$types" | grep -qx 'text/uri-list'; then
+                # Stored as text: it pastes as the list of URLs
+                type=text/uri-list
+                if fetch "$type"; then
+                    if [ "$bytes" -gt "$cap" ]; then
+                        note=" too-large"
+                    else
+                        keep "$db" "$max"
                     fi
                 fi
             fi
@@ -125,12 +163,51 @@ watch() {
         ;;
     esac
     [ "$ev" = nil ] || printf '%s\n' "$record" >"$state"
-    printf '%s state=%s bytes=%s type=%s%s\n' "$action" "$ev" "$bytes" "$type" "${pruned:+ pruned=$pruned}"
+    printf '%s state=%s bytes=%s type=%s%s%s\n' "$action" "$ev" "$bytes" "$type" "$note" "${pruned:+ pruned=$pruned}"
 }
 
-# Keeps the newest <n> image entries of <db>, deletes the older ones
+# The selection's data of <type> into $tmp (at most one byte over $cap) and
+# its size into $bytes; fails when nothing came
+fetch() {
+    wl-paste --no-newline --type "$1" | head -c $((cap + 1)) >"$tmp"
+    bytes=$(wc -c <"$tmp")
+    [ "$bytes" -gt 0 ]
+}
+
+# Stores $tmp in history <db> of at most <max> entries; sets action and
+# record when the newest entry changed (cliphist skips whitespace only)
+keep() {
+    before=$(newest "$1")
+    store "$1" "$2" <"$tmp"
+    after=$(newest "$1")
+    if [ -n "$after" ] && [ "$after" != "$before" ]; then
+        action=stored
+        record=$after
+    fi
+}
+
+# Keeps the newest <n> image entries of <db> while their sizes (as cliphist's
+# list rounds them) add up to at most $budget; deletes the older ones
 prune() {
-    old=$(ch "$1" -preview-width 1 list 2>/dev/null | grep -E "^[0-9]+$tab\\[\\[ binary data " | tail -n +"$(($2 + 1))")
+    old=$(ch "$1" -preview-width 1 list 2>/dev/null | grep -E "^[0-9]+$tab\\[\\[ binary data " | {
+        n=0 total=0
+        while IFS="$tab" read -r id preview; do
+            # [[ binary data <size> <unit> <format> <w>x<h> ]]
+            size=${preview#"[[ binary data "}
+            unit=${size#* }
+            unit=${unit%% *}
+            size=${size%% *}
+            case $unit in
+            KiB) size=$((size * 1024)) ;;
+            MiB) size=$((size * 1048576)) ;;
+            esac
+            n=$((n + 1))
+            total=$((total + size))
+            if [ "$n" -gt "$2" ] || [ "$total" -gt "$budget" ]; then
+                printf '%s\n' "$id"
+            fi
+        done
+    })
     if [ -n "$old" ]; then
         printf '%s\n' "$old" | ch "$1" delete && pruned=$(printf '%s\n' "$old" | wc -l)
     fi
@@ -151,8 +228,34 @@ pin() {
     mktmp "$4"
     ch "$1" decode "$3" >"$tmp" || exit 1
     [ -s "$tmp" ] || exit 1
-    # Pins are never trimmed
-    ch "$2" -max-items 1000000000 store <"$tmp"
+    store "$2" "$pins" <"$tmp"
+}
+
+unpin() {
+    hdb=$1 pdb=$2 id=$3 max=$5 maximages=$6
+    mktmp "$4"
+    ch "$pdb" decode "$id" >"$tmp" || exit 1
+    [ -s "$tmp" ] || exit 1
+    if ! inhistory "$hdb" "$pdb" "$id"; then
+        before=$(newest "$hdb")
+        store "$hdb" "$max" <"$tmp" || exit 1
+        [ "$(newest "$hdb")" != "$before" ] && prune "$hdb" "$maximages"
+    fi
+    printf '%s\n' "$id" | ch "$pdb" delete
+}
+
+# Whether history <db> holds the bytes of $tmp (pinned entry <id> of
+# <pinned db>): an entry with the same preview and the same checksum
+inhistory() {
+    preview=$(ch "$2" -preview-width 400 list 2>/dev/null | grep "^$3$tab" | cut -f 2-)
+    sum=$(cksum <"$tmp")
+    found=$(ch "$1" -preview-width 400 list 2>/dev/null | while IFS="$tab" read -r hid hpreview; do
+        if [ "$hpreview" = "$preview" ] && [ "$(ch "$1" decode "$hid" | cksum)" = "$sum" ]; then
+            echo yes
+            break
+        fi
+    done)
+    [ -n "$found" ]
 }
 
 cmd=${1:-}
@@ -162,6 +265,7 @@ watch) watch "$@" ;;
 list) ch "$1" -preview-width 400 list ;;
 copy) copy "$@" ;;
 pin) pin "$@" ;;
+unpin) unpin "$@" ;;
 delete) printf '%s\n' "$2" | ch "$1" delete ;;
 wipe) ch "$1" wipe ;;
 thumb)
@@ -178,6 +282,11 @@ empty)
     done
     ;;
 remove) rm -f -- "$@" ;;
+exists)
+    for p in "$@"; do
+        if [ -e "$p" ]; then printf '%s\n' "$p"; fi
+    done
+    ;;
 *)
     echo "clipboard.sh: unknown command: $cmd" >&2
     exit 2

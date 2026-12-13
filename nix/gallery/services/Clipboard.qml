@@ -3,10 +3,12 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
+import "Clip.js" as Clip
+
 // Gallery fixture for services/Clipboard.qml: the world's history and
 // pinned lists as cliphist lists them (one preview per line; an image is
-// "[[ binary data 12 KiB png 800x600 ]]"), parsed by the real rules, with
-// generated thumbnails; nothing is copied or pasted.
+// "[[ binary data 12 KiB png 800x600 ]]"), parsed and searched by the real
+// rules (Clip.js), with generated thumbnails; nothing is copied or pasted.
 //
 // world.clipboard: { history: [preview], pinned: [preview], thumbnails: {
 // <preview>: <image> } }
@@ -24,7 +26,7 @@ Singleton {
         const out = {};
         const thumbs = data.thumbnails ?? {};
         for (const e of entries.concat(pinned)) {
-            if (e.image && thumbs[e.preview])
+            if (e.kind === "image" && thumbs[e.preview])
                 out[e.key] = thumbs[e.preview];
         }
         return out;
@@ -33,35 +35,14 @@ Singleton {
     property bool viewing: false
     property bool islandFocused: false
 
-    // Same as the real one
     function search(query: string): var {
-        const words = query.toLowerCase().split(/\s+/).filter(w => w !== "");
-        const match = e => words.every(w => e.lower.includes(w));
-        const pinnedTexts = new Set(pinned.filter(p => !p.image && !p.preview.endsWith("…")).map(p => p.preview));
-        return pinned.filter(match).concat(entries.filter(e => match(e) && !(!e.image && pinnedTexts.has(e.preview))));
+        return Clip.search(entries, pinned, query);
     }
 
-    // The real parse, over previews with ids counted down from `firstId`
-    // (cliphist lists the newest, highest id, first)
+    // The previews as cliphist lists them, ids counted down from `firstId`
+    // (the newest, highest id, first), through the real parse
     function parse(previews: var, db: string, firstId: int): var {
-        return previews.map((preview, i) => {
-            const id = String(firstId + previews.length - i);
-            const m = /^\[\[ binary data ([0-9]+ (?:B|KiB|MiB)) ([a-z]+) ([0-9]+)x([0-9]+) \]\]$/.exec(preview);
-            const text = m ? `${m[2]} ${m[3]}×${m[4]} · ${m[1]}` : preview;
-            return {
-                key: db + "-" + id,
-                id: id,
-                db: db,
-                preview: preview,
-                text: text,
-                lower: text.toLowerCase(),
-                image: m !== null,
-                fmt: m ? m[2] : "",
-                w: m ? Number(m[3]) : 0,
-                h: m ? Number(m[4]) : 0,
-                size: m ? m[1] : ""
-            };
-        });
+        return Clip.parse(previews.map((preview, i) => `${firstId + previews.length - i}\t${preview}`).join("\n"), db, []);
     }
 
     function pick(entry: var, paste: bool): void {

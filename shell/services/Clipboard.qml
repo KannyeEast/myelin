@@ -6,6 +6,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
+import "Clip.js" as Clip
+
 // Clipboard history: cliphist databases, filled by a watcher the shell runs
 // itself (`wl-paste --watch`, one services/clipboard.sh run per copy). All
 // cliphist calls go through that script (umask 077, the user's cliphist
@@ -14,20 +16,23 @@ import Quickshell.Wayland
 //
 // - History: $XDG_RUNTIME_DIR/myelin/clipboard.db with clipboard.history
 //   "session" (RAM, gone at logout; survives a restart of the shell), else
-//   $XDG_STATE_HOME/myelin/clipboard.db. Newest first, at most
-//   clipboard.maxItems entries, of them at most clipboard.maxImages images.
+//   $XDG_STATE_HOME/myelin/clipboard.db. Newest first, at most clipboard.max
+//   entries (Settings.clipboardMax), of them at most clipboard.maxImages
+//   images and 256 MiB of them (clipboard.sh). An image over 16 MiB is kept
+//   as a placeholder entry (kind "large") that copies nothing.
 // - Pinned: $XDG_STATE_HOME/myelin/clipboard-pinned.db, kept across reboots,
-//   never trimmed. Pinning copies an entry there.
+//   never trimmed. Pinning copies an entry there; unpinning one the history
+//   no longer has puts it back on top of the history.
 // - Password manager copies (offers with x-kde-passwordManagerHint, e.g.
 //   KeePassXC) are never stored. A program that clears the clipboard (empty
 //   text, Bitwarden's "Clear clipboard") removes its own copy, only that one
 //   (clipboard.honorClear; the rule is in clipboard.sh).
 //
-// Entry: { key ("<db>-<id>"), id, db ("history" | "pinned"), preview (as
-// cliphist lists it), text (what the panel shows and search looks at),
-// lower, image, fmt, w, h, size }. Ids change when the same text is copied
-// again (cliphist stores it anew on top), so an entry is only good until the
-// next refresh; copying one that is gone fails and refreshes.
+// Entries come from Clip.parse (the fields and kinds are listed there). Ids
+// change when the same text is copied again (cliphist stores it anew on top),
+// so an entry is only good until the next refresh; copying one that is gone
+// fails and refreshes. `files` says which entries name a file that exists
+// (Clip.kindOf), checked after each list with a time limit.
 //
 // Paste: the entry is copied (wl-copy), then once the island has given the
 // keyboard back (islandFocused false, at most 1 s) and the focus is back on
@@ -51,8 +56,12 @@ Singleton {
     property bool viewing: false
     property bool islandFocused: false
 
-    // Decoded image files for thumbnails: { <key>: path }, "" when decoding failed
+    // Decoded image files for thumbnails: { <key>: path }, "" when decoding
+    // failed. Only while the panel is open: closing it deletes the files
+    // (they take RAM); opening it decodes the rows that asked again.
     property var thumbnails: ({})
+    // Entries whose file path exists: { <key>: true }
+    property var files: ({})
 
     readonly property string script: Quickshell.shellPath("services/clipboard.sh")
     readonly property string runtimeBase: Quickshell.env("XDG_RUNTIME_DIR") ?? ""
@@ -69,19 +78,15 @@ Singleton {
     property bool ready: false
 
     readonly property bool watching: ready && config.watch
-    readonly property var watchCommand: ["wl-paste", "--watch", "sh", script, "watch", historyDb, stateFile, String(config.maxItems), String(config.maxImages), config.images ? "1" : "0", config.honorClear ? "1" : "0", runDir]
+    readonly property int historyMax: Settings.clipboardMax
+    readonly property var watchCommand: ["wl-paste", "--watch", "sh", script, "watch", historyDb, stateFile, String(historyMax), String(config.maxImages), config.images ? "1" : "0", config.honorClear ? "1" : "0", runDir]
 
     readonly property list<string> ctrlV: ["-M", "ctrl", "v", "-m", "ctrl"]
     readonly property list<string> ctrlShiftV: ["-M", "ctrl", "-M", "shift", "v", "-m", "shift", "-m", "ctrl"]
 
-    // Entries of both lists matching every word of `query` (any case),
-    // pinned first. A history text entry that is also pinned (same preview,
-    // not cut short) shows only once.
+    // Entries of both lists matching `query`, pinned first (Clip.search)
     function search(query: string): var {
-        const words = query.toLowerCase().split(/\s+/).filter(w => w !== "");
-        const match = e => words.every(w => e.lower.includes(w));
-        const pinnedTexts = new Set(pinned.filter(p => !p.image && !p.preview.endsWith("…")).map(p => p.preview));
-        return pinned.filter(match).concat(entries.filter(e => match(e) && !(!e.image && pinnedTexts.has(e.preview))));
+        return Clip.search(entries, pinned, query);
     }
 
     function dbPath(db: string): string {
@@ -90,7 +95,7 @@ Singleton {
 
     // The type wl-copy offers an entry as
     function mimeOf(entry: var): string {
-        return entry.image ? "image/" + entry.fmt : "text/plain;charset=utf-8";
+        return entry.kind === "image" ? "image/" + entry.fmt : "text/plain;charset=utf-8";
     }
 
     // Puts the entry on the clipboard; with `paste`, then pastes it into the
@@ -99,6 +104,11 @@ Singleton {
         focusWait.stop();
         pasteTimer.stop();
         pasteEntry = null;
+        // A placeholder's bytes are not the image
+        if (entry.kind === "large") {
+            console.warn("clipboard: entry", entry.key, "is an image that was too large to keep; nothing copied");
+            return;
+        }
         run(["copy", dbPath(entry.db), entry.id, mimeOf(entry), runDir], code => {
             if (code !== 0) {
                 console.warn("clipboard: entry", entry.key, "could not be copied; nothing pasted");
@@ -119,9 +129,11 @@ Singleton {
         run(["pin", historyDb, pinnedDb, entry.id, runDir], () => refresh());
     }
 
+    // Off the pinned list; back on top of the history when it has gone from
+    // there meanwhile
     function unpin(entry: var): void {
         if (entry.db === "pinned")
-            remove(entry);
+            run(["unpin", historyDb, pinnedDb, entry.id, runDir, String(historyMax), String(config.maxImages)], () => refresh());
     }
 
     // Deletes the entry from its list (history or pinned)
@@ -150,44 +162,6 @@ Singleton {
         pinnedList.load(pinnedDb);
     }
 
-    // The list output as entries; entries unchanged since `old` are kept as
-    // they were, so the panel keeps their rows
-    function parse(text: string, db: string, old: var): var {
-        const known = {};
-        for (const e of old)
-            known[e.key] = e;
-        const out = [];
-        for (const line of text.split("\n")) {
-            const tab = line.indexOf("\t");
-            const id = line.substring(0, tab);
-            if (tab <= 0 || !/^[0-9]+$/.test(id))
-                continue;
-            const preview = line.substring(tab + 1);
-            const key = db + "-" + id;
-            if (known[key] && known[key].preview === preview) {
-                out.push(known[key]);
-                continue;
-            }
-            // cliphist's preview of an image: [[ binary data 12 KiB png 800x600 ]]
-            const m = /^\[\[ binary data ([0-9]+ (?:B|KiB|MiB)) ([a-z]+) ([0-9]+)x([0-9]+) \]\]$/.exec(preview);
-            const text = m ? `${m[2]} ${m[3]}×${m[4]} · ${m[1]}` : preview;
-            out.push({
-                key: key,
-                id: id,
-                db: db,
-                preview: preview,
-                text: text,
-                lower: text.toLowerCase(),
-                image: m !== null,
-                fmt: m ? m[2] : "",
-                w: m ? Number(m[3]) : 0,
-                h: m ? Number(m[4]) : 0,
-                size: m ? m[1] : ""
-            });
-        }
-        return out;
-    }
-
     // A list run ended; false when it failed. Only cliphist's "please store
     // something first" (no database yet) means empty; any other failure
     // keeps the entries shown (the list tries once more, see Lister).
@@ -196,19 +170,49 @@ Singleton {
             console.warn(`clipboard: listing the ${db} entries failed: ${err.trim()}`);
             return false;
         }
-        const list = code === 0 ? parse(out, db, db === "pinned" ? pinned : entries) : [];
+        const list = code === 0 ? Clip.parse(out, db, db === "pinned" ? pinned : entries) : [];
         if (db === "pinned")
             pinned = list;
         else
             entries = list;
         loaded = true;
         dropThumbnails();
+        checkFiles();
         return true;
     }
+
+    // Which entries' file paths exist (`~` is the home folder): `exists` in
+    // a process of its own, so a path on a hung network mount delays
+    // nothing else; after existsTimeout the paths found so far count
+    function checkFiles(): void {
+        if (existsJob.running) {
+            existsJob.again = true;
+            return;
+        }
+        const home = Quickshell.env("HOME") ?? "";
+        const keys = {};
+        for (const e of entries.concat(pinned)) {
+            if (e.path === "")
+                continue;
+            const p = e.path.startsWith("~/") ? home + e.path.substring(1) : e.path;
+            keys[p] = (keys[p] ?? []).concat([e.key]);
+        }
+        const paths = Object.keys(keys);
+        if (paths.length === 0) {
+            files = {};
+            return;
+        }
+        existsJob.keys = keys;
+        existsJob.command = ["timeout", String(existsTimeout), "sh", script, "exists"].concat(paths);
+        existsJob.running = true;
+    }
+    // Seconds
+    readonly property int existsTimeout: 2
 
     // Thumbnails of entries no list has any more: files removed
     function dropThumbnails(): void {
         const live = new Set(entries.concat(pinned).map(e => e.key));
+        wanted = wanted.filter(e => live.has(e.key));
         const keep = {};
         const gone = [];
         for (const key of Object.keys(thumbnails)) {
@@ -224,17 +228,37 @@ Singleton {
             run(["remove"].concat(gone), null);
     }
 
-    // An image row on screen asks for its picture; decoded once, one at a time
+    // An image row asks for its picture; decoded once while the panel is
+    // open, one at a time
     function requestThumbnail(entry: var): void {
-        if (!entry.image || entry.key in thumbnails || thumbQueue.some(e => e.key === entry.key) || thumbJob.entry?.key === entry.key)
+        if (entry.kind !== "image")
+            return;
+        if (!wanted.some(e => e.key === entry.key))
+            wanted = wanted.concat([entry]);
+        if (!viewing || entry.key in thumbnails || thumbQueue.some(e => e.key === entry.key) || thumbJob.entry?.key === entry.key)
             return;
         thumbQueue = thumbQueue.concat([entry]);
         nextThumbnail();
     }
     property var thumbQueue: []
+    // The image entries whose rows asked for a picture
+    property var wanted: []
+
+    // The panel closed: every thumbnail file goes (a decode still running
+    // removes its own when it ends). Decodes wait until the folder is empty.
+    function emptyThumbnails(): void {
+        thumbQueue = [];
+        thumbnails = {};
+        emptying = true;
+        run(["empty", thumbDir], () => {
+            emptying = false;
+            nextThumbnail();
+        });
+    }
+    property bool emptying: false
 
     function nextThumbnail(): void {
-        if (thumbJob.running || thumbQueue.length === 0 || !ready)
+        if (thumbJob.running || thumbQueue.length === 0 || !ready || !viewing || emptying)
             return;
         const e = thumbQueue[0];
         thumbQueue = thumbQueue.slice(1);
@@ -269,7 +293,7 @@ Singleton {
 
     // The keys for a paste: the setting, else by the focused window
     function pasteKeys(entry: var): var {
-        if (config.pasteKeys === "ctrl-v" || config.pasteKeys === "auto" && entry.image)
+        if (config.pasteKeys === "ctrl-v" || config.pasteKeys === "auto" && entry.kind === "image")
             return ctrlV;
         if (config.pasteKeys === "ctrl-shift-v")
             return ctrlShiftV;
@@ -344,8 +368,15 @@ Singleton {
         dropThumbnails();
         refresh();
     }
-    onViewingChanged: if (viewing)
-        refresh()
+    onViewingChanged: {
+        if (viewing) {
+            refresh();
+            for (const e of wanted)
+                requestThumbnail(e);
+        } else {
+            emptyThumbnails();
+        }
+    }
 
     Component.onCompleted: {
         if (runtimeBase === "")
@@ -514,11 +545,50 @@ Singleton {
         onRunningChanged: {
             if (running || entry === null)
                 return;
-            const t = Object.assign({}, root.thumbnails);
-            t[entry.key] = code === 0 ? file : "";
-            root.thumbnails = t;
+            if (root.viewing) {
+                const t = Object.assign({}, root.thumbnails);
+                t[entry.key] = code === 0 ? file : "";
+                root.thumbnails = t;
+            } else if (code === 0) {
+                root.run(["remove", file], null);
+            }
             entry = null;
             Qt.callLater(root.nextThumbnail);
+        }
+    }
+
+    Process {
+        id: existsJob
+
+        // { <path>: [<key>] } of this run
+        property var keys: ({})
+        // Asked again while running: runs once more afterwards
+        property bool again: false
+        property int code: -1
+
+        onStarted: code = -1
+        onExited: c => code = c
+        onRunningChanged: {
+            if (running)
+                return;
+            const found = {};
+            for (const p of existsOut.text.split("\n")) {
+                for (const k of keys[p] ?? [])
+                    found[k] = true;
+            }
+            root.files = found;
+            if (code === 124)
+                console.warn(`clipboard: checking which copied paths exist took over ${root.existsTimeout} s; the rest show as text`);
+            else if (code !== 0)
+                console.warn("clipboard: checking which copied paths exist failed (exit " + code + ")");
+            if (again) {
+                again = false;
+                Qt.callLater(root.checkFiles);
+            }
+        }
+
+        stdout: StdioCollector {
+            id: existsOut
         }
     }
 

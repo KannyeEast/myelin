@@ -2,7 +2,8 @@
 
 // The launcher's matching (Apps): folding, how well a query matches an app's
 // search texts (its tier), the matched letters to light, and the name of the
-// program an entry runs. Pure functions over plain values.
+// program an entry runs; the clipboard's search (Clip.js) folds and lights
+// with it too. Pure functions over plain values.
 //
 // Texts are folded to lowercase without accents ("É" -> "e") one character at
 // a time, and every folded character remembers the characters of the original
@@ -211,10 +212,25 @@ function ranges(k, q) {
     return none;
 }
 
-// Folded ranges as ranges of the original text, touching ones joined
+// The letters to light for folded words that must each be in a text (the
+// clipboard's search): each word's first occurrence in the folded text of
+// `map` (a foldMap), as [start, end) ranges of the original text; a word not
+// in it lights nothing
+function wordRanges(map, words) {
+    const folded = [];
+    for (const w of words) {
+        const at = map.text.indexOf(w);
+        if (w !== "" && at >= 0)
+            folded.push([at, at + w.length]);
+    }
+    return original(map, folded);
+}
+
+// Folded ranges as ranges of the original text, in order, touching and
+// overlapping ones joined
 function original(map, folded) {
     const out = [];
-    for (const r of folded) {
+    for (const r of folded.slice().sort((a, b) => a[0] - b[0])) {
         const start = map.from[r[0]];
         const end = map.to[r[1] - 1];
         const last = out[out.length - 1];

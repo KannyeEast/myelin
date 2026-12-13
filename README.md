@@ -26,7 +26,8 @@ programs.myelin.enable = true;
 
 This installs `myelin` (and `notify-send`, from libnotify, `xdg-terminal-exec` for the
 launcher's terminal apps and `xdg-open` for links in notifications; the package itself brings
-cava, qalc, and cliphist, wl-clipboard and wtype for the clipboard history, the Qt image
+cava, qalc, and cliphist (its store limit raised to 16 MiB), wl-clipboard and wtype for the
+clipboard history, the Qt image
 plugins for webp, tiff, avif, jxl and heif wallpapers, ddcutil for external monitors'
 brightness, dconf to read GNOME's style and accent colour (see "Colours from GNOME"), and the
 Adwaita Sans and Adwaita Mono fonts, for the shell only) and runs it as a systemd user service in the graphical session
@@ -494,7 +495,7 @@ lasts until the shell restarts, and a warning says so).
 
 `myelin ipc call island open clipboard` (bind it to a key, e.g. Mod+V) opens the clipboard
 history: pinned entries first, then the history, newest first. Typing filters it (every word,
-any case). Images show as thumbnails with their format, dimensions and size.
+any case, accents ignored). Images show as thumbnails with their format, dimensions and size.
 
 The shell keeps the history itself: it runs `wl-paste --watch` with
 [cliphist](https://github.com/sentriz/cliphist) (both come with the package). Remove other
@@ -506,8 +507,9 @@ in different places. Your own cliphist config and `CLIPHIST_*` variables don't a
   in a terminal from `clipboard.terminals`; images always Ctrl+V). Shift+Enter only copies.
   `clipboard.onPick: "copy"` swaps the two. A click does what Enter does.
 - Alt+P pins or unpins, Shift+Delete deletes the entry; hovering or selecting a row shows both
-  as buttons. "Clear history" (click twice within 2 s: the first click turns it into "Clear
-  history?") empties the history; pinned entries stay.
+  as buttons. Unpinning an entry the history no longer has puts it back on top of the history.
+  "Clear history" (click twice within 2 s: the first click turns it into "Clear history?")
+  empties the history; pinned entries stay.
 - Up/Down, Tab/Shift+Tab, Ctrl+J/Ctrl+K, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Esc
   closes.
 
@@ -516,14 +518,30 @@ Like Windows' clipboard history, the history lasts for the session: it lives in
 shell keeps it). `clipboard.history: "persistent"` keeps it in
 `$XDG_STATE_HOME/myelin/clipboard.db` (else `~/.local/state/myelin/`) instead. Pinned entries
 are always kept, in `$XDG_STATE_HOME/myelin/clipboard-pinned.db`. Folders are made 0700, the
-databases 600. At most `clipboard.maxItems` entries (cliphist's 750), of them
-`clipboard.maxImages` images (they live in RAM too); thumbnails are decoded into
-`$XDG_RUNTIME_DIR/myelin/clipboard-images/` while shown.
+databases 600.
+
+What is kept:
+
+- At most `clipboard.max` entries (100); the oldest go first. Copying something the history
+  already has moves it to the top instead of adding it again. A history longer than
+  `clipboard.max` (after lowering it) is cut to it at the next copy, for good.
+- Images: png, jpeg, gif, bmp and tiff, at most `clipboard.maxImages` of them and at most
+  256 MiB together; the oldest go first.
+- An entry is at most 16 MiB. A bigger image is kept as a row "image too large" instead of its
+  data (Pin and Delete work on it, a pick copies nothing); bigger text isn't stored (the log
+  says `too-large`).
+- A file manager's copy that offers only a list of files (`text/uri-list`, e.g. Nautilus) is
+  kept as that list of `file://` URLs; it pastes as text.
+
+RAM: `$XDG_RUNTIME_DIR` is a tmpfs (by default 10 % of RAM), so the session history takes
+memory: up to 256 MiB of images plus the text. Deleting entries or trimming the history doesn't
+shrink the database file; "Clear history" does. Thumbnails are decoded into
+`$XDG_RUNTIME_DIR/myelin/clipboard-images/` while the panel is open and deleted when it closes.
 
 Passwords:
 
-- Copies a password manager marks as secret (`x-kde-passwordManagerHint`, e.g. KeePassXC) are
-  never stored.
+- Copies a password manager marks as secret (an offer with the type
+  `x-kde-passwordManagerHint`, whatever its value, e.g. KeePassXC) are never stored.
 - A program that clears the clipboard after a while (it sets empty text, or a single NUL
   character as Bitwarden does in Chromium) removes its own copy from the history
   (`clipboard.honorClear`). Only its own: the entry is removed only when it is still the newest
@@ -848,7 +866,7 @@ The defaults:
     "shiftEnter": "workspace", "escape": "clear"
   },
   "clipboard": {
-    "watch": true, "history": "session", "maxItems": 750, "images": true, "maxImages": 50,
+    "watch": true, "history": "session", "max": 100, "images": true, "maxImages": 50,
     "onPick": "paste", "pasteKeys": "auto",
     "terminals": [
       "Alacritty", "kitty", "foot", "footclient", "org.wezfurlong.wezterm", "com.mitchellh.ghostty",
@@ -1133,9 +1151,14 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   new, the panel still shows what is kept.
 - `clipboard.history`: `"session"` (until logout, in RAM) or `"persistent"` (on disk, across
   reboots). Pinned entries persist either way.
-- `clipboard.maxItems`: most history entries (at least 1); the oldest go first.
-- `clipboard.images`: store copied images (png, jpeg, gif, bmp, tiff).
-- `clipboard.maxImages`: most images in the history (0 or more); the oldest go first.
+- `clipboard.max`: most history entries (at least 1); the oldest go first. A longer history
+  is cut to it at the next copy, for good.
+- `clipboard.maxItems`: an old key, still read: while it is set (not `0`), it wins over
+  `clipboard.max`, with a warning in the log.
+- `clipboard.images`: store copied images (png, jpeg, gif, bmp, tiff; up to 16 MiB, a bigger one
+  is kept as a row "image too large").
+- `clipboard.maxImages`: most images in the history (0 or more); the oldest go first, also once
+  the images add up to more than 256 MiB.
 - `clipboard.onPick`: what Enter and a click do: `"paste"` (copy, then paste into the window
   below) or `"copy"`; Shift+Enter does the other.
 - `clipboard.pasteKeys`: the keys a paste sends: `"auto"` (Ctrl+Shift+V in `terminals`, else
