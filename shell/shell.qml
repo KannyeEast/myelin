@@ -295,10 +295,14 @@ ShellRoot {
             Qt.callLater(root.peekNotification);
         }
         // A notification peek pushed away by another peek or an opened state
-        // comes back later with the time it had left (Notifications.peekDone)
+        // comes back later with the time it had left (Notifications.peekDone);
+        // the summary's notifications leave the queue or keep waiting
+        // (Peeks.summaryDone)
         function onPeekEnded(kind: string, data: var, reason: string, remaining: int): void {
             if (kind === "notification")
                 Notifications.peekDone(data.entry ?? null, reason, remaining);
+            else if (kind === "summary")
+                Peeks.summaryDone(reason, remaining);
         }
     }
 

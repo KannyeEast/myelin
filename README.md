@@ -207,6 +207,21 @@ data, nothing happens on the system); the others are real.
 An event shows for a moment as a peek over the rest notch: a volume, brightness or keyboard light
 key, or a notification. One peek shows at a time (`island/Peeks.qml` holds the rules).
 
+- How it looks: a key's peek is an icon, the level as a slider and its value; a repeat key moves the
+  fill in place (muted: a grey fill, the struck speaker and "Muted"). A notification's peek is wider:
+  a lead (its picture, else its app's icon, else a glyph: a battery for a power notification, the
+  Bluetooth sign for a Bluetooth one, else a bell), "App · Summary" (red when critical), one line of
+  the body, and a right slot, the only part that changes: a progress bar, `+n` for the peeks waiting
+  behind it, or, while the pointer is on it, its first two actions as buttons (the default one
+  primary; one without a label reads "Open"). A peek taking the place of one of the same size swaps
+  its content in place (a short cross-fade); one of another size reshapes the island.
+- More notifications waiting than `peek.collapse` (3) collapse into one summary peek when the next
+  one would show: "4 new · Signal, Thunderbird" and the newest one's line. It counts them live
+  (new ones join it). A click opens the notifications view; when it times out or is dismissed
+  (scroll up, middle or right click) they stay in the history only. Pushed aside (a key, a critical
+  notification) it comes back afterwards with the time it had left. Critical notifications never
+  collapse, nor with `notifications.popups: "replace"`. `peek.collapse: 0` never collapses.
+
 - Which first: a critical notification, then a normal one, then a low one; within a kind, in the
   order they came. A volume, brightness or keyboard light key shows at once, also over a critical
   notification, and updates in place while the key repeats; it never waits (one that can't show
@@ -235,8 +250,12 @@ key, or a notification. One peek shows at a time (`island/Peeks.qml` holds the r
   skips the action); without actions it opens the state its `notifications.clickOpens` rule names
   (niri's screenshot notification: the clipboard, where the image is), else the notifications
   view. A click on a key's peek opens the sound view. A clicked notification is seen and doesn't
-  peek again. A right-click dismisses a notification (out of the history too); `myelin ipc call
-  island dismissPeek` ends the peek and keeps it in the history.
+  peek again. Scrolling up over a peek (one notch; the direction the wheel or the fingers move,
+  also with natural scrolling) or a middle click ends it and keeps the notification in the history;
+  scrolling down does nothing, so a scroll meant for the window below never acts. A right-click
+  dismisses a notification (out of the history too); `myelin ipc call island dismissPeek` ends the
+  peek and keeps it in the history. The pointer passing over a peek takes no focus and never grows
+  it.
 - `peek.level: false` turns the keys' peeks off; `peek.notifications: false` keeps notifications in
   the history only (critical ones still peek).
 - The waiting notifications are not kept across a restart: afterwards they are only in the history.
@@ -255,8 +274,9 @@ gdbus call --session --dest org.freedesktop.Notifications --object-path /org/fre
 
 which should answer `('quickshell', 'quickshell', …)`.
 
-- A new notification peeks over the rest notch: its picture, app, summary, one line of the body
-  and a progress bar (the `value` hint). Which one peeks when, and what a click does: see Peeks.
+- A new notification peeks over the rest notch: its picture (or app icon, or a glyph), app,
+  summary, one line of the body and a progress bar (the `value` hint). Which one peeks when, how it
+  looks and what the pointer does with it: see Peeks.
   At most `notifications.queueMax` wait. Critical ones stay until clicked or dismissed.
 - Everything goes to the history (the notifications view), also while a peek isn't shown. The
   dock's bell counts what hasn't been seen; opening the view marks all as seen and drops the
@@ -657,7 +677,7 @@ The defaults:
   },
   "peek": {
     "hold": { "level": 1200 }, "level": true, "notifications": true,
-    "fullscreen": "quiet", "fullscreenWait": 300, "whileOpen": "history", "click": "action"
+    "fullscreen": "quiet", "fullscreenWait": 300, "whileOpen": "history", "collapse": 3, "click": "action"
   },
   "bar": {
     "left": ["workspaces"], "center": ["clock"], "right": ["layout", "tray", "battery"],
@@ -835,6 +855,8 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
 - `peek.whileOpen`: a notification that comes while the bar or a panel is open: `"history"` (it
   goes to the history; critical ones still peek after) or `"after"` (it peeks once the island is
   back at rest).
+- `peek.collapse`: more non-critical notifications waiting than this collapse into one summary
+  peek ("4 new · Signal, Thunderbird"); `0`: never.
 - `peek.click`: a click on a notification peek: `"action"` runs its default action (else its
   first; without actions it opens what `notifications.clickOpens` names), `"panel"` opens that
   state (the notifications view unless a rule names another).

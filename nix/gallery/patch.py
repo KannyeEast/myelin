@@ -93,3 +93,5 @@ if offscreen:
     open(p, "w").write(s)
     edit("island/views/MediaView.qml", "        ClippingRectangle {\n", "        Rectangle {\n            clip: true\n")
     edit("island/views/WallpaperView.qml", "    component Frame: ClippingRectangle {\n", "    component Frame: Rectangle {\n        clip: true\n")
+    edit("widgets/NotificationIcon.qml", "    ClippingRectangle {\n        id: rounded\n", "    Rectangle {\n        id: rounded\n        clip: true\n")
+    edit("widgets/NotificationIcon.qml", "root.radius > 0 ? rounded.contentItem : root", "root.radius > 0 ? rounded : root")

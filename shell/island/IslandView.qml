@@ -30,14 +30,17 @@ Item {
 
     // Content arrives during the morph (design v2 "Motion"): the view going
     // away fades out linearly at once; the one coming in starts
-    // contentDelay later, while the shape is still landing. Explicit
-    // animations, not a Behavior: a Behavior reads durations bound to
-    // `active` before they update, so each side got the other's timing.
-    // IslandState sets the motion before the mode, so it is current here.
+    // contentDelay later, while the shape is still landing. A peek swapping
+    // places with one of the same size (motion "swap") cross-fades instead:
+    // both at once, over crossFadeDuration, in place. Explicit animations,
+    // not a Behavior: a Behavior reads durations bound to `active` before
+    // they update, so each side got the other's timing. IslandState sets the
+    // motion before the mode, so it is current here.
     onActiveChanged: {
+        crossFade = IslandState.motion === "swap";
         const sideways = IslandState.motion === "switch";
         const slide = sideways ? IslandState.motionDir * Theme.contentSlide : 0;
-        const rise = sideways ? 0 : -Theme.contentRise;
+        const rise = sideways || crossFade ? 0 : -Theme.contentRise;
         if (active) {
             fadeOut.stop();
             // A view that was gone starts from its side; one still fading
@@ -55,18 +58,22 @@ Item {
         }
     }
 
+    // The last change of `active` was a cross-fade (set before the
+    // animations start, which read it)
+    property bool crossFade: false
+
     SequentialAnimation {
         id: fadeIn
 
         PauseAnimation {
-            duration: Theme.contentDelay
+            duration: root.crossFade ? 0 : Theme.contentDelay
         }
         ParallelAnimation {
             NumberAnimation {
                 target: root
                 property: "opacity"
                 to: 1
-                duration: Theme.fadeInDuration
+                duration: root.crossFade ? Theme.crossFadeDuration : Theme.fadeInDuration
                 easing.type: Easing.OutCubic
             }
             NumberAnimation {
@@ -93,7 +100,7 @@ Item {
             target: root
             property: "opacity"
             to: 0
-            duration: Theme.fadeOutDuration
+            duration: root.crossFade ? Theme.crossFadeDuration : Theme.fadeOutDuration
             easing.type: Easing.Linear
         }
         NumberAnimation {

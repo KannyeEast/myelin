@@ -26,7 +26,8 @@ battery-low
 battery-warning
 battery-charging
 
-# Media, network, peeks
+# Media, network, peeks (battery: a power notification's lead)
+battery
 skip-back
 play
 pause

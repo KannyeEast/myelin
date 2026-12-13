@@ -68,6 +68,9 @@ Singleton {
     // battery-charging
     readonly property string batteryCharging: "M 11,7 L 8,12 L 12,12 L 9,17 M 14.856,6 L 16,6 A 2,2 0 0,1 18,8 L 18,16 A 2,2 0 0,1 16,18 L 13.065,18 M 22,14 L 22,10 M 5.14,18 L 4,18 A 2,2 0 0,1 2,16 L 2,8 A 2,2 0 0,1 4,6 L 6.936,6"
 
+    // battery
+    readonly property string battery: "M 22,14 L 22,10 M 4,6 L 16,6 A 2,2 0 0,1 18,8 L 18,16 A 2,2 0 0,1 16,18 L 4,18 A 2,2 0 0,1 2,16 L 2,8 A 2,2 0 0,1 4,6 Z"
+
     // skip-back
     readonly property string skipBack: "M 17.971,4.285 A 2,2 0 0,1 21,6 L 21,18 A 2,2 0 0,1 17.971,19.715 L 7.974,13.717 A 2,2 0 0,1 7.971,10.285 Z M 3,20 L 3,4"
 

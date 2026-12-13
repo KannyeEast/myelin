@@ -176,8 +176,9 @@ decided.
   and curve come from `IslandState.motion`, the kind of the change (open 200 OutQuart, close 150
   OutCubic, panel switch 180, peek 180, then resize 120 OutCubic), which `IslandState.go()` sets before
   the mode. Content fades in from 60 ms during the morph (out 60 linear), rising 4 px, or on a panel
-  switch sliding 12 px by the dock's order; the tab slides only on a switch; a panel's height follows its
-  list as it filters (resizeDuration, retargeted on every key). Tokens in `Theme`, with `island.motion` (full, reduced, off) and `island.speed`
+  switch sliding 12 px by the dock's order; a peek replacing one of the same size cross-fades in place
+  (motion "swap", 110 ms both at once, see "Peek swap"); the tab slides only on a switch; a panel's
+  height follows its list as it filters (resizeDuration, retargeted on every key). Tokens in `Theme`, with `island.motion` (full, reduced, off) and `island.speed`
   (divides) folded in.
 - Opened by: a compositor keybind → quickshell IPC (`island open <state>`, `island toggle`), a dock icon (every
   state that is on has one), hovering the top edge (the bar; `island.hover.open`), events (a peek). A state
@@ -230,7 +231,31 @@ decided.
   leaves), a click opens the full state (sound, notifications) pinned; on a notification with actions it
   runs the default one instead (`peek.click: "action"`), one without actions opens what its
   `notifications.clickOpens` rule names (default: niri's screenshot notification opens the clipboard), and
-  a right-click dismisses. IPC `island dismissPeek` ends a peek, the notification stays in the history.
+  a right-click dismisses. Scrolling up (one notch, `WheelHandler` angle summed to 120; the physical
+  direction: `WheelEvent.inverted` undoes natural scrolling) or a middle click ends it as "dismissed" (the
+  notification stays in the history); scrolling down does nothing. IPC `island dismissPeek` ends a peek,
+  the notification stays in the history.
+- **Peek look** (`PeekView`, design "One shape, one slot"). Level peeks: `LevelRow` (icon, the `Slider`
+  control, value) shown but disabled, so a click reaches the peek; a repeat key moves the fill over
+  `Theme.quickDuration` (`Track.animated`, only once the view is fully in). Wide peeks (notification,
+  summary): lead (`NotificationIcon`: picture with rounded corners, else the theme icon, else a glyph by
+  app name: battery, Bluetooth, bell), two lines, right slot (progress `Track`, `+n` `Chip` = the queue's
+  length, or under the pointer the first two actions as `Button`s, default primary, empty label "Open";
+  buttons grab the press, so the peek's own click never fires under them). Passing over takes no focus and
+  never changes the size.
+- **Peek swap.** `IslandBody` has two `PeekView`s; `IslandState.peekSlot` names the one in use, and a view
+  follows `peekKind`/`peekData` only while its slot is in use (it keeps its content while it fades out). A
+  peek over a peek: a repeat of the same level key updates in place; any other goes to the other view,
+  after `go("peek", swap)` set the motion: `"swap"` when both are as wide (`IslandState.widePeeks`), and
+  `IslandView` then cross-fades both views at once over `Theme.crossFadeDuration` without rise or delay;
+  else `"peek"` and the shape morphs.
+- **Summary peek.** At the pick (`Peeks.pick` at rest), more non-critical entries waiting than
+  `peek.collapse` (3; 0 = never; never under `notifications.popups: "replace"`) peek as one "summary"
+  peek instead of the best one. It doesn't take them off the queue (`Peeks.collapsible`, counted live),
+  peeks as long as its newest would, and ends through `Peeks.summaryDone`: "replaced"/"opened" keep them
+  waiting and its remaining time (`summaryLeft`); timeout, dismissed (scroll up, middle or right click,
+  IPC) and clicked unqueue them (history only; a click opens notifications, whose `markSeen` empties
+  the queue). A critical pushes it aside; with nothing left to stand for it ends.
 - **Which peek, when: one selector.** `island/Peeks.qml` holds the rules; IslandState shows a peek and
   times it, `Notifications` keeps the queue (with Do not disturb, mutes, stack tags, `queueMax`), shell.qml
   feeds the events in. Priority: a key (volume, brightness, keyboard light) shows at once over any peek and

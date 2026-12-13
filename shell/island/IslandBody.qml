@@ -10,11 +10,14 @@ import qs.island.views
 // moves, and states with more to show open their panel below it, in the
 // lip's sunken frame. IslandShape draws all of it as one outline from the
 // animated numbers here. Views cross-fade inside the header and the panel.
+// Peeks have two views (IslandState.peekSlot): a peek taking another's place
+// comes in on the other one while the old content fades out.
 //
 // Motion (design v2 "Motion"): every number of the shape has a Behavior, so
 // a change retargets from wherever the shape is, never restarts. Their
 // duration and curve come from IslandState.motion (open, close, switch,
-// peek, resize), which IslandState.go() sets before it changes the mode. A
+// peek, swap, resize), which IslandState.go() sets before it changes the
+// mode; a swap takes the resize timing (the shape doesn't move). A
 // Behavior reads its duration when its target moves, before bindings on the
 // same change update: never bind a duration to the mode, the header or the
 // panel here, only to IslandState.motion.
@@ -38,7 +41,7 @@ FocusScope {
         }
         return map;
     }
-    readonly property IslandView header: IslandState.mode === "rest" ? rest : IslandState.mode === "peek" ? peek : bar
+    readonly property IslandView header: IslandState.mode === "rest" ? rest : IslandState.mode === "peek" ? (IslandState.peekSlot === 0 ? peekA : peekB) : bar
     readonly property IslandView panel: panels[IslandState.mode] ?? null
     readonly property bool wantsKeyboard: panel ? panel.wantsKeyboard : false
 
@@ -324,9 +327,17 @@ FocusScope {
         }
 
         PeekView {
-            id: peek
+            id: peekA
             anchors.centerIn: parent
-            active: root.header === peek
+            slot: 0
+            active: root.header === peekA
+        }
+
+        PeekView {
+            id: peekB
+            anchors.centerIn: parent
+            slot: 1
+            active: root.header === peekB
         }
 
         BarView {

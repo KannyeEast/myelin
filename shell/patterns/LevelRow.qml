@@ -7,7 +7,8 @@ import qs.widgets
 
 // A level: an icon, a slider and the value ("62%", or "Muted"), with an
 // optional title (and a dimmer subtitle) above. With `toggles` the icon is
-// a button that emits `toggled` (mute); else a plain icon.
+// a button that emits `toggled` (mute); else a plain icon. `animated`: a new
+// value moves the slider's fill over a moment (a level peek's repeat keys).
 ColumnLayout {
     id: root
 
@@ -19,6 +20,7 @@ ColumnLayout {
     property string toggleName: ""
     property real value: 0
     property bool muted: false
+    property bool animated: false
     property string valueText: muted ? "Muted" : Math.round(value * 100) + "%"
 
     signal moved(value: real)
@@ -80,6 +82,7 @@ ColumnLayout {
             Layout.fillWidth: true
             value: root.value
             muted: root.muted
+            animated: root.animated
             onMoved: value => root.moved(value)
         }
 

@@ -1,19 +1,22 @@
 import QtQuick
 
 import qs.theme
+import qs.widgets
 
 // A level from 0 to 1: a thin track, filled in the accent (inkMuted while
 // `muted`). The whole height is the drag target: a press or a drag anywhere
 // on it emits `moved(value)`. The wheel moves it by `step`, but only while
 // the pointer is on the track (Theme.hitMargin around it): elsewhere the wheel goes on
 // to a list that scrolls. A value above 1 (boosted by another mixer) fills
-// the track; the wheel doesn't push it further up.
+// the track; the wheel doesn't push it further up. `animated`: a value set
+// from outside moves the fill over a moment (Track).
 Item {
     id: root
 
     property real value: 0
     property real step: 0.05
     property bool muted: false
+    property bool animated: false
 
     // Wheel angle not yet turned into steps (touchpads send small ones)
     property real wheelRest: 0
@@ -44,21 +47,14 @@ Item {
 
     Accessible.role: Accessible.Slider
 
-    Rectangle {
+    Track {
         id: track
 
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: Theme.trackHeight
-        radius: Theme.trackRadius
-        color: Theme.hairline
-
-        Rectangle {
-            width: parent.width * Math.max(0, Math.min(1, root.value))
-            height: parent.height
-            radius: Theme.trackRadius
-            color: root.muted ? Theme.inkMuted : Theme.accent
-        }
+        value: root.value
+        fillColor: root.muted ? Theme.inkMuted : Theme.accent
+        animated: root.animated
     }
 
     // A press grabs the pointer, so nothing under the slider sees it

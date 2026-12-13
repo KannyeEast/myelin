@@ -633,27 +633,15 @@ IslandView {
 
             // The others: opens the tray list; an accent dot under it while
             // one of them asks for attention
-            Rectangle {
+            Chip {
                 id: chip
 
                 readonly property int more: icons.count - tray.count
 
                 anchors.verticalCenter: parent.verticalCenter
                 visible: more > 0
-                implicitWidth: Math.ceil(chipText.implicitWidth) + 2 * Theme.chipPadding
-                implicitHeight: Theme.chipHeight
-                radius: height / 2
-                color: chipHover.hovered ? Theme.fill : Theme.fillSubtle
-
-                Label {
-                    id: chipText
-
-                    anchors.centerIn: parent
-                    text: "+" + chip.more
-                    color: chipHover.hovered ? Theme.ink : Theme.inkDim
-                    tabular: true
-                    font.pixelSize: Theme.tinyFontSize
-                }
+                text: "+" + chip.more
+                lit: chipHover.hovered
 
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter

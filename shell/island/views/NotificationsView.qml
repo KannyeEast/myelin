@@ -119,6 +119,7 @@ PanelView {
                     size: Theme.notificationIconSize
                     image: row.entry.image
                     icon: row.entry.appIcon
+                    app: row.entry.appName
                 }
 
                 ColumnLayout {
@@ -193,21 +194,13 @@ PanelView {
                 }
             }
 
-            Rectangle {
+            Track {
                 Layout.fillWidth: true
                 // Under the text, past the picture
                 Layout.leftMargin: Theme.notificationIconSize + Theme.rowPadding
                 visible: row.entry.progress >= 0
-                implicitHeight: Theme.trackHeight
-                radius: Theme.trackRadius
                 color: Theme.hover
-
-                Rectangle {
-                    width: parent.width * Math.max(0, row.entry.progress) / 100
-                    height: parent.height
-                    radius: parent.radius
-                    color: Theme.accent
-                }
+                value: row.entry.progress / 100
             }
 
             // Only while the app's notification lives (restored entries have none)
@@ -361,6 +354,7 @@ PanelView {
                         lead: NotificationIcon {
                             size: Theme.groupIconSize
                             icon: group.modelData.appIcon
+                            app: group.modelData.appName
                         }
 
                         actions: [

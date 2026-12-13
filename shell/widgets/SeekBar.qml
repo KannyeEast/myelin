@@ -24,19 +24,11 @@ Item {
         return Math.max(0, Math.min(1, x / width));
     }
 
-    Rectangle {
+    Track {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: root.seekable ? Theme.trackHeight : Theme.trackHeightThin
-        radius: Theme.trackRadius
-        color: Theme.hairline
-
-        Rectangle {
-            width: parent.width * root.shown
-            height: parent.height
-            radius: Theme.trackRadius
-            color: Theme.accent
-        }
+        value: root.shown
     }
 
     MouseArea {

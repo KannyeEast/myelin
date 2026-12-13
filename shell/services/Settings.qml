@@ -174,6 +174,10 @@ Singleton {
                 // badge pulses; critical ones still peek after) or "after"
                 // (it peeks once the island is back at rest)
                 whileOpen: "history",
+                // More non-critical notifications waiting than this collapse
+                // into one summary peek ("4 new · Signal, Thunderbird");
+                // 0: never
+                collapse: 3,
                 // A click on a notification peek: "action" runs its
                 // default action (else its first; without actions it opens
                 // what notifications.clickOpens names); "panel" always
@@ -545,6 +549,10 @@ Singleton {
             },
             "peek.click": {
                 oneOf: ["action", "panel"]
+            },
+            "peek.collapse": {
+                min: 0,
+                integer: true
             },
             "bar.left": {
                 each: among(barParts)

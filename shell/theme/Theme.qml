@@ -305,8 +305,10 @@ Singleton {
     readonly property int notificationPeekHeight: px(3.7 * unit)
     readonly property int notificationPeekRadius: px(16 * radiusScale)
     readonly property int notificationPeekPadding: px(12)
-    // A notification peek's picture and its progress bar's width
+    // A notification peek's lead (its picture, app icon or glyph), the
+    // picture's corners, and its progress bar's width
     readonly property int peekIconSize: px(24)
+    readonly property int peekPictureRadius: px(6 * radiusScale)
     readonly property int peekProgressWidth: px(56)
     // Where a peek or the rest notch meets the top edge: concave fillets
     // (IslandShape); they shrink to nothing as the bar floats down. Scaled
@@ -495,7 +497,8 @@ Singleton {
     readonly property int morphCloseEasing: Easing.OutCubic
 
     // Duration and curve of one kind of motion (IslandState.motion): "open",
-    // "close", "switch", "peek" or "resize"
+    // "close", "switch", "peek" or "resize"; "swap" (a peek of the same size)
+    // takes the resize timing, since the shape doesn't move
     function morph(kind: string): int {
         return kind === "open" ? morphOpen : kind === "close" ? morphClose : kind === "switch" ? morphSwitch : kind === "peek" ? morphPeek : resizeDuration;
     }
@@ -512,12 +515,15 @@ Singleton {
     readonly property int contentDelay: fade(60)
     readonly property int contentMove: geometry(180)
     readonly property int contentRise: motion === "full" ? px(4) : 0
+    // A peek of the same size swapping its content (IslandState.motion
+    // "swap"): the old and the new content cross-fade, both at once, in place
+    readonly property int crossFadeDuration: fade(110)
     readonly property int contentSlide: motion === "full" ? px(12) : 0
     // The dock fades in with the bar, and out more slowly as it folds away
     readonly property int dockFadeIn: fade(80)
     readonly property int dockFadeOut: fade(120)
     // Small things inside a view: dots, toggles, row highlights, the lit
-    // dock icon
+    // dock icon, a level peek's fill moving on a repeat key
     readonly property int quickDuration: fade(100)
     // The bell badge when something arrives while the island is open
     readonly property int pulseDuration: geometry(240)

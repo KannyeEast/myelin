@@ -31,11 +31,12 @@ Singleton {
     // How the island moves into the mode it shows (IslandBody's shape and
     // the views read it): "open" to a higher state (rest < peek < bar <
     // panel), "close" to a lower one, "switch" from panel to panel, "peek"
-    // for a peek coming in over the notch or changing its size, and
-    // "resize" once the morph is over (the shape following its content: a
-    // list filtering, a tray icon coming). Only go() writes it, and always
-    // before the mode: a Behavior reads its duration when its target moves,
-    // so the kind must be in place by then.
+    // for a peek coming in over the notch or changing its size, "swap" for a
+    // peek of the same size taking another's place (the shape stays, the
+    // content cross-fades), and "resize" once the morph is over (the shape
+    // following its content: a list filtering, a tray icon coming). Only
+    // go() writes it, and always before the mode: a Behavior reads its
+    // duration when its target moves, so the kind must be in place by then.
     property string motion: "resize"
     // A panel switch: 1 when the new panel's dock icon is right of the old
     // one's, -1 left of it; 0 for anything else or a panel without an icon
@@ -54,9 +55,19 @@ Singleton {
 
     // What the peek shows: "volume" { level, muted }, "brightness" { level }
     // (a brightness key), "keyboard" { level } (a keyboard light key),
-    // "notification" { entry } (a NotificationEntry, live while it shows)
+    // "notification" { entry } (a NotificationEntry, live while it shows),
+    // "summary" {} (the notifications waiting, collapsed into one: Peeks)
     property string peekKind: ""
     property var peekData: ({})
+    // The level peeks (a repeat key updates one in place) and the wide ones
+    // (two lines); a peek of the same width as the one showing swaps its
+    // content in place, another one morphs the shape
+    readonly property var levelPeeks: ["volume", "brightness", "keyboard"]
+    readonly property var widePeeks: ["notification", "summary"]
+    // Which of IslandBody's two peek views shows the peek (0 or 1): a peek
+    // taking another's place goes to the other one, so the old content
+    // fades out while the new one comes in
+    property int peekSlot: 0
     // ms the current peek shows (its full time); 0 = until clicked or
     // dismissed
     property int peekDuration: 0
@@ -91,7 +102,8 @@ Singleton {
             volume: "sound",
             brightness: "sound",
             keyboard: "sound",
-            notification: "notifications"
+            notification: "notifications",
+            summary: "notifications"
         })
 
     // The island's output name (shell.qml sets it)
@@ -151,7 +163,7 @@ Singleton {
             return;
         }
         endPeek("opened");
-        go(m);
+        go(m, false);
         pinned = !(byHover ?? false);
     }
 
@@ -163,7 +175,7 @@ Singleton {
     function closeWith(reason: string): void {
         closeSerial++;
         endPeek(reason);
-        go("rest");
+        go("rest", false);
         pinned = false;
     }
 
@@ -179,14 +191,15 @@ Singleton {
 
     // The one place the mode changes: the kind of motion and its direction
     // first, then the mode. A peek replacing a peek counts as a peek motion
-    // (its size may change); any other mode that stays leaves the motion.
-    function go(m: string): void {
+    // (its size may change), or with `swap` as a swap (same size); any other
+    // mode that stays leaves the motion.
+    function go(m: string, swap: bool): void {
         const from = mode;
         if (m === from && m !== "peek")
             return;
         const r = rank(m);
         const r0 = rank(from);
-        motion = r === 3 && r0 === 3 ? "switch" : r < r0 ? "close" : m === "peek" ? "peek" : "open";
+        motion = swap ? "swap" : r === 3 && r0 === 3 ? "switch" : r < r0 ? "close" : m === "peek" ? "peek" : "open";
         const a = dockOrder.indexOf(from);
         const b = dockOrder.indexOf(m);
         motionDir = motion === "switch" && a >= 0 && b >= 0 ? Math.sign(b - a) : 0;
@@ -250,6 +263,11 @@ Singleton {
     // coming back with what it had left); a repeat or the pointer leaving
     // gives it its full time again. Events come through Peeks, which decides
     // whether they may show.
+    //
+    // Over a peek: a repeat of the same level key updates it in place;
+    // anything else goes to the other peek view (peekSlot), after the motion
+    // is set, so the shape reads "swap" (same width: the content
+    // cross-fades) or "peek" (the shape morphs) when the view changes.
     function peek(kind: string, data: var, duration: int, first: int): void {
         if (mode !== "rest" && mode !== "peek")
             return;
@@ -258,10 +276,15 @@ Singleton {
             return;
         }
         endPeek("replaced");
+        const from = mode === "peek" ? peekKind : "";
+        const inPlace = from === kind && levelPeeks.includes(kind);
+        const swap = from !== "" && !inPlace && widePeeks.includes(from) === widePeeks.includes(kind);
+        go("peek", swap);
+        if (from !== "" && !inPlace)
+            peekSlot = 1 - peekSlot;
         peekKind = kind;
         peekData = data;
         peekDuration = (duration ?? -1) >= 0 ? duration : Settings.peekDurations[kind] ?? 0;
-        go("peek");
         pinned = false;
         runPeekTimer(first > 0 ? first : peekDuration);
     }
@@ -320,7 +343,7 @@ Singleton {
             return;
         }
         endPeek("clicked");
-        go(m);
+        go(m, false);
         pinned = true;
     }
 
