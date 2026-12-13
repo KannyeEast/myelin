@@ -20,7 +20,7 @@
     { "view": "peek", "branch": "on the desktop, over a fullscreen window", "scenarios": ["peek/context-volume", "peek/context-notification", "peek/over-fullscreen"] },
     { "view": "bar", "branch": "dots, clock, tray, synth (playing, silent, off, island.motion not full)", "scenarios": ["bar/default", "bar/silent", "bar/synth-off", "bar/synth-reduced"] },
     { "view": "bar", "branch": "synth mask pushed back by a caption, by a wide clock, by many tray icons", "scenarios": ["bar/synth-caption", "bar/clock-long", "bar/tray-many"] },
-    { "view": "bar", "branch": "synth fading in and out", "unreachable": "motion (in over 400 ms when audio starts, out over 1200 ms about 2 s after it stops): stills show it fully in or gone" },
+    { "view": "bar", "branch": "synth fading in and out", "unreachable": "motion (in over 400 ms when audio starts, out over 1200 ms from the first silent frame): stills show it fully in or gone" },
     { "view": "bar", "branch": "battery: discharging, charging, low", "scenarios": ["bar/battery", "bar/battery-charging", "bar/battery-low"] },
     { "view": "bar", "branch": "bar.battery always (a UPS), off", "scenarios": ["bar/battery-always", "bar/battery-off"] },
     { "view": "bar", "branch": "tray: none, many; workspaces many; all at once", "scenarios": ["bar/tray-none", "bar/tray-many", "bar/workspaces-many", "bar/everything"] },

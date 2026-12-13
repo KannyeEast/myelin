@@ -734,7 +734,8 @@ The defaults:
   left channel sits left of the centre and the right one right of it, each with its low end next to
   the centre; a soft mask fades the dots out before every zone and the clock (or the caption while
   one shows), following their widths as they change. Drawn only while audio plays: it fades in over
-  400 ms when sound starts and out over 1200 ms about 2 s after it stops; only with `island.motion`
+  400 ms when sound starts and out over 1200 ms once its levels
+  fall silent; only with `island.motion`
   `"full"`. `false` hides it and cava doesn't run.
 - `bar.caption`: the caption slot: hovering a dock icon, a workspace dot, the clock, the keyboard
   layout, the battery, a tray item or `+n` names it in the bar's centre in place of the clock (with full `island.motion` the

@@ -12,7 +12,7 @@ import qs.theme
 // more tray icons push it back.
 //
 // Drawn only while audio plays: fades in (Theme.synthFadeIn) at the first
-// frame with sound and out (Theme.synthFadeOut) once Spectrum goes silent,
+// frame with sound and out (Theme.synthFadeOut) at the first silent one,
 // keeping its last frame while it fades. One repaint per cava frame (at most
 // 30 a second), none while it is hidden or not running.
 Canvas {
@@ -73,10 +73,19 @@ Canvas {
             next.push(bars[i]);
             loud = loud || bars[i] > 0;
         }
-        // Cava sends a second of empty frames before it sleeps; they never
-        // bring the synth in
-        if (!sounding && !loud)
+        // The first silent frame (cava's levels have fallen to nothing)
+        // starts the fade-out at once, drawn as the last frame; the second of
+        // silent frames cava sends before it sleeps never brings the synth in
+        if (!loud) {
+            if (sounding) {
+                frame = next;
+                requestPaint();
+                sounding = false;
+                fadeIn.stop();
+                fadeOut.restart();
+            }
             return;
+        }
         frame = next;
         if (!sounding) {
             sounding = true;

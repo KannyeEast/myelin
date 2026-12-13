@@ -229,7 +229,7 @@ decided.
    spectrum from cava (stereo: the left channel left of the centre, the right one right of it, the low
    ends next to the centre), under a soft mask that fades them out before every zone and the centre (the
    caption's width while one shows, else the centre zone's); only while audio plays (in 400 ms, out
-   1200 ms after about 2 s of silence) and with full `island.motion`. cava runs only while it may show:
+   over 1200 ms once the levels fall silent) and with full `island.motion`. cava runs only while it may show:
    the bar open, `bar.synth`, full motion. No media
    title under the clock (owner: distracting); it is in the media state. Under the bar hangs a compact dock
    with an icon per state in sections with dividers (launcher, clipboard | network, VPN, server | sound, media

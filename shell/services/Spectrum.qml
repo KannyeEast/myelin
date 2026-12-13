@@ -102,7 +102,7 @@ Singleton {
     }
 
     // No frame for a while (cava sleeps after 1 s of silence, or stalls):
-    // no bars, so the synth fades out about 2 s after the sound stopped
+    // no bars (the synth has already faded at the first silent frame)
     Timer {
         id: silence
         interval: 1000
