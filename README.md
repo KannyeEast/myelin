@@ -387,8 +387,35 @@ row, then the name is cut short. `launcher.rows` (8) rows show, never more than 
 height allows; the rest scrolls, with a fade where the list is cut, and the panel grows and
 shrinks with the results. Nothing matching shows "No apps match".
 
-- Up/Down, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Enter starts the app and closes the
-  island, Esc closes.
+| Key | Apps | Calculator | Command |
+|---|---|---|---|
+| Up/Down | move, wrapping round at the ends | | move through Recent, wrapping |
+| Ctrl+J/Ctrl+K, Ctrl+N/Ctrl+P | move, stopping at the ends | | move through Recent |
+| PageUp/PageDown | move by a page | | move by a page |
+| Enter | open the app, the island closes | copy the result, the island closes | run the command, the island closes |
+| Shift+Enter | open the app on a new empty workspace | copy the result, the island stays | run the command in a terminal |
+| Right, › | the app's actions | | |
+| Left, Backspace on an empty field | back from the actions | back to apps | back to apps |
+| Tab, Shift+Tab | the next or previous mode | the next or previous mode | the next or previous mode |
+| Esc | empty the field; on an empty field close | the same | the same |
+| F1, `?` | the keys | F1: the keys | F1: the keys |
+
+- Ctrl+J and Ctrl+K move in the launcher's and the clipboard's search field, so Ctrl+K there no
+  longer deletes to the end of the text. Ctrl+Tab and Ctrl+Shift+Tab still go to the next or
+  previous panel.
+- Shift+Enter on an app (or one of its actions) closes the island, gives the focus back to the
+  monitor it came from, focuses an empty workspace there and starts the app on it: on niri the
+  empty workspace at the end of that monitor (the last unnamed one); on Hyprland the first
+  empty workspace of that monitor (`workspace emptym`; not tried on Hyprland yet). With
+  `launcher.shiftEnter: "run"` Shift+Enter in the app search runs the typed text as a command
+  instead (the earlier behaviour).
+- Esc empties the field; on an empty field it closes the island. In an app's actions it goes back
+  to the results first, and with the key help showing it closes the help first.
+  `launcher.escape: "close"` closes at once, text or not.
+- F1, or `?` on the empty app search, shows the launcher's keys in place of the rows, with what
+  each does in the mode the field is in (keys that do nothing there are left out). Any key
+  closes it again: Esc and keys that don't type only close it, a key that types closes it and
+  goes into the field. Elsewhere `?` is just text.
 - The pointer selects the row it moves onto; a list that changes under a pointer that stays
   still keeps the keyboard's selection (the row under the pointer only gets the lighter hover
   fill).
@@ -421,8 +448,22 @@ the calculator, a prompt for commands. The placeholder says what it does: "Searc
   search gets the top row, the matching apps follow under "Apps" (qalc only in the calculator
   mode).
 - The command mode shows one row with the command: `notify-send hi`, Enter runs it with
-  `sh -c` in `$HOME`. Shift+Enter runs whatever is typed as a command, in the app search too
-  (not in the calculator or an app's actions).
+  `sh -c` in `$HOME`, its output goes to the journal (`journalctl --user -t myelin-run`, when
+  `systemd-cat` is there); Shift+Enter runs it in `launcher.terminal`. On an empty field the
+  mode lists the commands run before under "Recent", newest first, the first one selected:
+  Enter runs the selected one (Shift+Enter in a terminal), Up/Down move through them. The
+  last `launcher.history` (20) commands are kept, each once, also those run with Shift+Enter
+  or from the app search (`launcher.shiftEnter: "run"`). A command typed with a leading space
+  is run but leaves no trace of its text: not kept for Recent, not in the log, its systemd
+  scope named "Command", and if it fails the notification says "Command · exited 1", peeks
+  and isn't kept in the history.
+
+An app, an action or a command started from the launcher that ends with an error within its
+first 2 seconds brings a low notification, so a typo or a missing program doesn't fail
+silently: "Blender · couldn't start" for an app, "htop -d 5 · exited 1" for a command (with
+its exit status). It peeks like any notification and stays in the history. A program that is
+still running after 2 seconds, or that ends without an error, brings nothing; links opened from
+notifications aren't watched.
 
 Every launch runs in a systemd scope of its own under `app.slice` (`systemd-run --user
 --scope`, unit `app-myelin-<desktop id>-<random>.scope`), so apps outlive a restart or crash of
@@ -444,6 +485,11 @@ score at the app's last launch) and written in the new form on the next launch. 
 gone and weren't launched for 90 days are dropped from it. A file that isn't valid JSON is never overwritten (a warning says so);
 delete it to start over.
 
+The commands for Recent are kept in `launcher-history.json` in the same folder (600), newest
+first. With `launcher.history: 0` none are kept and the file is emptied; lowering the number
+shortens the file at once. A file that isn't such a list is never overwritten (Recent then
+lasts until the shell restarts, and a warning says so).
+
 ## Clipboard
 
 `myelin ipc call island open clipboard` (bind it to a key, e.g. Mod+V) opens the clipboard
@@ -462,7 +508,8 @@ in different places. Your own cliphist config and `CLIPHIST_*` variables don't a
 - Alt+P pins or unpins, Shift+Delete deletes the entry; hovering or selecting a row shows both
   as buttons. "Clear history" (click twice within 2 s: the first click turns it into "Clear
   history?") empties the history; pinned entries stay.
-- Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Esc closes.
+- Up/Down, Tab/Shift+Tab, Ctrl+J/Ctrl+K, Ctrl+N/Ctrl+P move, PageUp/PageDown by a page, Esc
+  closes.
 
 Like Windows' clipboard history, the history lasts for the session: it lives in
 `$XDG_RUNTIME_DIR/myelin/clipboard.db` (in RAM, gone at logout or reboot; a restart of the
@@ -797,7 +844,8 @@ The defaults:
   },
   "launcher": {
     "terminal": ["xdg-terminal-exec"], "scope": true, "calculator": "prefix", "qalc": true,
-    "run": true, "tab": "mode", "maxResults": 50, "rows": 8, "frecency": 14
+    "run": true, "tab": "mode", "maxResults": 50, "rows": 8, "frecency": 14, "history": 20,
+    "shiftEnter": "workspace", "escape": "clear"
   },
   "clipboard": {
     "watch": true, "history": "session", "maxItems": 750, "images": true, "maxImages": 50,
@@ -1058,16 +1106,16 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   limit): older entries go.
 - `notifications.history.transient`: keep transient notifications in the history too.
 - `notifications.history.group`: group the history by app.
-- `launcher.terminal`: the command (a list, not empty) an app with `Terminal=true` runs in; the
-  app's command is appended, e.g. `["alacritty", "-e"]`.
+- `launcher.terminal`: the command (a list, not empty) an app with `Terminal=true` and a
+  command run with Shift+Enter run in; the command is appended, e.g. `["alacritty", "-e"]`.
 - `launcher.scope`: start each launch in its own systemd scope (see Launcher); `false` starts
   apps as the shell's children (a shell restart ends them).
 - `launcher.calculator`: `"prefix"` (`=` typed first switches to the calculator), `"auto"`
   (also any typed text that is a calculation, its result above the apps; qalc only in the
   calculator) or `"off"` (`=` is plain text).
 - `launcher.qalc`: use qalc, when it is on `PATH`, for what the built-in calculator can't read.
-- `launcher.run`: the command mode (`$` typed first) and Shift+Enter run commands; off, `$` is
-  plain text.
+- `launcher.run`: the command mode (`$` typed first); off, `$` is plain text (and
+  `launcher.shiftEnter: "run"` runs nothing).
 - `launcher.tab`: `"mode"` (Tab switches between apps, calculator and command, Shift+Tab back)
   or `"next"` (Tab and Shift+Tab move the selection like Down and Up).
 - `launcher.maxResults`: most apps listed (at least 1).
@@ -1075,6 +1123,12 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   panel's height limit still applies.
 - `launcher.frecency`: days after which a launch counts half as much in the order of the apps
   (at least 1; see Launcher).
+- `launcher.history`: commands kept for the command mode's Recent list (a whole number, at
+  least 0); 0 keeps none and empties the file, a lower number shortens it at once.
+- `launcher.shiftEnter`: Shift+Enter in the app search: `"workspace"` (the selected app on a
+  new empty workspace) or `"run"` (the typed text as a command).
+- `launcher.escape`: `"clear"` (Esc empties the field, closes on an empty one) or `"close"`
+  (Esc closes at once).
 - `clipboard.watch`: the shell stores what is copied (see Clipboard); `false` stores nothing
   new, the panel still shows what is kept.
 - `clipboard.history`: `"session"` (until logout, in RAM) or `"persistent"` (on disk, across
@@ -1227,7 +1281,8 @@ The island is built in layers (design v2, "Components"), each using only the one
 `Button` with `kind` primary / secondary / danger, `IconButton`, `Segmented`, `Switch`,
 `Slider`, `Field`, `Tile`), `shell/patterns/` (`qs.patterns`: `ItemRow` with its slots lead,
 title, subtitle, tag, trailing and actions, `LevelRow`, `Section`, `EmptyState`,
-`ScrollFade`), the island's shell (`shell/island/`) and the views (`shell/island/views/`). Views
+`ScrollFade`, `HoverSelect`, `KeyHelp`: a panel's keys, one line each, from one list the panel
+declares), the island's shell (`shell/island/`) and the views (`shell/island/views/`). Views
 compose: they set no colour, size, radius or animation of their own (every size is a Theme token,
 which applies `island.scale` once through `Theme.px()`; `shell/widgets/` Icon, Label and Hairline
 are primitives every layer may use); when one needs a new look, a
@@ -1268,8 +1323,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   package builds from xkeyboard-config with `nix/xkb-layouts.py`; run from the repo, the first two
   letters); `Spectrum` runs cava (with `cava.conf`) for the synth;
   `Bluez` is Bluetooth (the name `Bluetooth` is Quickshell's singleton); `Apps` is the launcher's
-  search and ranking (with `Match.js`, the matching, and `AppUsage`, the frecency file), `Launch` starts apps and commands in
-  their own scope, `Calculator` (with `Calc.js`) the launcher's calculator; `Notifications` is the
+  search and ranking (with `Match.js`, the matching, and `AppUsage`, the frecency and command history files), `Launch` starts apps and commands in
+  their own scope (and watches the launcher's for a failed start), `Calculator` (with `Calc.js`) the launcher's calculator; `Notifications` is the
   notification server (queue, Do not disturb, mutes, history), with `NotificationEntry` (one
   notification) and `NotificationStore` (its files and image cache); `Clipboard` is the
   clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call);

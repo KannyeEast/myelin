@@ -16,6 +16,14 @@ import Quickshell.Io
 // is added afterwards. An empty or missing file is a fresh start. A file that
 // is not valid JSON (or not one of these formats) is never overwritten:
 // counting goes on in memory and a warning says so.
+//
+// Also the commands run from the launcher's command mode, for its Recent list:
+// launcher-history.json in the same folder, { version: 1, commands: [...] },
+// newest first, no duplicates, at most launcher.history (0: none kept, and the
+// file is emptied; lowering it shortens the file at once). A command typed
+// with a leading space is not kept (like a shell's ignorespace). The same
+// rules: made 0700/600 before the first read, never written before it was
+// read, never overwritten when it isn't such a file.
 Scope {
     id: root
 
@@ -35,6 +43,16 @@ Scope {
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/myelin"
     readonly property string path: stateDir + "/launcher-usage.json"
     readonly property real keepMs: 90 * 24 * 3600 * 1000
+
+    // The commands run, newest first (the Recent list)
+    property var commands: []
+    property bool commandsReady: false
+    // The history file could not be read as one: never written
+    property bool commandsBroken: false
+    // Run before the history file was read, newest first
+    property var pendingCommands: []
+    readonly property string historyPath: stateDir + "/launcher-history.json"
+    readonly property int historyMax: Settings.launcher.history
 
     // An app's frecency at `now`: its score halved every launcher.frecency
     // days since `at`; 0 for an app never launched
@@ -150,15 +168,88 @@ Scope {
             saveTimer.restart();
     }
 
-    // The folder 0700 and an empty file 600 where missing, before FileView
-    // reads it (it would create both with the umask's modes on the first write)
+    // A command run from the command mode (the text as typed): kept first
+    // in the Recent list, an earlier copy dropped. Not with a leading space.
+    // With launcher.history 0 the list stays empty, and FileView skips
+    // writing text the file already got, so nothing is written.
+    function remember(text: string): void {
+        const cmd = text.trim();
+        if (cmd === "" || text.startsWith(" "))
+            return;
+        if (!commandsReady) {
+            pendingCommands = withFirst(pendingCommands, cmd);
+            return;
+        }
+        commands = withFirst(commands, cmd).slice(0, historyMax);
+        historySaveTimer.restart();
+    }
+
+    function withFirst(list: var, cmd: string): var {
+        return [cmd].concat(list.filter(c => c !== cmd));
+    }
+
+    // The history file's text as commands: [] for an empty file, null when
+    // it can't be read as such
+    function parseHistory(text: string): var {
+        if (text.trim() === "")
+            return [];
+        let data;
+        try {
+            data = JSON.parse(text);
+        } catch (e) {
+            return null;
+        }
+        if (data === null || typeof data !== "object" || data.version !== 1 || !Array.isArray(data.commands))
+            return null;
+        return data.commands.filter(c => typeof c === "string" && c.trim() !== "");
+    }
+
+    function historyLoaded(list: var): void {
+        if (list === null) {
+            commandsBroken = true;
+            console.warn("launcher:", historyPath, "is not a command history; Recent is kept in memory only, the file stays as it is");
+            list = [];
+        }
+        let merged = list.filter((c, i) => list.indexOf(c) === i);
+        for (const cmd of pendingCommands.slice().reverse())
+            merged = withFirst(merged, cmd);
+        const kept = merged.slice(0, historyMax);
+        const changed = kept.length !== list.length || kept.some((c, i) => c !== list[i]);
+        commands = kept;
+        pendingCommands = [];
+        commandsReady = true;
+        if (changed)
+            historySaveTimer.restart();
+    }
+
+    function saveHistory(): void {
+        if (!commandsReady || commandsBroken)
+            return;
+        historyFile.setText(JSON.stringify({
+            version: 1,
+            commands: commands
+        }));
+    }
+
+    // launcher.history lowered (or 0): the list and the file shortened now
+    onHistoryMaxChanged: {
+        if (commandsReady && commands.length > historyMax) {
+            commands = commands.slice(0, historyMax);
+            historySaveTimer.restart();
+        }
+    }
+
+    // The folder 0700 and empty files 600 where missing, before FileView
+    // reads them (it would create both with the umask's modes on the first
+    // write)
     Process {
         running: true
-        command: ["sh", "-c", 'umask 077; mkdir -p "$1" && { [ -e "$2" ] || : > "$2"; }', "sh", root.stateDir, root.path]
+        command: ["sh", "-c", 'umask 077; mkdir -p "$1" || exit 1; for f in "$2" "$3"; do [ -e "$f" ] || : > "$f" || exit 1; done', "sh", root.stateDir, root.path, root.historyPath]
         onExited: code => {
             if (code !== 0)
-                console.warn("launcher: could not create", root.path);
+                console.warn("launcher: could not create", root.path, "or", root.historyPath);
             file.path = root.path;
+            historyFile.path = root.historyPath;
         }
     }
 
@@ -172,11 +263,27 @@ Scope {
         onLoadFailed: root.loaded({})
     }
 
+    FileView {
+        id: historyFile
+
+        watchChanges: false
+        printErrors: false
+        onLoaded: root.historyLoaded(root.parseHistory(text()))
+        onLoadFailed: root.historyLoaded([])
+    }
+
     // Saves on the next turn of the event loop
     Timer {
         id: saveTimer
 
         interval: 0
         onTriggered: root.save()
+    }
+
+    Timer {
+        id: historySaveTimer
+
+        interval: 0
+        onTriggered: root.saveHistory()
     }
 }

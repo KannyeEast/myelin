@@ -58,6 +58,7 @@ equal
 dollar-sign
 copy
 terminal
+history
 
 # Further panels (design v2)
 languages

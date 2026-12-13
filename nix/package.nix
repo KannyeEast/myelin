@@ -36,7 +36,8 @@ stdenvNoCC.mkDerivation {
   # calculator (services/Calculator.qml); cliphist, wl-clipboard (wl-paste,
   # wl-copy) and wtype keep and paste the clipboard history
   # (services/Clipboard.qml), whose helper script (services/clipboard.sh)
-  # also needs coreutils and grep. ddcutil sets external monitors' brightness
+  # also needs coreutils and grep (coreutils' env and sleep also run the
+  # launcher's launch watcher, services/Launch.qml). ddcutil sets external monitors' brightness
   # over DDC/CI (services/Brightness.qml; the built-in panel goes through
   # the system's busctl, which has to match the running logind). dconf reads
   # and watches GNOME's style and accent colour (services/GnomeTheme.qml). All

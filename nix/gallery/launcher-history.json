@@ -1,0 +1,1 @@
+{ "version": 1, "commands": ["nix flake update", "htop -d 5", "systemctl --user restart myelin"] }

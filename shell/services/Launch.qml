@@ -1,4 +1,5 @@
 pragma Singleton
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
@@ -23,6 +24,20 @@ import Quickshell.Io
 // are. QS_CONFIG_PATH, which selects the shell's own config, is always
 // removed: a Quickshell app started from here would load myelin instead.
 //
+// A launch with `watch` (the launcher's apps and commands; not links from
+// notifications) is started by a short-lived `sh` watcher instead, which
+// runs outside the scope (in the shell's own cgroup): it starts the command
+// line in the background, checks every 100 ms for 2 s whether it still
+// runs, and if it ended by then takes its exit status; a command still
+// running after 2 s is left alone (the watcher exits 0). An exit status
+// other than 0 emits `failed`. With systemd-run's --scope the background
+// process is the program itself (systemd-run execs it), so its status is the
+// program's. The watcher's `env` (with --default-signal) and `sleep` are
+// coreutils' from the package's wrapper PATH, found once at start (`tools`
+// below), not whatever the launched program's PATH holds. A typed command's
+// output goes to the journal (`systemd-cat -t myelin-run`, when it is on PATH
+// and the command doesn't run in a terminal).
+//
 // Every launch is logged (console.info) with its command line.
 Singleton {
     id: root
@@ -37,7 +52,19 @@ Singleton {
     property string systemdRun: "systemd-run"
     property bool hasQalc: false
     property bool hasTerminalExec: false
+    property string systemdCat: ""
+    // The watcher's tools, absolute once found (bare names until then)
+    property string envTool: "env"
+    property string sleepTool: "sleep"
     property bool warnedNoScope: false
+
+    // How long a watched launch is watched, in ms (polled every 100 ms)
+    readonly property int watchMs: 2000
+
+    // A watched launch ended within watchMs with an exit status other than
+    // 0. kind: the launch's `watch` ("app": it couldn't start; "command": a
+    // typed command, `code` is its exit status); keep: the launch's `keep`
+    signal failed(name: string, icon: string, code: int, kind: string, keep: bool)
 
     readonly property string home: Quickshell.env("HOME") ?? "/"
 
@@ -47,24 +74,69 @@ Singleton {
     // - name: the scope's description (the app's name)
     // - workingDirectory: where it starts; $HOME when empty
     // - terminal: run it inside launcher.terminal
+    // - journal: its output goes to the journal (systemd-cat), not nowhere
+    // - watch: "app" or "command": watched for a failed start (see above),
+    //   with `icon` (an icon name or file) for the `failed` signal
+    // - keep: false for a command typed with a leading space: its command
+    //   line stays out of the log (give it a `name` that doesn't hold it, as
+    //   the scope's description goes to the journal)
     function run(command: var, opts: var): void {
         const o = opts ?? {};
         const argv = buildCommand(Array.from(command), o);
         if (argv.length === 0)
             return;
-        console.info("launch:", JSON.stringify(argv));
-        Quickshell.execDetached({
-            command: argv,
+        console.info("launch:", o.keep === false ? `${o.name ?? ""} (not logged: typed with a leading space)` : JSON.stringify(argv));
+        if (!o.watch) {
+            Quickshell.execDetached({
+                command: argv,
+                workingDirectory: o.workingDirectory || home,
+                environment: environment()
+            });
+            return;
+        }
+        watcher.createObject(root, {
+            command: ["sh", "-c", watchScript, "sh", envTool, sleepTool, String(Math.ceil(watchMs / 100))].concat(argv),
             workingDirectory: o.workingDirectory || home,
-            environment: environment()
+            environment: environment(),
+            name: o.name ?? "",
+            icon: o.icon ?? "",
+            kind: o.watch,
+            keep: o.keep !== false,
+            running: true
         });
+    }
+
+    // The watcher: $1 env, $2 sleep, $3 polls of 100 ms, then the command
+    // line. A background job of a non-interactive sh ignores SIGINT and
+    // SIGQUIT; env gives them back their default.
+    readonly property string watchScript: 'e=$1; s=$2; n=$3; shift 3; "$e" --default-signal=INT,QUIT "$@" </dev/null >/dev/null 2>&1 & pid=$!; while [ "$n" -gt 0 ]; do "$s" 0.1; if ! kill -0 "$pid" 2>/dev/null; then wait "$pid"; exit $?; fi; n=$((n - 1)); done; exit 0'
+
+    Component {
+        id: watcher
+
+        Process {
+            id: watch
+
+            property string name
+            property string icon
+            property string kind
+            property bool keep
+
+            onExited: code => {
+                if (code !== 0) {
+                    console.warn(`launch: ${watch.name} ended within ${root.watchMs} ms with status ${code}`);
+                    root.failed(watch.name, watch.icon, code, watch.kind, watch.keep);
+                }
+                watch.destroy();
+            }
+        }
     }
 
     // The full command line run() starts (also for tests)
     function buildCommand(command: var, o: var): var {
         if (command.length === 0)
             return [];
-        let argv = o.terminal ? terminal().concat(command) : command;
+        let argv = o.terminal ? terminal().concat(command) : o.journal && systemdCat !== "" ? [systemdCat, "-t", "myelin-run"].concat(command) : command;
         if (!Settings.launcher.scope)
             return argv;
         if (systemdRun === "") {
@@ -141,7 +213,7 @@ Singleton {
     // Which of the tools are on PATH (one path per line for each one found)
     Process {
         running: true
-        command: ["sh", "-c", "for t in systemd-run qalc xdg-terminal-exec; do command -v \"$t\"; done; true"]
+        command: ["sh", "-c", "for t in systemd-run systemd-cat qalc xdg-terminal-exec env sleep; do command -v \"$t\"; done; true"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const found = {};
@@ -150,6 +222,9 @@ Singleton {
                         found[line.substring(line.lastIndexOf("/") + 1)] = line;
                 }
                 root.systemdRun = found["systemd-run"] ?? "";
+                root.systemdCat = found["systemd-cat"] ?? "";
+                root.envTool = found["env"] ?? "env";
+                root.sleepTool = found["sleep"] ?? "sleep";
                 root.hasQalc = "qalc" in found;
                 root.hasTerminalExec = "xdg-terminal-exec" in found;
                 root.checked = true;

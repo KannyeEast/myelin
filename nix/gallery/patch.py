@@ -68,7 +68,7 @@ edit(
 # The gallery's own shell.qml and data
 shutil.copy(os.path.join(gallery, "shell.qml"), os.path.join(out, "shell.qml"))
 os.makedirs(os.path.join(out, "gallery"))
-for f in ["world.json", "scenarios.json", "launcher-usage.json"]:
+for f in ["world.json", "scenarios.json", "launcher-usage.json", "launcher-history.json"]:
     shutil.copy(os.path.join(gallery, f), os.path.join(out, "gallery", f))
 shutil.copytree(images, os.path.join(out, "gallery", "images"))
 for root, dirs, files in os.walk(out):

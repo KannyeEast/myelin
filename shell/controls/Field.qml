@@ -13,7 +13,9 @@ import qs.widgets
 //
 // Enter emits `accepted`, Esc `cancelled`. With `listKeys` (a search field
 // over a list) the keys for the list come out as signals too: Up/Down,
-// Ctrl+P/Ctrl+N and Shift+Tab/Tab move by one, PageUp/PageDown by a page,
+// Ctrl+P/Ctrl+N, Ctrl+K/Ctrl+J and Shift+Tab/Tab move by one (`moved`;
+// `wraps` is true for Up/Down only: a list may wrap round on those; Ctrl+K
+// no longer deletes to the end of the text), PageUp/PageDown by a page,
 // Shift+Enter is `shiftAccepted`, Right at the end of the text (nothing
 // selected) goes `forward`; Left at the start of the text (nothing
 // selected) goes `back` while `backOnLeft` is set, Backspace on an empty
@@ -50,7 +52,7 @@ FocusScope {
     // The password is shown in clear (the eye button)
     property bool revealed: false
 
-    signal moved(delta: int)
+    signal moved(delta: int, wraps: bool)
     signal paged(delta: int)
     signal accepted
     signal shiftAccepted
@@ -88,10 +90,10 @@ FocusScope {
             listKeys && shift ? shiftAccepted() : accepted();
         else if (!listKeys)
             event.accepted = false;
-        else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || ctrl && event.key === Qt.Key_P)
-            moved(-1);
-        else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || ctrl && event.key === Qt.Key_N)
-            moved(1);
+        else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || ctrl && (event.key === Qt.Key_P || event.key === Qt.Key_K))
+            moved(-1, event.key === Qt.Key_Up);
+        else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || ctrl && (event.key === Qt.Key_N || event.key === Qt.Key_J))
+            moved(1, event.key === Qt.Key_Down);
         else if (event.key === Qt.Key_PageUp)
             paged(-1);
         else if (event.key === Qt.Key_PageDown)

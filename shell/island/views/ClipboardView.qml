@@ -15,8 +15,8 @@ import qs.widgets
 // (every word, any case). Enter (or a click) does clipboard.onPick: paste
 // into the window below (default) or copy only; Shift+Enter does the other.
 // Alt+P pins or unpins, Shift+Delete deletes the entry; hovering or selecting
-// a row shows the same as buttons. Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P and
-// PageUp/PageDown move. "Clear history" is a danger button: the first click
+// a row shows the same as buttons. Up/Down, Tab/Shift+Tab, Ctrl+J/Ctrl+K,
+// Ctrl+N/Ctrl+P and PageUp/PageDown move. "Clear history" is a danger button: the first click
 // arms it ("Clear history?" for 2 s), the second clears; pinned entries stay.
 PanelView {
     id: root

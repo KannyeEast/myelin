@@ -134,11 +134,13 @@ decided.
 - **Five layers (design v2).** Theme (roles, sizes, motion, icons; with the primitives in
   `shell/widgets/`: Icon, Label, Hairline) -> controls (`shell/controls/`:
   Button with a `kind`, IconButton, Segmented, Switch, Slider, Field, Tile) -> patterns
-  (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect) -> the island's shell ->
+  (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect, KeyHelp) -> the island's shell ->
   views. Each layer uses only the ones above it; a variant is a property, never a second file.
   Views compose and set no colours, sizes or animations of their own (every size is a Theme
   token). Controls grab their own press (TapHandler WithinBounds), so rows
-  don't check where a click landed. KeyHelp and keyboard focus on controls come later.
+  don't check where a click landed. KeyHelp lists a panel's keys (F1, `?`) from one list the panel
+  declares, which also follows the settings that change the keys; keyboard focus on controls
+  comes later.
 - **One view registry (design v2).** `shell/registry/Views.qml` lists the island's views (id, title,
   dock icon, group, the setting that turns each on); IslandState's modes and on/off checks, the dock's
   icons, the IPC (`island open`, `island views`) and the defaults and rules of `island.states`,
@@ -357,7 +359,7 @@ decided.
    layout · English (US)"), the battery or a tray item names it there in place of the clock;
    another item swaps at once, the clock returns 400 ms after the last hover, nothing resizes the bar
 3. Launcher: search apps, ranked by how well they match, then by frecency; their actions; a calculator (`=`) and
-   a command runner (`$`, Shift+Enter). See "Launcher"
+   a command runner (`$`, with Recent). See "Launcher"
 4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume with mute, a brightness slider
    per display and one for the keyboard light (see "Brightness");
    the outputs (default sink picker, with more than one) and the apps playing audio with their own volume
@@ -527,7 +529,47 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 - Keys: the search field takes them all in one handler before TextInput (Enter with and without Shift,
   Tab and Backtab so the focus stays); Right opens actions only at the end of the text with nothing
   selected; in an app's actions Left at the start of the text and Backspace on an empty filter go back
-  (Field `backOnLeft`, `backOnEmpty`), else they edit.
+  (Field `backOnLeft`, `backOnEmpty`), else they edit. Up/Down wrap round, Ctrl+J/K and Ctrl+N/P
+  stop at the ends (Field's `moved` says which key it was); Ctrl+K moving replaces TextInput's
+  delete-to-end in every list field. Ctrl+Tab goes on to the island.
+- Esc (owner 2026-12-12, the design's): empties the field, closes on an empty one; in an app's actions
+  it goes back first, with the key help showing it closes the help first. `launcher.escape: "close"`
+  is the earlier close-at-once. The island's own rule (a click pressed before a close is dropped)
+  is untouched: the launcher's Esc closes through `IslandState.close()` like any other.
+- Key help: F1 anywhere, `?` only on the empty app search (elsewhere it is text), shows KeyHelp in
+  place of the rows; any key closes it (one that types goes on into the field). The rows come from
+  the view's one `keyList` (a line per key with what it does in each mode, following
+  `launcher.shiftEnter`, `launcher.escape`, `launcher.tab` and the modes turned on).
+- Shift+Enter (owner 2026-12-12, the design's): on an app or an action it opens it on a new empty
+  workspace. The order is close() (its restoreFocus sends the focus back to the monitor the island
+  was opened from) -> `Compositor.focusEmptyWorkspace()` -> launch: niri fixes a new window's output
+  and workspace at its first configure, so the focus has to be there before the app starts. niri:
+  the unnamed empty workspace with the highest index on `Compositor.restoreTarget` (else the
+  focused output), FocusWorkspace by id; none: the app opens where the focus is. Hyprland:
+  `focusmonitor` + `workspace emptym` (untested). `launcher.shiftEnter: "run"` keeps the earlier
+  Shift+Enter (the typed text as a command). In the calculator Shift+Enter copies and keeps the
+  panel (the row flashes); in the command mode it runs the command in `launcher.terminal`
+  (`Launch.run(["sh", "-c", cmd], { terminal: true })`, no `$TERMINAL`).
+- Recent: the command mode's empty field lists the commands run before (`AppUsage.commands`), typed
+  text shows the one command row. `launcher-history.json` (version 1, newest first, no duplicates,
+  at most `launcher.history`) is made 0700/600 by AppUsage's umask-077 process with the usage file,
+  read before any write, never overwritten when it isn't such a file; `launcher.history: 0` keeps
+  none and empties the file, a lower value shortens it at once. A command with a leading space is
+  run but leaves no trace of its text (a shell's ignorespace, carried further): not in Recent,
+  `Launch.run`'s `keep: false` keeps its command line out of the log, its name (the scope's
+  description, in the journal; the failure notification) is "Command", and that notification is
+  transient (peeks, not in the history or its file).
+- Failure watch: `Launch.run(..., { watch })` (the launcher's apps, actions and commands; not
+  `xdg-open` from notifications) starts a short-lived `sh` watcher outside the scope instead of
+  `execDetached`: it runs the systemd-run command line in the background (`env
+  --default-signal=INT,QUIT`, as a background job of `sh -c` ignores them), checks it with `kill -0`
+  every 100 ms for 2 s (`env` and `sleep` are coreutils' from the wrapper's PATH, resolved once at
+  start and passed in by path: the launched program's PATH could hold an `env` without the flag), takes its status with `wait` if it ended, else exits 0. systemd-run --scope
+  execs the program, so the status is the program's. A status other than 0 emits `Launch.failed`;
+  shell.qml turns it into `Notifications.post` (a low entry made like restored ones, no D-Bus round
+  trip; no Launch <-> Notifications cycle): "Blender · couldn't start", "htop -d 5 · exited 1". A
+  command's output goes to the journal through `systemd-cat -t myelin-run` when that is on PATH and
+  it doesn't run in a terminal.
 - Actions: the app's name is a back chip in the field (Field `chip`, the `Chip` widget with an icon); the
   text filters the actions (`Apps.actionsMatching`); the results' query and selected app are kept and put
   back on the way out.

@@ -29,7 +29,8 @@ Singleton {
                 categories: a.categories ?? [],
                 actions: (a.actions ?? []).map(x => ({
                             name: x.name,
-                            icon: x.icon ?? ""
+                            icon: x.icon ?? "",
+                            command: x.command ?? []
                         }))
             }))
 

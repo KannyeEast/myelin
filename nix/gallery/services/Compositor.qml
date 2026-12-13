@@ -61,6 +61,9 @@ Singleton {
     function focusOutput(name: string): void {
     }
 
+    function focusEmptyWorkspace(): void {
+    }
+
     function restoreFocus(name: string): void {
     }
 

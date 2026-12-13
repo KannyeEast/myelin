@@ -378,6 +378,8 @@ Singleton {
     readonly property int rowRadius: px(10 * radiusScale)
     readonly property int rowPadding: px(10)
     readonly property int rowGap: px(2)
+    // A line of a key help (patterns/KeyHelp)
+    readonly property int keyRowHeight: px(2 * unit)
     // A section label: the gap above it and under it
     readonly property int sectionGapAbove: px(12)
     readonly property int sectionGapBelow: px(6)

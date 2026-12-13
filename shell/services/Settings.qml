@@ -361,8 +361,7 @@ Singleton {
                 // In the calculator mode, qalc (when on PATH) answers what the
                 // built-in can't: units, functions, conversions
                 qalc: true,
-                // "$" typed first switches to the command mode; Shift+Enter
-                // runs the typed text
+                // "$" typed first switches to the command mode
                 run: true,
                 // "mode": Tab switches between apps, calculator and command
                 // (Shift+Tab backwards); "next": Tab and Shift+Tab move the
@@ -375,7 +374,17 @@ Singleton {
                 rows: 8,
                 // Days after which a launch counts half as much in the
                 // order of the apps (at least 1)
-                frecency: 14
+                frecency: 14,
+                // Commands kept for the command mode's Recent list (0: none,
+                // and the file is emptied)
+                history: 20,
+                // Shift+Enter in the app search: "workspace" opens the
+                // selected app on a new empty workspace; "run" runs the typed
+                // text as a command
+                shiftEnter: "workspace",
+                // Esc: "clear" empties the field, and closes on an empty one;
+                // "close" closes at once
+                escape: "clear"
             },
             clipboard: {
                 // The shell keeps the history itself (cliphist + wl-paste);
@@ -733,6 +742,16 @@ Singleton {
             },
             "launcher.frecency": {
                 min: 1
+            },
+            "launcher.history": {
+                min: 0,
+                integer: true
+            },
+            "launcher.shiftEnter": {
+                oneOf: ["workspace", "run"]
+            },
+            "launcher.escape": {
+                oneOf: ["clear", "close"]
             },
             "clipboard.history": {
                 oneOf: ["session", "persistent"]

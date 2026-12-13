@@ -174,6 +174,9 @@
           launcher = {
             frecency = 7;
             rows = 6;
+            history = 0;
+            shiftEnter = "run";
+            escape = "close";
           };
           notifications.clickOpens = [
             {
@@ -202,6 +205,9 @@
             peek.fullscreen = "loud";
             launcher.frecency = 0;
             launcher.rows = 0.5;
+            launcher.history = 2.5;
+            launcher.shiftEnter = "tab";
+            launcher.escape = "back";
           };
           expectedBuilderLogEntries = [
             "programs.myelin.settings has problems:"
@@ -220,6 +226,9 @@
             ''peek.fullscreen should be one of "quiet", "all", "none", not "loud"''
             "launcher.frecency should be at least 1, not 0"
             "launcher.rows should be at least 1, not 0.5"
+            "launcher.history should be a whole number, not 2.5"
+            ''launcher.shiftEnter should be one of "workspace", "run", not "tab"''
+            ''launcher.escape should be one of "clear", "close", not "back"''
           ];
         };
       });

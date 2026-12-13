@@ -74,6 +74,15 @@ Singleton {
             Hyprland.dispatch("focusmonitor " + name);
     }
 
+    // The first empty workspace on the monitor `output` (focused first; ""
+    // keeps the focused one). Untested; the Lua form is a guess after
+    // focusOutput's, not checked against Hyprland's Lua API.
+    function focusEmptyWorkspace(output: string): void {
+        if (output !== "")
+            focusOutput(output);
+        Hyprland.dispatch(Hyprland.usingLua ? 'hl.dsp.focus({ workspace = "emptym" })' : "workspace emptym");
+    }
+
     // The Lua form is a guess after the forms above, not checked against
     // Hyprland's Lua API
     function powerOffMonitors(): void {

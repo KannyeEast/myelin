@@ -25,6 +25,9 @@ Singleton {
 
     property var entries: []
 
+    // The commands run from the command mode, newest first (AppUsage)
+    readonly property var commands: usage.commands
+
     function rebuild(): void {
         const items = [];
         for (const e of applications) {
@@ -103,7 +106,8 @@ Singleton {
         return item.actions.filter(a => q === "" || Match.fold(a.name).includes(q));
     }
 
-    // Starts the app (a terminal app inside launcher.terminal) and counts it
+    // Starts the app (a terminal app inside launcher.terminal) and counts it;
+    // one that fails to start shows a notification (Launch's watch)
     function launch(item: var): void {
         const e = item.entry;
         if (!e)
@@ -113,7 +117,9 @@ Singleton {
             id: item.id,
             name: item.name,
             workingDirectory: e.workingDirectory,
-            terminal: e.runInTerminal
+            terminal: e.runInTerminal,
+            watch: "app",
+            icon: item.icon
         });
     }
 
@@ -128,18 +134,32 @@ Singleton {
             id: item.id,
             name: `${item.name}: ${action.name}`,
             workingDirectory: e.workingDirectory,
-            terminal: e.runInTerminal
+            terminal: e.runInTerminal,
+            watch: "app",
+            icon: item.icon
         });
     }
 
-    // Runs a typed command line with sh, in $HOME; not counted
-    function runCommand(text: string): void {
+    // Runs a typed command line with sh, in $HOME (`terminal`: inside
+    // launcher.terminal; else its output goes to the journal); not counted
+    // for an app, kept for Recent. One that fails within its first seconds
+    // shows a notification (Launch's watch). Typed with a leading space it
+    // leaves no trace of its text: not kept for Recent, not logged, named
+    // "Command" (scope description, the notification, which isn't saved).
+    function runCommand(text: string, terminal: bool): void {
         const cmd = text.trim();
         if (cmd === "")
             return;
+        const keep = !text.startsWith(" ");
+        usage.remember(text);
         Launch.run(["sh", "-c", cmd], {
             id: "run",
-            name: cmd
+            name: keep ? cmd : "Command",
+            keep: keep,
+            terminal: terminal,
+            journal: !terminal,
+            watch: "command",
+            icon: "utilities-terminal"
         });
     }
 }

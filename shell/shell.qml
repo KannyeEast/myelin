@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Notifications
 
 import qs.island
 import qs.lock
@@ -290,6 +291,24 @@ ShellRoot {
         function onRepeated(entry: NotificationEntry): void {
             if (IslandState.mode === "peek" && IslandState.peekData.entry === entry)
                 IslandState.restartPeek();
+        }
+    }
+
+    // An app or a command started from the launcher ended with an error
+    // within its first seconds: a low notification says so ("Blender ·
+    // couldn't start", "htop -d 5 · exited 1"); for a command typed with a
+    // leading space ("Command · exited 1") only a peek, kept nowhere
+    Connections {
+        target: Launch
+
+        function onFailed(name: string, icon: string, code: int, kind: string, keep: bool): void {
+            Notifications.post({
+                appName: name,
+                icon: icon,
+                summary: kind === "app" ? "couldn't start" : `exited ${code}`,
+                urgency: NotificationUrgency.Low,
+                transient: !keep
+            });
         }
     }
 

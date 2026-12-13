@@ -6,7 +6,7 @@ import Quickshell
 // The one place that knows which compositor runs. Everything else asks this file
 // for workspaces and their window counts, the keyboard layout, the focused
 // output, which outputs show a fullscreen window, to focus an output (and
-// give the focus back to one), to switch the layout, to power the monitors
+// give the focus back to one) or an empty workspace, to switch the layout, to power the monitors
 // off and on and to log out; the backends (Niri, HyprlandIpc) are used only
 // here.
 //
@@ -107,6 +107,29 @@ Singleton {
             Niri.focusWorkspace(id);
         else if (backend === "hyprland")
             HyprlandIpc.focusWorkspace(id);
+    }
+
+    // Focuses an empty workspace for the window about to open (the
+    // launcher's Shift+Enter), on the output restoreFocus is moving the
+    // focus back to, else on the focused one. niri: that output's unnamed
+    // empty workspace with the highest index (niri keeps one at the end),
+    // by id; nothing when there is none. Hyprland: `workspace emptym` after
+    // focusing that monitor (untested). Sent before the launch: niri puts a
+    // new window on the output and workspace focused at its first configure.
+    function focusEmptyWorkspace(): void {
+        const output = restoreTarget !== "" ? restoreTarget : focusedOutput;
+        if (backend === "niri") {
+            const ws = emptyWorkspaceOn(output);
+            if (ws)
+                Niri.focusWorkspace(ws.id);
+        } else if (backend === "hyprland") {
+            HyprlandIpc.focusEmptyWorkspace(output);
+        }
+    }
+
+    // The unnamed empty workspace with the highest index on `output`, or null
+    function emptyWorkspaceOn(output: string): var {
+        return workspaces.filter(ws => ws.output === output && ws.name === "" && ws.empty).sort((a, b) => b.index - a.index)[0] ?? null;
     }
 
     // Moves the keyboard focus to an output (by name)

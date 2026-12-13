@@ -191,6 +191,33 @@ Singleton {
         return true;
     }
 
+    // A notification from the shell itself (a launch that failed, wired in
+    // shell.qml): { appName, icon (an icon name or an image file), summary,
+    // body, urgency, transient (only peeks: not in the history, never
+    // saved) }. Otherwise it peeks and stays in the history like one that
+    // came over D-Bus, made the way restored ones are (no link, no actions).
+    function post(d: var): void {
+        const now = Date.now();
+        const icon = str(d.icon);
+        const e = made({
+            id: `${now}-${++counter}`,
+            appName: d.appName,
+            appIcon: iconName(icon),
+            summary: d.summary,
+            body: d.body,
+            urgency: d.urgency,
+            time: now
+        });
+        const file = filePath(icon);
+        e.liveImage = file !== "" ? "file://" + file : "";
+        e.inHistory = d.transient !== true;
+        if (!e.inHistory && !mayPeek(e)) {
+            e.destroy();
+            return;
+        }
+        add(e, -1);
+    }
+
     // The state a click on the peek of `e` opens when it has no actions: the
     // `open` of the first notifications.clickOpens rule whose app (appName) and
     // summary match, whole text and any case (a rule without one matches any
@@ -496,6 +523,12 @@ Singleton {
             }
         }
 
+        add(e, at);
+    }
+
+    // A new entry in: first in the list, into the queue at `at` (-1: the
+    // end) when it may peek, its image saved, the history pruned and saved
+    function add(e: NotificationEntry, at: int): void {
         entries = [e, ...entries];
         if (mayPeek(e))
             enqueue(e, at);
@@ -581,6 +614,25 @@ Singleton {
         return typeof v === "string" ? v : "";
     }
 
+    // An entry without a link from saved or posted values (the history
+    // file's form: id, appName, appIcon, ...); anything missing or of the
+    // wrong type gets its default
+    function made(d: var): NotificationEntry {
+        return entryComponent.createObject(root, {
+            entryId: d.id,
+            appName: str(d.appName),
+            appIcon: str(d.appIcon),
+            desktopEntry: str(d.desktopEntry),
+            summary: str(d.summary),
+            body: str(d.body),
+            urgency: typeof d.urgency === "number" ? d.urgency : NotificationUrgency.Normal,
+            time: typeof d.time === "number" ? d.time : 0,
+            imageFile: str(d.imageFile).startsWith(store.imageDir + "/") ? d.imageFile : "",
+            progress: typeof d.progress === "number" ? d.progress : -1,
+            seen: d.seen === true
+        });
+    }
+
     // Restored entries go after the ones that came in meanwhile; no link,
     // no actions
     function restore(list: var): void {
@@ -589,19 +641,7 @@ Singleton {
         for (const d of list) {
             if (typeof d !== "object" || d === null || typeof d.id !== "string" || have.has(d.id))
                 continue;
-            restored.push(entryComponent.createObject(root, {
-                entryId: d.id,
-                appName: str(d.appName),
-                appIcon: str(d.appIcon),
-                desktopEntry: str(d.desktopEntry),
-                summary: str(d.summary),
-                body: str(d.body),
-                urgency: typeof d.urgency === "number" ? d.urgency : NotificationUrgency.Normal,
-                time: typeof d.time === "number" ? d.time : 0,
-                imageFile: str(d.imageFile).startsWith(store.imageDir + "/") ? d.imageFile : "",
-                progress: typeof d.progress === "number" ? d.progress : -1,
-                seen: d.seen === true
-            }));
+            restored.push(made(d));
         }
         entries = [...entries, ...restored].sort((a, b) => b.time - a.time);
         loaded = true;

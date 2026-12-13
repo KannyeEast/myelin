@@ -155,6 +155,9 @@ Singleton {
     // terminal
     readonly property string terminal: "M 12,19 L 20,19 M 4,17 L 10,11 L 4,5"
 
+    // history
+    readonly property string history: "M 3,12 A 9,9 0 1,0 12,3 A 9.75,9.75 0 0,0 5.26,5.74 L 3,8 M 3,3 L 3,8 L 8,8 M 12,7 L 12,12 L 16,14"
+
     // languages
     readonly property string languages: "M 5,8 L 11,14 M 4,14 L 10,8 L 12,5 M 2,5 L 14,5 M 7,2 L 8,2 M 22,22 L 17,12 L 12,22 M 14,18 L 20,18"
 

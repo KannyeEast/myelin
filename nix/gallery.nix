@@ -104,8 +104,9 @@ writeShellApplication {
     else
       echo '{}' > "$run/config/myelin/settings.json"
     fi
-    # The launcher's frecency order
+    # The launcher's frecency order and its Recent commands
     cp "$cfg/gallery/launcher-usage.json" "$run/state/myelin/launcher-usage.json"
+    cp "$cfg/gallery/launcher-history.json" "$run/state/myelin/launcher-history.json"
     chmod -R u+w "$run"
 
     # The gallery shell: own XDG folders, own session bus, no system bus, 2x.
