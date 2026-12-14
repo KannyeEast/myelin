@@ -14,8 +14,10 @@ Singleton {
 
     property bool wanted: false
     // 0..1 per band. Left half the left channel, right half the right; low
-    // frequencies in the centre, high ones at the edges. Empty while nothing
-    // plays or cava doesn't run.
+    // frequencies in the centre, high ones at the edges. Square-rooted, so a
+    // quiet guitar or voice still lights a dot while loud bass stays below the
+    // top (cava's scale is fixed: cava.conf). Empty while nothing plays or
+    // cava doesn't run.
     property list<real> bars: []
 
     // ascii_max_range in cava.conf
@@ -25,7 +27,7 @@ Singleton {
         // stdout also carries cava's terminal title and notes about its shader files
         if (!/^(\d+;)+$/.test(line))
             return;
-        bars = line.slice(0, -1).split(";").map(v => Math.min(1, Number(v) / range));
+        bars = line.slice(0, -1).split(";").map(v => Math.sqrt(Math.min(1, Number(v) / range)));
         silence.restart();
     }
 
