@@ -44,6 +44,9 @@
           python3 ${./nix/modules}/gen.py --valid --deps ${./packaging/deps.json} ${shell}
           touch $out
         '';
+      # The .SRCINFO of the PKGBUILD in the current folder, on stdout
+      printSrcinfo =
+        pkgs: "MAKEPKG_CONF=${pkgs.pacman}/etc/makepkg.conf ${pkgs.pacman}/bin/makepkg --printsrcinfo";
       # A command run in the repo (it writes files there)
       inRepo =
         pkgs: name: text:
@@ -89,7 +92,7 @@
         update-packaging = inRepo pkgs "myelin-update-packaging" ''
           python3 packaging/distro.py "$@"
           for dir in packaging/aur/*/; do
-            (cd "$dir" && MAKEPKG_CONF=${pkgs.pacman}/etc/makepkg.conf ${pkgs.pacman}/bin/makepkg --printsrcinfo > .SRCINFO.new)
+            (cd "$dir" && ${printSrcinfo pkgs} > .SRCINFO.new)
             mv "$dir.SRCINFO.new" "$dir.SRCINFO"
             echo "Wrote $dir.SRCINFO."
           done
@@ -336,7 +339,7 @@
             ${pkgs.lib.optionalString
               (nixFonts.version != bundle.version || nixFonts.src.outputHash != bundleHash)
               ''
-                echo "packaging/deps.json: the fonts' bundle (${bundle.version}) is not nixpkgs' ${nixFonts.name} (${nixFonts.src.outputHash}): update version, url and sha256" >&2
+                echo "packaging/deps.json: the fonts' bundle (${bundle.version}) is not nixpkgs' ${nixFonts.name} (${nixFonts.src.outputHash}): update bundle.version and bundle.sha256" >&2
                 exit 1
               ''
             }
@@ -354,7 +357,7 @@
                 name=$(basename "$dir")
                 mkdir "$name"
                 cp "$dir/PKGBUILD" "$name/"
-                (cd "$name" && MAKEPKG_CONF=${pkgs.pacman}/etc/makepkg.conf makepkg --printsrcinfo > .SRCINFO)
+                (cd "$name" && ${printSrcinfo pkgs} > .SRCINFO)
                 if ! diff -u "$dir/.SRCINFO" "$name/.SRCINFO"; then
                   echo "packaging/aur/$name/.SRCINFO is stale: run nix run .#update-packaging" >&2
                   stale=1

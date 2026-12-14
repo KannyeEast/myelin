@@ -21,6 +21,9 @@ fail when a generated file is stale or a file doesn't parse.
 Don't build the AUR packages in this folder: makepkg writes into it (and `pkgver()` rewrites
 `myelin-git`'s `pkgver`). Build in a copy, e.g. the AUR clone.
 
+`myelin-git`'s version is `<tag>.r<commits since>.g<hash>` from the newest `v*` tag; before the
+first tag it is `0.r<commits>.g<hash>`, below every tagged version, so the first tag is an upgrade.
+
 ## A release
 
 1. Write the new version to `VERSION`, set `pkgrel=1` in `aur/myelin/PKGBUILD`, run

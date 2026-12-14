@@ -43,14 +43,14 @@ sha256sums=('SKIP'
 pkgrel=1
 
 # The latest commit: <tag>.r<commits since>.g<hash> from the newest v* tag,
-# else <VERSION>.r<commits>.g<hash>
+# else 0.r<commits>.g<hash>, which sorts below every tagged version (so the
+# first tag is an upgrade)
 pkgver() {
   local desc
   if desc=$(git -C myelin describe --long --tags --match 'v[0-9]*' --abbrev=7 2>/dev/null); then
     printf '%s\n' "$desc" | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
   else
-    printf '%s.r%s.g%s\n' "$(cat myelin/VERSION)" "$(git -C myelin rev-list --count HEAD)" \
-      "$(git -C myelin rev-parse --short=7 HEAD)"
+    printf '0.r%s.g%s\n' "$(git -C myelin rev-list --count HEAD)" "$(git -C myelin rev-parse --short=7 HEAD)"
   fi
 }
 
