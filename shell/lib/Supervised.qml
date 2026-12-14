@@ -78,10 +78,15 @@ Scope {
         proc.running = false;
     }
 
+    // After each signal: a handler that called restart() has started a new
+    // run, which owns what follows; this end decides nothing more.
     function handleEnd(): void {
         const requested = proc.stopping;
+        const began = proc.began;
         proc.stopping = false;
         ended();
+        if (proc.running)
+            return;
         if (requested) {
             // Wanted again while the stop was on its way
             if (wanted)
@@ -90,16 +95,19 @@ Scope {
         }
         if (!wanted)
             return;
-        if (!proc.began) {
+        if (!began) {
             failedStart();
-            if (!retryFailedStart)
+            if (proc.running || !retryFailedStart)
                 return;
         } else if (resetAfter > 0 && Date.now() - proc.startedAt > resetAfter) {
             proc.failures = 0;
         }
         proc.failures++;
-        if (proc.began)
+        if (began) {
             crashed(proc.failures);
+            if (proc.running)
+                return;
+        }
         if (retries >= 0 && proc.failures > retries) {
             gaveUp();
             return;
