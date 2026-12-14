@@ -12,9 +12,11 @@ import qs.services
 //
 // world.network: { wifi (a Wi-Fi device), enabled, hardware, wired: null |
 // { link, connected, speed (Mb/s) }, online, limited, nmcli, failed (name of the last
-// failed network), joinBusy, joinName, joinError, networks: [{ name, signal
-// (0..1), security ("open", "owe", "wpa", "wpa2", "sae", "eap", "wep"), known,
-// connected, state ("", "connecting", "disconnecting") }] }
+// failed network), joinBusy, joinName, joinError, details (the connected
+// network's: { address, frequency, channel, rate }, none without nmcli),
+// networks: [{ name, signal (0..1), security ("open", "owe", "wpa", "wpa2",
+// "sae", "eap", "wep"), known, connected, state ("", "connecting",
+// "disconnecting") }] }
 Singleton {
     id: root
 
@@ -55,6 +57,8 @@ Singleton {
         })
 
     signal joinFinished(bool ok)
+
+    readonly property var details: nmcliAvailable ? data.details ?? {} : {}
 
     readonly property bool hasWired: (data.wired ?? null) !== null
     readonly property bool wiredLink: hasWired && (data.wired.link ?? false)
@@ -103,14 +107,19 @@ Singleton {
     }
 
     function keyValid(n: var, key: string): bool {
-        if (n.security === "sae")
-            return key.length > 0;
-        return pskValid(key);
+        return key !== "" && keyHint(n, key) === "";
     }
 
-    function pskValid(key: string): bool {
+    function keyHint(n: var, key: string): string {
+        return n.security === "sae" ? "" : pskHint(key);
+    }
+
+    // Same as the real one
+    function pskHint(key: string): string {
         const bytes = byteLength(key);
-        return bytes >= 8 && bytes <= 63 || /^[0-9a-fA-F]{64}$/.test(key);
+        if (bytes === 0 || bytes >= 8 && bytes <= 63 || /^[0-9a-fA-F]{64}$/.test(key))
+            return "";
+        return bytes < 8 ? "At least 8 characters" : "At most 63 characters";
     }
 
     function byteLength(text: string): int {
@@ -141,6 +150,17 @@ Singleton {
         return supported(n) ? "" : "Unsupported";
     }
 
+    function securityText(n: var): string {
+        return ({
+                sae: "WPA3",
+                wpa2: "WPA2",
+                wpa: "WPA",
+                eap: "802.1X",
+                wep: "WEP",
+                owe: "OWE"
+            })[n.security] ?? "Open";
+    }
+
     function networkByName(name: string): var {
         return networks.find(n => n.name === name) ?? null;
     }
@@ -157,28 +177,28 @@ Singleton {
     function forget(n: var): void {
     }
 
-    // Same as the real one
+    // Same as the real ones
+    function joinMissing(o: var): bool {
+        return o.ssid === "" || o.security === "psk" && o.password === "" || o.security === "eap" && (o.identity === "" || o.password === "" || o.ca === "file" && o.caPath === "");
+    }
+
     function joinProblem(o: var): string {
-        const bytes = byteLength(o.ssid);
-        if (bytes === 0)
-            return "SSID missing";
-        if (bytes > 32)
+        if (byteLength(o.ssid) > 32)
             return "SSID over 32 bytes";
         if (networks.some(n => n.known && n.name === o.ssid))
             return "Saved already: pick it in the list";
-        if (o.security === "psk" && !pskValid(o.password))
-            return "Password: 8–63 characters";
+        if (o.security === "psk" && pskHint(o.password) !== "")
+            return pskHint(o.password);
         if (o.security === "eap") {
             if (!(phase2Methods[o.eap] ?? []).includes(o.phase2))
                 return "Inner authentication missing";
-            if (o.identity === "")
-                return "Username missing";
-            if (o.password === "")
-                return "Password missing";
-            if (o.ca === "file" && !o.caPath.startsWith("/") && !o.caPath.startsWith("~/"))
+            if (o.ca === "file" && o.caPath !== "" && !o.caPath.startsWith("/") && !o.caPath.startsWith("~/"))
                 return "Certificate: absolute path";
         }
         return "";
+    }
+
+    function readDetails(): void {
     }
 
     function join(o: var): bool {

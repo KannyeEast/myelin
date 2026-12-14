@@ -140,6 +140,14 @@ Singleton {
     function openLink(url: string): void {
     }
 
+    // A notification from the shell itself: kept in `posted` (newest last)
+    // for a test to read; it peeks nowhere
+    property var posted: []
+
+    function post(d: var): void {
+        posted = posted.concat([d]);
+    }
+
     property Component entryComponent: Component {
         NotificationEntry {}
     }

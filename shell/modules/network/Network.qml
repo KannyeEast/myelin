@@ -21,6 +21,10 @@ import qs.services
 // the process's stdin and acts as a short-lived secret agent; NetworkManager
 // saves them into the profile. Secrets never go on a command line.
 //
+// The connected network's details (local address, band and channel, rate)
+// come from nmcli too (readDetails()), only when the view asks; without nmcli
+// there are none. Never the public address: nothing here asks the internet.
+//
 // Quickshell.Networking's enums stay in this file; views get bools and
 // strings. It also exports a type named Network, which views would get instead
 // of this singleton if they imported it.
@@ -73,6 +77,11 @@ Singleton {
 
     // Ends every join that started, also a cancelled one (ok false, no error)
     signal joinFinished(bool ok)
+
+    // The connected Wi-Fi network's details, read by readDetails(): { address
+    // (local IPv4), frequency (MHz), channel, rate (Mb/s) }, each missing
+    // while unknown; empty without nmcli
+    property var details: ({})
 
     // Wired
     readonly property bool hasWired: wiredDevice !== null
@@ -173,14 +182,20 @@ Singleton {
     // WPA keys are 8-63 bytes or 64 hex digits; SAE takes any length.
     // NetworkManager refuses others without a state change.
     function keyValid(n: var, key: string): bool {
-        if (n.security === WifiSecurityType.Sae)
-            return key.length > 0;
-        return pskValid(key);
+        return key !== "" && keyHint(n, key) === "";
     }
 
-    function pskValid(key: string): bool {
+    // What is wrong with a key typed so far, for the form; "" when it would
+    // do (or nothing is typed yet)
+    function keyHint(n: var, key: string): string {
+        return n.security === WifiSecurityType.Sae ? "" : pskHint(key);
+    }
+
+    function pskHint(key: string): string {
         const bytes = byteLength(key);
-        return bytes >= 8 && bytes <= 63 || /^[0-9a-fA-F]{64}$/.test(key);
+        if (bytes === 0 || bytes >= 8 && bytes <= 63 || /^[0-9a-fA-F]{64}$/.test(key))
+            return "";
+        return bytes < 8 ? "At least 8 characters" : "At most 63 characters";
     }
 
     // UTF-8 length: NetworkManager counts bytes, not characters
@@ -214,6 +229,27 @@ Singleton {
         if (n.security === WifiSecurityType.StaticWep || n.security === WifiSecurityType.DynamicWep)
             return "WEP · unsupported";
         return supported(n) ? "" : "Unsupported";
+    }
+
+    // The security as a word, for an open row
+    function securityText(n: var): string {
+        switch (n.security) {
+        case WifiSecurityType.Sae:
+            return "WPA3";
+        case WifiSecurityType.Wpa2Psk:
+            return "WPA2";
+        case WifiSecurityType.WpaPsk:
+            return "WPA";
+        case WifiSecurityType.Wpa2Eap:
+        case WifiSecurityType.WpaEap:
+            return "802.1X";
+        case WifiSecurityType.StaticWep:
+        case WifiSecurityType.DynamicWep:
+            return "WEP";
+        case WifiSecurityType.Owe:
+            return "OWE";
+        }
+        return "Open";
     }
 
     // Takes var: the linter can't resolve the type of a typed network's state
@@ -274,27 +310,26 @@ Singleton {
                     s.forget();
     }
 
-    // Why a join can't start, for the form; empty when it can. Only what
-    // NetworkManager itself needs: an SSID of 1-32 bytes, a WPA key, a
-    // username and password for 802.1X, a CA file's absolute path.
+    // A field a join still needs is empty (the form's Join waits for it):
+    // the SSID, a WPA key, for 802.1X the username, password and a picked CA file
+    function joinMissing(o: var): bool {
+        return o.ssid === "" || o.security === "psk" && o.password === "" || o.security === "eap" && (o.identity === "" || o.password === "" || o.ca === "file" && o.caPath === "");
+    }
+
+    // What is wrong with the values typed, for the form; empty when nothing
+    // is (an empty field is joinMissing's). Only what NetworkManager itself
+    // needs: an SSID of 1-32 bytes, a WPA key, a CA file's absolute path.
     function joinProblem(o: var): string {
-        const bytes = byteLength(o.ssid);
-        if (bytes === 0)
-            return "SSID missing";
-        if (bytes > 32)
+        if (byteLength(o.ssid) > 32)
             return "SSID over 32 bytes";
         if (networks.some(n => n.known && n.name === o.ssid))
             return "Saved already: pick it in the list";
-        if (o.security === "psk" && !pskValid(o.password))
-            return "Password: 8–63 characters";
+        if (o.security === "psk" && pskHint(o.password) !== "")
+            return pskHint(o.password);
         if (o.security === "eap") {
             if (!(phase2Methods[o.eap] ?? []).includes(o.phase2))
                 return "Inner authentication missing";
-            if (o.identity === "")
-                return "Username missing";
-            if (o.password === "")
-                return "Password missing";
-            if (o.ca === "file" && !expandHome(o.caPath).startsWith("/"))
+            if (o.ca === "file" && o.caPath !== "" && !expandHome(o.caPath).startsWith("/"))
                 return "Certificate: absolute path";
         }
         return "";
@@ -337,7 +372,7 @@ Singleton {
     // succeeds. Any failure or cancel deletes the profile: NetworkManager
     // saves the secrets before it checks them, so a wrong one would stay.
     function join(o: var): bool {
-        if (!canJoin || joinProblem(o) !== "")
+        if (!canJoin || joinMissing(o) || joinProblem(o) !== "")
             return false;
         failedName = "";
         joinError = "";
@@ -506,6 +541,50 @@ Singleton {
         remover.running = true;
     }
 
+    // Reads the connected network's details anew (the view asks when they
+    // show); the cached scan list, no rescan
+    function readDetails(): void {
+        details = {};
+        if (!nmcliAvailable || !wifiDevice || wifiDevice.name === "")
+            return;
+        addressReader.command = ["nmcli", "-t", "-f", "IP4.ADDRESS", "device", "show", wifiDevice.name];
+        linkReader.command = ["nmcli", "-t", "-f", "IN-USE,FREQ,CHAN,RATE", "device", "wifi", "list", "--rescan", "no", "ifname", wifiDevice.name];
+        addressReader.running = true;
+        linkReader.running = true;
+    }
+
+    // `IP4.ADDRESS[1]:192.168.1.23/24` -> { address: "192.168.1.23" }
+    function parseAddress(text: string): var {
+        const line = text.split("\n").find(l => l.startsWith("IP4.ADDRESS"));
+        if (!line)
+            return {};
+        const address = line.slice(line.indexOf(":") + 1).split("/")[0];
+        return address !== "" ? {
+            address: address
+        } : {};
+    }
+
+    // The access point in use (`*:5220 MHz:44:866 Mbit/s`) -> { frequency,
+    // channel, rate }; none of these values holds a colon
+    function parseLink(text: string): var {
+        const line = text.split("\n").find(l => l.startsWith("*:"));
+        if (!line)
+            return {};
+        const [, freq, chan, rate] = line.split(":").map(v => parseInt(v));
+        const out = {};
+        if (freq > 0)
+            out.frequency = freq;
+        if (chan > 0)
+            out.channel = chan;
+        if (rate > 0)
+            out.rate = rate;
+        return out;
+    }
+
+    function addDetails(part: var): void {
+        details = Object.assign({}, details, part);
+    }
+
     function updateScanner(): void {
         const want = scanWanted && wifiEnabled ? wifiDevice : null;
         if (scanning && scanning !== want)
@@ -603,6 +682,35 @@ Singleton {
         stdout: StdioCollector {}
         stderr: StdioCollector {
             id: removerErrors
+        }
+    }
+
+    // The details' two reads (readDetails())
+    Process {
+        id: addressReader
+
+        // qmllint disable incompatible-type
+        environment: ({
+                LC_ALL: "C"
+            })
+        // qmllint enable incompatible-type
+
+        stdout: StdioCollector {
+            onStreamFinished: root.addDetails(root.parseAddress(text))
+        }
+    }
+
+    Process {
+        id: linkReader
+
+        // qmllint disable incompatible-type
+        environment: ({
+                LC_ALL: "C"
+            })
+        // qmllint enable incompatible-type
+
+        stdout: StdioCollector {
+            onStreamFinished: root.addDetails(root.parseLink(text))
         }
     }
 

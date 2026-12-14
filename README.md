@@ -66,9 +66,10 @@ nix run . -- ipc show                      # list IPC functions
 
 The bar's synth needs [cava](https://github.com/karlstav/cava) at runtime; the package puts it on
 `PATH`, `nix develop` provides it (it runs only while the bar is open with `bar.synth` on and full `island.motion`; with
-`bar.synth: false` or `island.motion` other than `"full"` it never runs). Joining new WPA-Enterprise (802.1X) and hidden Wi-Fi networks
-needs `nmcli` on `PATH` from the system's NetworkManager; it isn't bundled, as it has to match the
-running NetworkManager. Without it those entries are hidden; everything else works.
+`bar.synth: false` or `island.motion` other than `"full"` it never runs). Joining new WPA-Enterprise (802.1X) and hidden Wi-Fi networks,
+and the connected network's details, need `nmcli` on `PATH` from the system's NetworkManager; it isn't bundled, as it has to match the
+running NetworkManager. Without it an Enterprise network says it needs nmcli, the hidden network's form says "nmcli not found"
+and the details show none; everything else works.
 
 From a NixOS config, as a flake input (`inputs.myelin.inputs.nixpkgs.follows = "nixpkgs"`):
 
@@ -295,7 +296,7 @@ command missing, naming what goes without it.
 | xdg-terminal-exec (`xdg-terminal-exec`), optional | the launcher's apps that run in a terminal (launcher.terminal's default) | the launcher can't start apps that need a terminal | `xdg-terminal-exec` | `xdg-terminal-exec` | `xdg-terminal-exec` |
 | xdg-utils (`xdg-open`), optional | links in notifications | links in notifications open nothing | `xdg-utils` | `xdg-utils` | `xdg-utils` |
 | findutils (`find`), required, the system's | pruning the notification history's images | old notification images stay on disk | `findutils` | `findutils` | `findutils` |
-| networkmanager (`nmcli`), optional, the system's | the network panel's Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli) | no WPA-Enterprise or hidden networks to join | `networkmanager` | `network-manager` | `NetworkManager` |
+| networkmanager (`nmcli`), optional, the system's | the network panel's Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli) | no WPA-Enterprise or hidden networks to join, no details of the connected Wi-Fi network | `networkmanager` | `network-manager` | `NetworkManager` |
 | systemd (`systemctl`, `busctl`, `systemd-run`, `systemd-cat`), required, the system's | suspend and power off, brightness through logind, power profiles, and apps started in their own scope | no suspend or power off, no built-in display brightness, and apps end with the shell | `systemd` | `systemd` | `systemd` |
 
 - quickshell: Recent enough in Arch and in Debian forky and sid; too old or missing elsewhere so far: Debian 13 (trixie-backports has 0.3.0), Ubuntu 26.10 (0.3.0), Ubuntu 26.04 LTS and Linux Mint (none), Fedora 44 and 45 (a 0.2.1 snapshot), openSUSE (none). No upper bound: a newer Quickshell is expected to work.

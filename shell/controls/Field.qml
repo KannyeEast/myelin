@@ -9,9 +9,10 @@ import qs.widgets
 // "Not recording"), with `password` an eye button that shows the text
 // (hidden again when the field hides), and at the end the `trailing` item (a
 // control for the list under the field, e.g. the clipboard's trash).
-// `underline`: a hairline under it (search fields over a list). `chip`: a
-// back chip in place of the glyph (the launcher's app whose actions show);
-// a click on it goes `back`.
+// `underline`: a hairline under it (search fields over a list). `boxed`:
+// a rounded box with a border, in the accent while it has the focus and
+// takes typing (a form's field). `chip`: a back chip in place of the glyph
+// (the launcher's app whose actions show); a click on it goes `back`.
 //
 // Enter emits `accepted`, Esc `cancelled`. With `listKeys` (a search field
 // over a list) the keys for the list come out as signals too: Up/Down,
@@ -46,6 +47,7 @@ FocusScope {
     property string chip: ""
     property bool password: false
     property bool underline: false
+    property bool boxed: false
     property bool listKeys: false
     // Left at the start of the text goes back (a sub-list is open)
     property bool backOnLeft: false
@@ -75,6 +77,13 @@ FocusScope {
     function reset(): void {
         input.text = "";
         input.forceActiveFocus();
+    }
+
+    // Focus with the whole text selected, so typing replaces it (a refused
+    // password)
+    function selectAll(): void {
+        input.forceActiveFocus();
+        input.selectAll();
     }
 
     // Keys are handled here, before the field's own: Enter isn't left to
@@ -118,10 +127,19 @@ FocusScope {
 
     Layout.fillWidth: true
     implicitWidth: row.implicitWidth
-    implicitHeight: underline ? Theme.fieldHeight : row.implicitHeight
+    implicitHeight: underline ? Theme.fieldHeight : boxed ? Theme.fieldBoxHeight : row.implicitHeight
 
     onVisibleChanged: if (!visible)
         revealed = false
+
+    Rectangle {
+        anchors.fill: parent
+        visible: root.boxed
+        radius: Theme.fieldRadius
+        color: Theme.fillSubtle
+        border.width: 1
+        border.color: input.activeFocus && !input.readOnly ? Theme.accent : Theme.border
+    }
 
     RowLayout {
         id: row
@@ -129,8 +147,8 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: root.underline ? Theme.gap : 0
-        anchors.rightMargin: root.underline ? Theme.gapTight : 0
+        anchors.leftMargin: root.underline ? Theme.gap : root.boxed ? Theme.rowPadding : 0
+        anchors.rightMargin: root.underline ? Theme.gapTight : root.boxed ? Theme.gapTight : 0
         spacing: Theme.rowPadding
 
         Chip {

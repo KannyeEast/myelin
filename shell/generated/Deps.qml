@@ -97,7 +97,7 @@ Singleton {
             cmds: ["nmcli"],
             need: "optional",
             feature: "the network panel's Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli)",
-            without: "no WPA-Enterprise or hidden networks to join"
+            without: "no WPA-Enterprise or hidden networks to join, no details of the connected Wi-Fi network"
         },
         {
             id: "systemd",

@@ -69,6 +69,7 @@
     "joinBusy": false,
     "joinName": "",
     "joinError": "",
+    "details": { "address": "192.168.1.23", "frequency": 5220, "channel": 44, "rate": 866 },
     "networks": [
       { "name": "Home", "signal": 0.86, "security": "wpa2", "known": true, "connected": true },
       { "name": "Home-5G", "signal": 0.7, "security": "sae", "known": true },

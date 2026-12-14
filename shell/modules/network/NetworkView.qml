@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Services.Notifications
 
 import qs.controls
 import qs.island
@@ -16,13 +17,22 @@ import qs.widgets
 // Bluetooth as tabs, each with its radio's switch and its list (radios
 // only: other connections are modules with their own panels). The list
 // scrolls within what is left of the panel's height, so the panel always
-// fits the surface, and keeps its order while the pointer is on it (a
-// re-sort waits until the pointer leaves). A tab shows only with its
-// device: no Bluetooth adapter (or bluetooth.enable off), no Bluetooth tab;
-// no Wi-Fi device, no Wi-Fi tab. A Bluetooth pairing request opens the
-// Bluetooth tab and shows its prompt under the list. Joining a new
-// Enterprise or hidden network opens a form in place of the Wi-Fi list,
-// and the Wired row steps aside while it is open.
+// fits the surface. A tab shows only with its device: no Bluetooth adapter
+// (or bluetooth.enable off), no Bluetooth tab; no Wi-Fi device, no Wi-Fi
+// tab. A Bluetooth pairing request opens the Bluetooth tab and shows its
+// prompt under the list.
+//
+// One Wi-Fi row at a time opens, with a card under it: the connected
+// network's details (local address, band and channel, speed; Forget and
+// Disconnect), or the form that joins a new network (its key through
+// Quickshell, 802.1X through nmcli). "Other network" opens the form for a
+// hidden network at the list's end. The form is one item outside the rows,
+// so a scan that re-sorts the list or drops its network keeps what is typed
+// and the focus; the rows keep their order while a row is open or the
+// pointer is on the list (a re-sort waits until both are gone), and a
+// dropped network's row stays while it is open. A form stays open with its
+// values while the panel is closed or Wi-Fi is off, and a join keeps
+// running; a failure meanwhile comes back as a low notification.
 PanelView {
     id: root
 
@@ -40,10 +50,6 @@ PanelView {
 
     // The tab picked: "wifi" or "bluetooth"
     property string section: "wifi"
-    // SSID the password row asks for; empty while it is closed
-    property string passwordFor: ""
-    // The connected network whose buttons a click opened; "" for none
-    property string detailsFor: ""
 
     readonly property bool showWifi: Network.wifiDevice !== null
     // The Bluetooth part (its tab and the pairing prompt) shows while
@@ -73,27 +79,53 @@ PanelView {
     readonly property bool wifiBlocked: !Network.wifiHardwareEnabled
     readonly property bool wifiListOpen: tab === "wifi" && Network.wifiEnabled && !wifiBlocked
     readonly property bool btListOpen: tab === "bluetooth" && Bluez.enabled
-    readonly property bool passwordOpen: wifiListOpen && passwordFor !== ""
     // The pairing prompt asks for a code to type here
     readonly property bool codeOpen: answers.entry
 
-    // The join form: open, and for "Other network" (hidden, SSID typed) or
-    // a scanned Enterprise network. Its values stay while the panel is
-    // closed; Cancel and a successful join clear them.
-    property bool joinOpen: false
-    property bool joinOther: false
+    // The open Wi-Fi row (a network's name); "" for none
+    property string openFor: ""
+    // What opened: "" (the connected network's details), "password" (a new
+    // network's key, joined through Quickshell), "enterprise" (a new 802.1X
+    // network) or "other" (a hidden network, no row); the last two join
+    // through nmcli
+    property string form: ""
+    // The open network as it was when it opened: its row stays while a scan
+    // has dropped it
+    property var openSnapshot: null
+    // The form's choices; joinSecurity only for "other"
     property string joinSecurity: "psk"
     property string joinEap: "peap"
     property string joinPhase2: "mschapv2"
     property string joinCa: "system"
-    // Why the last join failed; cleared by the next try
+    // 802.1X: domain and anonymous identity shown (More)
+    property bool moreOpen: false
+    // Why the last nmcli join failed; cleared by the next try
     property string joinMessage: ""
-    readonly property bool formOpen: wifiListOpen && joinOpen
+    // The eye in the password field (the gallery sets it)
+    property alias passwordShown: passwordField.revealed
+
+    // The card shows while the Wi-Fi list does; its values stay meanwhile
+    readonly property bool cardOpen: wifiListOpen && (openFor !== "" || form === "other")
+    readonly property bool formOpen: cardOpen && form !== ""
+    readonly property bool needsNmcli: form === "enterprise" || form === "other"
+    readonly property bool nmcliMissing: needsNmcli && !Network.nmcliAvailable
+    // The open network: the scanned one, else as it was
+    readonly property var openNetwork: openFor === "" ? null : Network.networkByName(openFor) ?? openSnapshot
+    readonly property string formSecurity: form === "password" ? "psk" : form === "enterprise" ? "eap" : form === "other" ? joinSecurity : ""
+    // The form's parts that show: its fields (not without nmcli where it
+    // needs it), the SSID, the 802.1X ones, the key, the CA file
+    readonly property bool showFields: form !== "" && !nmcliMissing
+    readonly property bool showSsid: showFields && form === "other"
+    readonly property bool showEap: showFields && formSecurity === "eap"
+    readonly property bool showPassword: showFields && formSecurity !== "open"
+    readonly property bool showCaFile: showEap && joinCa === "file"
+    // Connecting: Join hides, the fields are read-only, Cancel stays
+    readonly property bool formBusy: form === "password" ? openNetwork !== null && (Network.joining(openNetwork) || openNetwork.stateChanging) : needsNmcli && Network.joinBusy
     readonly property var joinOptions: ({
-            ssid: ssidField.text,
-            hidden: joinOther,
-            security: joinSecurity,
-            password: joinPassword.text,
+            ssid: form === "other" ? ssidField.text : openFor,
+            hidden: form === "other",
+            security: formSecurity,
+            password: passwordField.text,
             eap: joinEap,
             phase2: joinPhase2,
             identity: userField.text,
@@ -102,8 +134,53 @@ PanelView {
             caPath: caPathField.text,
             domain: domainField.text
         })
-    readonly property string joinProblem: Network.joinProblem(joinOptions)
-    readonly property bool joinReady: Network.canJoin && joinProblem === ""
+    // Join waits until nothing is missing or wrong
+    readonly property bool formReady: !formBusy && (form === "password" ? openNetwork !== null && Network.keyValid(openNetwork, passwordField.text) : Network.canJoin && !Network.joinMissing(joinOptions) && Network.joinProblem(joinOptions) === "")
+    // The line left of the buttons: { text, bad } (bad: a failure, else a
+    // warning); a refused key says so on the row instead
+    readonly property var formHint: {
+        if (nmcliMissing)
+            return {
+                text: "nmcli not found",
+                bad: true
+            };
+        if (form === "password")
+            return {
+                text: openNetwork ? Network.keyHint(openNetwork, passwordField.text) : "",
+                bad: false
+            };
+        if (joinMessage !== "")
+            return {
+                text: joinMessage,
+                bad: true
+            };
+        const problem = Network.joinProblem(joinOptions);
+        return {
+            text: problem !== "" ? problem : formSecurity === "eap" && joinCa === "none" ? "Server not verified" : "",
+            bad: false
+        };
+    }
+    // The connected network's details that are known, as lines
+    readonly property var detailLines: {
+        const d = Network.details;
+        const lines = [];
+        if (d.address)
+            lines.push({
+                label: "Address",
+                value: d.address
+            });
+        if (d.frequency > 0)
+            lines.push({
+                label: "Band",
+                value: bandText(d.frequency) + (d.channel > 0 ? ` · channel ${d.channel}` : "")
+            });
+        if (d.rate > 0)
+            lines.push({
+                label: "Speed",
+                value: Format.bitrate(d.rate)
+            });
+        return lines;
+    }
     readonly property var phase2Labels: ({
             mschapv2: "MSCHAPv2",
             gtc: "GTC",
@@ -115,21 +192,39 @@ PanelView {
     // Height for the open list: the panel's maximum less the rows shown
     // around it and one gap each
     readonly property real listRoom: {
-        const rows = [[wired, wired.wanted], [header, header.wanted], [passwordRow, passwordOpen], [otherRow, otherRow.wanted], [btTools, btListOpen], [pairRow, pairOpen]];
+        const rows = [[wired, wired.wanted], [header, header.wanted], [otherRow, otherRow.wanted], [btTools, btListOpen], [pairRow, pairOpen]];
         const used = rows.filter(r => r[1]).reduce((sum, r) => sum + r[0].implicitHeight + spacing, 0);
         return Theme.panelMaxHeight - 2 * padding - used;
     }
 
-    // While the pointer is on the Wi-Fi list its rows keep the places they
-    // had when it came (new ones go last); the list re-sorts once it leaves
-    property bool orderHeld: false
+    // The rows keep the places they had while the pointer is on the list or
+    // a row is open (new ones go last); the list re-sorts once both are gone
+    property bool pointerOn: false
     property var heldOrder: []
-    readonly property var shownNetworks: orderHeld ? heldSort(Network.networks) : Network.networks
+    readonly property bool orderHeld: pointerOn || openFor !== ""
+    readonly property var shownNetworks: {
+        const list = Network.networks;
+        if (!orderHeld)
+            return list;
+        const dropped = openFor !== "" && openSnapshot !== null && !list.some(n => n.name === openFor);
+        return heldSort(dropped ? list.concat([openSnapshot]) : list);
+    }
+    // The open row's place, and where the card goes: after it, or after the
+    // last row for "Other network"
+    readonly property int openIndex: openFor === "" ? -1 : shownNetworks.findIndex(n => n.name === openFor)
+    readonly property int cut: cardOpen && openIndex >= 0 ? openIndex + 1 : shownNetworks.length
+    // The open row's height (its card's fill reaches up behind it)
+    property real openRowHeight: 0
+
+    function hold(): void {
+        if (!orderHeld)
+            heldOrder = shownNetworks.map(n => n.name);
+    }
 
     function holdOrder(held: bool): void {
         if (held)
-            heldOrder = Network.networks.map(n => n.name);
-        orderHeld = held;
+            hold();
+        pointerOn = held;
     }
 
     function heldSort(list: var): var {
@@ -149,80 +244,168 @@ PanelView {
         return [Icons.wifiZero, Icons.wifiLow, Icons.wifiHigh, Icons.wifi][Math.max(1, Math.min(4, count)) - 1];
     }
 
-    // The connected network's buttons open and close with a click on it
+    // A frequency in MHz as its band
+    function bandText(mhz: int): string {
+        return mhz < 3000 ? "2.4 GHz" : mhz < 5925 ? "5 GHz" : mhz < 7125 ? "6 GHz" : `${Math.round(mhz / 1000)} GHz`;
+    }
+
+    // An open row's second line: progress or a failure, else its security
+    function openSubtitle(n: var): string {
+        if (Network.joining(n) || n.connected || n.stateChanging || Network.failed(n))
+            return Network.stateText(n);
+        return Network.securityText(n) + (Network.enterprise(n) && Network.nmcliAvailable ? " · Enterprise" : "");
+    }
+
+    // Opens a row's card (name "" with kind "other": the hidden network's
+    // form); what was typed in another one is dropped
+    function openRow(name: string, kind: string): void {
+        resetForm();
+        hold();
+        const n = Network.networkByName(name);
+        openSnapshot = n ? {
+            name: n.name,
+            signalStrength: n.signalStrength,
+            security: n.security,
+            known: n.known,
+            connected: false,
+            stateChanging: false
+        } : null;
+        openFor = name;
+        form = kind;
+        Qt.callLater(focusForm);
+        Qt.callLater(showCard);
+    }
+
+    // Cancel, Esc, a second click on the details: also stops a running nmcli
+    // join (its profile is deleted) and hands the keyboard back
+    function closeRow(): void {
+        if (needsNmcli)
+            Network.cancelJoin();
+        resetForm();
+        openFor = "";
+        form = "";
+        openSnapshot = null;
+    }
+
+    function resetForm(): void {
+        for (const field of [ssidField, passwordField, userField, anonField, caPathField, domainField])
+            field.text = "";
+        joinSecurity = "psk";
+        joinEap = "peap";
+        joinPhase2 = "mschapv2";
+        joinCa = "system";
+        moreOpen = false;
+        joinMessage = "";
+    }
+
+    // A form that is connecting keeps its row open: other rows wait
+    function locked(): bool {
+        return form !== "" && formBusy;
+    }
+
+    // The connected network's details open and close with a click on it
     function toggleDetails(name: string): void {
-        detailsFor = detailsFor === name ? "" : name;
+        if (openFor === name && form === "") {
+            closeRow();
+        } else if (!locked()) {
+            openRow(name, "");
+            Network.readDetails();
+        }
     }
 
     function activate(n: var): void {
-        if (Network.joining(n) || n.connected || n.stateChanging || !Network.supported(n))
+        if (locked() || Network.joining(n) || n.connected || n.stateChanging || !Network.supported(n))
             return;
         if (Network.joinable(n)) {
             openJoin(n.name);
         } else if (Network.asksPassword(n)) {
             openPassword(n.name);
         } else {
-            closePassword();
+            if (form !== "")
+                closeRow();
             Network.connect(n);
         }
     }
 
     function openPassword(name: string): void {
-        passwordField.text = "";
-        passwordFor = name;
-        passwordField.forceActiveFocus();
+        openRow(name, "password");
     }
 
-    // Also hands the keyboard back (wantsKeyboard follows the row)
-    function closePassword(): void {
-        passwordField.text = "";
-        passwordFor = "";
-    }
-
-    // name: a scanned Enterprise network, or "" for "Other network"
+    // name: a scanned 802.1X network, or "" for "Other network"
     function openJoin(name: string): void {
-        closePassword();
-        resetJoin();
-        joinOther = name === "";
-        ssidField.text = name;
-        joinSecurity = joinOther ? "psk" : "eap";
-        joinOpen = true;
-        (joinOther ? ssidField : userField).forceActiveFocus();
+        if (!locked())
+            openRow(name, name === "" ? "other" : "enterprise");
     }
 
-    function resetJoin(): void {
-        for (const field of [ssidField, joinPassword, userField, anonField, caPathField, domainField])
-            field.text = "";
-        joinEap = "peap";
-        joinPhase2 = "mschapv2";
-        joinCa = "system";
-        joinMessage = "";
-    }
-
-    // Also stops a running join (its profile is deleted)
-    function closeJoin(): void {
-        Network.cancelJoin();
-        resetJoin();
-        joinOpen = false;
-    }
-
-    function submitJoin(): void {
-        if (!joinReady)
+    // The caret in the first empty field; after a refused key or login the
+    // password selected for retyping
+    function focusForm(): void {
+        if (!formOpen || nmcliMissing)
             return;
-        joinMessage = "";
-        Network.join(joinOptions);
+        const refused = form === "password" ? openNetwork !== null && Network.failed(openNetwork) : joinMessage !== "";
+        if (refused && showPassword) {
+            passwordField.selectAll();
+            return;
+        }
+        // Shown or about to show (the panel may still be fading in)
+        const fields = [[ssidField, showSsid], [userField, showEap], [passwordField, showPassword], [caPathField, showCaFile]].filter(f => f[1]).map(f => f[0]);
+        const empty = fields.find(f => f.text === "") ?? fields[fields.length - 1];
+        if (empty)
+            empty.forceActiveFocus();
+    }
+
+    // Scrolls the list so the open row and its card show
+    function showCard(): void {
+        if (!cardOpen)
+            return;
+        rows.forceLayout();
+        const top = card.y - (openIndex >= 0 && form !== "other" ? openRowHeight + rows.spacing : 0);
+        const bottom = card.y + card.height;
+        let y = wifiList.contentY;
+        if (bottom > y + wifiList.height)
+            y = bottom - wifiList.height;
+        if (top < y)
+            y = top;
+        wifiList.contentY = Math.max(0, Math.min(y, wifiList.contentHeight - wifiList.height));
+    }
+
+    function submitForm(): void {
+        if (!formReady)
+            return;
+        if (form === "password") {
+            Network.connectWithPassword(Network.networkByName(openFor), passwordField.text);
+        } else {
+            joinMessage = "";
+            Network.join(joinOptions);
+        }
     }
 
     function joinFinished(ok: bool): void {
+        if (!needsNmcli)
+            return;
         if (ok) {
-            resetJoin();
-            joinOpen = false;
-        } else {
-            joinPassword.text = "";
-            joinMessage = Network.joinError;
-            if (formOpen && joinSecurity !== "open")
-                joinPassword.forceActiveFocus();
+            closeRow();
+            return;
         }
+        joinMessage = Network.joinError;
+        if (joinMessage !== "")
+            failed(joinOptions.ssid, joinMessage);
+    }
+
+    // A join from the open form failed: the field selected, or with the
+    // panel closed a low notification
+    function failed(name: string, why: string): void {
+        if (active) {
+            focusForm();
+            return;
+        }
+        Notifications.post({
+            appName: "Network",
+            icon: "network-wireless",
+            summary: `Couldn't join ${name}`,
+            body: why,
+            urgency: NotificationUrgency.Low
+        });
     }
 
     function pickEap(eap: string): void {
@@ -262,33 +445,38 @@ PanelView {
             section = "bluetooth";
     }
 
-    function submitPassword(): void {
-        const n = Network.networkByName(passwordFor);
-        if (!n || !Network.keyValid(n, passwordField.text))
-            return;
-        Network.connectWithPassword(n, passwordField.text);
-        passwordField.text = "";
-    }
-
-    // A form line: a label, then the row's own items
+    // A line of the card: a label, then the row's own items
     component FormRow: RowLayout {
         id: formRow
 
         property string label
+        property color labelColor: Theme.inkDim
 
         Layout.fillWidth: true
+        Layout.leftMargin: Theme.gapSmall
+        Layout.rightMargin: Theme.gapSmall
         spacing: Theme.rowPadding
 
         Label {
             Layout.preferredWidth: Theme.formLabelWidth
             text: formRow.label
-            color: Theme.inkDim
+            color: formRow.labelColor
             font.pixelSize: Theme.smallFontSize
         }
     }
 
-    // One of a few values of the join form ({ value, label }); a pick
-    // while a join runs is ignored
+    // A text field of the form: boxed, read-only while connecting; Enter
+    // joins once nothing is missing, Esc closes the form
+    component FormField: Field {
+        boxed: true
+        readOnly: root.formBusy
+        onAccepted: root.submitForm()
+        onCancelled: root.closeRow()
+    }
+
+    // One of a few values of the form ({ value, label }); a pick while it
+    // connects is ignored. Segmented, where the design draws a dropdown:
+    // there is no dropdown control.
     component Choice: Segmented {
         id: choice
 
@@ -300,18 +488,132 @@ PanelView {
         model: options.map(o => o.label)
         current: options.findIndex(o => o.value === value)
         onPicked: index => {
-            if (!Network.joinBusy)
+            if (!root.formBusy)
                 choice.chosen(choice.options[index].value);
         }
     }
 
-    spacing: Theme.gapSmall
-    wantsKeyboard: passwordOpen || codeOpen || formOpen
-    onActiveChanged: if (!active) {
-        closePassword();
-        detailsFor = "";
+    // A part of the Wi-Fi list, drawn only while some of it is in the
+    // list's view (`middleIn`: its middle): the software renderer draws
+    // icons (Shapes) past the list's clip, and every row is made. Keeps its
+    // height either way.
+    component InView: Item {
+        id: slot
+
+        readonly property bool inView: y + height > wifiList.contentY && y < wifiList.contentY + wifiList.height
+        readonly property bool middleIn: y + height / 2 >= wifiList.contentY && y + height / 2 <= wifiList.contentY + wifiList.height
+
+        width: rows.width
+        height: implicitHeight
     }
-    onWifiListOpenChanged: if (!wifiListOpen) closePassword()
+
+    // A Wi-Fi network's row; the open one lit, the connected one too while
+    // no row is open
+    component WifiRow: InView {
+        id: slot
+
+        required property var modelData
+
+        implicitHeight: net.implicitHeight
+
+        // The card's fill reaches up behind the open row
+        Binding {
+            target: net.open ? root : null
+            property: "openRowHeight"
+            value: slot.height
+        }
+
+        WifiItem {
+            id: net
+
+            modelData: slot.modelData
+            visible: slot.inView
+            iconsShown: slot.middleIn
+        }
+    }
+
+    component WifiItem: ItemRow {
+        id: net
+
+        property var modelData
+        // Its icons; a row cut by the list's edge past its middle (under the
+        // fade) has none
+        property bool iconsShown: true
+        readonly property bool open: root.cardOpen && root.openFor === modelData.name
+        readonly property bool busy: Network.joining(modelData) || modelData.stateChanging
+
+        width: parent.width
+        // Unsupported (WEP, ...): dimmed, no clicks
+        enabled: Network.supported(modelData)
+        selected: open || modelData.connected && root.openFor === ""
+        title: modelData.name
+        subtitle: open ? root.openSubtitle(modelData) : Network.stateText(modelData)
+        subtitleColor: Network.failed(modelData) ? Theme.bad : Theme.inkMuted
+        // A click on the open row closes its details; a form closes with
+        // Cancel or Esc only
+        onClicked: {
+            if (open) {
+                if (root.form === "")
+                    root.closeRow();
+            } else if (modelData.connected)
+                root.toggleDetails(modelData.name);
+            else
+                root.activate(modelData);
+        }
+
+        // Live strength over the unlit arcs (Lucide's partial Wi-Fi icons
+        // lie on the full one)
+        lead: Item {
+            implicitWidth: Theme.iconSize
+            implicitHeight: Theme.iconSize
+            // opacity, not visible: the row keeps its shape
+            opacity: net.iconsShown ? 1 : 0
+
+            Icon {
+                path: Icons.wifi
+                color: Theme.dotIdle
+            }
+
+            Icon {
+                path: root.barsPath(Network.signalBars(net.modelData))
+                color: net.modelData.connected ? Theme.accentInk : Theme.ink
+            }
+        }
+
+        tag: Icon {
+            visible: Network.secured(net.modelData)
+            opacity: net.iconsShown ? 1 : 0
+            implicitWidth: Theme.smallFontSize
+            implicitHeight: Theme.smallFontSize
+            path: Icons.lock
+            color: Theme.inkMuted
+        }
+
+        // Under the pointer: Forget (saved ones) and Connect; the connected
+        // row has its buttons in its card
+        actions: [
+            Button {
+                visible: net.modelData.known && !net.modelData.connected && !Network.joining(net.modelData) && !net.open
+                text: "Forget"
+                onClicked: Network.forget(net.modelData)
+            },
+            Button {
+                visible: !net.modelData.connected && !net.busy && !net.open
+                text: "Connect"
+                onClicked: root.activate(net.modelData)
+            }
+        ]
+    }
+
+    spacing: Theme.gapSmall
+    wantsKeyboard: formOpen || codeOpen
+    // Closing the panel closes the details; a form stays with its values
+    onActiveChanged: {
+        if (!active && form === "")
+            closeRow();
+        else if (active)
+            Qt.callLater(focusForm);
+    }
     onCodeOpenChanged: {
         code.text = "";
         if (codeOpen)
@@ -337,9 +639,18 @@ PanelView {
     Connections {
         target: Network
 
+        // Joined: the form closes; the details close once their network
+        // isn't connected any more
         function onActiveNameChanged(): void {
-            if (Network.activeName !== "" && Network.activeName === root.passwordFor)
-                root.closePassword();
+            if (root.openFor === "" || root.form === "other")
+                return;
+            if (root.form === "" ? Network.activeName !== root.openFor : Network.activeName === root.openFor)
+                root.closeRow();
+        }
+
+        function onFailedNameChanged(): void {
+            if (Network.failedName !== "" && Network.failedName === root.openFor && root.form === "password")
+                root.failed(root.openFor, Network.stateText(root.openNetwork));
         }
 
         function onJoinFinished(ok: bool): void {
@@ -351,7 +662,7 @@ PanelView {
     ColumnLayout {
         id: wired
 
-        readonly property bool wanted: Network.hasWired && !root.formOpen
+        readonly property bool wanted: Network.hasWired
 
         Layout.fillWidth: true
         visible: wanted
@@ -405,26 +716,25 @@ PanelView {
         }
     }
 
-    // Off, blocked, or nothing found yet
+    // Off, blocked, or nothing found yet (whatever card was open: it waits)
     EmptyState {
-        visible: root.tab === "wifi" && !root.joinOpen && (!root.wifiListOpen || Network.networks.length === 0)
+        visible: root.tab === "wifi" && (!root.wifiListOpen || root.shownNetworks.length === 0 && !root.cardOpen)
         text: root.wifiBlocked ? "Wi-Fi is blocked" : !Network.wifiEnabled ? "Wi-Fi is off" : "Scanning…"
         reason: root.wifiBlocked ? root.blockedReason : ""
     }
 
-    ListView {
+    // The rows up to the open one, its card, the rest; every row made (a
+    // short list), so the card's place is always known
+    Flickable {
         id: wifiList
 
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
-        visible: root.wifiListOpen && !root.joinOpen && Network.networks.length > 0
+        visible: root.wifiListOpen && (root.shownNetworks.length > 0 || root.cardOpen)
         clip: true
-        spacing: Theme.rowGap
+        contentHeight: rows.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
-
-        model: ScriptModel {
-            values: root.shownNetworks
-        }
+        interactive: contentHeight > height
 
         ScrollFade {
             flick: wifiList
@@ -436,110 +746,288 @@ PanelView {
             onHoveredChanged: root.holdOrder(hovered)
         }
 
-        delegate: ItemRow {
-            id: net
-
-            required property var modelData
-            readonly property bool open: modelData.connected && root.detailsFor === modelData.name
-            readonly property bool busy: Network.joining(modelData) || modelData.stateChanging
+        Column {
+            id: rows
 
             width: wifiList.width
-            // Unsupported (WEP, ...): dimmed, no clicks
-            enabled: Network.supported(modelData)
-            selected: modelData.connected
-            title: modelData.name
-            subtitle: Network.stateText(modelData)
-            subtitleColor: Network.failed(modelData) ? Theme.bad : Theme.inkMuted
-            onClicked: modelData.connected ? root.toggleDetails(modelData.name) : root.activate(modelData)
+            spacing: Theme.rowGap
 
-            // Live strength over the unlit arcs (Lucide's partial Wi-Fi icons
-            // lie on the full one)
-            lead: Item {
-                implicitWidth: Theme.iconSize
-                implicitHeight: Theme.iconSize
-
-                Icon {
-                    path: Icons.wifi
-                    color: Theme.dotIdle
+            Repeater {
+                model: ScriptModel {
+                    values: root.shownNetworks.slice(0, root.cut)
                 }
 
-                Icon {
-                    path: root.barsPath(Network.signalBars(net.modelData))
-                    color: net.modelData.connected ? Theme.accentInk : Theme.ink
+                delegate: WifiRow {}
+            }
+
+            // Under the rows, so its fill can reach up behind the open one
+            InView {
+                id: card
+
+                readonly property bool underRow: root.openIndex >= 0 && root.form !== "other"
+
+                implicitHeight: body.implicitHeight + Theme.gapMedium + Theme.rowPadding
+                visible: root.cardOpen
+                z: -1
+
+                Rectangle {
+                    visible: card.inView
+                    y: card.underRow ? -(root.openRowHeight + rows.spacing) : 0
+                    width: parent.width
+                    height: parent.height - y
+                    radius: Theme.openRowRadius
+                    color: Theme.openRow
+                }
+
+                ColumnLayout {
+                    id: body
+
+                    // Under the fields, past their labels
+                    readonly property int indent: Theme.gapSmall + Theme.formLabelWidth + Theme.rowPadding
+
+                    x: Theme.gap
+                    y: Theme.gapMedium
+                    width: parent.width - 2 * Theme.gap
+                    // opacity, not visible: a focused field keeps its focus
+                    opacity: card.inView ? 1 : 0
+                    spacing: Theme.gapMedium
+
+                    Label {
+                        Layout.leftMargin: Theme.gapSmall
+                        visible: root.form === "other"
+                        text: "Other network"
+                    }
+
+                    // The connected network's details
+                    Repeater {
+                        model: root.form === "" ? root.detailLines : []
+
+                        delegate: FormRow {
+                            id: line
+
+                            required property var modelData
+
+                            label: modelData.label
+                            labelColor: Theme.inkMuted
+
+                            Label {
+                                Layout.fillWidth: true
+                                text: line.modelData.value
+                                color: Theme.inkDim
+                                font.pixelSize: Theme.smallFontSize
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+
+                    FormRow {
+                        label: "Name (SSID)"
+                        visible: root.showSsid
+
+                        FormField {
+                            id: ssidField
+                        }
+                    }
+
+                    FormRow {
+                        label: "Security"
+                        visible: root.showSsid
+
+                        Choice {
+                            options: [
+                                {
+                                    value: "open",
+                                    label: "Open"
+                                },
+                                {
+                                    value: "psk",
+                                    label: "WPA2/3"
+                                },
+                                {
+                                    value: "eap",
+                                    label: "802.1X"
+                                }
+                            ]
+                            value: root.joinSecurity
+                            onChosen: value => root.joinSecurity = value
+                        }
+                    }
+
+                    FormRow {
+                        label: "Method"
+                        visible: root.showEap
+
+                        Choice {
+                            options: [
+                                {
+                                    value: "peap",
+                                    label: "PEAP"
+                                },
+                                {
+                                    value: "ttls",
+                                    label: "TTLS"
+                                }
+                            ]
+                            value: root.joinEap
+                            onChosen: value => root.pickEap(value)
+                        }
+                    }
+
+                    FormRow {
+                        label: "Inner auth"
+                        visible: root.showEap
+
+                        Choice {
+                            options: Network.phase2Methods[root.joinEap].map(m => ({
+                                        value: m,
+                                        label: root.phase2Labels[m]
+                                    }))
+                            value: root.joinPhase2
+                            onChosen: value => root.joinPhase2 = value
+                        }
+                    }
+
+                    FormRow {
+                        label: "Username"
+                        visible: root.showEap
+
+                        FormField {
+                            id: userField
+                        }
+                    }
+
+                    FormRow {
+                        label: "Password"
+                        visible: root.showPassword
+
+                        FormField {
+                            id: passwordField
+
+                            password: true
+                        }
+                    }
+
+                    FormRow {
+                        label: "CA certificate"
+                        visible: root.showEap
+
+                        Choice {
+                            options: [
+                                {
+                                    value: "system",
+                                    label: "System"
+                                },
+                                {
+                                    value: "file",
+                                    label: "File"
+                                },
+                                {
+                                    value: "none",
+                                    label: "None"
+                                }
+                            ]
+                            value: root.joinCa
+                            onChosen: value => root.joinCa = value
+                        }
+                    }
+
+                    FormRow {
+                        label: "CA file"
+                        visible: root.showCaFile
+
+                        FormField {
+                            id: caPathField
+
+                            placeholder: "/path/to/ca.pem"
+                        }
+                    }
+
+                    FormRow {
+                        label: "Domain"
+                        visible: root.showEap && root.moreOpen
+
+                        FormField {
+                            id: domainField
+
+                            placeholder: "optional"
+                        }
+                    }
+
+                    FormRow {
+                        label: "Anonymous id"
+                        visible: root.showEap && root.moreOpen
+
+                        FormField {
+                            id: anonField
+
+                            placeholder: "optional"
+                        }
+                    }
+
+                    // A hint, a failure or what is wrong; then the buttons
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: body.indent
+                        Layout.rightMargin: Theme.gapSmall
+                        spacing: Theme.gap
+
+                        Label {
+                            Layout.fillWidth: true
+                            text: root.form !== "" ? root.formHint.text : ""
+                            color: root.formHint.bad ? Theme.bad : Theme.warn
+                            font.pixelSize: Theme.smallFontSize
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 3
+                        }
+
+                        Button {
+                            visible: root.form === "" && root.openNetwork !== null && root.openNetwork.known
+                            text: "Forget"
+                            onClicked: Network.forget(root.openNetwork)
+                        }
+
+                        Button {
+                            visible: root.form === ""
+                            text: "Disconnect"
+                            onClicked: Network.disconnect(root.openNetwork)
+                        }
+
+                        Button {
+                            visible: root.form !== ""
+                            text: "Cancel"
+                            onClicked: root.closeRow()
+                        }
+
+                        // Dimmed until nothing is missing
+                        Button {
+                            visible: root.showFields && !root.formBusy
+                            kind: "primary"
+                            text: "Join"
+                            enabled: root.formReady
+                            onClicked: root.submitForm()
+                        }
+                    }
+
+                    Button {
+                        Layout.leftMargin: body.indent
+                        visible: root.showEap && !root.moreOpen
+                        text: "More: domain, anonymous identity"
+                        onClicked: {
+                            root.moreOpen = true;
+                            Qt.callLater(root.showCard);
+                        }
+                    }
                 }
             }
 
-            tag: Icon {
-                visible: Network.secured(net.modelData)
-                implicitWidth: Theme.smallFontSize
-                implicitHeight: Theme.smallFontSize
-                path: Icons.lock
-                color: Theme.inkMuted
-            }
-
-            // Under the pointer: Forget (saved ones) and Connect; the
-            // connected row's Forget and Disconnect only once it is clicked
-            actions: [
-                Button {
-                    visible: net.modelData.known && !Network.joining(net.modelData) && (net.open || !net.modelData.connected)
-                    text: "Forget"
-                    onClicked: Network.forget(net.modelData)
-                },
-                Button {
-                    visible: !net.modelData.connected && !net.busy
-                    text: "Connect"
-                    onClicked: root.activate(net.modelData)
-                },
-                Button {
-                    visible: net.open && !net.busy
-                    text: "Disconnect"
-                    onClicked: Network.disconnect(net.modelData)
+            Repeater {
+                model: ScriptModel {
+                    values: root.shownNetworks.slice(root.cut)
                 }
-            ]
-        }
-    }
 
-    // Outside the list, so a re-sorted or re-created row can't take the field
-    // (and what is typed) with it
-    ColumnLayout {
-        id: passwordRow
-
-        Layout.fillWidth: true
-        Layout.leftMargin: Theme.rowPadding
-        Layout.rightMargin: Theme.rowPadding
-        visible: root.passwordOpen
-        spacing: Theme.gap
-
-        Label {
-            Layout.fillWidth: true
-            text: "Password for " + root.passwordFor
-            color: Theme.inkDim
-            font.pixelSize: Theme.smallFontSize
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.rowPadding
-
-            Field {
-                id: passwordField
-
-                password: true
-                onAccepted: root.submitPassword()
-                onCancelled: root.closePassword()
-            }
-
-            Label {
-                readonly property var target: Network.networkByName(root.passwordFor)
-
-                visible: passwordField.text !== "" && target !== null && !Network.keyValid(target, passwordField.text)
-                text: "8–63 characters"
-                color: Theme.inkMuted
-                font.pixelSize: Theme.smallFontSize
+                delegate: WifiRow {}
             }
         }
-
-        Hairline {}
     }
 
     // A hidden network, or one not in the list (yet); a button, so it never
@@ -547,258 +1035,12 @@ PanelView {
     Button {
         id: otherRow
 
-        readonly property bool wanted: root.wifiListOpen && !root.joinOpen
+        readonly property bool wanted: root.wifiListOpen && root.form !== "other"
 
         visible: wanted
         icon: Icons.plus
         text: "Other network"
         onClicked: root.openJoin("")
-    }
-
-    // The join form; scrolls if it outgrows the panel
-    Flickable {
-        id: joinScroll
-
-        Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
-        visible: root.formOpen
-        clip: true
-        contentHeight: joinForm.implicitHeight
-        boundsBehavior: Flickable.StopAtBounds
-        interactive: contentHeight > height
-
-        ScrollFade {
-            flick: joinScroll
-        }
-
-        ColumnLayout {
-            id: joinForm
-
-            readonly property bool eap: root.joinSecurity === "eap"
-
-            x: Theme.rowPadding
-            width: joinScroll.width - 2 * Theme.rowPadding
-            spacing: Theme.gapMedium
-
-            Label {
-                Layout.fillWidth: true
-                text: root.joinOther ? "Other network" : "Join " + ssidField.text
-                color: Theme.inkDim
-                font.pixelSize: Theme.smallFontSize
-            }
-
-            FormRow {
-                label: "SSID"
-                visible: root.joinOther
-
-                Field {
-                    id: ssidField
-
-                    readOnly: Network.joinBusy
-                    onAccepted: root.submitJoin()
-                    onCancelled: root.closeJoin()
-                }
-            }
-
-            FormRow {
-                label: "Security"
-                visible: root.joinOther
-
-                Choice {
-                    options: [
-                        {
-                            value: "open",
-                            label: "Open"
-                        },
-                        {
-                            value: "psk",
-                            label: "Personal"
-                        },
-                        {
-                            value: "eap",
-                            label: "Enterprise"
-                        }
-                    ]
-                    value: root.joinSecurity
-                    onChosen: value => root.joinSecurity = value
-                }
-            }
-
-            FormRow {
-                label: "Method"
-                visible: joinForm.eap
-
-                Choice {
-                    options: [
-                        {
-                            value: "peap",
-                            label: "PEAP"
-                        },
-                        {
-                            value: "ttls",
-                            label: "TTLS"
-                        }
-                    ]
-                    value: root.joinEap
-                    onChosen: value => root.pickEap(value)
-                }
-            }
-
-            FormRow {
-                label: "Inner auth"
-                visible: joinForm.eap
-
-                Choice {
-                    options: Network.phase2Methods[root.joinEap].map(m => ({
-                                value: m,
-                                label: root.phase2Labels[m]
-                            }))
-                    value: root.joinPhase2
-                    onChosen: value => root.joinPhase2 = value
-                }
-            }
-
-            FormRow {
-                label: "Username"
-                visible: joinForm.eap
-
-                Field {
-                    id: userField
-
-                    readOnly: Network.joinBusy
-                    onAccepted: root.submitJoin()
-                    onCancelled: root.closeJoin()
-                }
-            }
-
-            FormRow {
-                label: "Password"
-                visible: root.joinSecurity !== "open"
-
-                Field {
-                    id: joinPassword
-
-                    password: true
-                    readOnly: Network.joinBusy
-                    onAccepted: root.submitJoin()
-                    onCancelled: root.closeJoin()
-                }
-            }
-
-            FormRow {
-                label: "Certificate"
-                visible: joinForm.eap
-
-                Choice {
-                    options: [
-                        {
-                            value: "system",
-                            label: "System"
-                        },
-                        {
-                            value: "file",
-                            label: "File"
-                        },
-                        {
-                            value: "none",
-                            label: "None"
-                        }
-                    ]
-                    value: root.joinCa
-                    onChosen: value => root.joinCa = value
-                }
-            }
-
-            FormRow {
-                label: "CA file"
-                visible: joinForm.eap && root.joinCa === "file"
-
-                Field {
-                    id: caPathField
-
-                    placeholder: "/path/to/ca.pem"
-                    readOnly: Network.joinBusy
-                    onAccepted: root.submitJoin()
-                    onCancelled: root.closeJoin()
-                }
-            }
-
-            Label {
-                Layout.fillWidth: true
-                // Under the fields, past the labels
-                Layout.leftMargin: Theme.formLabelWidth + Theme.rowPadding
-                visible: joinForm.eap && root.joinCa === "none"
-                text: "Server not verified"
-                color: Theme.inkMuted
-                font.pixelSize: Theme.smallFontSize
-            }
-
-            FormRow {
-                label: "Domain"
-                visible: joinForm.eap
-
-                Field {
-                    id: domainField
-
-                    placeholder: "optional"
-                    readOnly: Network.joinBusy
-                    onAccepted: root.submitJoin()
-                    onCancelled: root.closeJoin()
-                }
-            }
-
-            FormRow {
-                label: "Anonymous id"
-                visible: joinForm.eap
-
-                Field {
-                    id: anonField
-
-                    placeholder: "optional"
-                    readOnly: Network.joinBusy
-                    onAccepted: root.submitJoin()
-                    onCancelled: root.closeJoin()
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Theme.gapWide
-
-                // A failure, else what is still missing
-                Label {
-                    Layout.fillWidth: true
-                    visible: !Network.joinBusy
-                    text: root.joinMessage || (Network.nmcliAvailable ? root.joinProblem : "nmcli not found")
-                    color: root.joinMessage !== "" ? Theme.bad : Theme.inkMuted
-                    font.pixelSize: Theme.smallFontSize
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 3
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                    visible: Network.joinBusy
-                }
-
-                Button {
-                    text: "Cancel"
-                    onClicked: root.closeJoin()
-                }
-
-                // Dimmed until the form is complete
-                Button {
-                    kind: "primary"
-                    text: "Connect"
-                    busy: Network.joinBusy
-                    busyText: "Connecting…"
-                    enabled: root.joinReady
-                    onClicked: root.submitJoin()
-                }
-            }
-
-            Hairline {}
-        }
     }
 
     // Off, blocked, or no devices
@@ -894,7 +1136,7 @@ PanelView {
         }
     }
 
-    // The open pairing request, outside the list like the password row (a
+    // The open pairing request, outside the list like the Wi-Fi form (a
     // re-sorted row can't take the field with it), and shown on either tab
     ColumnLayout {
         id: pairRow

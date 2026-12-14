@@ -96,6 +96,9 @@ Singleton {
     // A selected row (also a raised segment); a hovered row or dock icon
     readonly property color selection: gnome ? Qt.alpha(adwaita.text, 0.12) : Settings.palette.selection
     readonly property color hover: gnome ? Qt.alpha(adwaita.text, 0.06) : Qt.alpha(Settings.palette.selection, 0.5)
+    // An open row's card: its details or form under it, the row on top in
+    // the selection fill
+    readonly property color openRow: gnome ? Qt.alpha(adwaita.text, 0.10) : Qt.alpha(Settings.palette.selection, 0.8)
     // Outlines; the lock screen's idle ring (opaque: libadwaita's border
     // strength, 15 %, over the surface)
     readonly property color border: gnome ? Qt.alpha(adwaita.text, 0.09) : Qt.alpha(Settings.palette.muted, 0.6)
@@ -376,6 +379,8 @@ Singleton {
     // does, down to this share of the row
     readonly property real rowDetailShare: 0.4
     readonly property int rowRadius: px(10 * radiusScale)
+    // An open row's card (the row and what opened under it)
+    readonly property int openRowRadius: px(12 * radiusScale)
     readonly property int rowPadding: px(10)
     readonly property int rowGap: px(2)
     // A row with a lead slot (ItemRow's leadSlot: the clipboard's kinds): the
@@ -473,8 +478,11 @@ Singleton {
     readonly property int trackHeight: px(4)
     readonly property int trackHeightThin: px(3)
     readonly property int trackRadius: px(2 * radiusScale)
-    // A field drawn with its underline (forms)
+    // A field drawn with its underline (a search over a list); a boxed
+    // field (forms) and its corners
     readonly property int fieldHeight: px(36)
+    readonly property int fieldBoxHeight: px(28)
+    readonly property int fieldRadius: px(8 * radiusScale)
     // Album art, wallpaper thumbnails
     readonly property int pictureRadius: px(10 * radiusScale)
     readonly property int iconButtonSize: px(22)

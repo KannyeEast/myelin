@@ -537,19 +537,28 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   WPA/WPA2/WPA3-Personal networks (the key is saved with the new profile; a failed first attempt removes the
   profile it created), disconnect, forget. A saved network whose key changed asks for it again after a failed
   connect. Wi-Fi and Bluetooth are tabs, each only with its device, then the shown radio's switch; the
-  list scrolls, so the panel fits the fixed surface, and keeps its order while the pointer is on it. A row's
-  second line only when it says something (Saved, Enterprise, progress, a failure in red); under the pointer
-  Connect (and Forget for saved ones) as buttons, the connected row's Forget and Disconnect after a click.
+  list scrolls, so the panel fits the fixed surface, and keeps its order while the pointer is on it or a row is
+  open. A row's second line only when it says something (Saved, Enterprise, progress, a failure in red); under
+  the pointer Connect (and Forget for saved ones) as buttons. One row opens at a time, with a card under it: a
+  click on the connected row shows its local address, band and channel and speed (`nmcli`, read when the card
+  opens; without it none of them), Forget and Disconnect, never the public address. A new Personal network's
+  key is asked in a form under its row (joined through Quickshell, so without nmcli too): "At least 8
+  characters" in the warning colour while too short, Join once it would do; while connecting the field is
+  read-only and Join hides; a refused key says "Wrong password?" on the row and stays in the field, selected.
 - Part 2 (built): the system's `nmcli` for what Quickshell can't create: **WPA/WPA2-Enterprise (802.1X)**
   and hidden networks (`Network.join()`). nmcli is not bundled: it must match the running NetworkManager, like
   the systemd tools; without it a new Enterprise network says "Needs nmcli for 802.1X" and the "Other network" form says
-  nmcli is missing. A new Enterprise network in the list, or the "Other network" button under it, opens a
-  form in place of the list (the Wired row steps aside): SSID and security (Open,
-  Personal, Enterprise) for "Other network"; for Enterprise PEAP or TTLS, inner authentication (PEAP: MSCHAPv2,
-  GTC; TTLS: PAP, MSCHAPv2, MSCHAP, CHAP), username, password, certificate (System by default, a CA file, or
-  None with a "server not verified" hint), optional domain (`domain-suffix-match`) and anonymous identity. Like
-  a phone's form: nothing NetworkManager accepts is refused. WPA3 Suite-B 192 (EAP-TLS), dynamic WEP and LEAP
-  stay unsupported. The form keeps its values while the panel is closed; a failure clears only the password.
+  nmcli is missing ("nmcli not found" and Cancel). A new Enterprise network in the list opens a form under its
+  row, the "Other network" button one at the list's end: Name (SSID) and security (Open, WPA2/3, 802.1X) for
+  "Other network"; for 802.1X PEAP or TTLS, inner authentication (PEAP: MSCHAPv2, GTC; TTLS: PAP, MSCHAPv2,
+  MSCHAP, CHAP), username, password, CA certificate (System by default, a CA file, or None with "Server not
+  verified"), and behind "More" an optional domain (`domain-suffix-match`) and anonymous identity. The choices
+  are segmented controls where the design draws dropdowns (there is no dropdown control). Join waits until
+  nothing is missing; like a phone's form, nothing NetworkManager accepts is refused. WPA3 Suite-B 192
+  (EAP-TLS), dynamic WEP and LEAP stay unsupported. Every form is one item outside the rows: a scan that
+  re-sorts the list or drops its network keeps what is typed and the focus (the dropped row stays while it is
+  open). A form keeps its values while the panel is closed or Wi-Fi is off, and a join keeps running; a
+  failure shows in red with the password selected, or, with the panel closed, as a low notification.
 - How a join runs: `nmcli connection add` with a preset UUID and autoconnect off (else NetworkManager tries the
   profile without secrets and races the next step), then `nmcli connection up uuid <U> passwd-file /dev/stdin`
   with the secrets written to its stdin, which is closed after them; then autoconnect on. Secrets never go on a
