@@ -59,9 +59,9 @@ stdenvNoCC.mkDerivation {
     mkdir -p $out/share/myelin
     cp -r . $out/share/myelin
     # The generated files, written afresh (a stale commit can't ship): the
-    # module list and the module panels' views (nix/modules/gen.py, which also
-    # refuses a module that breaks its rules) and the commands the shell
-    # checks at start (packaging/deps.py)
+    # module list, the module panels' views and the modules' Main.qml
+    # (nix/modules/gen.py, which also refuses a module that breaks its rules)
+    # and the commands the shell checks at start (packaging/deps.py)
     python3 ${./modules}/gen.py --deps ${../packaging/deps.json} $out/share/myelin
     python3 ${../packaging/deps.py} --deps ${../packaging/deps.json} \
       --qml $out/share/myelin/generated/Deps.qml

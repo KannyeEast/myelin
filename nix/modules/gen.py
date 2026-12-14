@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The shell's module list and module panels: shell/generated/Modules.qml and
-shell/generated/Panels.qml, from shell/modules/*/Module.qml.
+"""The shell's module list, module panels and module runtimes:
+shell/generated/Modules.qml, Panels.qml and Mains.qml, from shell/modules/*/.
 
 Quickshell makes a folder an importable module (qs.modules.<name>, its
 singletons, hot reload) only when some scanned file imports it, so the modules
@@ -10,10 +10,14 @@ panel's view (`M_<module>.<View> { viewId }`, from the PanelSpec's `name` and
 `view`), which IslandBody places next to the core's views. Panels.qml must
 never be a singleton: Qt compiles every singleton of a folder it imports, so
 Settings (which imports generated/) would compile every module's views, also
-in the settings check, which has only Modules.qml of generated/.
+in the settings check, which has only Modules.qml of generated/. Mains.qml
+holds each module's Main.qml (found by its file: a `Scope` with the module's
+IPC handlers, Connections and its own windows) in a LazyLoader that is active
+while `<module>.enable` is true; shell.qml places it, never a singleton
+either.
 
-This script writes both files and checks the rules the module folders follow
-(the static part of the flake check modules-valid):
+This script writes the three files and checks the rules the module folders
+follow (the static part of the flake check modules-valid):
 
 - a module is a folder shell/modules/<name> with name [a-z][a-z0-9_]* and a
   Module.qml whose root object is a ModuleSpec with `name: "<name>"`;
@@ -29,12 +33,19 @@ This script writes both files and checks the rules the module folders follow
 - only shell/generated/ imports qs.modules.*: every other file outside
   shell/modules/ is refused, except the lines of the allowlist
   (coupled.txt beside this script: `<path in shell/> qs.modules.<name>`),
-  which only shrinks: an entry that no longer matches is a problem too.
+  which only shrinks: an entry that no longer matches is a problem too;
+- a Main.qml's root object is a Scope (also under Quickshell's qualifier)
+  and it is no singleton;
+- every IpcHandler (also under a qualifier) in shell/ outside generated/ has
+  a string literal `target:`, no two have the same one (the modules' and the
+  core's alike: Quickshell only warns at run time and the second one does
+  nothing), and in a module only Main.qml has one (its singletons, panel
+  views and the rest can live while the module is off).
 
 Plain python3, no other inputs: any packaging can run it.
 
 Usage:
-  gen.py [--deps FILE] [--allow FILE] SHELL           check, then write both files
+  gen.py [--deps FILE] [--allow FILE] SHELL           check, then write the files
   gen.py --valid [--deps FILE] [--allow FILE] SHELL   only check
   gen.py --current SHELL                              are the written files current?
 """
@@ -49,11 +60,14 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join("generated", "Modules.qml")
 PANELS_OUT = os.path.join("generated", "Panels.qml")
+MAINS_OUT = os.path.join("generated", "Mains.qml")
 VIEWS = os.path.join("registry", "Views.qml")
 NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
 MANIFEST_IMPORTS = {"QtQuick", "Quickshell", "qs.registry"}
 # `import X`, `import X 1.0`, `import X as Y`; `import "dir"`; JS `.import`
 IMPORT = re.compile(r'^[ \t]*\.?import[ \t]+(?:"([^"]*)"|([A-Za-z_][\w.]*))', re.M)
+# A string literal, double or single quoted, on one line
+QUOTED = r"(\"[^\"\n]*\"|'[^'\n]*')"
 
 
 def problem(problems, path, text):
@@ -61,9 +75,15 @@ def problem(problems, path, text):
 
 
 def strip(text):
-    """The text with comments and string contents blanked (same length)."""
+    """The text with comments, string contents and regular expression literals
+    blanked (same length, newlines kept). A '...' or "..." string ends at the
+    end of its line at the latest; a `/` opens a regular expression where a
+    value starts (after one of ( , = > : [ ! & | ? ; { } or `return`, or at the
+    start), up to the next unescaped `/` outside [...] on its line."""
     out = []
     i, n = 0, len(text)
+    # The last character of code (no space) and the word it ends, if any
+    last, word = "", ""
     while i < n:
         c = text[i]
         if text.startswith("//", i):
@@ -78,13 +98,43 @@ def strip(text):
             i = j
         elif c in "\"'`":
             j = i + 1
-            while j < n and text[j] != c:
+            while j < n and text[j] != c and (c == "`" or text[j] != "\n"):
                 j += 2 if text[j] == "\\" else 1
-            out.append(c + " " * (min(j, n) - i - 1) + (c if j < n else ""))
-            i = j + 1
+            j = min(j, n)
+            closed = j < n and text[j] == c
+            out.append(c + re.sub(r"[^\n]", " ", text[i + 1 : j]) + (c if closed else ""))
+            i = j + 1 if closed else j
+            last, word = c, ""
+        elif c == "/" and (last in ("", "(", ",", "=", ">", ":", "[", "!", "&", "|", "?", ";", "{", "}") or word == "return"):
+            j, in_class = i + 1, False
+            while j < n and text[j] != "\n":
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                if in_class:
+                    in_class = text[j] != "]"
+                elif text[j] == "[":
+                    in_class = True
+                elif text[j] == "/":
+                    break
+                j += 1
+            if j < n and text[j] == "/":
+                out.append("/" + re.sub(r"[^\n]", " ", text[i + 1 : j]) + "/")
+                i = j + 1
+                last, word = "/", ""
+            else:
+                out.append(c)
+                i += 1
+                last, word = c, ""
         else:
             out.append(c)
             i += 1
+            if not c.isspace():
+                if c.isalnum() or c in "_$":
+                    word = word + c if i >= 2 and (text[i - 2].isalnum() or text[i - 2] in "_$") else c
+                else:
+                    word = ""
+                last = c
     return "".join(out)
 
 
@@ -102,10 +152,17 @@ def imports(text):
     return found
 
 
-def registry_alias(text):
-    """The qualifier of `import qs.registry as X`, or None."""
-    m = re.search(r"^[ \t]*import[ \t]+qs\.registry(?:[ \t]+[\d.]+)?[ \t]+as[ \t]+([A-Z]\w*)", strip(text), re.M)
+def alias_of(text, module):
+    """The qualifier of `import <module> as X`, or None."""
+    m = re.search(
+        r"^[ \t]*import[ \t]+" + re.escape(module) + r"(?:[ \t]+[\d.]+)?[ \t]+as[ \t]+([A-Z]\w*)", strip(text), re.M
+    )
     return m.group(1) if m else None
+
+
+def is_singleton(text):
+    """Whether a QML file says `pragma Singleton`."""
+    return re.search(r"^\s*pragma\s+Singleton\b", strip(text), re.M) is not None
 
 
 def own_text(code, text, brace):
@@ -163,7 +220,7 @@ def panel_specs(text):
     """The PanelSpec objects of a manifest (also under the registry's
     qualifier), each its own text, in the order written."""
     code = strip(text)
-    alias = registry_alias(text)
+    alias = alias_of(text, "qs.registry")
     names = "PanelSpec" if not alias else f"(?:{re.escape(alias)}\\.)?PanelSpec"
     return [own_text(code, text, m.end() - 1) for m in re.finditer(r"(?<![\w.])" + names + r"\s*\{", code)]
 
@@ -177,12 +234,11 @@ def core_ids(shell):
     except OSError:
         return []
     code = strip(text)
-    quoted = r"(\"[^\"\n]*\"|'[^'\n]*')"
-    ids = [text[m.start(1) + 1 : m.end(1) - 1] for m in re.finditer(r"\bid\s*:\s*" + quoted, code)]
+    ids = [text[m.start(1) + 1 : m.end(1) - 1] for m in re.finditer(r"\bid\s*:\s*" + QUOTED, code)]
     fixed = re.search(r"\bfixed\s*:\s*\[([^\]]*)\]", code)
     if fixed:
         at = fixed.start(1)
-        ids += [text[at + m.start(1) + 1 : at + m.end(1) - 1] for m in re.finditer(quoted, fixed.group(1))]
+        ids += [text[at + m.start(1) + 1 : at + m.end(1) - 1] for m in re.finditer(QUOTED, fixed.group(1))]
     return ids
 
 
@@ -191,18 +247,17 @@ def panels_of(shell, modules, manifests):
     then as written, and the problems of the panels."""
     problems, panels, owners = [], [], {}
     core = core_ids(shell)
-    quoted = r"(\"[^\"\n]*\"|'[^'\n]*')"
     for m in modules:
         rel = f"modules/{m}/Module.qml"
         for own in panel_specs(manifests[m]):
-            name = literal_at(own, r"\bname\s*:\s*" + quoted)
+            name = literal_at(own, r"\bname\s*:\s*" + QUOTED)
             if name is None:
                 problem(problems, rel, 'a panel has no name: "<id>" (a string literal)')
                 continue
             owners.setdefault(name, []).append(m)
             if name in core:
                 problem(problems, rel, f"panel {name}: {name} is a core view's id or a mode (registry/Views.qml)")
-            view = literal_at(own, r"\bview\s*:\s*Qt\.resolvedUrl\(\s*" + quoted + r"\s*\)")
+            view = literal_at(own, r"\bview\s*:\s*Qt\.resolvedUrl\(\s*" + QUOTED + r"\s*\)")
             if view is None:
                 if re.search(r"\bview\s*:", own[0]):
                     problem(problems, rel, f'panel {name}: its view is no Qt.resolvedUrl("<Name>.qml") of a string literal')
@@ -220,6 +275,58 @@ def panels_of(shell, modules, manifests):
         elif len(where) > 1:
             problem(problems, f"modules/{where[0]}/Module.qml", f"panel {name} is declared more than once")
     return panels, problems
+
+
+def mains_of(shell, modules):
+    """The modules with a Main.qml (folder order), and the problems of those
+    files: each one's root is a Scope (or <Quickshell qualifier>.Scope), and
+    it is no singleton."""
+    problems, mains = [], []
+    for m in modules:
+        rel = f"modules/{m}/Main.qml"
+        path = os.path.join(shell, rel)
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        mains.append(m)
+        if is_singleton(text):
+            problem(problems, rel, "is a singleton (pragma Singleton); Main.qml is a Scope the shell creates while the module is on")
+        root, _ = top_level(text)
+        alias = alias_of(text, "Quickshell")
+        if root not in ["Scope"] + ([f"{alias}.Scope"] if alias else []):
+            problem(problems, rel, f"the root object is {root or 'missing'}, not Scope")
+    return mains, problems
+
+
+def ipc_problems(shell):
+    """The problems of the IPC targets: every IpcHandler (also under a
+    qualifier) in shell/ outside generated/ has a string literal `target:`,
+    no target is declared twice, and in a module only its Main.qml has
+    handlers."""
+    problems, owners = [], {}
+    for file in qml_files(shell):
+        rel = os.path.relpath(file, shell)
+        top = rel.split(os.sep)[0]
+        if top == "generated" or not file.endswith(".qml"):
+            continue
+        with open(file, encoding="utf-8") as f:
+            text = f.read()
+        code = strip(text)
+        handlers = [own_text(code, text, m.end() - 1) for m in re.finditer(r"(?<![\w.])(?:[A-Za-z_]\w*\.)?IpcHandler\s*\{", code)]
+        parts = rel.split(os.sep)
+        if handlers and top == "modules" and not (len(parts) == 3 and parts[2] == "Main.qml"):
+            problem(problems, rel, "has an IpcHandler; in a module only Main.qml may (every other file can live while the module is off)")
+        for own in handlers:
+            target = literal_at(own, r"(?m)\btarget\s*:\s*" + QUOTED + r"[ \t]*(?:;|$)")
+            if target is None:
+                problem(problems, rel, 'an IpcHandler has no target: "<name>" (a string literal)')
+            else:
+                owners.setdefault(target, []).append(rel)
+    for target, where in sorted(owners.items()):
+        if len(where) > 1:
+            problem(problems, "modules", f"IPC target {target} is declared more than once: {', '.join(sorted(where))}")
+    return problems
 
 
 def qml_files(root):
@@ -288,7 +395,7 @@ def list_modules(shell):
 
 def scan(shell, deps_path, allow_path):
     """The modules (sorted folder names with a Module.qml), their panels
-    (panels_of) and the problems."""
+    (panels_of), the modules with a Main.qml (mains_of) and the problems."""
     mods_dir = os.path.join(shell, "modules")
     modules, problems = list_modules(shell)
     manifests = read_manifests(shell, modules)
@@ -309,7 +416,7 @@ def scan(shell, deps_path, allow_path):
             elif name not in MANIFEST_IMPORTS:
                 problem(problems, rel, f"imports {name}; a manifest imports only {', '.join(sorted(MANIFEST_IMPORTS))}")
         root, own = top_level(text)
-        alias = registry_alias(text)
+        alias = alias_of(text, "qs.registry")
         if root not in ["ModuleSpec"] + ([f"{alias}.ModuleSpec"] if alias else []):
             problem(problems, rel, f"the root object is {root or 'missing'}, not ModuleSpec")
         name = strings_of(own, "name")
@@ -331,7 +438,7 @@ def scan(shell, deps_path, allow_path):
         for file in qml_files(os.path.join(mods_dir, m)):
             if file.endswith(".qml"):
                 with open(file, encoding="utf-8") as f:
-                    if re.search(r"^\s*pragma\s+Singleton\b", f.read(), re.M):
+                    if is_singleton(f.read()):
                         singletons.setdefault(os.path.basename(file)[:-4], []).append(m)
     for s, owners in sorted(singletons.items()):
         if len(owners) > 1:
@@ -368,7 +475,10 @@ def scan(shell, deps_path, allow_path):
 
     panels, panel_problems = panels_of(shell, modules, manifests)
     problems += panel_problems
-    return modules, panels, problems
+    mains, main_problems = mains_of(shell, modules)
+    problems += main_problems
+    problems += ipc_problems(shell)
+    return modules, panels, mains, problems
 
 
 def read_manifests(shell, modules):
@@ -379,11 +489,18 @@ def read_manifests(shell, modules):
     return manifests
 
 
-def render(modules):
-    lines = [
-        "// Generated by nix/modules/gen.py from shell/modules/*/Module.qml; do not",
+def header(source):
+    """The first lines of a generated file. No brace in them: Quickshell's
+    import scan stops at the first line with one."""
+    return [
+        f"// Generated by nix/modules/gen.py from shell/modules/*/{source}; do not",
         "// edit. After adding or removing a module: nix run .#update-modules (or",
         "// python3 nix/modules/gen.py shell).",
+    ]
+
+
+def render(modules):
+    lines = header("Module.qml") + [
         "pragma Singleton",
         "",
         "import QtQuick",
@@ -409,10 +526,7 @@ def render(modules):
 
 
 def render_panels(panels):
-    lines = [
-        "// Generated by nix/modules/gen.py from shell/modules/*/Module.qml; do not",
-        "// edit. After adding or removing a module: nix run .#update-modules (or",
-        "// python3 nix/modules/gen.py shell).",
+    lines = header("Module.qml") + [
         "import QtQuick",
         "",
     ]
@@ -446,6 +560,36 @@ def render_panels(panels):
             "    }",
         ]
     lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def render_mains(mains):
+    lines = header("Main.qml") + ["import Quickshell", ""]
+    if mains:
+        lines += ["import qs.services"]
+        lines += [f"import qs.modules.{m} as M_{m}" for m in mains]
+        lines.append("")
+    lines += [
+        "// Every module's runtime Scope (its Main.qml: IPC handlers, Connections,",
+        "// its own windows), created while <module>.enable is true and destroyed",
+        "// when it turns false. Not a singleton: Settings imports this folder, and",
+        "// Qt compiles every singleton of a folder it imports.",
+    ]
+    if not mains:
+        lines.append("Scope {}")
+    else:
+        lines.append("Scope {")
+        for i, m in enumerate(mains):
+            if i:
+                lines.append("")
+            lines += [
+                "    LazyLoader {",
+                f"        active: Settings.moduleOn({json.dumps(m)})",
+                "",
+                f"        M_{m}.Main {{}}",
+                "    }",
+            ]
+        lines.append("}")
     return "\n".join(lines) + "\n"
 
 
@@ -488,8 +632,9 @@ def main():
     if args.current:
         modules, _ = list_modules(shell)
         panels, _ = panels_of(shell, modules, read_manifests(shell, modules))
+        mains, _ = mains_of(shell, modules)
         stale = False
-        for rel, text in [(OUT, render(modules)), (PANELS_OUT, render_panels(panels))]:
+        for rel, text in [(OUT, render(modules)), (PANELS_OUT, render_panels(panels)), (MAINS_OUT, render_mains(mains))]:
             try:
                 with open(os.path.join(shell, rel), encoding="utf-8") as f:
                     current = f.read() == text
@@ -500,7 +645,7 @@ def main():
                 stale = True
         return 1 if stale else 0
 
-    modules, panels, problems = scan(shell, args.deps, args.allow)
+    modules, panels, mains, problems = scan(shell, args.deps, args.allow)
     for p in problems:
         print(f"modules: {p}", file=sys.stderr)
     if problems:
@@ -509,6 +654,7 @@ def main():
         for rel, text, what in [
             (OUT, render(modules), f"{len(modules)} modules"),
             (PANELS_OUT, render_panels(panels), f"{len(panels)} panels"),
+            (MAINS_OUT, render_mains(mains), f"{len(mains)} Main.qml"),
         ]:
             wrote = write_atomic(os.path.join(shell, rel), text)
             print(f"{'Wrote' if wrote else 'Unchanged:'} shell/{rel} ({what}).")

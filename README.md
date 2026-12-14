@@ -1448,7 +1448,7 @@ nix build .#plugin                         # the native QML modules alone
 nix run .#locktest                         # the lock screen in a nested niri (see Lock)
 nix run .#gallery                          # every state as PNGs for the design pass (below)
 nix run .#update-icons                     # regenerate shell/theme/Icons.qml (see Icons)
-nix run .#update-modules                   # regenerate shell/generated/Modules.qml, Panels.qml (see Layout)
+nix run .#update-modules                   # regenerate shell/generated/Modules.qml, Panels.qml, Mains.qml (see Layout)
 nix run .#update-deps                      # regenerate what derives from packaging/deps.json
 nix run .#update-settings-docs             # regenerate the settings key reference (see Settings)
 ```
@@ -1576,10 +1576,10 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `BarPartSpec`, `PeekSpec`)
 - `shell/modules/<name>/`: a module, one feature in one folder, with its manifest `Module.qml`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
-  manifest, and `Panels.qml`, every module panel's view (both by `nix/modules/gen.py`, which also
-  checks the modules' rules; its allowlist `nix/modules/coupled.txt`, and
-  `nix/tests/modules-bad/`, a tree that breaks each rule), and `Deps.qml`, the commands checked at
-  start (`packaging/deps.py`)
+  manifest, `Panels.qml`, every module panel's view, and `Mains.qml`, every module's `Main.qml`
+  (all three by `nix/modules/gen.py`, which also checks the modules' rules; its allowlist
+  `nix/modules/coupled.txt`, and `nix/tests/modules-bad/`, a tree that breaks each rule), and
+  `Deps.qml`, the commands checked at start (`packaging/deps.py`)
 - `packaging/deps.json`: the dependency table (see Dependencies), read by `nix/deps.nix` for the
   package, the devShell and the NixOS module
 - `shell/services/`: backends as singletons with small interfaces; a real backend replaces
@@ -1615,6 +1615,18 @@ check `icons-current` fails while the committed files differ from a fresh genera
 - `nix/gallery.nix`, `nix/gallery/`: `nix run .#gallery` (gallery shell, fixture services,
   world and scenarios, coverage table, image generator, `patch.py` with every edit the gallery
   makes to the shell's files, `finish.py` for the crop, index and zip)
+
+Adding a module: a folder `shell/modules/<name>/` with its manifest `Module.qml` (a `ModuleSpec`:
+its settings keys, panels, bar parts, peek kinds and the tools it runs) and, for what runs while
+it is on, `Main.qml`: a `Scope` with its IPC handlers (`IpcHandler`, whose `target` is a string
+literal no other handler has), its `Connections` (events that peek, for one) and its own windows
+(a `Variants` over the screens). The shell creates `Main.qml` while `<name>.enable` is true and
+destroys it when that turns false, at run time; everything else of the module (its services,
+its panels' views) can exist while it is off too, its panels only never open. So code that must
+stop with the module goes in `Main.qml`, IPC handlers always: `nix/modules/gen.py` refuses one
+in any other file of a module, and a `Main.qml` that is a singleton or whose root is no `Scope`.
+A module whose `prefixes` leave out its name has no `<name>.enable`, so its panels never open
+and its `Main.qml` never loads. Then `nix run .#update-modules`.
 
 Adding a state: a module's panel or a core view. A module's panel is a `PanelSpec` in its
 manifest (`name`, `title`, `icon`, `group`, `order`, `view: Qt.resolvedUrl("XView.qml")`, a view

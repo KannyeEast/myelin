@@ -251,6 +251,18 @@ Singleton {
         return valueIn(values, key);
     }
 
+    // Whether a boolean setting is on (a missing key is off)
+    function isOn(key: string): bool {
+        return valueAt(key) === true;
+    }
+
+    // Whether a module (by name) is on: its enable key (ModuleSpec.enableKey);
+    // off when no module has the name or the module has no such key
+    function moduleOn(name: string): bool {
+        const m = Array.from(Modules.all).find(x => x.name === name);
+        return m !== undefined && isOn(m.enableKey);
+    }
+
     // Whether a tree of settings has a key away from its default
     function isSet(tree: var, key: string): bool {
         const v = valueIn(tree, key);
@@ -434,7 +446,7 @@ Singleton {
             for (const part of Array.from(m.barParts))
                 claim("bar." + part.name, coreBar.includes(part.name) || barParts.includes(part.name));
             const keys = Array.from(m.settings);
-            const enable = m.name + ".enable";
+            const enable = m.enableKey;
             const own = keys.find(k => k.key === enable);
             if (own && typeof own.value !== "boolean") {
                 say(`${enable} should be a boolean`);

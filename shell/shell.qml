@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 
+import qs.generated
 import qs.island
 import qs.lock
 import qs.registry
@@ -523,4 +524,9 @@ ShellRoot {
             Idle.keepAwake = !Idle.keepAwake;
         }
     }
+
+    // Each module's runtime Scope (its Main.qml), while the module is on
+    // (generated/Mains.qml). The last child: new children go after the
+    // others, which a hot reload matches by position (LockScreen stays first).
+    Mains {}
 }

@@ -168,7 +168,7 @@ Singleton {
                         icon: p.icon,
                         group: p.group,
                         order: p.order,
-                        enable: m.name + ".enable",
+                        enable: m.enableKey,
                         module: m.name
                     });
                 }

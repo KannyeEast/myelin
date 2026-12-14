@@ -138,7 +138,7 @@ Singleton {
             return false;
         if (view.enable === "")
             return true;
-        return view.enable === "island.states" ? Settings.islandStates.includes(m) : Settings.valueAt(view.enable) === true;
+        return view.enable === "island.states" ? Settings.islandStates.includes(m) : Settings.isOn(view.enable);
     }
 
     // The island (its IslandBody sets this; there is one, on the main

@@ -74,8 +74,8 @@
         # and LUCIDE-LICENSE from nix/icons/names.txt (nix/icons.nix)
         update-icons = pkgs.callPackage ./nix/icons.nix { };
         # `nix run .#update-modules` in the repo: rewrites shell/generated/Modules.qml,
-        # the list of shell/modules/*, and Panels.qml, their panels' views
-        # (nix/modules/gen.py, after its checks)
+        # the list of shell/modules/*, Panels.qml, their panels' views, and
+        # Mains.qml, their Main.qml (nix/modules/gen.py, after its checks)
         update-modules = inRepo pkgs "myelin-update-modules" "python3 nix/modules/gen.py shell";
         # `nix run .#update-deps` in the repo: rewrites what derives from
         # packaging/deps.json (shell/generated/Deps.qml, README's Dependencies)
@@ -162,9 +162,9 @@
             fi
             touch $out
           '';
-        # The committed shell/generated/Modules.qml and Panels.qml are what
-        # nix/modules/gen.py writes for shell/modules/* (a module or panel
-        # added or removed without `nix run .#update-modules`)
+        # The committed shell/generated/Modules.qml, Panels.qml and Mains.qml
+        # are what nix/modules/gen.py writes for shell/modules/* (a module,
+        # panel or Main.qml added or removed without `nix run .#update-modules`)
         modules-current =
           pkgs.runCommand "myelin-modules-current" { nativeBuildInputs = [ pkgs.python3 ]; }
             ''
@@ -172,7 +172,8 @@
               touch $out
             '';
         # The modules follow their rules (nix/modules/gen.py: folder names,
-        # light manifests, imports between modules and layers, deps)
+        # light manifests, imports between modules and layers, deps, panels,
+        # Main.qml, IPC targets)
         modules-valid = checkModules pkgs "myelin-modules-valid" ./shell;
         # ... and a tree that breaks each rule fails, naming every problem:
         # shell/ with nix/tests/modules-bad/ laid over it
@@ -208,11 +209,26 @@
             "modules: modules: panel shared is in more than one module: probe, probe3"
             "modules: modules/probe3/Module.qml: panel bar: bar is a core view's id or a mode (registry/Views.qml)"
             "modules: modules/probe3/Module.qml: panel twice is declared more than once"
+            ''modules: modules/probe/Main.qml: an IpcHandler has no target: "<name>" (a string literal)''
+            "modules: modules/probe/ProbeService.qml: has an IpcHandler; in a module only Main.qml may (every other file can live while the module is off)"
+            "modules: modules/probe3/ThreeView.qml: has an IpcHandler; in a module only Main.qml may (every other file can live while the module is off)"
+            "modules: modules/probe2/Main.qml: is a singleton (pragma Singleton); Main.qml is a Scope the shell creates while the module is on"
+            "modules: modules/probe3/Main.qml: the root object is Item, not Scope"
+            "modules: modules: IPC target island is declared more than once: modules/probe3/Main.qml, shell.qml"
+            "modules: modules: IPC target settings is declared more than once: modules/probe/Main.qml, services/Settings.qml"
+            "modules: modules: IPC target twin is declared more than once: modules/probe/Main.qml, modules/probe3/Main.qml"
+            "modules: modules: IPC target idle is declared more than once: modules/probe4/Main.qml, shell.qml"
+            "modules: modules: IPC target lock is declared more than once: modules/probe4/Main.qml, shell.qml"
+            "modules: modules: IPC target media is declared more than once: modules/probe4/Main.qml, shell.qml"
+            "modules: modules: IPC target tray is declared more than once: modules/probe4/Main.qml, shell.qml"
+            "modules: modules: IPC target wallpaper is declared more than once: modules/probe4/Main.qml, shell.qml"
           ];
         };
-        # The other spellings a manifest may use (the registry under a
-        # qualifier, single quotes, panels in a list) pass and their panels'
-        # views reach generated/Panels.qml, a stale Panels.qml fails
+        # The other spellings a manifest and a Main.qml may use (the registry
+        # or Quickshell under a qualifier, single quotes, panels in a list)
+        # pass, their panels' views reach generated/Panels.qml and their
+        # Main.qml generated/Mains.qml, gated by the module's enable key; a
+        # Main.qml added without regenerating and a stale Panels.qml fail
         # --current, and the allowlist (nix/modules/coupled.txt's form) lets a
         # listed import through and refuses an entry no file needs: shell/
         # with nix/tests/modules-allow/tree/ laid over it
@@ -224,6 +240,7 @@
             cp -r ${./shell} tree
             chmod -R u+w tree
             cp -r ${dir}/tree/. tree/
+            chmod -R u+w tree
             cp ${dir}/allowed.txt ${dir}/stale.txt .
             gen() { python3 ${./nix/modules}/gen.py --deps ${./packaging/deps.json} "$@"; }
             gen --allow allowed.txt tree
@@ -232,6 +249,22 @@
             grep -q 'M_probe.OtherView {' tree/generated/Panels.qml
             grep -q 'viewId: "other"' tree/generated/Panels.qml
             grep -q 'viewId: "alpha_two"' tree/generated/Panels.qml
+            grep -q 'active: Settings.moduleOn("alpha")' tree/generated/Mains.qml
+            grep -q 'M_alpha.Main {}' tree/generated/Mains.qml
+            if grep -q 'M_probe.Main' tree/generated/Mains.qml; then
+              echo "a module without Main.qml reached Mains.qml" >&2
+              exit 1
+            fi
+            gen --current tree
+            sed "s/'alpha'/'probe'/" tree/modules/alpha/Main.qml > tree/modules/probe/Main.qml
+            if gen --current tree 2> current.log; then
+              echo "a Main.qml added without regenerating passed --current" >&2
+              exit 1
+            fi
+            echo "modules: shell/generated/Mains.qml is stale: run nix run .#update-modules" > want.log
+            diff -u want.log current.log
+            gen --allow allowed.txt tree
+            grep -q 'M_probe.Main {}' tree/generated/Mains.qml
             gen --current tree
             echo "// edited" >> tree/generated/Panels.qml
             if gen --current tree 2> current.log; then

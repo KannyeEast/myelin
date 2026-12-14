@@ -47,10 +47,18 @@ decided.
   Quickshell only makes a folder importable when a file it scans imports it, so `nix/modules/gen.py`
   (plain python3) writes the one list that does, `shell/generated/Modules.qml`: committed, rewritten by
   `nix run .#update-modules` and by the package build, checked by `modules-current`. It also writes
-  `shell/generated/Panels.qml`, a typed instance of each module panel's view that IslandBody places
-  (never a singleton: Qt compiles every singleton of a folder it imports, and Settings imports
-  `qs.generated`). Only these two files import modules: the registry, the island, the lock screen,
-  the services and `shell.qml` never do, a
+  `shell/generated/Panels.qml`, a typed instance of each module panel's view that IslandBody places,
+  and `shell/generated/Mains.qml`, each module's runtime `Main.qml` (a `Scope` beside the manifest,
+  found by its file: IPC handlers, Connections, its own windows) in a `LazyLoader` active while
+  `<module>.enable` is true, the last child of `shell.qml`; the module's code that should stop
+  when it is turned off lives there, so turning it off at run time removes its IPC targets and
+  windows (neither file is a singleton: Qt compiles every singleton of a folder it imports, and
+  Settings imports `qs.generated`). gen.py reads every IPC handler's `target`, which must be a
+  string literal, and refuses one that two handlers declare, the core's and the modules' alike
+  (Quickshell only warns and the second one does nothing), and one in any file of a module but
+  its `Main.qml` (its services and panel views can live while it is off). Only these generated files
+  import modules: the registry, the island, the lock screen, the services and `shell.qml`
+  never do, a
   module imports another only when its manifest `needs` it, and a manifest imports only QtQuick,
   Quickshell and `qs.registry`, so the settings check loads it without the module's services
   (`modules-valid`). Modules are built and shipped with the shell; nothing is loaded from outside it.
