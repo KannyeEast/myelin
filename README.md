@@ -1000,7 +1000,7 @@ The defaults:
   },
   "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
   "island": {
-    "states": ["launcher", "clipboard", "media", "wallpaper", "notifications", "power"],
+    "states": ["launcher", "clipboard", "notifications", "power"],
     "hover": { "open": true, "openDelay": 120, "closeDelay": 350 }, "closeDelay": 3000,
     "restoreFocus": true, "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
     "scale": 1.15, "motion": "full", "speed": 1, "fullscreen": { "hide": true }
@@ -1045,11 +1045,6 @@ The defaults:
     ],
     "pasteDelay": 100, "honorClear": true
   },
-  "wallpaper": {
-    "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
-    "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
-    "perOutput": false
-  },
   "lock": {
     "background": "color", "clock": true, "beforeSleep": true, "logindUnlock": true,
     "pam": { "directory": "", "service": "myelin" }
@@ -1060,8 +1055,13 @@ The defaults:
   },
   "display": { "enable": true, "step": 5, "ddc": true },
   "brightness": { "keys": "all", "curve": "exponential", "exponent": 4, "min": 1, "poll": 1000 },
-  "network": { "enable": true }, "bluetooth": { "agent": true }, "server": { "enable": false },
-  "sound": { "enable": true }, "vpn": { "enable": false }
+  "media": { "enable": true }, "network": { "enable": true }, "bluetooth": { "agent": true },
+  "server": { "enable": false }, "sound": { "enable": true }, "vpn": { "enable": false },
+  "wallpaper": {
+    "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
+    "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
+    "perOutput": false
+  }
 }
 ```
 <!-- keys: end -->
@@ -1488,6 +1488,11 @@ The modules' keys, by module:
   default), it wins over `display.ddc`, with a warning in the log.
 - `brightness.poll`: ms between reads of the panel's and the keyboard light's files, for changes
   their watch misses (0 to 60000; 0: off; below 200 counts as 200).
+
+#### media
+
+- `media.enable`: MPRIS: the Media panel and its dock icon, the `media` IPC target, and a playing
+  player holding the idle stages off (`idle.inhibitWhenPlaying`). `false` turns them off.
 
 #### network
 
