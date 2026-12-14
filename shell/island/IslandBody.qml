@@ -14,7 +14,7 @@ import qs.island.views
 // Peeks have two views (IslandState.peekSlot): a peek taking another's place
 // comes in on the other one while the old content fades out.
 //
-// Motion (design v2 "Motion"): every number of the shape has a Behavior, so
+// Motion (design "Motion"): every number of the shape has a Behavior, so
 // a change retargets from wherever the shape is, never restarts. Their
 // duration and curve come from IslandState.motion (open, close, switch,
 // peek, swap, resize), which IslandState.go() sets before it changes the

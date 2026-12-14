@@ -60,7 +60,7 @@ copy
 terminal
 history
 
-# Further panels (design v2)
+# Further panels (design)
 languages
 log-out
 moon

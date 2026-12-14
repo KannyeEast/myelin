@@ -805,7 +805,7 @@ each display's level and the keyboard light's (`Keyboard N%`).
   `"exponential"` like `brightnessctl -e` (exponent 4: finer steps when dark) or `"linear"`. It
   never goes below `brightness.min` (raw units; 1 like `brightnessctl -n`), so it never goes
   black.
-- External monitors: DDC/CI through ddcutil (it comes with the package), linear (a monitor's own
+- External monitors: DDC/CI through ddcutil (see Dependencies), linear (a monitor's own
   scale). They need read and write access to `/dev/i2c-*`: on NixOS `hardware.i2c.enable = true`,
   which the module sets (`nixos-rebuild switch` loads the `i2c-dev` module; if the slider is
   still missing after a switch, reboot); without it the log says so once and
@@ -917,7 +917,7 @@ changes them, and so does `gsettings set org.gnome.desktop.interface accent-colo
   colours (charging, a warning, something failed) are made the same way from libadwaita's.
 
 The shell reads both keys with `dconf read` when it starts (or when `theme.source` turns to
-`"gnome"`) and runs `dconf watch` while that source is on; dconf comes with the package. No GNOME
+`"gnome"`) and runs `dconf watch` while that source is on (dconf: see Dependencies). No GNOME
 session is needed: `dconf read` reads the user's settings database itself, and changes reach `dconf
 watch` over the session bus from dconf's own service, which D-Bus starts when something writes
 (on NixOS `programs.dconf.enable`; GNOME, Plasma and other desktops turn it on). Without that
@@ -1564,8 +1564,8 @@ its fixture too (the flake check lints the gallery config and fails on a missing
 ### Colour roles
 
 Views and widgets name colours only by role (`shell/theme/Theme.qml`), never by palette key or as
-a literal, so a later theme generator can fill the roles. The roles follow the design (design v2,
-"Colour roles"). Theme fills them from one of two colour sets (`theme.source`): libadwaita's
+a literal, so a later theme generator can fill the roles. The roles follow the design ("Colour
+roles"). Theme fills them from one of two colour sets (`theme.source`): libadwaita's
 colours in GNOME's style with GNOME's accent (`"gnome"`, see "Colours from GNOME"), or the
 palette, mapped by hand (`"palette"`). No name starts with `on`: QML reads a property `onFoo`
 beside a property `foo` as a signal handler and it silently stays black, so the design's `on…`
@@ -1606,7 +1606,7 @@ yellow `#c88800`, orange `#ed5b00`, red `#e62d42`, pink `#d56199`, purple `#9141
 
 ### Controls and patterns
 
-The island is built in layers (design v2, "Components"), each using only the ones above it:
+The island is built in layers (design, "Components"), each using only the ones above it:
 `shell/theme/` (colour roles, sizes, motion, icons) beside `shell/lib/` (`qs.lib`, small
 libraries: `Format.percent`; `Markup.plain`, `firstLine`, `decode` and `escaped` for notification
 and tooltip markup; `Log.warnOnce`; `Paths.state`, the state folder, and `Paths.prepare`, which makes

@@ -71,7 +71,7 @@ MAINS_OUT = os.path.join("generated", "Mains.qml")
 VIEWS = os.path.join("registry", "Views.qml")
 NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
 MANIFEST_IMPORTS = {"QtQuick", "Quickshell", "qs.registry"}
-# What shell/lib/ may import: Qt and Quickshell modules (and their submodules)
+# What shell/lib/ may import (README, "Controls and patterns")
 LIB_IMPORTS = re.compile(r"(QtQuick|QtQml|Quickshell)(\.|\Z)")
 # `import X`, `import X 1.0`, `import X as Y`; `import "dir"`; JS `.import`
 IMPORT = re.compile(r'^[ \t]*\.?import[ \t]+(?:"([^"]*)"|([A-Za-z_][\w.]*))', re.M)

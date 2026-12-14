@@ -11,7 +11,7 @@ import "Oklab.js" as Oklab
 // Settings (palette, fonts, theme, island.separator; IslandShape switches
 // the shadow on and off with island.shadow) and, with theme.source "gnome",
 // from GNOME's style and accent (GnomeTheme); sizes
-// and motion from design v2 ("Tokens", "Anatomy"). Sizes come in three kinds: font units (multiples of `unit`,
+// and motion from the design ("Tokens", "Anatomy"). Sizes come in three kinds: font units (multiples of `unit`,
 // the font size: everything that holds text), logical px (radii, gaps,
 // borders, insets; radii times island.radius) and fractions of the output
 // (limits, never sizes). island.scale multiplies the first two (px()).
@@ -19,7 +19,7 @@ import "Oklab.js" as Oklab
 // Views and controls take every size from here, never a literal; 1 px
 // lines (borders, hairlines, dividers) stay 1 px at any scale.
 Singleton {
-    // Colours: roles, the only colour names the views use (design v2's
+    // Colours: roles, the only colour names the views use (the design's
     // "Colour roles"; README "Colour roles" has the table). Two colour sets
     // (theme.source): "gnome", libadwaita's own colours in GNOME's light or
     // dark style with GNOME's accent, and "palette", mapped by hand from the
@@ -174,7 +174,7 @@ Singleton {
     readonly property int titleFontSize: px(unit + 1)
     // A count on a dock icon's badge
     readonly property int badgeFontSize: px(7)
-    // The font unit: sizes that hold text are multiples of it (design v2
+    // The font unit: sizes that hold text are multiples of it (design
     // "Units"); the design's numbers are at 12. Before island.scale: a size
     // of k units is px(k * unit).
     readonly property int unit: Settings.fonts.size
@@ -498,7 +498,7 @@ Singleton {
     // The idle dim's fade to idle.dimOpacity
     readonly property int idleDimDuration: 1000
 
-    // Motion (design v2 "Motion"), in ms with island.motion and island.speed
+    // Motion (design "Motion"), in ms with island.motion and island.speed
     // applied: every duration is divided by the speed; "reduced" makes the
     // shape jump (geometry 0) and drops rise, slide and pulse; "off" drops
     // the fades too. Animations use only these, never a literal.

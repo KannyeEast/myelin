@@ -6,7 +6,7 @@ import qs.lib
 
 // GNOME's style and accent colour, for theme.source "gnome": the keys
 // color-scheme and accent-color of org.gnome.desktop.interface, read with the
-// dconf tool (it comes with the package) while that source is on: once when
+// dconf tool (README, Dependencies) while that source is on: once when
 // it turns on, then on every change `dconf watch` reports. No GNOME session,
 // schema or GIO module is needed: `dconf read` reads the user's database
 // itself, and changes (GNOME Settings, `gsettings set`, `dconf write`) reach

@@ -5,7 +5,7 @@ import QtQuick.Shapes
 import qs.services
 import qs.theme
 
-// The island's outline (design v2 "Anatomy", "Dock shape D"): one shape in
+// The island's outline (design "Anatomy", "Dock shape D"): one shape in
 // the surface colour for the header (rest notch, peek or bar), with the dock
 // as a lip under the bar; the open panel's sunken frame rising into a tab
 // around its dock icon; the line between bar and dock; one shadow under all

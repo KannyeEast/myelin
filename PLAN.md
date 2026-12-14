@@ -202,14 +202,14 @@ decided.
   `"auto"` keys instead, never Shift+Insert over an older PRIMARY.
   With no window to paste into it only copies; that is decided from the focus before the island opened
   (the island holding the keyboard hides the focused window).
-- **Colours by role (design v2).** Views use only `Theme`'s colour roles, filled from libadwaita's
+- **Colours by role (design).** Views use only `Theme`'s colour roles, filled from libadwaita's
   colours (`theme.source` `"gnome"`) or mapped by hand from the palette (`"palette"`) until a
   generator computes them (README "Colour roles"). The accent is two roles: `accent` for fills
   (switches, slider and progress fills, primary buttons, badges, the active workspace; anything
   carrying `inkOnAccent`) and `accentInk` for text, glyphs, lines and dots alone on a surface; the
   selected segment of a toggle group stays `selection` grey. No role is named `on…` (a QML
   property `onFoo` beside `foo` reads as a handler and stays black).
-- **Icons: Lucide, converted to paths at build time (design v2).** Every glyph the island draws is a
+- **Icons: Lucide, converted to paths at build time (design).** Every glyph the island draws is a
   Lucide icon (ISC); app and tray icons stay from the icon theme. nixpkgs has no lucide-static
   (only the font); Qt's VectorImage/svgtoqml and IconImage can't recolour an icon at draw time.
   So `nix/icons.nix` fetches lucide-static from npm (a release at least two weeks old) and
@@ -217,7 +217,7 @@ decided.
   strokes it with Shape/PathSvg in a role colour: sharp at any scale, no shader, no new Qt module.
   The generated `shell/theme/Icons.qml` is committed (no build step for `quickshell -p shell`,
   the lint, the gallery); the flake check `icons-current` catches drift.
-- **Five layers (design v2).** Theme (roles, sizes, motion, icons; with the primitives in
+- **Five layers (design).** Theme (roles, sizes, motion, icons; with the primitives in
   `shell/widgets/`: Icon, Label, Hairline, Picture, Swatch; beside it `shell/lib/`, small
   libraries that import only QtQuick, QtQml and Quickshell modules: Format, Markup, Log, Paths, StateFile, Job,
   Supervised) -> controls (`shell/controls/`:
@@ -229,7 +229,7 @@ decided.
   don't check where a click landed. KeyHelp lists a panel's keys (F1, `?`) from one list the panel
   declares, which also follows the settings that change the keys; keyboard focus on controls
   comes later.
-- **One view registry (design v2).** `shell/registry/Views.qml` lists the island's views (id, title,
+- **One view registry (design).** `shell/registry/Views.qml` lists the island's views (id, title,
   dock icon, group, the setting that turns each on); IslandState's modes and on/off checks, the dock's
   icons, the IPC (`island open`, `island views`) and the defaults and rules of `island.states`,
   `dock.sections` and `dock.items` come from it; its `groups` are the default dock's sections, in the
@@ -243,7 +243,7 @@ decided.
   a module's panel is an instance in `generated/Panels.qml`; IslandBody finds both by `viewId` (the
   first view of an id wins). What a dock icon shows of its state (`dockLive`) and whether a view has one
   (`docked`) are properties of the view (`PanelView`).
-- **Sizes by kind (design v2 "Units").** `Theme.unit` is `fonts.size` (12): sizes that hold text are
+- **Sizes by kind (design "Units").** `Theme.unit` is `fonts.size` (12): sizes that hold text are
   multiples of it (bar 3u, dock item 1.85u, rows, panel width 40u..50u, peeks). Radii, gaps, borders and
   insets are logical px (radii times `island.radius`). Limits are fractions of the island's output, which
   Island.qml hands to Theme (`outputWidth`/`outputHeight`): bar <= 60 % of the width (the tray
@@ -267,7 +267,7 @@ decided.
 - Input mask = the visible island only (nothing while hidden over a fullscreen window, see "Fullscreen"). At rest, during a peek and while the bar is hover-opened, clicks
   elsewhere reach the windows below; while a state is pinned, the click catcher (below) takes them.
 - The morph is animated inside the surface; the surface itself does not resize per frame.
-- **Motion (design v2).** The shape retargets, never restarts: Behaviors in `IslandBody` whose duration
+- **Motion (design).** The shape retargets, never restarts: Behaviors in `IslandBody` whose duration
   and curve come from `IslandState.motion`, the kind of the change (open 200 OutQuart, close 150
   OutCubic, panel switch 180, peek 180, then resize 120 OutCubic), which `IslandState.go()` sets before
   the mode. Content fades in from 60 ms during the morph (out 60 linear), rising 4 px, or on a panel
@@ -448,7 +448,7 @@ decided.
    with an icon per state in sections with dividers (launcher, clipboard | network, VPN, server | sound, media
    | wallpaper | notifications, power: the registry's views (`island views`); `dock.sections`; VPN and
    server only with `vpn.enable` / `server.enable`). Shown on hover; the keybind pins it. The centre is the
-   island's only tooltip, the caption slot (design v2, `bar.caption`; `shell/island/Caption.qml`): 250 ms on a
+   island's only tooltip, the caption slot (design, `bar.caption`; `shell/island/Caption.qml`): 250 ms on a
    dock icon, a workspace dot ("Workspace 3 · 2 windows": `Compositor.windowCount`, niri from its window
    events, Hyprland from Quickshell's toplevels per workspace), the clock, the keyboard layout ("Keyboard
    layout · English (US)"), the battery or a tray item names it there in place of the clock;
@@ -479,7 +479,7 @@ Bigger states (design draft section "2a, bar as header"): the bar stays where it
 right under it, and the state's panel opens below the dock (so the dock icons never move), slightly narrower
 than the bar.
 
-The outline (design v2 shapes E, D and B, `shell/island/IslandShape.qml`): one Shape for the whole island. The
+The outline (design shapes E, D and B, `shell/island/IslandShape.qml`): one Shape for the whole island. The
 rest notch and peeks hang from the top edge with concave fillets; the bar floats `floatGap` below it, all
 corners round, and the fillets shrink away as it leaves the edge. The dock is a lip of the bar with concave
 shoulders; with a panel the lip is the panel's width and holds the panel in a sunken frame that rises into a

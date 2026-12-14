@@ -16,8 +16,8 @@ import qs.lib
 //   monitor named eDP*, LVDS* or DSI*.
 // - Keyboard light: the first /sys/class/leds/*::kbd_backlight (like
 //   `brightnessctl -d '*::kbd_backlight'`).
-// - External monitors (display.ddc): DDC/CI through ddcutil (it comes with
-//   the package), VCP feature 10, one display per monitor that answers. Needs
+// - External monitors (display.ddc): DDC/CI through ddcutil (README,
+//   Dependencies), VCP feature 10, one display per monitor that answers. Needs
 //   read/write access to /dev/i2c-* (NixOS: hardware.i2c.enable, which the
 //   myelin module turns on); without it one warning, no DDC displays.
 //
