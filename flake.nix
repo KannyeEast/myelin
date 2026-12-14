@@ -23,6 +23,29 @@
       # dir they land in
       plugin = pkgs: pkgs.callPackage ./nix/plugin.nix { };
       pluginQml = pkgs: "${plugin pkgs}/lib/qt-6/qml";
+      # The dependency table (packaging/deps.json) as packages
+      deps = pkgs: import ./nix/deps.nix pkgs;
+      # nix/modules/gen.py --valid over a shell folder: the module rules
+      checkModules =
+        pkgs: name: shell:
+        pkgs.runCommand name { nativeBuildInputs = [ pkgs.python3 ]; } ''
+          python3 ${./nix/modules}/gen.py --valid --deps ${./packaging/deps.json} ${shell}
+          touch $out
+        '';
+      # A command run in the repo (it writes files there)
+      inRepo =
+        pkgs: name: text:
+        pkgs.writeShellApplication {
+          inherit name;
+          runtimeInputs = [ pkgs.python3 ];
+          text = ''
+            if [ ! -e flake.nix ] || [ ! -e shell/shell.qml ]; then
+              echo "Run this in the myelin repo (it writes files there)." >&2
+              exit 1
+            fi
+            ${text}
+          '';
+        };
     in
     {
       packages = forAllSystems (pkgs: {
@@ -39,22 +62,25 @@
         # `nix run .#update-icons` in the repo: regenerates shell/theme/Icons.qml
         # and LUCIDE-LICENSE from nix/icons/names.txt (nix/icons.nix)
         update-icons = pkgs.callPackage ./nix/icons.nix { };
+        # `nix run .#update-modules` in the repo: rewrites shell/generated/Modules.qml,
+        # the list of shell/modules/* (nix/modules/gen.py, after its checks)
+        update-modules = inRepo pkgs "myelin-update-modules" "python3 nix/modules/gen.py shell";
+        # `nix run .#update-deps` in the repo: rewrites what derives from
+        # packaging/deps.json (shell/generated/Deps.qml, README's Dependencies)
+        update-deps = inRepo pkgs "myelin-update-deps" "python3 packaging/deps.py";
       });
 
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
+          # The shell's tools from the dependency table (packaging/deps.json),
+          # as the package's wrapper has them
           packages = [
             pkgs.quickshell
-            pkgs.cava # the synth's spectrum
-            pkgs.libqalculate # the launcher's calculator (qalc)
-            pkgs.cliphist # clipboard history, with wl-clipboard and wtype (paste)
-            pkgs.wl-clipboard
-            pkgs.wtype
-            pkgs.ddcutil # brightness of external monitors (DDC/CI)
-            pkgs.dconf # GNOME's style and accent (theme.source "gnome")
             pkgs.kdePackages.qtdeclarative # qmllint, qmlls, qmlformat
             pkgs.nixfmt
-          ];
+            pkgs.python3 # nix/modules/gen.py, packaging/deps.py
+          ]
+          ++ (deps pkgs).path;
           # nix/qmllint.sh shell $QML_DIRS
           QML_DIRS = "${pkgs.quickshell}/lib/qt-6/qml ${pkgs.kdePackages.qtdeclarative}/lib/qt-6/qml ${pluginQml pkgs}";
           # `quickshell -p shell` finds Myelin.Bluez and Myelin.Logind (the
@@ -62,7 +88,9 @@
           QML_IMPORT_PATH = pluginQml pkgs;
           # The wallpaper's image formats (webp, tiff, avif, jxl, heif), as in
           # the package's wrapper; quickshell's own wrapper prefixes its dirs
-          QT_PLUGIN_PATH = "${pkgs.kdePackages.qtimageformats}/lib/qt-6/plugins:${pkgs.kdePackages.kimageformats}/lib/qt-6/plugins";
+          QT_PLUGIN_PATH =
+            pkgs.lib.concatMapStringsSep ":" (p: "${p}/lib/qt-6/plugins")
+              (deps pkgs).qtPlugins;
         };
       });
 
@@ -114,6 +142,79 @@
             fi
             touch $out
           '';
+        # The committed shell/generated/Modules.qml is what nix/modules/gen.py
+        # writes for shell/modules/* (a module added or removed without
+        # `nix run .#update-modules`)
+        modules-current =
+          pkgs.runCommand "myelin-modules-current" { nativeBuildInputs = [ pkgs.python3 ]; }
+            ''
+              python3 ${./nix/modules}/gen.py --current ${./shell}
+              touch $out
+            '';
+        # The modules follow their rules (nix/modules/gen.py: folder names,
+        # light manifests, imports between modules and layers, deps)
+        modules-valid = checkModules pkgs "myelin-modules-valid" ./shell;
+        # ... and a tree that breaks each rule fails, naming every problem:
+        # shell/ with nix/tests/modules-bad/ laid over it
+        modules-bad = pkgs.testers.testBuildFailure' {
+          drv = checkModules pkgs "myelin-modules-bad" (
+            pkgs.runCommand "myelin-modules-bad-tree" { } ''
+              cp -r ${./shell} $out
+              chmod -R u+w $out
+              cp -r ${./nix/tests/modules-bad}/. $out/
+            ''
+          );
+          expectedBuilderLogEntries = [
+            "modules: modules/Bad-Name: a module's folder name is [a-z][a-z0-9_]* (it is its id)"
+            "modules: modules/nomanifest: no Module.qml (every module folder has its manifest)"
+            "modules: modules/README.md: only module folders belong in modules/"
+            "modules: modules/probe/Module.qml: imports qs.services; a manifest imports only QtQuick, Quickshell, qs.registry"
+            ''modules: modules/probe/Module.qml: name "other" is not its folder's name "probe"''
+            ''modules: modules/probe/Module.qml: needs "ghost", which is no module''
+            ''modules: modules/probe/Module.qml: deps names "nosuchtool", which is not in the dependency table''
+            ''modules: modules/probe2/Module.qml: imports "."; a manifest imports only QtQuick, Quickshell, qs.registry''
+            "modules: modules/probe2/Module.qml: the root object is QtObject, not ModuleSpec"
+            ''modules: modules/probe2/Module.qml: no name: "probe2" (a string literal, the folder's name)''
+            "modules: modules: singleton ProbeService is in more than one module: probe, probe2"
+            "modules: modules/probe2/Probe2View.qml: imports qs.modules.probe, which modules/probe2/Module.qml doesn't list in needs"
+            "modules: island/Leak.qml: imports qs.modules.probe; only generated/ imports modules (the layers below never do)"
+            "modules: lock/LeakQuoted.qml: imports qs.modules.probe; only generated/ imports modules (the layers below never do)"
+          ];
+        };
+        # The other spellings a manifest may use (the registry under a
+        # qualifier, single quotes) pass, and the allowlist
+        # (nix/modules/coupled.txt's form) lets a listed import through and
+        # refuses an entry no file needs: shell/ with
+        # nix/tests/modules-allow/tree/ laid over it
+        modules-allow =
+          let
+            dir = ./nix/tests/modules-allow;
+          in
+          pkgs.runCommand "myelin-modules-allow" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+            cp -r ${./shell} tree
+            chmod -R u+w tree
+            cp -r ${dir}/tree/. tree/
+            cp ${dir}/allowed.txt ${dir}/stale.txt .
+            gen() { python3 ${./nix/modules}/gen.py --deps ${./packaging/deps.json} "$@"; }
+            gen --allow allowed.txt tree
+            grep -q 'M_alpha.Module {}' tree/generated/Modules.qml
+            grep -q 'M_probe.Module {}' tree/generated/Modules.qml
+            gen --current tree
+            if gen --valid --allow stale.txt tree 2> stale.log; then
+              echo "an allowlist entry no file needs passed" >&2
+              exit 1
+            fi
+            echo "modules: stale.txt:4: shell.qml no longer imports qs.modules.probe: remove the entry" > want.log
+            diff -u want.log stale.log
+            touch $out
+          '';
+        # The committed shell/generated/Deps.qml and README's Dependencies
+        # section are what packaging/deps.py writes from packaging/deps.json
+        deps-current = pkgs.runCommand "myelin-deps-current" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+          python3 ${./packaging/deps.py} --check --deps ${./packaging/deps.json} \
+            --qml ${./shell/generated/Deps.qml} --readme ${./README.md}
+          touch $out
+        '';
         # The settings check passes a good file through
         settings-good = checkSettings pkgs {
           outputs.main = "DP-1";

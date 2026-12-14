@@ -33,8 +33,8 @@ import Quickshell.Io
 // other than 0 emits `failed`. With systemd-run's --scope the background
 // process is the program itself (systemd-run execs it), so its status is the
 // program's. The watcher's `env` (with --default-signal) and `sleep` are
-// coreutils' from the package's wrapper PATH, found once at start (`tools`
-// below), not whatever the launched program's PATH holds. A typed command's
+// coreutils' from the package's wrapper PATH, found once at start (Tools),
+// not whatever the launched program's PATH holds. A typed command's
 // output goes to the journal (`systemd-cat -t myelin-run`, when it is on PATH
 // and the command doesn't run in a terminal).
 //
@@ -46,16 +46,14 @@ Singleton {
     // them (FONTCONFIG_FILE: the shell's own fonts.conf with its fonts)
     readonly property list<string> wrapped: ["QT_PLUGIN_PATH", "NIXPKGS_QT6_QML_IMPORT_PATH", "QML_IMPORT_PATH", "XDG_DATA_DIRS", "PATH", "FONTCONFIG_FILE"]
 
-    // Tools on PATH, found once at start (`tools` below). Until then the
-    // launch assumes systemd-run is there.
-    property bool checked: false
-    property string systemdRun: "systemd-run"
-    property bool hasQalc: false
-    property bool hasTerminalExec: false
-    property string systemdCat: ""
+    // Tools on PATH, from Tools' look-up at start. Until it ran the launch
+    // assumes systemd-run is there and leaves systemd-cat out; "" once it ran
+    // and found none.
+    readonly property string systemdRun: Tools.checked ? Tools.path("systemd-run") : "systemd-run"
+    readonly property string systemdCat: Tools.path("systemd-cat")
     // The watcher's tools, absolute once found (bare names until then)
-    property string envTool: "env"
-    property string sleepTool: "sleep"
+    readonly property string envTool: Tools.path("env") || "env"
+    readonly property string sleepTool: Tools.path("sleep") || "sleep"
     property bool warnedNoScope: false
 
     // How long a watched launch is watched, in ms (polled every 100 ms)
@@ -157,7 +155,7 @@ Singleton {
 
     function terminal(): var {
         const t = Settings.launcher.terminal;
-        if (checked && t[0] === "xdg-terminal-exec" && !hasTerminalExec)
+        if (Tools.checked && t[0] === "xdg-terminal-exec" && !Tools.available("xdg-terminal-exec"))
             console.warn("launch: xdg-terminal-exec not found; install it or set launcher.terminal");
         return Array.from(t);
     }
@@ -208,27 +206,5 @@ Singleton {
 
     function randomSuffix(): string {
         return Date.now().toString(36) + Math.floor(Math.random() * 0x100000).toString(36);
-    }
-
-    // Which of the tools are on PATH (one path per line for each one found)
-    Process {
-        running: true
-        command: ["sh", "-c", "for t in systemd-run systemd-cat qalc xdg-terminal-exec env sleep; do command -v \"$t\"; done; true"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const found = {};
-                for (const line of text.split("\n")) {
-                    if (line.startsWith("/"))
-                        found[line.substring(line.lastIndexOf("/") + 1)] = line;
-                }
-                root.systemdRun = found["systemd-run"] ?? "";
-                root.systemdCat = found["systemd-cat"] ?? "";
-                root.envTool = found["env"] ?? "env";
-                root.sleepTool = found["sleep"] ?? "sleep";
-                root.hasQalc = "qalc" in found;
-                root.hasTerminalExec = "xdg-terminal-exec" in found;
-                root.checked = true;
-            }
-        }
     }
 }

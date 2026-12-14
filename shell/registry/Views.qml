@@ -8,8 +8,8 @@ import Quickshell
 // `island views`) its names, Settings the defaults and rules of island.states,
 // dock.sections and dock.items, and IslandBody checks that each entry has a view.
 // Imports only QtQuick and Quickshell: Settings imports this file, and the
-// Nix build's settings check (nix/settings-check.nix) runs Settings with just
-// this file beside it.
+// Nix build's settings check (nix/settings-check.nix) runs Settings with only
+// the registry (registry/, generated/, the modules' manifests) beside it.
 Singleton {
     id: root
 

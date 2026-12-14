@@ -1,0 +1,4 @@
+# Files outside shell/modules/ and shell/generated/ that still import a module,
+# one per line: `<path in shell/> qs.modules.<name>`. nix/modules/gen.py
+# refuses every other such import, and an entry that no longer matches; the
+# list only shrinks, and ends empty.

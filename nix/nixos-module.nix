@@ -56,18 +56,10 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = [
-      cfg.package
-      # notify-send: myelin is the notification daemon, so scripts and the
-      # user expect the matching sender (the shell itself never calls it)
-      pkgs.libnotify
-      # The launcher's default launcher.terminal: starts apps that need a
-      # terminal (Terminal=true) in the user's preferred one
-      pkgs.xdg-terminal-exec
-      # xdg-open: opens links from notifications. Launched programs get the
-      # user's PATH (not the package's), so tools they run are installed here
-      pkgs.xdg-utils
-    ];
+    # With the session's tools from the dependency table
+    # (packaging/deps.json, source "session"). Launched programs get the
+    # user's PATH (not the package's), so tools they run are installed here.
+    environment.systemPackages = [ cfg.package ] ++ (import ./deps.nix pkgs).session;
 
     # External monitors' brightness (ddcutil, DDC/CI) needs read/write access
     # to /dev/i2c-*: this loads i2c-dev and gives the seat's user access
@@ -107,9 +99,10 @@ in
       # A notification can activate the unit before the compositor is up
       # (outside a graphical session too): skip instead of failing in a loop
       unitConfig.ConditionEnvironment = "WAYLAND_DISPLAY";
-      # The shell calls the system's own nmcli, loginctl, systemctl and busctl:
-      # they must match the running NetworkManager and systemd, so the unit
-      # keeps the system's PATH instead of NixOS's minimal unit PATH.
+      # The shell calls the system's own tools (the dependency table's source
+      # "system", packaging/deps.json): they must match the running
+      # NetworkManager and systemd, so the unit keeps the system's PATH
+      # instead of NixOS's minimal unit PATH.
       environment.PATH = lib.mkForce "/run/wrappers/bin:/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin";
       # A switch that changes only the settings reloads the unit (the running
       # shell re-reads every settings file) instead of restarting it. A switch

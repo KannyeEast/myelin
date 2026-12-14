@@ -47,6 +47,10 @@ ShellRoot {
         return others;
     }
 
+    // Starts the look-up of the tools the features run, once: a warning per
+    // missing one (services/Tools.qml)
+    readonly property bool toolsChecked: Tools.checked
+
     // A window whose output goes away is closed by the compositor and never
     // reopens, even if `screen` is rebound. Variants builds a fresh island for
     // every new main screen object instead (a re-plugged output is a new one).

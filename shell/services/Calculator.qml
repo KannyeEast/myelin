@@ -23,7 +23,8 @@ Singleton {
     property string expression: ""
 
     readonly property var builtin: Calc.evaluate(expression)
-    readonly property bool qalcUsable: Settings.launcher.qalc && Launch.hasQalc
+    // qalc found by Tools' look-up at start (not before it ran)
+    readonly property bool qalcUsable: Settings.launcher.qalc && Tools.path("qalc") !== ""
     // The built-in can't read it, qalc may
     readonly property bool forQalc: !builtin.parsed && qalcUsable && safeForQalc(expression)
 

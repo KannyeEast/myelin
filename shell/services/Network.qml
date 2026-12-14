@@ -51,9 +51,10 @@ Singleton {
     // SSID of the last attempt that failed; cleared when the next one starts
     property string failedName: ""
 
-    // Joining a new network through nmcli (join()), one at a time. Set by the
-    // check at start, and cleared when nmcli fails to start for a join.
-    property bool nmcliAvailable: false
+    // Joining a new network through nmcli (join()), one at a time. Found by
+    // Tools' look-up at start (off until it ran), and cleared when nmcli
+    // fails to start for a join.
+    property bool nmcliAvailable: Tools.path("nmcli") !== ""
     property bool joinBusy: false
     // Why the last join failed, for the form; empty while busy, after
     // success and after a cancel
@@ -539,14 +540,6 @@ Singleton {
 
         interval: 60000
         onTriggered: root.finish(false)
-    }
-
-    // nmcli present? Checked once, like the profile check in Power.qml. A
-    // missing nmcli sends no exited(), so joining stays off.
-    Process {
-        running: true
-        command: ["nmcli", "--version"]
-        onExited: code => root.nmcliAvailable = code === 0
     }
 
     // One join step at a time: add, up, modify

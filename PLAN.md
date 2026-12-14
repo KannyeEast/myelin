@@ -15,7 +15,12 @@ decided.
   ways stay selectable through settings.
 - Every tool a feature uses comes with myelin: tools the shell runs itself are on the package's `PATH`,
   tools a launched program runs are installed by the NixOS module. Only tools that must match the running
-  system (`nmcli`, `systemctl`, `loginctl`, `busctl`, `systemd-run`) come from the system.
+  system come from the system. Each is listed once, in the dependency table `packaging/deps.json` (its
+  commands, the feature, required or optional, what goes without it, where it comes from: `source`
+  `package`, `session` or `system`, its package on Nix, Arch, Debian and Ubuntu, Fedora); the Nix
+  package, the NixOS module, the devShell, README's Dependencies and the shell's start-up check
+  (`services/Tools.qml`: one warning per entry with a command missing, naming the feature; features ask
+  it whether a command is there) all read it. Nix is one distribution among others.
 - One floating panel, the island, on the main output (a setting, else the largest monitor). At rest it is a
   small notch at the top edge that reserves no space. When used it hovers over windows.
 - Everything comes from the island: launcher, menus, notifications, media, … The same panel morphs into
@@ -35,7 +40,17 @@ decided.
   window's title comes from `ToplevelManager.activeToplevel` (Quickshell.Wayland), which needs no backend.
   Everything else uses Wayland protocols both support (layer-shell, ext-session-lock, ext-idle-notify).
 - **Clean seams.** Each backend is its own component with a small, fixed interface the island uses, e.g.
-  `services/Audio.qml`. Swapping a backend = replacing that one file. No plugin system.
+  `services/Audio.qml`. Swapping a backend = replacing that one file.
+- **Modules (owner, 2026-12-13).** A feature (its panel, services, settings, bar parts, peeks, IPC and
+  tools) is one folder, `shell/modules/<name>/`, whose manifest `Module.qml` (a `ModuleSpec`, typed in
+  `shell/registry/`) declares what it brings; adding or deleting the folder adds or removes the feature.
+  Quickshell only makes a folder importable when a file it scans imports it, so `nix/modules/gen.py`
+  (plain python3) writes the one list that does, `shell/generated/Modules.qml`: committed, rewritten by
+  `nix run .#update-modules` and by the package build, checked by `modules-current`. Only that file
+  imports modules: the registry, the island, the lock screen, the services and `shell.qml` never do, a
+  module imports another only when its manifest `needs` it, and a manifest imports only QtQuick,
+  Quickshell and `qs.registry`, so the settings check loads it without the module's services
+  (`modules-valid`). Modules are built and shipped with the shell; nothing is loaded from outside it.
 - **Native code only where Quickshell has no API (owner, 2026-12-11): `plugin/`**, C++, public QtDBus/QtQml
   API only, built by `nix/plugin.nix`; the package puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
   user: `Myelin.Bluez`, the Bluetooth pairing agent (`services/Bluez.qml`): BlueZ asks an agent over D-Bus and
@@ -162,8 +177,8 @@ decided.
   design's order (find, connect, listen, look, system: the dock order changed with it, wallpaper and
   media moved; owner 2026-12-12). A view with group `""` is in no default section (the tray list: a user
   can still dock it), one with enable `""` is always on. It imports only QtQuick and Quickshell (Settings
-  reads it, also in the Nix settings check). The views stay static instances in IslandBody, found by their
-  `viewId`.
+  reads it, also in the Nix settings check). A view not yet moved into a module is a static instance in
+  IslandBody, found by its `viewId`.
 - **Sizes by kind (design v2 "Units").** `Theme.unit` is `fonts.size` (12): sizes that hold text are
   multiples of it (bar 3u, dock item 1.85u, rows, panel width 40u..50u, peeks). Radii, gaps, borders and
   insets are logical px (radii times `island.radius`). Limits are fractions of the island's output, which

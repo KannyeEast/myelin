@@ -1,0 +1,2 @@
+# The island's import, allowed (the flake check modules-allow)
+island/Leak.qml qs.modules.probe

@@ -1,0 +1,204 @@
+{
+  "about": [
+    "What myelin needs at run time, one entry per package; every list of tools derives from it: the Nix package's PATH, Qt plugins and fonts (nix/deps.nix), the NixOS module's and the devShell's packages, the shell's start-up check (services/Tools.qml, through generated/Deps.qml) and README's Dependencies section (packaging/deps.py writes both; nix run .#update-deps).",
+    "id: the entry's name (modules list theirs in ModuleSpec.deps). kind: runtime (what runs the shell), tool (commands), qt-plugin, font. need: required or optional. source: package (comes with myelin: the Nix package puts its commands on the shell's PATH), session (installed for the user and the programs the shell starts: the NixOS module installs it), system (the running system's own; nothing bundles it). cmds: the commands the shell runs (checked at start unless check is false). feature: what uses it. without: what happens without it. packages: the package's name per distro (debian: Debian 13 and Ubuntu; null: not packaged there; a list: all of them). bundled: the package ships it. notes: gaps between distro releases."
+  ],
+  "deps": [
+    {
+      "id": "quickshell",
+      "kind": "runtime",
+      "need": "required",
+      "source": "package",
+      "cmds": ["quickshell"],
+      "check": false,
+      "feature": "runs the shell (Quickshell 0.3.2, built against the same Qt as myelin's plugin)",
+      "without": "nothing runs",
+      "packages": { "nix": "quickshell", "arch": "quickshell", "debian": "quickshell", "fedora": "quickshell" },
+      "notes": "Debian: 0.3.2 only in forky/sid (trixie-backports has 0.3.0); Ubuntu: from 26.10 on; Fedora 44/45 ship an older 0.2.1 snapshot."
+    },
+    {
+      "id": "cava",
+      "kind": "tool",
+      "need": "optional",
+      "source": "package",
+      "cmds": ["cava"],
+      "feature": "the bar's synth (its audio spectrum)",
+      "without": "the bar's synth stays hidden",
+      "packages": { "nix": "cava", "arch": "cava", "debian": "cava", "fedora": "cava" }
+    },
+    {
+      "id": "qalc",
+      "kind": "tool",
+      "need": "optional",
+      "source": "package",
+      "cmds": ["qalc"],
+      "feature": "the launcher's calculator",
+      "without": "the launcher calculates nothing",
+      "packages": { "nix": "libqalculate", "arch": "libqalculate", "debian": "qalc", "fedora": "qalculate" }
+    },
+    {
+      "id": "cliphist",
+      "kind": "tool",
+      "need": "optional",
+      "source": "package",
+      "cmds": ["cliphist"],
+      "feature": "the clipboard history",
+      "without": "the clipboard history keeps nothing",
+      "packages": { "nix": "cliphist", "arch": "cliphist", "debian": "cliphist", "fedora": "cliphist" },
+      "notes": "Debian 13 has 0.5.0 and Ubuntu 24.04 0.4.0 (myelin is tested with 0.7.0)."
+    },
+    {
+      "id": "wl-clipboard",
+      "kind": "tool",
+      "need": "optional",
+      "source": "package",
+      "cmds": ["wl-copy", "wl-paste"],
+      "feature": "the clipboard history (watching, copying and pasting)",
+      "without": "the clipboard history keeps nothing and copies nothing",
+      "packages": { "nix": "wl-clipboard", "arch": "wl-clipboard", "debian": "wl-clipboard", "fedora": "wl-clipboard" }
+    },
+    {
+      "id": "wtype",
+      "kind": "tool",
+      "need": "optional",
+      "source": "package",
+      "cmds": ["wtype"],
+      "feature": "pasting a clipboard entry (it types the paste keys)",
+      "without": "a clipboard pick is copied, not pasted",
+      "packages": { "nix": "wtype", "arch": "wtype", "debian": "wtype", "fedora": "wtype" }
+    },
+    {
+      "id": "coreutils",
+      "kind": "tool",
+      "need": "required",
+      "source": "package",
+      "cmds": ["timeout", "env", "sleep"],
+      "feature": "the clipboard history's script and starting apps from the launcher",
+      "without": "the clipboard history breaks and the launcher starts nothing",
+      "packages": { "nix": "coreutils", "arch": "coreutils", "debian": "coreutils", "fedora": "coreutils" }
+    },
+    {
+      "id": "grep",
+      "kind": "tool",
+      "need": "required",
+      "source": "package",
+      "cmds": ["grep"],
+      "feature": "the clipboard history's script",
+      "without": "the clipboard history breaks",
+      "packages": { "nix": "gnugrep", "arch": "grep", "debian": "grep", "fedora": "grep" }
+    },
+    {
+      "id": "ddcutil",
+      "kind": "tool",
+      "need": "optional",
+      "source": "package",
+      "cmds": ["ddcutil"],
+      "feature": "external monitors' brightness (DDC/CI)",
+      "without": "external monitors get no brightness slider",
+      "packages": { "nix": "ddcutil", "arch": "ddcutil", "debian": "ddcutil", "fedora": "ddcutil" },
+      "notes": "Needs read and write access to /dev/i2c-* (the i2c-dev kernel module; on NixOS hardware.i2c.enable, which the NixOS module turns on)."
+    },
+    {
+      "id": "dconf",
+      "kind": "tool",
+      "need": "optional",
+      "source": "package",
+      "cmds": ["dconf"],
+      "feature": "GNOME's style and accent colour (theme.source \"gnome\")",
+      "without": "the GNOME colours stay dark with the blue accent",
+      "packages": { "nix": "dconf", "arch": "dconf", "debian": "dconf-cli", "fedora": "dconf" }
+    },
+    {
+      "id": "qtimageformats",
+      "kind": "qt-plugin",
+      "need": "optional",
+      "source": "package",
+      "feature": "webp and tiff wallpapers",
+      "without": "webp and tiff wallpapers don't load",
+      "packages": { "nix": "kdePackages.qtimageformats", "arch": "qt6-imageformats", "debian": "qt6-image-formats-plugins", "fedora": "qt6-qtimageformats" }
+    },
+    {
+      "id": "kimageformats",
+      "kind": "qt-plugin",
+      "need": "optional",
+      "source": "package",
+      "feature": "avif, jxl and heif wallpapers",
+      "without": "avif, jxl and heif wallpapers don't load",
+      "packages": { "nix": "kdePackages.kimageformats", "arch": "kimageformats", "debian": "kimageformat6-plugins", "fedora": "kf6-kimageformats" },
+      "notes": "Ubuntu 24.04 has only the Qt 5 build (kimageformat-plugins); the Qt 6 one from 26.04 on."
+    },
+    {
+      "id": "adwaita-fonts",
+      "kind": "font",
+      "need": "required",
+      "source": "package",
+      "bundled": true,
+      "feature": "the island's default fonts (Adwaita Sans and Adwaita Mono), for the shell only",
+      "without": "the island's text falls back to another font",
+      "packages": { "nix": "adwaita-fonts", "arch": "adwaita-fonts", "debian": "fonts-adwaita-sans", "fedora": ["adwaita-sans-fonts", "adwaita-mono-fonts"] },
+      "notes": "Debian and Ubuntu package only Adwaita Sans (Debian from forky on, Ubuntu from 26.04 on)."
+    },
+    {
+      "id": "libnotify",
+      "kind": "tool",
+      "need": "optional",
+      "source": "session",
+      "cmds": ["notify-send"],
+      "check": false,
+      "feature": "notify-send, for scripts and the user (the shell is the notification daemon; it never runs it)",
+      "without": "no notify-send",
+      "packages": { "nix": "libnotify", "arch": "libnotify", "debian": "libnotify-bin", "fedora": "libnotify" }
+    },
+    {
+      "id": "xdg-terminal-exec",
+      "kind": "tool",
+      "need": "optional",
+      "source": "session",
+      "cmds": ["xdg-terminal-exec"],
+      "feature": "the launcher's apps that run in a terminal (launcher.terminal's default)",
+      "without": "the launcher can't start apps that need a terminal",
+      "packages": { "nix": "xdg-terminal-exec", "arch": "xdg-terminal-exec", "debian": "xdg-terminal-exec", "fedora": "xdg-terminal-exec" },
+      "notes": "Ubuntu 24.04 has a 2023 snapshot."
+    },
+    {
+      "id": "xdg-utils",
+      "kind": "tool",
+      "need": "optional",
+      "source": "session",
+      "cmds": ["xdg-open"],
+      "feature": "links in notifications",
+      "without": "links in notifications open nothing",
+      "packages": { "nix": "xdg-utils", "arch": "xdg-utils", "debian": "xdg-utils", "fedora": "xdg-utils" }
+    },
+    {
+      "id": "findutils",
+      "kind": "tool",
+      "need": "required",
+      "source": "system",
+      "cmds": ["find"],
+      "feature": "pruning the notification history's images",
+      "without": "old notification images stay on disk",
+      "packages": { "nix": "findutils", "arch": "findutils", "debian": "findutils", "fedora": "findutils" }
+    },
+    {
+      "id": "networkmanager",
+      "kind": "tool",
+      "need": "optional",
+      "source": "system",
+      "cmds": ["nmcli"],
+      "feature": "the network panel's Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli)",
+      "without": "no WPA-Enterprise or hidden networks to join",
+      "packages": { "nix": "networkmanager", "arch": "networkmanager", "debian": "network-manager", "fedora": "NetworkManager" }
+    },
+    {
+      "id": "systemd",
+      "kind": "tool",
+      "need": "required",
+      "source": "system",
+      "cmds": ["systemctl", "busctl", "systemd-run", "systemd-cat"],
+      "feature": "suspend and power off, brightness through logind, power profiles, and apps started in their own scope",
+      "without": "no suspend or power off, no built-in display brightness, and apps end with the shell",
+      "packages": { "nix": "systemd", "arch": "systemd", "debian": "systemd", "fedora": "systemd" }
+    }
+  ]
+}

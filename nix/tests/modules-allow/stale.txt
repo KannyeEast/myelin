@@ -1,0 +1,4 @@
+# The allowed import, and one no file has any more (the flake check
+# modules-allow)
+island/Leak.qml qs.modules.probe
+shell.qml qs.modules.probe
