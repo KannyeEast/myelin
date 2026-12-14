@@ -11,8 +11,8 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// Network: wired state, Wi-Fi and Bluetooth with their lists, VPN and Server
-// rows that open their states (with vpn.enable, server.enable). One list is open at a time and scrolls within
+// Network: wired state, Wi-Fi and Bluetooth with their lists (VPN and Server
+// have their own dock icons). One list is open at a time and scrolls within
 // what is left of the panel's height, so the panel always fits the surface.
 // A Bluetooth pairing request opens the Bluetooth part and shows its prompt
 // under the list. Joining a new Enterprise or hidden network opens a form in
@@ -57,9 +57,6 @@ PanelView {
     // Why the last join failed; cleared by the next try
     property string joinMessage: ""
     readonly property bool formOpen: wifiListOpen && joinOpen
-    // The VPN and Server rows; listRoom reserves their room by these too
-    readonly property bool showVpn: Settings.vpn.enable && !formOpen
-    readonly property bool showServer: Settings.server.enable && !formOpen
     readonly property var joinOptions: ({
             ssid: ssidField.text,
             hidden: joinOther,
@@ -86,7 +83,7 @@ PanelView {
     // Height for the open list: the panel's maximum less the rows shown
     // around it and one gap each
     readonly property real listRoom: {
-        const rows = [[wiredRow, Network.hasWired && !formOpen], [wifiRow, showWifi], [passwordRow, passwordOpen], [otherRow, otherRow.wanted], [btRow, Bluez.available && !formOpen], [pairRow, Bluez.requestKind !== ""], [vpnRow, showVpn], [serverRow, showServer]];
+        const rows = [[wiredRow, Network.hasWired && !formOpen], [wifiRow, showWifi], [passwordRow, passwordOpen], [otherRow, otherRow.wanted], [btRow, Bluez.available && !formOpen], [pairRow, Bluez.requestKind !== ""]];
         const used = rows.filter(r => r[1]).reduce((sum, r) => sum + r[0].implicitHeight + spacing, 0);
         return Theme.panelMaxHeight - 2 * padding - used;
     }
@@ -840,31 +837,5 @@ PanelView {
         }
 
         Hairline {}
-    }
-
-    ItemRow {
-        id: vpnRow
-
-        visible: root.showVpn
-        title: "VPN"
-        subtitle: Vpn.connected ? Vpn.location + " · connected" : "Disconnected"
-        onClicked: IslandState.open("vpn", false)
-
-        trailing: StatusDot {
-            color: Vpn.connected ? Theme.good : Theme.inkMuted
-        }
-    }
-
-    ItemRow {
-        id: serverRow
-
-        visible: root.showServer
-        title: "Server"
-        subtitle: Server.name + (Server.reachable ? " · reachable" : " · unreachable")
-        onClicked: IslandState.open("server", false)
-
-        trailing: StatusDot {
-            color: Server.reachable ? Theme.good : Theme.bad
-        }
     }
 }

@@ -1335,10 +1335,10 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 #### vpn, server
 
 <!-- keys: vpn server -->
-- `vpn.enable`: the VPN state, its dock icon and its row in the network view. Off by default: it
-  shows sample data until its module is built.
-- `server.enable`: the Server state, its dock icon and its row in the network view. Off by default:
-  it shows sample data until its module is built.
+- `vpn.enable`: the VPN state and its dock icon. Off by default: it shows sample data until its
+  module is built.
+- `server.enable`: the Server state and its dock icon. Off by default: it shows sample data until
+  its module is built.
 <!-- keys: end -->
 
 #### notifications

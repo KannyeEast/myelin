@@ -96,7 +96,6 @@
     { "view": "network", "branch": "Bluetooth: list, many, none, searching + visible, off, blocked, no adapter", "scenarios": ["network/bluetooth", "network/bluetooth-many", "network/bluetooth-none", "network/bluetooth-searching", "network/bluetooth-off", "network/bluetooth-blocked", "network/no-bluetooth"] },
     { "view": "network", "branch": "both lists closed, airplane", "scenarios": ["network/closed", "network/airplane"] },
     { "view": "network", "branch": "pairing: confirm, display passkey, display PIN, passkey (valid, invalid), PIN, authorize, service, list closed", "scenarios": ["network/pair-confirm", "network/pair-display-passkey", "network/pair-display-pin", "network/pair-passkey", "network/pair-passkey-invalid", "network/pair-pin", "network/pair-authorize", "network/pair-service", "network/pair-list-closed"] },
-    { "view": "network", "branch": "VPN and Server rows, down", "scenarios": ["network/vpn-server", "network/vpn-server-down"] },
     { "view": "network", "branch": "on the desktop", "scenarios": ["network/context"] },
     { "view": "notifications", "branch": "grouped history, empty", "scenarios": ["notifications/default", "notifications/empty"] },
     { "view": "notifications", "branch": "many, scrolled, group opened, flat", "scenarios": ["notifications/many", "notifications/many-scrolled", "notifications/group-open", "notifications/flat"] },

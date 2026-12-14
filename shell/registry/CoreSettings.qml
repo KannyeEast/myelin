@@ -638,15 +638,15 @@ Singleton {
             key: "vpn.enable"
             value: false
             label: "VPN"
-            doc: "the VPN state, its dock icon and its row in the network view. Off by default: it shows "
-                + "sample data until its module is built."
+            doc: "the VPN state and its dock icon. Off by default: it shows sample data until its module is "
+                + "built."
         },
         Key {
             key: "server.enable"
             value: false
             label: "Server"
-            doc: "the Server state, its dock icon and its row in the network view. Off by default: it "
-                + "shows sample data until its module is built."
+            doc: "the Server state and its dock icon. Off by default: it shows sample data until its module "
+                + "is built."
         },
         Key {
             key: "notifications.popups"

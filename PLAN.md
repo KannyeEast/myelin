@@ -121,7 +121,7 @@ decided.
   the unit), the home-manager module (`homeModules.default`) the user's file (its activation calls the
   reload).
 - **Optional modules, off by default:** VPN (NetworkManager or a configurable CLI) and Server (any Prometheus
-  URL plus queries). Built after the core; until then their mock views, dock icons and network rows show only
+  URL plus queries). Built after the core; until then their mock views and dock icons show only
   with `vpn.enable` / `server.enable` (off: since 2026-12-11 they are gone with an empty settings file).
 - **Configurability, round 1 (2026-12-11):** the bar's zones and parts (`bar.left/center/right`), the synth
   (`bar.synth`, off: no cava), the clock's formats (`clock.*`), which states exist (`island.states`), the dock's
