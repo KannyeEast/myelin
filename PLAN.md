@@ -218,7 +218,8 @@ decided.
   The generated `shell/theme/Icons.qml` is committed (no build step for `quickshell -p shell`,
   the lint, the gallery); the flake check `icons-current` catches drift.
 - **Five layers (design v2).** Theme (roles, sizes, motion, icons; with the primitives in
-  `shell/widgets/`: Icon, Label, Hairline, Picture, Swatch) -> controls (`shell/controls/`:
+  `shell/widgets/`: Icon, Label, Hairline, Picture, Swatch; beside it `shell/lib/`, small
+  libraries that import only Qt and Quickshell: Format, Markup, Log) -> controls (`shell/controls/`:
   Button with a `kind`, IconButton, Segmented, Switch, Slider, Field, Tile) -> patterns
   (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect, KeyHelp) -> the island's shell ->
   views. Each layer uses only the ones above it; a variant is a property, never a second file.

@@ -260,6 +260,10 @@
             "modules: modules/probe2/Probe2View.qml: imports qs.modules.probe, which modules/probe2/Module.qml doesn't list in needs"
             "modules: island/Leak.qml: imports qs.modules.probe; only generated/ imports modules (the layers below never do)"
             "modules: lock/LeakQuoted.qml: imports qs.modules.probe; only generated/ imports modules (the layers below never do)"
+            "modules: lib/Leak.qml: imports Qt.labs.folderlistmodel; lib/ imports only QtQuick, QtQml, Quickshell and their submodules"
+            "modules: lib/Leak.qml: imports QtQuickExtras; lib/ imports only QtQuick, QtQml, Quickshell and their submodules"
+            "modules: lib/Leak.qml: imports qs.services; lib/ imports only QtQuick, QtQml, Quickshell and their submodules"
+            ''modules: lib/Leak.qml: imports "../theme"; lib/ imports only QtQuick, QtQml, Quickshell and their submodules''
             ''modules: modules/probe/Module.qml: panel probe has no view: Qt.resolvedUrl("<Name>.qml")''
             "modules: modules/probe/Module.qml: panel network: network is a core view's id or a mode (registry/Views.qml)"
             "modules: modules/probe/Module.qml: panel network: its view NetView.qml doesn't exist"

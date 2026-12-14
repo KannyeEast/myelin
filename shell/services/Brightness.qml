@@ -5,6 +5,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
+import qs.lib
+
 // Brightness of the displays and of the keyboard light.
 //
 // - Built-in panel: one backlight from /sys/class/backlight (type firmware
@@ -79,9 +81,6 @@ Singleton {
     // The monitors changed: after that rescan, check for monitors without a
     // display (see lateRescan)
     property bool hotplugCheck: false
-
-    // Warnings already given, by key
-    property var warned: ({})
 
     // One display or the keyboard light
     component Device: QtObject {
@@ -266,17 +265,15 @@ Singleton {
 
     // One line per display and the keyboard light: "<label> <percent>%"
     function describe(): string {
-        const lines = displays.map(d => `${d.label}${d.output !== "" && d.output !== d.label ? " (" + d.output + ")" : ""} ${Math.round(d.level * 100)}%`);
+        const lines = displays.map(d => `${d.label}${d.output !== "" && d.output !== d.label ? " (" + d.output + ")" : ""} ${Format.percent(d.level)}`);
         if (keyboard !== null)
-            lines.push(`Keyboard ${Math.round(keyboard.level * 100)}%`);
+            lines.push(`Keyboard ${Format.percent(keyboard.level)}`);
         return lines.join("\n");
     }
 
+    // A warning logged once per key (Log, tag "brightness")
     function warnOnce(key: string, text: string): void {
-        if (warned[key])
-            return;
-        warned[key] = true;
-        console.warn("brightness:", text);
+        Log.warnOnce("brightness", key, text);
     }
 
     // Starts the device's next job when it is free: the waiting write, else

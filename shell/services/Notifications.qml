@@ -290,24 +290,6 @@ Singleton {
         saveState();
     }
 
-    // Body markup as one line of plain text: tags out, entities decoded
-    function plainText(markup: string): string {
-        const text = markup.replace(/<[^>]*>/g, "").replace(/&(#x[0-9a-f]+|#[0-9]+|amp|lt|gt|quot|apos);/gi, (m, c) => {
-            const named = {
-                amp: "&",
-                lt: "<",
-                gt: ">",
-                quot: "\"",
-                apos: "'"
-            };
-            if (c[0] !== "#")
-                return named[c.toLowerCase()];
-            const code = c[1] === "x" || c[1] === "X" ? parseInt(c.substring(2), 16) : parseInt(c.substring(1), 10);
-            return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
-        });
-        return text.replace(/\s+/g, " ").trim();
-    }
-
     // Body markup for a StyledText label: line breaks kept, images out (an
     // <img> could load any file or URL)
     function styledText(markup: string): string {
@@ -630,7 +612,7 @@ Singleton {
             imageFile: str(d.imageFile).startsWith(store.imageDir + "/") ? d.imageFile : "",
             progress: typeof d.progress === "number" ? d.progress : -1,
             seen: d.seen === true
-        });
+        }) as NotificationEntry;
     }
 
     // Restored entries go after the ones that came in meanwhile; no link,

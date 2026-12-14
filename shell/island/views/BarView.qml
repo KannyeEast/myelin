@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell.Widgets
 
 import qs.island
+import qs.lib
 import qs.services
 import qs.theme
 import qs.widgets
@@ -174,7 +175,7 @@ IslandView {
     // The battery's caption: the level and UPower's estimate; without one
     // (UPower reports 0) only the level, "on AC" when plugged in
     function batteryFact(level: real, charging: bool, toEmpty: real, toFull: real): string {
-        const percent = Math.round(level * 100) + "%";
+        const percent = Format.percent(level);
         if (charging)
             return toFull > 0 ? "Charging, full in " + duration(toFull) : percent + ", on AC";
         return toEmpty > 0 ? percent + ", " + duration(toEmpty) + " left" : percent;
@@ -591,7 +592,7 @@ IslandView {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: Math.round(Power.batteryLevel * 100) + "%"
+                text: Format.percent(Power.batteryLevel)
                 color: battery.tint
                 tabular: true
                 font.pixelSize: Theme.smallFontSize

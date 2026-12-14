@@ -3,6 +3,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
+import qs.lib
+
 // Gallery fixture for services/Wallpapers.qml: the world's folder and
 // images (generated ones); nothing is set or saved.
 //
@@ -38,7 +40,9 @@ Singleton {
         return path;
     }
 
+    // Same as the real one
     function warnOnce(key: string, text: string): void {
+        Log.warnOnce("wallpaper", key, text);
     }
 
     function set(p: string, output: string): string {

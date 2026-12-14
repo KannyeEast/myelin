@@ -5,6 +5,7 @@ import QtQuick.Layouts
 
 import qs.controls
 import qs.island
+import qs.lib
 import qs.patterns
 import qs.services
 import qs.theme
@@ -133,7 +134,7 @@ IslandView {
     // ("482 913"); the first `lit` digits (typed on the device) in the
     // accent
     function code(text: string, lit: int): string {
-        const chars = Array.from(text).map(c => c === "<" ? "&lt;" : c === "&" ? "&amp;" : c);
+        const chars = Array.from(text).map(c => Markup.escaped(c));
         const spaced = part => part.map((c, i) => (i > 0 && i % 3 === 0 && chars.length === 6 ? " " : "") + c).join("");
         const all = spaced(chars);
         if (lit <= 0)
@@ -165,8 +166,8 @@ IslandView {
             return request === "confirm" ? "Code " + code(Bluez.requestCode, 0) : request === "service" ? "Wants to use a service" : request === "authorize" ? "Wants to pair" : "";
         }
         if (kind !== "summary")
-            return entry ? Notifications.plainText(entry.body) : "";
-        return newest ? [newest.summary, Notifications.plainText(newest.body)].filter(t => t !== "").join(": ") : "";
+            return entry ? Markup.plain(entry.body) : "";
+        return newest ? [newest.summary, Markup.plain(newest.body)].filter(t => t !== "").join(": ") : "";
     }
 
     // A click before the pairing answers are armed was meant for what was

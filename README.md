@@ -1607,7 +1607,11 @@ yellow `#c88800`, orange `#ed5b00`, red `#e62d42`, pink `#d56199`, purple `#9141
 ### Controls and patterns
 
 The island is built in layers (design v2, "Components"), each using only the ones above it:
-`shell/theme/` (colour roles, sizes, motion, icons), `shell/controls/` (module `qs.controls`:
+`shell/theme/` (colour roles, sizes, motion, icons) beside `shell/lib/` (`qs.lib`, small
+libraries: `Format.percent`; `Markup.plain`, `firstLine`, `decode` and `escaped` for notification
+and tooltip markup; `Log.warnOnce`; they import only Qt and Quickshell, a rule
+`nix/modules/gen.py` checks; Settings and the registry don't use them, since the settings check
+loads those two without `lib/`), `shell/controls/` (module `qs.controls`:
 `Button` with `kind` primary / secondary / danger, `IconButton`, `Segmented`, `Switch`,
 `Slider`, `Field`, `Tile`), `shell/patterns/` (`qs.patterns`: `ItemRow` with its slots lead,
 title, subtitle, tag, trailing and actions, `LevelRow`, `Section`, `EmptyState`,
@@ -1698,7 +1702,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
 - `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor, `Ring`) and
   `DimWindow` (the idle dim); not part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's
-  standalone colours (`Oklab.js`), the icons (`Icons`, generated, with `LUCIDE-LICENSE`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
+  standalone colours (`Oklab.js`), the icons (`Icons`, generated, with `LUCIDE-LICENSE`); `shell/lib/`:
+  small libraries (`Format`, `Markup`, `Log`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
   are made of (see "Controls and patterns"); `shell/widgets/`: other shared pieces (icon, label,
   tray item, synth, seek bar)
 - `nix/icons.nix`, `nix/icons/`: `nix run .#update-icons` (the Lucide version, `names.txt`, `gen.py`)

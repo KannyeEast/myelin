@@ -5,6 +5,8 @@ import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 
+import qs.lib
+
 // Wallpapers: the images in wallpaper.folder and which one each monitor shows.
 // The shell draws them itself (wallpaper/WallpaperWindow.qml); this service
 // only decides the path.
@@ -93,9 +95,6 @@ Singleton {
     // Picks being decoded one after another: [{ file, done }]
     property var probes: []
 
-    // Paths warned about already
-    property var warned: ({})
-
     // "~" and "~/…" are the home folder
     function expand(p: string): string {
         const home = Quickshell.env("HOME") ?? "";
@@ -123,11 +122,9 @@ Singleton {
         return "";
     }
 
+    // A warning logged once per key (Log, tag "wallpaper")
     function warnOnce(key: string, text: string): void {
-        if (warned[key])
-            return;
-        warned[key] = true;
-        console.warn("wallpaper:", text);
+        Log.warnOnce("wallpaper", key, text);
     }
 
     // The image `output` shows (without a preview): its own pick with

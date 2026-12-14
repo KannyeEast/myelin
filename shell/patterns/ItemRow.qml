@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import qs.controls
+import qs.lib
 import qs.theme
 import qs.widgets
 
@@ -101,9 +102,8 @@ Rectangle {
     }
 
     // `text` as StyledText with the `ranges` ([start, end) lists) in
-    // accentInk; &, < and > escaped, so the text itself never reads as markup
+    // accentInk; the text escaped (Markup.escaped), so it never reads as markup
     function marked(text: string, ranges: var): string {
-        const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const sorted = Array.from(ranges).slice().sort((a, b) => a[0] - b[0]);
         let out = "";
         let at = 0;
@@ -112,10 +112,10 @@ Rectangle {
             const to = Math.min(text.length, r[1]);
             if (to <= from)
                 continue;
-            out += esc(text.substring(at, from)) + `<font color="${Theme.accentInk}">` + esc(text.substring(from, to)) + "</font>";
+            out += Markup.escaped(text.substring(at, from)) + `<font color="${Theme.accentInk}">` + Markup.escaped(text.substring(from, to)) + "</font>";
             at = to;
         }
-        return out + esc(text.substring(at));
+        return out + Markup.escaped(text.substring(at));
     }
 
     Layout.fillWidth: true

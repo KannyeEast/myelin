@@ -6,6 +6,7 @@ import Quickshell
 
 import qs.controls
 import qs.island
+import qs.lib
 import qs.patterns
 import qs.services
 import qs.theme
@@ -762,7 +763,7 @@ PanelView {
             trailing: [
                 Label {
                     visible: device.modelData.batteryAvailable
-                    text: Math.round(device.modelData.battery * 100) + "%"
+                    text: Format.percent(device.modelData.battery)
                     color: Theme.inkDim
                     tabular: true
                     font.pixelSize: Theme.smallFontSize

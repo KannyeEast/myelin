@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import qs.controls
+import qs.lib
 import qs.theme
 import qs.widgets
 
@@ -23,7 +24,7 @@ ColumnLayout {
     property real value: 0
     property bool muted: false
     property bool animated: false
-    property string valueText: muted ? "Muted" : Math.round(value * 100) + "%"
+    property string valueText: muted ? "Muted" : Format.percent(value)
     property string text: ""
 
     signal moved(value: real)

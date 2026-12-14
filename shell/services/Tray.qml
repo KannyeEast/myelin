@@ -4,6 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 
+import qs.lib
+
 // Status notifier items (KeePassXC, Nextcloud, …).
 // Each item has icon, title, status, tooltipTitle, tooltipDescription,
 // hasMenu, onlyMenu, menu, activate(), secondaryActivate(), scroll(). The
@@ -41,25 +43,18 @@ Singleton {
         return item.status === Status.NeedsAttention;
     }
 
-    // A tooltip text as plain text, its first line only (the tooltip's
-    // description may hold a little HTML)
-    function firstLine(text: string): string {
-        const plain = text.replace(/<br\s*\/?>|<\/p>|<\/div>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
-        return plain.split("\n").map(line => line.trim()).find(line => line !== "") ?? "";
-    }
-
     // The app's name: its title, else its tooltip's title, else its id
     function nameOf(item: var): string {
-        return item.title || firstLine(item.tooltipTitle) || item.id;
+        return item.title || Markup.firstLine(item.tooltipTitle) || item.id;
     }
 
     // The item's tooltip description; without one, a tooltip title that
     // says more than the app's name
     function detailOf(item: var): string {
-        const line = firstLine(item.tooltipDescription);
+        const line = Markup.firstLine(item.tooltipDescription);
         if (line !== "")
             return line;
-        const titleLine = firstLine(item.tooltipTitle);
+        const titleLine = Markup.firstLine(item.tooltipTitle);
         return titleLine !== nameOf(item) ? titleLine : "";
     }
 

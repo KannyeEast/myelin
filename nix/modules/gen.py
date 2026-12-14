@@ -19,6 +19,9 @@ either.
 This script writes the three files and checks the rules the module folders
 follow (the static part of the flake check modules-valid):
 
+- shell/lib/ (the small libraries every layer may use) imports only
+  QtQuick, QtQml, Quickshell and their submodules: no qs.* module, no
+  quoted path;
 - a module is a folder shell/modules/<name> with name [a-z][a-z0-9_]* and a
   Module.qml whose root object is a ModuleSpec with `name: "<name>"`;
 - a Module.qml imports only QtQuick, Quickshell and qs.registry (the settings
@@ -68,6 +71,8 @@ MAINS_OUT = os.path.join("generated", "Mains.qml")
 VIEWS = os.path.join("registry", "Views.qml")
 NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
 MANIFEST_IMPORTS = {"QtQuick", "Quickshell", "qs.registry"}
+# What shell/lib/ may import: Qt and Quickshell modules (and their submodules)
+LIB_IMPORTS = re.compile(r"(QtQuick|QtQml|Quickshell)(\.|\Z)")
 # `import X`, `import X 1.0`, `import X as Y`; `import "dir"`; JS `.import`
 IMPORT = re.compile(r'^[ \t]*\.?import[ \t]+(?:"([^"]*)"|([A-Za-z_][\w.]*))', re.M)
 # A string literal, double or single quoted, on one line
@@ -452,6 +457,16 @@ def scan(shell, deps_path, allow_path):
     for s, owners in sorted(singletons.items()):
         if len(owners) > 1:
             problem(problems, "modules", f"singleton {s} is in more than one module: {', '.join(owners)}")
+
+    # The libraries import only Qt and Quickshell
+    for file in qml_files(os.path.join(shell, "lib")):
+        rel = os.path.relpath(file, shell)
+        with open(file, encoding="utf-8") as f:
+            text = f.read()
+        for quoted, name in imports(text):
+            what = f'"{quoted}"' if quoted is not None else name
+            if quoted is not None or not LIB_IMPORTS.match(name):
+                problem(problems, rel, f"imports {what}; lib/ imports only QtQuick, QtQml, Quickshell and their submodules")
 
     # Who imports which module
     allow = read_allowlist(allow_path)

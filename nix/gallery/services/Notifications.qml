@@ -133,24 +133,6 @@ Singleton {
     }
 
     // Same as the real one
-    function plainText(markup: string): string {
-        const text = markup.replace(/<[^>]*>/g, "").replace(/&(#x[0-9a-f]+|#[0-9]+|amp|lt|gt|quot|apos);/gi, (m, c) => {
-            const named = {
-                amp: "&",
-                lt: "<",
-                gt: ">",
-                quot: "\"",
-                apos: "'"
-            };
-            if (c[0] !== "#")
-                return named[c.toLowerCase()];
-            const code = c[1] === "x" || c[1] === "X" ? parseInt(c.substring(2), 16) : parseInt(c.substring(1), 10);
-            return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
-        });
-        return text.replace(/\s+/g, " ").trim();
-    }
-
-    // Same as the real one
     function styledText(markup: string): string {
         return markup.replace(/<img\b[^>]*>/gi, "").replace(/\n/g, "<br>");
     }

@@ -3,6 +3,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
+import qs.lib
+
 // Gallery fixture for services/Tray.qml: the world's tray, plain objects
 // { id, title, icon, status ("passive", "active" or "attention"),
 // tooltipTitle, tooltipDescription, hasMenu, onlyMenu } (TrayItem takes var
@@ -56,21 +58,15 @@ Singleton {
         return item.status === "attention";
     }
 
-    // The same text rules as the real one
-    function firstLine(text: string): string {
-        const plain = text.replace(/<br\s*\/?>|<\/p>|<\/div>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
-        return plain.split("\n").map(line => line.trim()).find(line => line !== "") ?? "";
-    }
-
     function nameOf(item: var): string {
-        return item.title || firstLine(item.tooltipTitle) || item.id;
+        return item.title || Markup.firstLine(item.tooltipTitle) || item.id;
     }
 
     function detailOf(item: var): string {
-        const line = firstLine(item.tooltipDescription);
+        const line = Markup.firstLine(item.tooltipDescription);
         if (line !== "")
             return line;
-        const titleLine = firstLine(item.tooltipTitle);
+        const titleLine = Markup.firstLine(item.tooltipTitle);
         return titleLine !== nameOf(item) ? titleLine : "";
     }
 
