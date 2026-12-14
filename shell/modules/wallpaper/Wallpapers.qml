@@ -39,10 +39,18 @@ import qs.services
 //
 // Rotation, the login pick and the actions below wait until the file was read
 // and the folder listed (ready); earlier calls run then.
+//
+// The singleton also lives while the module is off (the picker's view, which
+// always exists, reads it); then it reads and writes no file and rotates
+// nothing. The state file is first read once the module is on.
 Singleton {
     id: root
 
     readonly property var config: Settings.wallpaper
+    // The module is on (wallpaper.enable)
+    readonly property bool moduleOn: Settings.moduleOn("wallpaper")
+    // The state file's folder and file are being made or were made
+    property bool prepared: false
 
     // What the package's Qt image plugins read (qtbase, qtsvg, qtimageformats,
     // kimageformats; each was test-loaded). Only these are listed and accepted.
@@ -348,7 +356,19 @@ Singleton {
         Qt.callLater(relist);
     }
     onDirChanged: checkDir()
-    Component.onCompleted: checkDir()
+    onModuleOnChanged: prepare()
+    Component.onCompleted: {
+        checkDir();
+        Qt.callLater(prepare);
+    }
+
+    // Once, when the module is on: the state file, then its first read
+    function prepare(): void {
+        if (!moduleOn || prepared)
+            return;
+        prepared = true;
+        prepareState.running = true;
+    }
 
     // One check at a time; a check that ends after the setting changed again
     // starts the next one
@@ -409,7 +429,8 @@ Singleton {
     // The folder 0700 and an empty file 600 where missing, before FileView
     // reads it (it would create both with the umask's modes on the first write)
     Process {
-        running: true
+        id: prepareState
+
         command: ["sh", "-c", 'umask 077; mkdir -p "$1" && { [ -e "$2" ] || : > "$2"; }', "sh", root.stateDir, root.statePath]
         onExited: code => {
             if (code !== 0)
@@ -429,7 +450,7 @@ Singleton {
     }
 
     Timer {
-        running: root.ready && root.config.rotate === "timed" && root.items.length > 1
+        running: root.moduleOn && root.ready && root.config.rotate === "timed" && root.items.length > 1
         repeat: true
         interval: root.config.interval * 60000
         onTriggered: root.rotate()
@@ -437,7 +458,7 @@ Singleton {
 
     // "login": a random image at the first start in this boot's session.
     // Exit 0: no marker for this boot yet (now written), 1: picked already.
-    readonly property bool loginRoll: ready && config.rotate === "login"
+    readonly property bool loginRoll: moduleOn && ready && config.rotate === "login"
 
     onLoginRollChanged: if (loginRoll)
         loginCheck.running = true

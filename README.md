@@ -708,7 +708,8 @@ never the content.
 Myelin draws the wallpaper itself, on every monitor (a background layer surface, namespace
 `myelin-wallpaper`, that takes no input), so swaybg (or swww, hyprpaper) goes: remove it from
 the compositor's startup. `wallpaper.enable: false` leaves the wallpaper to such a tool: it turns
-the wallpaper module off, the picker and the `wallpaper` IPC target with it. An `island.states`
+the wallpaper module off, the picker and the `wallpaper` IPC target with it, and nothing rotates
+or writes the picks (`wallpaper.json`, below) meanwhile. An `island.states`
 that leaves out `wallpaper` turns it off too, the wallpaper with it (see `island.states`).
 
 `myelin ipc call island open wallpaper` (or the dock's picture icon) opens the picker over the
@@ -1761,7 +1762,10 @@ and its `Main.qml` never loads. A gallery fixture of one of its files (a service
 copy of the shell uses it in place of that file (its world data and scenarios are in
 `nix/gallery/`). Then `nix run .#update-modules` and `nix run .#update-settings-docs` (its keys'
 reference). Removing a module: delete its folder, then the same two; a settings file's lists that
-name its panels only warn, its own keys are unknown keys (remove them too).
+name its panels only warn, its own keys are unknown keys (remove them too). Its manifest's `deps`
+entries that nothing else uses leave `packaging/deps.json` too, then `nix run .#update-deps` and
+`nix run .#update-packaging` (the flake check `packaging-current` fails on a QML module entry
+nothing imports).
 
 Adding a state: a module's panel or a core view. A module's panel is a `PanelSpec` in its
 manifest (`name`, `title`, `icon`, `group`, `order`, `view: Qt.resolvedUrl("XView.qml")`, a view

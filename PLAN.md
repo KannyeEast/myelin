@@ -823,7 +823,8 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 
 - A module (`shell/modules/wallpaper/`, on with `wallpaper.enable`): its `Main.qml` holds the windows, the
   Bus provider and the `wallpaper` IPC target, so with the module off nothing is drawn and the lock's
-  wallpaper background shows the ground colour.
+  wallpaper background shows the ground colour. `Wallpapers` outlives it (the picker's view reads it) but
+  gates itself on the module: no state file read or written, no rotation, no login pick while off.
 - Built: `Wallpapers.qml` lists `wallpaper.folder` with a FolderListModel (not recursive, watched;
   only the formats the package's Qt image plugins read: jpg, png, webp, bmp, gif, tiff, avif, jxl,
   heic/heif, svg, any case). Whether the folder exists is a `test -d` at start and on a change of the
