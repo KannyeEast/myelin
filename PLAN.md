@@ -531,15 +531,20 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 
 ## Network
 
-- Part 1 (built): NetworkManager through Quickshell.Networking (`modules/network/Network.qml`). Wired row when a wired
-  device exists; Wi-Fi on/off, a list scanned only while it is on screen, connect to saved, open and
+- Part 1 (built): NetworkManager through Quickshell.Networking (`modules/network/Network.qml`). Wired row above the
+  tabs when a wired device exists ("Connected · link speed", or "No cable" dimmed); Wi-Fi on/off, a list
+  scanned while the panel is open (Quickshell rescans every 10 s while its scanner is on), connect to saved, open and
   WPA/WPA2/WPA3-Personal networks (the key is saved with the new profile; a failed first attempt removes the
   profile it created), disconnect, forget. A saved network whose key changed asks for it again after a failed
-  connect. Wi-Fi and Bluetooth lists open one at a time and scroll, so the panel fits the fixed surface.
+  connect. Wi-Fi and Bluetooth are tabs, each only with its device, then the shown radio's switch; the
+  list scrolls, so the panel fits the fixed surface, and keeps its order while the pointer is on it. A row's
+  second line only when it says something (Saved, Enterprise, progress, a failure in red); under the pointer
+  Connect (and Forget for saved ones) as buttons, the connected row's Forget and Disconnect after a click.
 - Part 2 (built): the system's `nmcli` for what Quickshell can't create: **WPA/WPA2-Enterprise (802.1X)**
   and hidden networks (`Network.join()`). nmcli is not bundled: it must match the running NetworkManager, like
-  the systemd tools; without it the join entries are hidden. A new Enterprise network in the list, or "Other
-  network…" under it, opens a form in place of the list (the other rows step aside): SSID and security (Open,
+  the systemd tools; without it a new Enterprise network says "Needs nmcli for 802.1X" and the "Other network" form says
+  nmcli is missing. A new Enterprise network in the list, or the "Other network" button under it, opens a
+  form in place of the list (the Wired row steps aside): SSID and security (Open,
   Personal, Enterprise) for "Other network"; for Enterprise PEAP or TTLS, inner authentication (PEAP: MSCHAPv2,
   GTC; TTLS: PAP, MSCHAPv2, MSCHAP, CHAP), username, password, certificate (System by default, a CA file, or
   None with a "server not verified" hint), optional domain (`domain-suffix-match`) and anonymous identity. Like

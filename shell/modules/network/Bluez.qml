@@ -34,7 +34,6 @@ Singleton {
     // Connected, then paired, then the rest, each by name. Discovered devices
     // without a name of their own (name falls back to the address) left out.
     readonly property var devices: allDevices.filter(d => d.paired || d.deviceName !== "").sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name))
-    readonly property string connectedNames: devices.filter(d => d.connected).map(d => d.name).join(", ")
     // Discoverable: phones and the like find this machine while it is on
     readonly property bool visible: adapter ? adapter.discoverable : false
 

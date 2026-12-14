@@ -12,12 +12,17 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// Network: wired state, Wi-Fi and Bluetooth with their lists (radios only:
-// other connections are modules with their own panels). One list is open at a time and scrolls within
-// what is left of the panel's height, so the panel always fits the surface.
-// A Bluetooth pairing request opens the Bluetooth part and shows its prompt
-// under the list; with bluetooth.enable off the Bluetooth part is gone. Joining a new Enterprise or hidden network opens a form in
-// place of the Wi-Fi list, and the other rows step aside while it is open.
+// Network: a Wired row while there is a wired device, then Wi-Fi and
+// Bluetooth as tabs, each with its radio's switch and its list (radios
+// only: other connections are modules with their own panels). The list
+// scrolls within what is left of the panel's height, so the panel always
+// fits the surface, and keeps its order while the pointer is on it (a
+// re-sort waits until the pointer leaves). A tab shows only with its
+// device: no Bluetooth adapter (or bluetooth.enable off), no Bluetooth tab;
+// no Wi-Fi device, no Wi-Fi tab. A Bluetooth pairing request opens the
+// Bluetooth tab and shows its prompt under the list. Joining a new
+// Enterprise or hidden network opens a form in place of the Wi-Fi list,
+// and the Wired row steps aside while it is open.
 PanelView {
     id: root
 
@@ -33,25 +38,46 @@ PanelView {
         };
     }
 
-    // Which list is open: "wifi", "bluetooth" or ""
+    // The tab picked: "wifi" or "bluetooth"
     property string section: "wifi"
     // SSID the password row asks for; empty while it is closed
     property string passwordFor: ""
+    // The connected network whose buttons a click opened; "" for none
+    property string detailsFor: ""
 
     readonly property bool showWifi: Network.wifiDevice !== null
-    // The Bluetooth part (its row, list and pairing prompt) shows while
-    // bluetooth.enable; its row and list need an adapter
+    // The Bluetooth part (its tab and the pairing prompt) shows while
+    // bluetooth.enable; its tab needs an adapter
     readonly property bool bluetoothOn: Settings.isOn("bluetooth.enable")
     readonly property bool showBluetooth: bluetoothOn && Bluez.available
     readonly property bool pairOpen: bluetoothOn && Bluez.requestKind !== ""
-    readonly property bool wifiListOpen: showWifi && Network.wifiEnabled && section === "wifi"
-    // Without Wi-Fi, Bluetooth's list is the one open by default
-    readonly property bool btListOpen: showBluetooth && Bluez.enabled && (section === "bluetooth" || section === "wifi" && !showWifi)
+    // The tabs there are devices for, and the one shown: the picked one,
+    // else the only one
+    readonly property var tabs: [
+        {
+            id: "wifi",
+            label: "Wi-Fi",
+            icon: Icons.wifi,
+            shown: showWifi
+        },
+        {
+            id: "bluetooth",
+            label: "Bluetooth",
+            icon: Icons.bluetooth,
+            shown: showBluetooth
+        }
+    ].filter(t => t.shown)
+    readonly property string tab: showBluetooth && (section === "bluetooth" || !showWifi) ? "bluetooth" : showWifi ? "wifi" : ""
+    // Why a radio is blocked (Wi-Fi's hardware switch, BlueZ's rfkill state)
+    readonly property string blockedReason: "A hardware switch or rfkill turned it off"
+    readonly property bool wifiBlocked: !Network.wifiHardwareEnabled
+    readonly property bool wifiListOpen: tab === "wifi" && Network.wifiEnabled && !wifiBlocked
+    readonly property bool btListOpen: tab === "bluetooth" && Bluez.enabled
     readonly property bool passwordOpen: wifiListOpen && passwordFor !== ""
     // The pairing prompt asks for a code to type here
     readonly property bool codeOpen: answers.entry
 
-    // The join form: open, and for "Other network…" (hidden, SSID typed) or
+    // The join form: open, and for "Other network" (hidden, SSID typed) or
     // a scanned Enterprise network. Its values stay while the panel is
     // closed; Cancel and a successful join clear them.
     property bool joinOpen: false
@@ -89,15 +115,43 @@ PanelView {
     // Height for the open list: the panel's maximum less the rows shown
     // around it and one gap each
     readonly property real listRoom: {
-        const rows = [[wiredRow, Network.hasWired && !formOpen], [wifiRow, showWifi], [passwordRow, passwordOpen], [otherRow, otherRow.wanted], [btRow, showBluetooth && !formOpen], [pairRow, pairOpen]];
+        const rows = [[wired, wired.wanted], [header, header.wanted], [passwordRow, passwordOpen], [otherRow, otherRow.wanted], [btTools, btListOpen], [pairRow, pairOpen]];
         const used = rows.filter(r => r[1]).reduce((sum, r) => sum + r[0].implicitHeight + spacing, 0);
         return Theme.panelMaxHeight - 2 * padding - used;
+    }
+
+    // While the pointer is on the Wi-Fi list its rows keep the places they
+    // had when it came (new ones go last); the list re-sorts once it leaves
+    property bool orderHeld: false
+    property var heldOrder: []
+    readonly property var shownNetworks: orderHeld ? heldSort(Network.networks) : Network.networks
+
+    function holdOrder(held: bool): void {
+        if (held)
+            heldOrder = Network.networks.map(n => n.name);
+        orderHeld = held;
+    }
+
+    function heldSort(list: var): var {
+        const place = n => {
+            const i = heldOrder.indexOf(n.name);
+            return i < 0 ? heldOrder.length : i;
+        };
+        return list.map((n, i) => ({
+                    n: n,
+                    i: i
+                })).sort((a, b) => place(a.n) - place(b.n) || a.i - b.i).map(e => e.n);
     }
 
     // Network.signalBars (1..4) as Wi-Fi arcs: the dot alone, then one, two,
     // three arcs
     function barsPath(count: int): string {
         return [Icons.wifiZero, Icons.wifiLow, Icons.wifiHigh, Icons.wifi][Math.max(1, Math.min(4, count)) - 1];
+    }
+
+    // The connected network's buttons open and close with a click on it
+    function toggleDetails(name: string): void {
+        detailsFor = detailsFor === name ? "" : name;
     }
 
     function activate(n: var): void {
@@ -125,7 +179,7 @@ PanelView {
         passwordFor = "";
     }
 
-    // name: a scanned Enterprise network, or "" for "Other network…"
+    // name: a scanned Enterprise network, or "" for "Other network"
     function openJoin(name: string): void {
         closePassword();
         resetJoin();
@@ -253,7 +307,10 @@ PanelView {
 
     spacing: Theme.gapSmall
     wantsKeyboard: passwordOpen || codeOpen || formOpen
-    onActiveChanged: if (!active) closePassword()
+    onActiveChanged: if (!active) {
+        closePassword();
+        detailsFor = "";
+    }
     onWifiListOpenChanged: if (!wifiListOpen) closePassword()
     onCodeOpenChanged: {
         code.text = "";
@@ -262,11 +319,11 @@ PanelView {
     }
     Component.onCompleted: showRequest()
 
-    // Scan only while the list is on screen
+    // Scan while the panel is open, whichever tab or form shows
     Binding {
         target: Network
         property: "scanWanted"
-        value: root.active && root.wifiListOpen && !root.joinOpen
+        value: root.active
     }
 
     Connections {
@@ -290,37 +347,69 @@ PanelView {
         }
     }
 
-    ItemRow {
-        id: wiredRow
+    // The wired device, above the tabs; dimmed without a cable
+    ColumnLayout {
+        id: wired
 
-        visible: Network.hasWired && !root.formOpen
-        title: "Wired"
-        subtitle: Network.wiredConnected ? "Connected" : Network.wiredLink ? "Disconnected" : "No cable"
+        readonly property bool wanted: Network.hasWired && !root.formOpen
 
-        trailing: StatusDot {
-            color: Network.wiredConnected ? Theme.good : Theme.inkMuted
+        Layout.fillWidth: true
+        visible: wanted
+        spacing: root.spacing
+
+        ItemRow {
+            title: "Wired"
+            subtitle: Network.wiredConnected ? (Network.wiredSpeed > 0 ? "Connected · " + Format.bitrate(Network.wiredSpeed) : "Connected") : Network.wiredLink ? "Disconnected" : "No cable"
+            muted: !Network.wiredLink
+
+            lead: Icon {
+                path: Icons.ethernetPort
+                color: Network.wiredLink ? Theme.inkDim : Theme.inkMuted
+            }
+        }
+
+        Hairline {}
+    }
+
+    // The tabs, then the shown radio's switch
+    RowLayout {
+        id: header
+
+        readonly property bool wanted: root.tab !== ""
+        readonly property bool wifi: root.tab === "wifi"
+
+        Layout.fillWidth: true
+        visible: wanted
+        spacing: Theme.rowPadding
+
+        Segmented {
+            model: root.tabs.map(t => ({
+                        label: t.label,
+                        icon: t.icon
+                    }))
+            current: root.tabs.findIndex(t => t.id === root.tab)
+            onPicked: index => root.section = root.tabs[index].id
+        }
+
+        Item {
+            Layout.fillWidth: true
+        }
+
+        // Dimmed while the radio is blocked
+        Switch {
+            Layout.rightMargin: Theme.rowPadding
+            name: header.wifi ? "Wi-Fi" : "Bluetooth"
+            checked: header.wifi ? Network.wifiEnabled && !root.wifiBlocked : Bluez.enabled
+            enabled: header.wifi ? !root.wifiBlocked : !Bluez.blocked
+            onToggled: header.wifi ? Network.setWifi(!Network.wifiEnabled) : Bluez.setEnabled(!Bluez.enabled)
         }
     }
 
-    ItemRow {
-        id: wifiRow
-
-        visible: root.showWifi
-        title: "Wi-Fi"
-        subtitle: !Network.wifiHardwareEnabled ? "Off (hardware switch)" : !Network.wifiEnabled ? "Off" : Network.activeName || "Not connected"
-        onClicked: root.section = root.wifiListOpen ? "" : "wifi"
-
-        trailing: Switch {
-            name: "Wi-Fi"
-            checked: Network.wifiEnabled
-            enabled: Network.wifiHardwareEnabled
-            onToggled: Network.setWifi(!Network.wifiEnabled)
-        }
-    }
-
+    // Off, blocked, or nothing found yet
     EmptyState {
-        visible: root.wifiListOpen && !root.joinOpen && Network.networks.length === 0
-        text: "Scanning…"
+        visible: root.tab === "wifi" && !root.joinOpen && (!root.wifiListOpen || Network.networks.length === 0)
+        text: root.wifiBlocked ? "Wi-Fi is blocked" : !Network.wifiEnabled ? "Wi-Fi is off" : "Scanning…"
+        reason: root.wifiBlocked ? root.blockedReason : ""
     }
 
     ListView {
@@ -334,17 +423,25 @@ PanelView {
         boundsBehavior: Flickable.StopAtBounds
 
         model: ScriptModel {
-            values: Network.networks
+            values: root.shownNetworks
         }
 
         ScrollFade {
             flick: wifiList
         }
 
+        // Holds the order while the pointer is anywhere on the list (an
+        // ancestor of the rows: their own hover still works)
+        HoverHandler {
+            onHoveredChanged: root.holdOrder(hovered)
+        }
+
         delegate: ItemRow {
             id: net
 
             required property var modelData
+            readonly property bool open: modelData.connected && root.detailsFor === modelData.name
+            readonly property bool busy: Network.joining(modelData) || modelData.stateChanging
 
             width: wifiList.width
             // Unsupported (WEP, ...): dimmed, no clicks
@@ -352,7 +449,8 @@ PanelView {
             selected: modelData.connected
             title: modelData.name
             subtitle: Network.stateText(modelData)
-            onClicked: root.activate(modelData)
+            subtitleColor: Network.failed(modelData) ? Theme.bad : Theme.inkMuted
+            onClicked: modelData.connected ? root.toggleDetails(modelData.name) : root.activate(modelData)
 
             // Live strength over the unlit arcs (Lucide's partial Wi-Fi icons
             // lie on the full one)
@@ -379,16 +477,23 @@ PanelView {
                 color: Theme.inkMuted
             }
 
+            // Under the pointer: Forget (saved ones) and Connect; the
+            // connected row's Forget and Disconnect only once it is clicked
             actions: [
                 Button {
-                    visible: net.modelData.connected && !Network.joining(net.modelData)
-                    text: "Disconnect"
-                    onClicked: Network.disconnect(net.modelData)
-                },
-                Button {
-                    visible: net.modelData.known && !Network.joining(net.modelData)
+                    visible: net.modelData.known && !Network.joining(net.modelData) && (net.open || !net.modelData.connected)
                     text: "Forget"
                     onClicked: Network.forget(net.modelData)
+                },
+                Button {
+                    visible: !net.modelData.connected && !net.busy
+                    text: "Connect"
+                    onClicked: root.activate(net.modelData)
+                },
+                Button {
+                    visible: net.open && !net.busy
+                    text: "Disconnect"
+                    onClicked: Network.disconnect(net.modelData)
                 }
             ]
         }
@@ -437,15 +542,16 @@ PanelView {
         Hairline {}
     }
 
-    // A hidden network, or one not in the list (yet)
+    // A hidden network, or one not in the list (yet); a button, so it never
+    // looks like a network. Without nmcli its form says so.
     Button {
         id: otherRow
 
-        readonly property bool wanted: root.wifiListOpen && !root.joinOpen && Network.nmcliAvailable
+        readonly property bool wanted: root.wifiListOpen && !root.joinOpen
 
         visible: wanted
         icon: Icons.plus
-        text: "Other network…"
+        text: "Other network"
         onClicked: root.openJoin("")
     }
 
@@ -695,46 +801,11 @@ PanelView {
         }
     }
 
-    ItemRow {
-        id: btRow
-
-        visible: root.showBluetooth && !root.formOpen
-        title: "Bluetooth"
-        subtitle: Bluez.blocked ? "Blocked" : !Bluez.enabled ? "Off" : Bluez.connectedNames || "Not connected"
-        onClicked: root.section = root.btListOpen ? "" : "bluetooth"
-
-        trailing: [
-            // Discoverable for a while, so a phone can find this machine and
-            // pair from its side
-            Label {
-                visible: root.btListOpen
-                text: "Visible"
-                color: Theme.inkDim
-                font.pixelSize: Theme.smallFontSize
-            },
-            Switch {
-                visible: root.btListOpen
-                name: "Visible"
-                checked: Bluez.visible
-                onToggled: Bluez.setVisible(!Bluez.visible)
-            },
-            Button {
-                visible: root.btListOpen
-                text: Bluez.searching ? "Searching…" : "Search"
-                onClicked: Bluez.search()
-            },
-            Switch {
-                name: "Bluetooth"
-                checked: Bluez.enabled
-                enabled: !Bluez.blocked
-                onToggled: Bluez.setEnabled(!Bluez.enabled)
-            }
-        ]
-    }
-
+    // Off, blocked, or no devices
     EmptyState {
-        visible: root.btListOpen && Bluez.devices.length === 0
-        text: "No devices"
+        visible: root.tab === "bluetooth" && (!root.btListOpen || Bluez.devices.length === 0)
+        text: Bluez.blocked ? "Bluetooth is blocked" : !Bluez.enabled ? "Bluetooth is off" : "No devices"
+        reason: Bluez.blocked ? root.blockedReason : ""
     }
 
     ListView {
@@ -791,9 +862,40 @@ PanelView {
         }
     }
 
+    // Search, and Visible: discoverable for a while, so a phone can find
+    // this machine and pair from its side
+    RowLayout {
+        id: btTools
+
+        Layout.fillWidth: true
+        visible: root.btListOpen
+        spacing: Theme.rowPadding
+
+        Button {
+            text: Bluez.searching ? "Searching…" : "Search"
+            onClicked: Bluez.search()
+        }
+
+        Item {
+            Layout.fillWidth: true
+        }
+
+        Label {
+            text: "Visible"
+            color: Theme.inkDim
+            font.pixelSize: Theme.smallFontSize
+        }
+
+        Switch {
+            Layout.rightMargin: Theme.rowPadding
+            name: "Visible"
+            checked: Bluez.visible
+            onToggled: Bluez.setVisible(!Bluez.visible)
+        }
+    }
+
     // The open pairing request, outside the list like the password row (a
-    // re-sorted row can't take the field with it), and shown with the list
-    // closed too
+    // re-sorted row can't take the field with it), and shown on either tab
     ColumnLayout {
         id: pairRow
 

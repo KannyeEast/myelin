@@ -6,7 +6,7 @@ import qs.registry
 import "PairKinds.js" as PairKinds
 
 // The open Bluetooth pairing request (Bluez) as a peek source (Main.qml
-// makes one while the module is on). A request that can be answered with a
+// makes one while the module and bluetooth.enable are on). A request that can be answered with a
 // click peeks (PairingPeek) until it is answered, a code shown for typing at
 // most `cap` ms; a code to type here, or any request while the bar or a
 // panel is open, opens the network view instead.

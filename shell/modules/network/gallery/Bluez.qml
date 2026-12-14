@@ -35,7 +35,6 @@ Singleton {
                 state: d.state ?? "",
                 pairing: d.pairing ?? false
             })).sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name))
-    readonly property string connectedNames: devices.filter(d => d.connected).map(d => d.name).join(", ")
     readonly property bool visible: data.visible ?? false
     readonly property bool agentActive: true
 

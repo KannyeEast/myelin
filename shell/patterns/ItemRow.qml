@@ -8,7 +8,8 @@ import qs.widgets
 
 // A row in a panel list (an app, a network, a device, an entry): `lead` (an
 // icon or picture; Theme.rowIconSize keeps the row one line high),
-// `title`, `subtitle` (makes it a two-line row), `tag` (small items right
+// `title`, `subtitle` (makes it a two-line row; `subtitleColor` inkMuted,
+// Theme.bad for a failure), `tag` (small items right
 // after the title, e.g. a lock), `detail` (a muted text on the right, e.g.
 // an app's generic name), `trailing` (values and marks on the right) and
 // `actions` (buttons). The actions show only while the pointer is on the
@@ -31,7 +32,7 @@ import qs.widgets
 // click emits `clicked`, a right or middle click `secondaryClicked` with
 // its button; a click on a control in the row is the control's own
 // (controls grab the press). `muted` dims the title (a result still
-// pending); `ink` is the colour for a glyph in the lead (accentInk, dimmed
+// pending, a port without a cable); `ink` is the colour for a glyph in the lead (accentInk, dimmed
 // with the title). `mono` sets the title in the mono font (a command, a
 // calculation). Disabled: dimmed, no clicks.
 //
@@ -42,6 +43,7 @@ Rectangle {
 
     property string title: ""
     property string subtitle: ""
+    property color subtitleColor: Theme.inkMuted
     property string detail: ""
     property var titleMatches: []
     property var subtitleMatches: []
@@ -258,7 +260,7 @@ Rectangle {
                 text: root.subtitleMatches.length > 0 ? root.marked(root.subtitle, root.subtitleMatches) : root.subtitle
                 textFormat: root.subtitleMatches.length > 0 ? Text.StyledText : Text.PlainText
                 // Under a picture it is the picture's caption
-                color: mediaBox.visible ? Theme.inkDim : Theme.inkMuted
+                color: mediaBox.visible ? Theme.inkDim : root.subtitleColor
                 font.pixelSize: Theme.smallFontSize
             }
         }

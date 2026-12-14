@@ -254,7 +254,7 @@ focus where it went. Off with `island.restoreFocus: false` (the focus stays on t
 A fullscreen window (a video, a game) on the island's monitor hides the rest notch: nothing to see,
 hovering the top edge opens nothing. Peeks over it follow `peek.fullscreen` (see Peeks; a
 Bluetooth pairing request peeks like a critical notification), and a keybind or a pairing request
-that needs a code typed (when the network module is on) opens the island as usual; once closed it is hidden again. A side monitor's notch hides the same way.
+that needs a code typed (when the network module and `bluetooth.enable` are on) opens the island as usual; once closed it is hidden again. A side monitor's notch hides the same way.
 On niri this follows the window that last had the focus on that monitor: a floating window focused
 over the fullscreen one shows the notch, and windowed fullscreen (`toggle-windowed-fullscreen`)
 counts as fullscreen. Off with `island.fullscreen.hide: false`.

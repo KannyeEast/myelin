@@ -11,7 +11,7 @@ import qs.services
 // the security as a word. Nothing connects.
 //
 // world.network: { wifi (a Wi-Fi device), enabled, hardware, wired: null |
-// { link, connected }, online, limited, nmcli, failed (name of the last
+// { link, connected, speed (Mb/s) }, online, limited, nmcli, failed (name of the last
 // failed network), joinBusy, joinName, joinError, networks: [{ name, signal
 // (0..1), security ("open", "owe", "wpa", "wpa2", "sae", "eap", "wep"), known,
 // connected, state ("", "connecting", "disconnecting") }] }
@@ -59,6 +59,7 @@ Singleton {
     readonly property bool hasWired: (data.wired ?? null) !== null
     readonly property bool wiredLink: hasWired && (data.wired.link ?? false)
     readonly property bool wiredConnected: hasWired && (data.wired.connected ?? false) && wiredLink
+    readonly property int wiredSpeed: hasWired ? data.wired.speed ?? 0 : 0
     readonly property bool online: data.online ?? true
     readonly property bool limited: data.limited ?? false
 
@@ -116,6 +117,10 @@ Singleton {
         return encodeURIComponent(text).replace(/%[0-9A-F]{2}/g, "x").length;
     }
 
+    function failed(n: var): bool {
+        return failedName === n.name && !joining(n) && !n.connected && !n.stateChanging;
+    }
+
     function stateText(n: var): string {
         if (joining(n))
             return "Joining…";
@@ -125,21 +130,15 @@ Singleton {
             return "Connecting…";
         if (n.state === "disconnecting")
             return "Disconnecting…";
-        if (failedName === n.name)
+        if (failed(n))
             return takesKey(n) ? "Wrong password?" : "Failed";
-        if (!supported(n))
-            return enterprise(n) ? "802.1X: needs nmcli" : "Not supported";
         if (n.known)
             return "Saved";
         if (enterprise(n))
-            return "802.1X";
-        if (n.security === "sae")
-            return "WPA3";
-        if (n.security === "wpa2")
-            return "WPA2";
-        if (n.security === "wpa")
-            return "WPA";
-        return "Open";
+            return nmcliAvailable ? "Enterprise" : "Needs nmcli for 802.1X";
+        if (n.security === "wep")
+            return "WEP · unsupported";
+        return supported(n) ? "" : "Unsupported";
     }
 
     function networkByName(name: string): var {

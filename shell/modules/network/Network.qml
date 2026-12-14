@@ -42,8 +42,8 @@ Singleton {
     // Wi-Fi
     readonly property bool wifiEnabled: Networking.wifiEnabled
     readonly property bool wifiHardwareEnabled: Networking.wifiHardwareEnabled
-    // Set by the view while its Wi-Fi list is on screen. Scanning without it
-    // shows only saved and active networks.
+    // Set by the view while it is open. Scanning without it shows only saved
+    // and active networks.
     property bool scanWanted: false
     // Sorted by keys that rarely change (connected, saved, signal in 4 steps,
     // name), so rows don't jump on every signal update. Hidden SSIDs left out.
@@ -78,6 +78,8 @@ Singleton {
     readonly property bool hasWired: wiredDevice !== null
     readonly property bool wiredLink: wiredDevice ? wiredDevice.hasLink : false
     readonly property bool wiredConnected: wiredDevice ? wiredDevice.connected && wiredDevice.hasLink : false
+    // The link's speed in Mb/s; 0 while unknown
+    readonly property int wiredSpeed: wiredDevice ? wiredDevice.linkSpeed : 0
 
     // Connectivity is Unknown while NetworkManager's check is off: then any
     // connected device counts as online
@@ -186,6 +188,14 @@ Singleton {
         return encodeURIComponent(text).replace(/%[0-9A-F]{2}/g, "x").length;
     }
 
+    // The last attempt on it failed, and nothing newer is under way
+    function failed(n: var): bool {
+        return failedName === n.name && !joining(n) && !n.connected && !n.stateChanging;
+    }
+
+    // A row's second line: progress, a failure, or what the network needs
+    // from the user; "" when it has nothing to say (a new open or Personal
+    // network: the lock already tells them apart)
     function stateText(n: var): string {
         if (joining(n))
             return "Joining…";
@@ -195,21 +205,15 @@ Singleton {
             return "Connecting…";
         if (n.state === ConnectionState.Disconnecting)
             return "Disconnecting…";
-        if (failedName === n.name)
+        if (failed(n))
             return takesKey(n) ? "Wrong password?" : "Failed";
-        if (!supported(n))
-            return enterprise(n) ? "802.1X: needs nmcli" : "Not supported";
         if (n.known)
             return "Saved";
         if (enterprise(n))
-            return "802.1X";
-        if (n.security === WifiSecurityType.Sae)
-            return "WPA3";
-        if (n.security === WifiSecurityType.Wpa2Psk)
-            return "WPA2";
-        if (n.security === WifiSecurityType.WpaPsk)
-            return "WPA";
-        return "Open";
+            return nmcliAvailable ? "Enterprise" : "Needs nmcli for 802.1X";
+        if (n.security === WifiSecurityType.StaticWep || n.security === WifiSecurityType.DynamicWep)
+            return "WEP · unsupported";
+        return supported(n) ? "" : "Unsupported";
     }
 
     // Takes var: the linter can't resolve the type of a typed network's state
