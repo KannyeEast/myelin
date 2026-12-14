@@ -265,6 +265,11 @@ primary() {
     mktmp "$2"
     fetch "$1" && [ "$bytes" -le "$cap" ] || exit 1
     wl-copy --primary --type "$1" <"$tmp" || exit 3
+    # ... nor stays there when it landed between that check and the fetch
+    if wl-paste --list-types 2>/dev/null | grep -qx x-kde-passwordManagerHint; then
+        wl-copy --primary --clear
+        exit 1
+    fi
 }
 
 # Fails when <db> didn't take $tmp: its newest entry is the one from before
