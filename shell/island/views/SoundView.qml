@@ -17,6 +17,11 @@ import qs.theme
 PanelView {
     id: root
 
+    // The dock's speaker: struck out while muted
+    dockLive: ({
+            path: Audio.muted ? Icons.volumeX : Icons.volume2
+        })
+
     readonly property bool showSinks: Audio.sinks.length > 1
     readonly property bool showApps: Audio.readyStreams.length > 0
     // Not `brightness.visible`: that reads false while the view itself is

@@ -3,65 +3,23 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import qs.registry
-import qs.services
 import qs.theme
 
 // Icons in the lip of the island under the bar, one per state, in the
 // sections of dock.sections (Settings.dockSections) with a divider between
 // two sections. A panel opens below it, so the icons stay put whatever state
-// is open. A state that is off (island.states, vpn.enable, server.enable)
-// has no icon, nor media without a player under dock.media "auto"
-// (IslandState.docked); a section left without icons drops with its divider.
-// Each icon is its view's registry icon (shell/registry/Views.qml) unless
-// `live` shows its state. With a panel open, scrolling over the dock steps
-// to the previous or next panel in the dock's order.
+// is open. A state that is off (island.states, vpn.enable, server.enable,
+// a module's <module>.enable) has no icon, nor one whose view says it isn't
+// docked (PanelView.docked: media without a player under dock.media "auto");
+// a section left without icons drops with its divider. Each icon is its
+// view's registry icon (shell/registry/Views.qml) unless the view's dockLive
+// shows its state. With a panel open, scrolling over the dock steps to the
+// previous or next panel in the dock's order.
 Item {
     id: root
 
-    // The icons that show a state, by view id: a path, color, count or
-    // pulses in place of the registry icon, the dim ink and no count.
-    // Sound: struck out while muted. Network: Wi-Fi arcs while on Wi-Fi, a
-    // port on wired only, struck-out arcs offline (muted, not red); red when
-    // NetworkManager sees limited access or a portal. VPN: green while
-    // connected. Server: red while unreachable. Notifications: the unread
-    // count (dock.badges), pulsing once when one arrives while the bar or a
-    // panel is open.
-    readonly property var live: {
-        const wifi = Network.activeName !== "";
-        const connected = wifi || Network.wiredConnected || Network.online;
-        return {
-            sound: {
-                path: Audio.muted ? Icons.volumeX : Icons.volume2
-            },
-            network: {
-                path: !wifi && Network.wiredConnected ? Icons.ethernetPort : connected ? Icons.wifi : Icons.wifiOff,
-                color: Network.limited ? Theme.bad : connected ? Theme.inkDim : Theme.inkMuted
-            },
-            vpn: {
-                color: Vpn.connected ? Theme.good : Theme.inkMuted
-            },
-            server: {
-                color: Server.reachable ? Theme.inkDim : Theme.bad
-            },
-            notifications: {
-                count: Settings.dock.badges ? Notifications.unread : 0,
-                pulses: root.pulses
-            }
-        };
-    }
-
-    // Notifications that arrived while the bar or a panel was open (the
-    // bell's badge pulses for each)
-    property int pulses: 0
-
-    Connections {
-        target: Notifications
-
-        function onArrived(): void {
-            if (IslandState.rank(IslandState.mode) >= 2)
-                root.pulses++;
-        }
-    }
+    // The panel views by registry id (IslandBody.panels): their dockLive
+    required property var panels
 
     // Wheel deltas summed towards one notch (120, QWheelEvent's unit for one
     // step of a mouse wheel; a touchpad sends many small ones)
@@ -159,7 +117,7 @@ Item {
                             id: item
 
                             required property string modelData
-                            readonly property var shows: root.live[modelData] ?? {}
+                            readonly property var shows: root.panels[modelData]?.dockLive ?? {}
 
                             mode: modelData
                             title: Views.byId(modelData)?.title ?? modelData

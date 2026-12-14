@@ -19,6 +19,24 @@ import qs.widgets
 PanelView {
     id: root
 
+    // The dock's bell: the unread count (dock.badges), pulsing once for each
+    // notification that arrives while the bar or a panel is open
+    dockLive: ({
+            count: Settings.dock.badges ? Notifications.unread : 0,
+            pulses: root.pulses
+        })
+    // Notifications that arrived while the bar or a panel was open
+    property int pulses: 0
+
+    Connections {
+        target: Notifications
+
+        function onArrived(): void {
+            if (IslandState.rank(IslandState.mode) >= 2)
+                root.pulses++;
+        }
+    }
+
     // Groups opened to show all their entries, by app key
     property var openGroups: ({})
 

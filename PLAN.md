@@ -46,8 +46,11 @@ decided.
   `shell/registry/`) declares what it brings; adding or deleting the folder adds or removes the feature.
   Quickshell only makes a folder importable when a file it scans imports it, so `nix/modules/gen.py`
   (plain python3) writes the one list that does, `shell/generated/Modules.qml`: committed, rewritten by
-  `nix run .#update-modules` and by the package build, checked by `modules-current`. Only that file
-  imports modules: the registry, the island, the lock screen, the services and `shell.qml` never do, a
+  `nix run .#update-modules` and by the package build, checked by `modules-current`. It also writes
+  `shell/generated/Panels.qml`, a typed instance of each module panel's view that IslandBody places
+  (never a singleton: Qt compiles every singleton of a folder it imports, and Settings imports
+  `qs.generated`). Only these two files import modules: the registry, the island, the lock screen,
+  the services and `shell.qml` never do, a
   module imports another only when its manifest `needs` it, and a manifest imports only QtQuick,
   Quickshell and `qs.registry`, so the settings check loads it without the module's services
   (`modules-valid`). Modules are built and shipped with the shell; nothing is loaded from outside it.
@@ -191,9 +194,14 @@ decided.
   `dock.sections` and `dock.items` come from it; its `groups` are the default dock's sections, in the
   design's order (find, connect, listen, look, system: the dock order changed with it, wallpaper and
   media moved; owner 2026-12-12). A view with group `""` is in no default section (the tray list: a user
-  can still dock it), one with enable `""` is always on. It imports only QtQuick and Quickshell (Settings
-  reads it, also in the Nix settings check). A view not yet moved into a module is a static instance in
-  IslandBody, found by its `viewId`.
+  can still dock it), one with enable `""` is always on. The modules' panels (`ModuleSpec.panels`) join
+  the core's views, on with their module (`<module>.enable`), sorted by group, `order`, then as listed; a
+  panel whose id is taken, whose group is unknown or that has no title or icon is left out with an
+  `island:` warning. It imports only QtQuick, Quickshell and `qs.generated` (Settings reads it, also in
+  the Nix settings check). A core view not yet moved into a module is a static instance in IslandBody;
+  a module's panel is an instance in `generated/Panels.qml`; IslandBody finds both by `viewId` (the
+  first view of an id wins). What a dock icon shows of its state (`dockLive`) and whether a view has one
+  (`docked`) are properties of the view (`PanelView`).
 - **Sizes by kind (design v2 "Units").** `Theme.unit` is `fonts.size` (12): sizes that hold text are
   multiples of it (bar 3u, dock item 1.85u, rows, panel width 40u..50u, peeks). Radii, gaps, borders and
   insets are logical px (radii times `island.radius`). Limits are fractions of the island's output, which

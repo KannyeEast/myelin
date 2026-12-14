@@ -141,11 +141,17 @@ Singleton {
         return view.enable === "island.states" ? Settings.islandStates.includes(m) : Settings.valueAt(view.enable) === true;
     }
 
-    // A state that is on has its dock icon, except media under dock.media
-    // "auto" while no player exists; the open media panel keeps its icon.
-    // Only the icon: the state still opens by keybind or IPC.
+    // The island (its IslandBody sets this; there is one, on the main
+    // output): the panel views, by registry id. Qt sets it back to null
+    // when that island is destroyed; a newer one (another main output) has
+    // set itself by then or does so when it completes.
+    property IslandBody body: null
+
+    // A state that is on has its dock icon unless its view says otherwise
+    // (PanelView.docked, e.g. media under dock.media "auto" while no player
+    // exists). Only the icon: the state still opens by keybind or IPC.
     function docked(m: string): bool {
-        return m !== "media" || Settings.dock.media === "always" || Media.available || mode === "media";
+        return body?.panels[m]?.docked ?? true;
     }
 
     // The setting that turns a state on, for warnings

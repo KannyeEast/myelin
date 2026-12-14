@@ -11,6 +11,11 @@ import qs.widgets
 
 // Server: read-only server status. Restart/reboot buttons are a separate decision.
 PanelView {
+    // The dock's server: red while unreachable
+    dockLive: ({
+            color: Server.reachable ? Theme.inkDim : Theme.bad
+        })
+
     RowLayout {
         Layout.fillWidth: true
         Layout.leftMargin: Theme.gap

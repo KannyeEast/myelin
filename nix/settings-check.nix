@@ -1,7 +1,7 @@
 # The settings file the Nix modules write (programs.myelin.settings), checked
 # at build time by myelin's own Settings.qml: the package's quickshell runs
 # offscreen with only that singleton, the registry it reads its keys from
-# (registry/, generated/ and each module's manifest, laid out by
+# (registry/, generated/Modules.qml and each module's manifest, laid out by
 # nix/settings-check/config.sh) and nix/settings-check/shell.qml, which writes
 # Settings.problems() and Settings.warnings() of the file. An unknown key or
 # a bad value fails the build with the problems listed, and so does a module

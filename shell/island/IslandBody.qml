@@ -1,5 +1,6 @@
 import QtQuick
 
+import qs.generated
 import qs.registry
 import qs.theme
 import qs.island.views
@@ -22,6 +23,11 @@ import qs.island.views
 // same change update: never bind a duration to the mode, the header or the
 // panel here, only to IslandState.motion.
 //
+// The panel views: the core's, static instances here, and the modules'
+// panels (generated/Panels.qml), each found by its registry id (viewId).
+// IslandState reads this island through IslandState.body (a view's
+// `docked`).
+//
 // The root is the island's focus scope: it holds the keyboard focus whenever
 // no text field does (also after a focused field hides), and Escape that no
 // field took closes the island. Ctrl+Tab and Ctrl+Shift+Tab, which fields
@@ -31,13 +37,17 @@ FocusScope {
 
     required property string output
 
-    // The panel views by their registry id (viewId)
+    // The panel views by their registry id (viewId): the core's, then the
+    // modules'; the first view of an id wins (a module's panel never takes
+    // a core view's place)
     readonly property var panels: {
         const map = {};
-        for (const child of panelViews.children) {
-            const view = child as PanelView;
-            if (view)
-                map[view.viewId] = view;
+        for (const list of [panelViews.children, modulePanels.children]) {
+            for (const child of list) {
+                const view = child as PanelView;
+                if (view && !(view.viewId in map))
+                    map[view.viewId] = view;
+            }
         }
         return map;
     }
@@ -87,7 +97,7 @@ FocusScope {
     }
 
     // A registry entry without a view opens only the bar; a view without an
-    // entry never opens
+    // entry never opens; an icon that is no Icons name shows nothing
     Component.onCompleted: {
         for (const id of Views.ids) {
             if (!(id in panels))
@@ -97,8 +107,12 @@ FocusScope {
             if (!Views.ids.includes(id))
                 console.warn(`island: the view ${id} has no entry in shell/registry/Views.qml`);
         }
+        for (const v of Views.all) {
+            if (typeof Icons[v.icon] !== "string")
+                console.warn(`island: the view ${v.id}'s icon ${v.icon} is no name in theme/Icons.qml`);
+        }
+        IslandState.body = root;
     }
-
     // Hidden at rest over a fullscreen window: the notch fades out; a peek or
     // an opened state fades it back in while the shape morphs
     opacity: IslandState.hidden ? 0 : 1
@@ -222,6 +236,7 @@ FocusScope {
         Dock {
             id: dock
 
+            panels: root.panels
             x: root.dockX - dockBand.x
             y: Theme.dockMargin
             opacity: root.header === bar ? 1 : 0
@@ -307,6 +322,10 @@ FocusScope {
                 id: tray
                 viewId: "tray"
                 active: root.panel === tray
+            }
+            Panels {
+                id: modulePanels
+                current: root.panel
             }
         }
     }

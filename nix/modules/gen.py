@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
-"""The shell's module list: shell/generated/Modules.qml, from shell/modules/*/Module.qml.
+"""The shell's module list and module panels: shell/generated/Modules.qml and
+shell/generated/Panels.qml, from shell/modules/*/Module.qml.
 
 Quickshell makes a folder an importable module (qs.modules.<name>, its
 singletons, hot reload) only when some scanned file imports it, so the modules
-are listed in one generated file that imports each. This script writes that
-file and checks the rules the module folders follow (the static part of the
-flake check modules-valid):
+are listed in one generated file that imports each: Modules.qml, a singleton
+holding every manifest. Panels.qml holds a typed instance of each module
+panel's view (`M_<module>.<View> { viewId }`, from the PanelSpec's `name` and
+`view`), which IslandBody places next to the core's views. Panels.qml must
+never be a singleton: Qt compiles every singleton of a folder it imports, so
+Settings (which imports generated/) would compile every module's views, also
+in the settings check, which has only Modules.qml of generated/.
+
+This script writes both files and checks the rules the module folders follow
+(the static part of the flake check modules-valid):
 
 - a module is a folder shell/modules/<name> with name [a-z][a-z0-9_]* and a
   Module.qml whose root object is a ModuleSpec with `name: "<name>"`;
@@ -14,6 +22,10 @@ flake check modules-valid):
 - a module imports another module only if its manifest lists it in `needs`;
 - `deps` names entries of the dependency table (packaging/deps.json);
 - no two modules have a singleton of the same name;
+- a panel (PanelSpec) has a string literal `name`, no core view's id or
+  mode (registry/Views.qml: `id:` literals and `fixed`) and no other panel's, and `view:
+  Qt.resolvedUrl("<Name>.qml")` (a string literal) of a file beside the
+  manifest;
 - only shell/generated/ imports qs.modules.*: every other file outside
   shell/modules/ is refused, except the lines of the allowlist
   (coupled.txt beside this script: `<path in shell/> qs.modules.<name>`),
@@ -22,9 +34,9 @@ flake check modules-valid):
 Plain python3, no other inputs: any packaging can run it.
 
 Usage:
-  gen.py [--deps FILE] [--allow FILE] SHELL           check, then write the list
+  gen.py [--deps FILE] [--allow FILE] SHELL           check, then write both files
   gen.py --valid [--deps FILE] [--allow FILE] SHELL   only check
-  gen.py --current SHELL                              is the written list current?
+  gen.py --current SHELL                              are the written files current?
 """
 
 import argparse
@@ -36,6 +48,8 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join("generated", "Modules.qml")
+PANELS_OUT = os.path.join("generated", "Panels.qml")
+VIEWS = os.path.join("registry", "Views.qml")
 NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
 MANIFEST_IMPORTS = {"QtQuick", "Quickshell", "qs.registry"}
 # `import X`, `import X 1.0`, `import X as Y`; `import "dir"`; JS `.import`
@@ -94,15 +108,11 @@ def registry_alias(text):
     return m.group(1) if m else None
 
 
-def top_level(text):
-    """The root object's type and its own text (nested objects left out), as
-    (stripped, original) at the same positions."""
-    code = strip(text)
-    m = re.search(r"^\s*([A-Z][\w.]*)\s*\{", code, re.M)
-    if not m:
-        return None, ("", "")
+def own_text(code, text, brace):
+    """The own text of the object whose body opens at `brace` (nested objects
+    left out), as (stripped, original) at the same positions."""
     depth, keep = 0, []
-    for i in range(m.end() - 1, len(code)):
+    for i in range(brace, len(code)):
         c = code[i]
         if c == "{":
             depth += 1
@@ -112,7 +122,17 @@ def top_level(text):
                 break
         elif depth == 1:
             keep.append(i)
-    return m.group(1), ("".join(code[i] for i in keep), "".join(text[i] for i in keep))
+    return "".join(code[i] for i in keep), "".join(text[i] for i in keep)
+
+
+def top_level(text):
+    """The root object's type and its own text (nested objects left out), as
+    (stripped, original) at the same positions."""
+    code = strip(text)
+    m = re.search(r"^\s*([A-Z][\w.]*)\s*\{", code, re.M)
+    if not m:
+        return None, ("", "")
+    return m.group(1), own_text(code, text, m.end() - 1)
 
 
 def strings_of(own, prop):
@@ -129,6 +149,77 @@ def strings_of(own, prop):
         text[base + q.start() + 1 : base + q.end() - 1]
         for q in re.finditer(r'"[^"\n]*"|\'[^\'\n]*\'', code[base : m.end(1)])
     ]
+
+
+def literal_at(own, pattern):
+    """The string literal that `pattern`'s group 1 matches (quotes included)
+    in an own text, without its quotes; None when it doesn't match."""
+    code, text = own
+    m = re.search(pattern, code)
+    return None if not m else text[m.start(1) + 1 : m.end(1) - 1]
+
+
+def panel_specs(text):
+    """The PanelSpec objects of a manifest (also under the registry's
+    qualifier), each its own text, in the order written."""
+    code = strip(text)
+    alias = registry_alias(text)
+    names = "PanelSpec" if not alias else f"(?:{re.escape(alias)}\\.)?PanelSpec"
+    return [own_text(code, text, m.end() - 1) for m in re.finditer(r"(?<![\w.])" + names + r"\s*\{", code)]
+
+
+def core_ids(shell):
+    """The ids no module panel may take: the core views' `id: "<id>"`
+    literals and the modes in `fixed: [...]` of registry/Views.qml."""
+    try:
+        with open(os.path.join(shell, VIEWS), encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return []
+    code = strip(text)
+    quoted = r"(\"[^\"\n]*\"|'[^'\n]*')"
+    ids = [text[m.start(1) + 1 : m.end(1) - 1] for m in re.finditer(r"\bid\s*:\s*" + quoted, code)]
+    fixed = re.search(r"\bfixed\s*:\s*\[([^\]]*)\]", code)
+    if fixed:
+        at = fixed.start(1)
+        ids += [text[at + m.start(1) + 1 : at + m.end(1) - 1] for m in re.finditer(quoted, fixed.group(1))]
+    return ids
+
+
+def panels_of(shell, modules, manifests):
+    """Every module panel as (module, name, view type), in folder order and
+    then as written, and the problems of the panels."""
+    problems, panels, owners = [], [], {}
+    core = core_ids(shell)
+    quoted = r"(\"[^\"\n]*\"|'[^'\n]*')"
+    for m in modules:
+        rel = f"modules/{m}/Module.qml"
+        for own in panel_specs(manifests[m]):
+            name = literal_at(own, r"\bname\s*:\s*" + quoted)
+            if name is None:
+                problem(problems, rel, 'a panel has no name: "<id>" (a string literal)')
+                continue
+            owners.setdefault(name, []).append(m)
+            if name in core:
+                problem(problems, rel, f"panel {name}: {name} is a core view's id or a mode (registry/Views.qml)")
+            view = literal_at(own, r"\bview\s*:\s*Qt\.resolvedUrl\(\s*" + quoted + r"\s*\)")
+            if view is None:
+                if re.search(r"\bview\s*:", own[0]):
+                    problem(problems, rel, f'panel {name}: its view is no Qt.resolvedUrl("<Name>.qml") of a string literal')
+                else:
+                    problem(problems, rel, f'panel {name} has no view: Qt.resolvedUrl("<Name>.qml")')
+            elif not re.match(r"[A-Z]\w*\.qml\Z", view):
+                problem(problems, rel, f'panel {name}: its view "{view}" is no <Name>.qml beside the manifest (a type name)')
+            elif not os.path.isfile(os.path.join(shell, "modules", m, view)):
+                problem(problems, rel, f"panel {name}: its view {view} doesn't exist")
+            else:
+                panels.append((m, name, view[:-4]))
+    for name, where in sorted(owners.items()):
+        if len(set(where)) > 1:
+            problem(problems, "modules", f"panel {name} is in more than one module: {', '.join(sorted(set(where)))}")
+        elif len(where) > 1:
+            problem(problems, f"modules/{where[0]}/Module.qml", f"panel {name} is declared more than once")
+    return panels, problems
 
 
 def qml_files(root):
@@ -196,13 +287,11 @@ def list_modules(shell):
 
 
 def scan(shell, deps_path, allow_path):
-    """The modules (sorted folder names with a Module.qml) and the problems."""
+    """The modules (sorted folder names with a Module.qml), their panels
+    (panels_of) and the problems."""
     mods_dir = os.path.join(shell, "modules")
     modules, problems = list_modules(shell)
-    manifests = {}
-    for m in modules:
-        with open(os.path.join(mods_dir, m, "Module.qml"), encoding="utf-8") as f:
-            manifests[m] = f.read()
+    manifests = read_manifests(shell, modules)
 
     try:
         known_deps = read_deps(deps_path)
@@ -277,7 +366,17 @@ def scan(shell, deps_path, allow_path):
         if n not in used:
             problem(problems, f"{os.path.basename(allow_path)}:{n}", f"{path} no longer imports {what}: remove the entry")
 
-    return modules, problems
+    panels, panel_problems = panels_of(shell, modules, manifests)
+    problems += panel_problems
+    return modules, panels, problems
+
+
+def read_manifests(shell, modules):
+    manifests = {}
+    for m in modules:
+        with open(os.path.join(shell, "modules", m, "Module.qml"), encoding="utf-8") as f:
+            manifests[m] = f.read()
+    return manifests
 
 
 def render(modules):
@@ -309,6 +408,47 @@ def render(modules):
     return "\n".join(lines) + "\n"
 
 
+def render_panels(panels):
+    lines = [
+        "// Generated by nix/modules/gen.py from shell/modules/*/Module.qml; do not",
+        "// edit. After adding or removing a module: nix run .#update-modules (or",
+        "// python3 nix/modules/gen.py shell).",
+        "import QtQuick",
+        "",
+    ]
+    mods = []
+    for m, _, _ in panels:
+        if m not in mods:
+            mods.append(m)
+    lines += [f"import qs.modules.{m} as M_{m}" for m in mods]
+    if mods:
+        lines.append("")
+    lines += [
+        "// Every module panel's view, by its registry id (PanelSpec.name), in",
+        "// IslandBody's panel frame next to the core's views. Not a singleton:",
+        "// Settings imports this folder, and Qt compiles every singleton of a",
+        "// folder it imports.",
+        "Item {",
+        "    id: root",
+        "",
+        "    // The open panel (IslandBody's): a view is active while it is that one",
+        "    property Item current: null",
+        "",
+        "    anchors.fill: parent",
+    ]
+    for i, (m, name, view) in enumerate(panels):
+        lines += [
+            "",
+            f"    M_{m}.{view} {{",
+            f"        id: v{i}",
+            f"        viewId: {json.dumps(name)}",
+            f"        active: root.current === v{i}",
+            "    }",
+        ]
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
 def write_atomic(path, text):
     """Writes through a temp file in the same folder and a rename, so a
     running shell's hot reload never reads half a file; an unchanged file is
@@ -321,7 +461,8 @@ def write_atomic(path, text):
         pass
     folder = os.path.dirname(path)
     os.makedirs(folder, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix=".Modules.", suffix=".tmp", dir=folder)
+    base = os.path.splitext(os.path.basename(path))[0]
+    fd, tmp = tempfile.mkstemp(prefix=f".{base}.", suffix=".tmp", dir=folder)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
@@ -343,28 +484,34 @@ def main():
     ap.add_argument("shell")
     args = ap.parse_args()
     shell = os.path.abspath(args.shell)
-    out = os.path.join(shell, OUT)
 
     if args.current:
         modules, _ = list_modules(shell)
-        try:
-            with open(out, encoding="utf-8") as f:
-                current = f.read() == render(modules)
-        except OSError:
-            current = False
-        if not current:
-            print(f"modules: shell/{OUT} is stale: run nix run .#update-modules", file=sys.stderr)
-            return 1
-        return 0
+        panels, _ = panels_of(shell, modules, read_manifests(shell, modules))
+        stale = False
+        for rel, text in [(OUT, render(modules)), (PANELS_OUT, render_panels(panels))]:
+            try:
+                with open(os.path.join(shell, rel), encoding="utf-8") as f:
+                    current = f.read() == text
+            except OSError:
+                current = False
+            if not current:
+                print(f"modules: shell/{rel} is stale: run nix run .#update-modules", file=sys.stderr)
+                stale = True
+        return 1 if stale else 0
 
-    modules, problems = scan(shell, args.deps, args.allow)
+    modules, panels, problems = scan(shell, args.deps, args.allow)
     for p in problems:
         print(f"modules: {p}", file=sys.stderr)
     if problems:
         return 1
     if not args.valid:
-        wrote = write_atomic(out, render(modules))
-        print(f"{'Wrote' if wrote else 'Unchanged:'} shell/{OUT} ({len(modules)} modules).")
+        for rel, text, what in [
+            (OUT, render(modules), f"{len(modules)} modules"),
+            (PANELS_OUT, render_panels(panels), f"{len(panels)} panels"),
+        ]:
+            wrote = write_atomic(os.path.join(shell, rel), text)
+            print(f"{'Wrote' if wrote else 'Unchanged:'} shell/{rel} ({what}).")
     return 0
 
 

@@ -20,6 +20,18 @@ import qs.widgets
 PanelView {
     id: root
 
+    // The dock's icon: Wi-Fi arcs while on Wi-Fi, a port on wired only,
+    // struck-out arcs offline (muted, not red); red when NetworkManager sees
+    // limited access or a portal
+    dockLive: {
+        const wifi = Network.activeName !== "";
+        const connected = wifi || Network.wiredConnected || Network.online;
+        return {
+            path: !wifi && Network.wiredConnected ? Icons.ethernetPort : connected ? Icons.wifi : Icons.wifiOff,
+            color: Network.limited ? Theme.bad : connected ? Theme.inkDim : Theme.inkMuted
+        };
+    }
+
     // Which list is open: "wifi", "bluetooth" or ""
     property string section: "wifi"
     // SSID the password row asks for; empty while it is closed

@@ -12,6 +12,14 @@ IslandView {
     // Its id in the registry (shell/registry/Views.qml); IslandBody finds
     // the panel of a mode by it
     property string viewId: ""
+    // What its dock icon shows of its state, in place of the registry's icon,
+    // the dim ink and no count: { path, color, count, pulses }, each
+    // optional (path: an Icons property; pulses: counts up to make the
+    // count pulse once); null: the registry's icon as it is
+    property var dockLive: null
+    // false: no dock icon (IslandState.docked); the panel still opens by
+    // keybind or IPC
+    property bool docked: true
     default property alias content: column.data
     property int padding: Theme.panelPadding
     property alias spacing: column.spacing

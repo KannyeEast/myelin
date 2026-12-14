@@ -125,18 +125,21 @@ its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not distu
 <minutes>` (0: until turned off), `dndOff`, `dndStatus`. "Latest" is the notification on the peek,
 else the newest in the history.
 
-States for `open`: `bar` and the views listed in `shell/registry/Views.qml` (`island views`
-prints them): `launcher`, `clipboard`, `network`, `vpn`, `server`, `sound`, `media`, `wallpaper`,
+States for `open`: `bar` and the views listed in `shell/registry/Views.qml` and the modules'
+panels (`island views` prints them): `launcher`, `clipboard`, `network`, `vpn`, `server`, `sound`,
+`media`, `wallpaper`,
 `notifications`, `power`, `tray` (the tray items the bar has no room for; always on); `rest`
 closes. `mode` may also answer `peek`: the compact view of
 one event (a volume or brightness key, a status change, a notification, a Bluetooth pairing
 request) that closes on its own (a notification without a timeout stays until clicked or
 dismissed, a pairing request until answered); `open peek` is refused. A state that is off
 (`island.states`; VPN and Server with `vpn.enable` and `server.enable`, off by default: their views
-show sample data until those modules are built) is refused with a warning in the log and has no
-dock icon. Every state that is on has an icon in the dock under the bar, in sections with a
-divider between them (`dock.sections` sets the sections and the order); the tray list has no
-icon unless `dock.sections` lists `tray`. The bar's free space takes no clicks, only its parts: a
+show sample data until those modules are built; a module's panel with `<module>.enable`) is
+refused with a warning in the log and has no dock icon. Every state that is on has an icon in
+the dock under the bar, in sections with a divider between them (`dock.sections` sets the
+sections and the order); the tray list has no icon unless `dock.sections` lists `tray`. A
+customised `dock.sections` (or `dock.items`) shows only what it names: a module's panel added
+later has no icon until the list names it. The bar's free space takes no clicks, only its parts: a
 workspace dot focuses its workspace, and the wheel anywhere over the dots' zone goes to the
 previous or next workspace (one per notch, 150 ms apart, stopping at the ends); the keyboard
 layout's short name switches to the next layout on a click and to the next or previous one on
@@ -1445,7 +1448,7 @@ nix build .#plugin                         # the native QML modules alone
 nix run .#locktest                         # the lock screen in a nested niri (see Lock)
 nix run .#gallery                          # every state as PNGs for the design pass (below)
 nix run .#update-icons                     # regenerate shell/theme/Icons.qml (see Icons)
-nix run .#update-modules                   # regenerate shell/generated/Modules.qml (see Layout)
+nix run .#update-modules                   # regenerate shell/generated/Modules.qml, Panels.qml (see Layout)
 nix run .#update-deps                      # regenerate what derives from packaging/deps.json
 nix run .#update-settings-docs             # regenerate the settings key reference (see Settings)
 ```
@@ -1565,16 +1568,18 @@ check `icons-current` fails while the committed files differ from a fresh genera
   and `CaptionSource` (the caption slot in the bar's centre and what a hovered item puts there),
   `ClickCatcher` (closes a pinned state on a click outside), `views/` (one file per state);
   `SideStrip` is the passive notch on the other monitors
-- `shell/registry/`: `Views`, the list of the island's views (ids, titles, dock icons, groups,
-  the setting that turns each on) that IslandState, the dock, the IPC and the settings rules read;
+- `shell/registry/`: `Views`, the list of the island's views, the core's and the modules' panels
+  (ids, titles, dock icons, groups, order, the setting that turns each on) that IslandState, the
+  dock, the IPC and the settings rules read;
   `CoreSettings`, the core's settings keys (each a `Key`: default, rule, description, old-key
   link); the types a module's manifest is made of (`ModuleSpec`, `Key`, `Renamed`, `PanelSpec`,
   `BarPartSpec`, `PeekSpec`)
 - `shell/modules/<name>/`: a module, one feature in one folder, with its manifest `Module.qml`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
-  manifest (`nix/modules/gen.py`, which also checks the modules' rules; its allowlist
-  `nix/modules/coupled.txt`, and `nix/tests/modules-bad/`, a tree that breaks each rule), and
-  `Deps.qml`, the commands checked at start (`packaging/deps.py`)
+  manifest, and `Panels.qml`, every module panel's view (both by `nix/modules/gen.py`, which also
+  checks the modules' rules; its allowlist `nix/modules/coupled.txt`, and
+  `nix/tests/modules-bad/`, a tree that breaks each rule), and `Deps.qml`, the commands checked at
+  start (`packaging/deps.py`)
 - `packaging/deps.json`: the dependency table (see Dependencies), read by `nix/deps.nix` for the
   package, the devShell and the NixOS module
 - `shell/services/`: backends as singletons with small interfaces; a real backend replaces
@@ -1611,13 +1616,16 @@ check `icons-current` fails while the committed files differ from a fresh genera
   world and scenarios, coverage table, image generator, `patch.py` with every edit the gallery
   makes to the shell's files, `finish.py` for the crop, index and zip)
 
-Adding a state: a view in `shell/island/views/` (extends `PanelView`), an entry in the registry
-`shell/registry/Views.qml` (id, title, icon, group, the setting that turns it on), and the view
-in `IslandBody`'s panel frame with its `viewId`. IslandState, the dock, the IPC and the settings
-(`island.states`, `dock.sections`, `dock.items`) take it from the registry (its `group` is
-its section in the default dock: one of `groups`, or `""` for none; its `enable` `""` keeps it
-always on); only an icon that shows a state needs
-an entry in `Dock.live`.
+Adding a state: a module's panel or a core view. A module's panel is a `PanelSpec` in its
+manifest (`name`, `title`, `icon`, `group`, `order`, `view: Qt.resolvedUrl("XView.qml")`, a view
+beside the manifest that extends `PanelView`), then `nix run .#update-modules`; it is on with its
+module (`<module>.enable`). A core view is a view in `shell/island/views/`, an entry in `core` of
+the registry `shell/registry/Views.qml` (id, title, icon, group, order, the setting that turns it
+on: its `enable` `""` keeps it always on), and the view in `IslandBody`'s panel frame with its
+`viewId`. IslandState, the dock, the IPC and the settings (`island.states` for core views,
+`dock.sections`, `dock.items`) take either from the registry: its `group` is its section in the
+default dock (one of `groups`, or `""` for none), `order` its place there. An icon that shows the
+state is the view's `dockLive`; a view whose icon should go for a while sets `docked` false.
 
 ## License
 

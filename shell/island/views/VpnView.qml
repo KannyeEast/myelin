@@ -12,6 +12,11 @@ import qs.widgets
 
 // VPN: status, kill switch, server switcher.
 PanelView {
+    // The dock's shield: green while connected
+    dockLive: ({
+            color: Vpn.connected ? Theme.good : Theme.inkMuted
+        })
+
     RowLayout {
         Layout.fillWidth: true
         Layout.leftMargin: Theme.gap

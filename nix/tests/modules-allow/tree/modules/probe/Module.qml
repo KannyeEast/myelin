@@ -8,5 +8,6 @@ R.ModuleSpec {
     deps: ['cava']
     panels: R.PanelSpec {
         name: 'other'
+        view: Qt.resolvedUrl('OtherView.qml')
     }
 }

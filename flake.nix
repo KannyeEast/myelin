@@ -74,7 +74,8 @@
         # and LUCIDE-LICENSE from nix/icons/names.txt (nix/icons.nix)
         update-icons = pkgs.callPackage ./nix/icons.nix { };
         # `nix run .#update-modules` in the repo: rewrites shell/generated/Modules.qml,
-        # the list of shell/modules/* (nix/modules/gen.py, after its checks)
+        # the list of shell/modules/*, and Panels.qml, their panels' views
+        # (nix/modules/gen.py, after its checks)
         update-modules = inRepo pkgs "myelin-update-modules" "python3 nix/modules/gen.py shell";
         # `nix run .#update-deps` in the repo: rewrites what derives from
         # packaging/deps.json (shell/generated/Deps.qml, README's Dependencies)
@@ -161,9 +162,9 @@
             fi
             touch $out
           '';
-        # The committed shell/generated/Modules.qml is what nix/modules/gen.py
-        # writes for shell/modules/* (a module added or removed without
-        # `nix run .#update-modules`)
+        # The committed shell/generated/Modules.qml and Panels.qml are what
+        # nix/modules/gen.py writes for shell/modules/* (a module or panel
+        # added or removed without `nix run .#update-modules`)
         modules-current =
           pkgs.runCommand "myelin-modules-current" { nativeBuildInputs = [ pkgs.python3 ]; }
             ''
@@ -198,13 +199,23 @@
             "modules: modules/probe2/Probe2View.qml: imports qs.modules.probe, which modules/probe2/Module.qml doesn't list in needs"
             "modules: island/Leak.qml: imports qs.modules.probe; only generated/ imports modules (the layers below never do)"
             "modules: lock/LeakQuoted.qml: imports qs.modules.probe; only generated/ imports modules (the layers below never do)"
+            ''modules: modules/probe/Module.qml: panel probe has no view: Qt.resolvedUrl("<Name>.qml")''
+            "modules: modules/probe/Module.qml: panel network: network is a core view's id or a mode (registry/Views.qml)"
+            "modules: modules/probe/Module.qml: panel network: its view NetView.qml doesn't exist"
+            ''modules: modules/probe/Module.qml: panel shared: its view is no Qt.resolvedUrl("<Name>.qml") of a string literal''
+            ''modules: modules/probe/Module.qml: panel pathy: its view "../x.qml" is no <Name>.qml beside the manifest (a type name)''
+            ''modules: modules/probe/Module.qml: a panel has no name: "<id>" (a string literal)''
+            "modules: modules: panel shared is in more than one module: probe, probe3"
+            "modules: modules/probe3/Module.qml: panel bar: bar is a core view's id or a mode (registry/Views.qml)"
+            "modules: modules/probe3/Module.qml: panel twice is declared more than once"
           ];
         };
         # The other spellings a manifest may use (the registry under a
-        # qualifier, single quotes) pass, and the allowlist
-        # (nix/modules/coupled.txt's form) lets a listed import through and
-        # refuses an entry no file needs: shell/ with
-        # nix/tests/modules-allow/tree/ laid over it
+        # qualifier, single quotes, panels in a list) pass and their panels'
+        # views reach generated/Panels.qml, a stale Panels.qml fails
+        # --current, and the allowlist (nix/modules/coupled.txt's form) lets a
+        # listed import through and refuses an entry no file needs: shell/
+        # with nix/tests/modules-allow/tree/ laid over it
         modules-allow =
           let
             dir = ./nix/tests/modules-allow;
@@ -218,7 +229,17 @@
             gen --allow allowed.txt tree
             grep -q 'M_alpha.Module {}' tree/generated/Modules.qml
             grep -q 'M_probe.Module {}' tree/generated/Modules.qml
+            grep -q 'M_probe.OtherView {' tree/generated/Panels.qml
+            grep -q 'viewId: "other"' tree/generated/Panels.qml
+            grep -q 'viewId: "alpha_two"' tree/generated/Panels.qml
             gen --current tree
+            echo "// edited" >> tree/generated/Panels.qml
+            if gen --current tree 2> current.log; then
+              echo "a stale Panels.qml passed --current" >&2
+              exit 1
+            fi
+            echo "modules: shell/generated/Panels.qml is stale: run nix run .#update-modules" > want.log
+            diff -u want.log current.log
             if gen --valid --allow stale.txt tree 2> stale.log; then
               echo "an allowlist entry no file needs passed" >&2
               exit 1

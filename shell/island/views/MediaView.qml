@@ -17,6 +17,10 @@ import qs.widgets
 PanelView {
     id: root
 
+    // A dock icon under dock.media "always", else only while a player exists
+    // or this panel is open (it keeps its icon)
+    docked: Settings.dock.media === "always" || Media.available || IslandState.mode === "media"
+
     readonly property bool showPlayers: Media.players.length > 1
     // Height for the player list: the panel's maximum less the row above it
     // and its label, one gap each
