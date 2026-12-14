@@ -219,7 +219,7 @@ decided.
   the lint, the gallery); the flake check `icons-current` catches drift.
 - **Five layers (design v2).** Theme (roles, sizes, motion, icons; with the primitives in
   `shell/widgets/`: Icon, Label, Hairline, Picture, Swatch; beside it `shell/lib/`, small
-  libraries that import only Qt and Quickshell: Format, Markup, Log) -> controls (`shell/controls/`:
+  libraries that import only QtQuick, QtQml and Quickshell modules: Format, Markup, Log) -> controls (`shell/controls/`:
   Button with a `kind`, IconButton, Segmented, Switch, Slider, Field, Tile) -> patterns
   (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect, KeyHelp) -> the island's shell ->
   views. Each layer uses only the ones above it; a variant is a property, never a second file.

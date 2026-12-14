@@ -1609,7 +1609,7 @@ yellow `#c88800`, orange `#ed5b00`, red `#e62d42`, pink `#d56199`, purple `#9141
 The island is built in layers (design v2, "Components"), each using only the ones above it:
 `shell/theme/` (colour roles, sizes, motion, icons) beside `shell/lib/` (`qs.lib`, small
 libraries: `Format.percent`; `Markup.plain`, `firstLine`, `decode` and `escaped` for notification
-and tooltip markup; `Log.warnOnce`; they import only Qt and Quickshell, a rule
+and tooltip markup; `Log.warnOnce`; they import only QtQuick, QtQml and Quickshell modules, a rule
 `nix/modules/gen.py` checks; Settings and the registry don't use them, since the settings check
 loads those two without `lib/`), `shell/controls/` (module `qs.controls`:
 `Button` with `kind` primary / secondary / danger, `IconButton`, `Segmented`, `Switch`,

@@ -5,7 +5,7 @@ import Quickshell
 
 // Markup (the little HTML of notification bodies and tray tooltips) as plain
 // text, and plain text made safe for a StyledText label. Every layer may use
-// it; it imports only Qt and Quickshell (the layer rule of shell/lib/).
+// it; its imports follow the rule of shell/lib/ (README, "Controls and patterns").
 Singleton {
     id: root
 

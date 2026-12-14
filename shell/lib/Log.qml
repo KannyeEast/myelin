@@ -3,8 +3,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Warnings in the shell's log. Every layer may use it; it imports only Qt
-// and Quickshell (the layer rule of shell/lib/).
+// Warnings in the shell's log. Every layer may use it; its imports follow
+// the rule of shell/lib/ (README, "Controls and patterns").
 Singleton {
     // The keys warned about, a set per tag
     readonly property var warned: new Map()
