@@ -1763,8 +1763,10 @@ its settings keys, panels, bar parts, peek kinds and the tools it runs) and, for
 it is on, `Main.qml`: a `Scope` with its IPC handlers (`IpcHandler`, whose `target` is a string
 literal no other handler has), its `Connections` (events that peek, for one) and its own windows
 (a `Variants` over the screens). The shell creates `Main.qml` while `<name>.enable` is true and
-destroys it when that turns false, at run time; everything else of the module (its services,
-its panels' views) can exist while it is off too, its panels only never open. So code that must
+destroys it when that turns false, at run time; its panels' views too (`generated/Panels.qml`).
+Its services are created by the first file that reads them: with the module off at start they
+are never created; turned off at run time, those already created keep running (still tracking
+PipeWire, the MPRIS players, NetworkManager or BlueZ) until the shell restarts. So code that must
 stop with the module goes in `Main.qml`, IPC handlers always: `nix/modules/gen.py` refuses one
 in any other file of a module, and a `Main.qml` that is a singleton or whose root is no `Scope`.
 A module whose `prefixes` leave out its name has no `<name>.enable`, so its panels never open

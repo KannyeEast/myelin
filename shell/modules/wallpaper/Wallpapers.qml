@@ -40,17 +40,16 @@ import qs.services
 // Rotation, the login pick and the actions below wait until the file was read
 // and the folder listed (ready); earlier calls run then.
 //
-// The singleton also lives while the module is off (the picker's view, which
-// always exists, reads it); then it reads and writes no file and rotates
-// nothing. The state file is first read once the module is on.
+// The singleton is created while the module is on (its Main.qml and the
+// picker's view, which exist only then, read it) and lives until the shell
+// ends: after the module turned off it rotates nothing and makes no login
+// pick (both ask `moduleOn`), and a pick needs the picker or IPC, both gone.
 Singleton {
     id: root
 
     readonly property var config: Settings.wallpaper
     // The module is on (wallpaper.enable)
     readonly property bool moduleOn: Settings.moduleOn("wallpaper")
-    // The state file's folder and file are being made or were made
-    property bool prepared: false
 
     // What the package's Qt image plugins read (qtbase, qtsvg, qtimageformats,
     // kimageformats; each was test-loaded). Only these are listed and accepted.
@@ -356,19 +355,7 @@ Singleton {
         Qt.callLater(relist);
     }
     onDirChanged: checkDir()
-    onModuleOnChanged: prepare()
-    Component.onCompleted: {
-        checkDir();
-        Qt.callLater(prepare);
-    }
-
-    // Once, when the module is on: the state file, then its first read
-    function prepare(): void {
-        if (!moduleOn || prepared)
-            return;
-        prepared = true;
-        prepareState.running = true;
-    }
+    Component.onCompleted: checkDir()
 
     // One check at a time; a check that ends after the setting changed again
     // starts the next one
@@ -429,8 +416,7 @@ Singleton {
     // The folder 0700 and an empty file 600 where missing, before FileView
     // reads it (it would create both with the umask's modes on the first write)
     Process {
-        id: prepareState
-
+        running: true
         command: ["sh", "-c", 'umask 077; mkdir -p "$1" && { [ -e "$2" ] || : > "$2"; }', "sh", root.stateDir, root.statePath]
         onExited: code => {
             if (code !== 0)

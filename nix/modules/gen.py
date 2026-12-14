@@ -7,7 +7,9 @@ singletons, hot reload) only when some scanned file imports it, so the modules
 are listed in one generated file that imports each: Modules.qml, a singleton
 holding every manifest. Panels.qml holds a typed instance of each module
 panel's view (`M_<module>.<View> { viewId }`, from the PanelSpec's `name` and
-`view`), which IslandBody places next to the core's views. Panels.qml must
+`view`), which IslandBody places next to the core's views, in a Repeater
+whose model is 1 while `<module>.enable` is true and 0 otherwise (the view
+exists only while its module is on). Panels.qml must
 never be a singleton: Qt compiles every singleton of a folder it imports, so
 Settings (which imports generated/) would compile every module's views, also
 in the settings check, which has only Modules.qml of generated/. Mains.qml
@@ -43,8 +45,8 @@ follow (the static part of the flake check modules-valid):
 - every IpcHandler (also under a qualifier) in shell/ outside generated/ has
   a string literal `target:`, no two have the same one (the modules' and the
   core's alike: Quickshell only warns at run time and the second one does
-  nothing), and in a module only Main.qml has one (its singletons, panel
-  views and the rest can live while the module is off).
+  nothing), and in a module only Main.qml has one (its singletons and the
+  rest can live while the module is off; its panel views can't).
 
 A module's gallery/ folder (its gallery fixtures, which replace its files of
 the same name only in the gallery's copy, nix/gallery/patch.py) is left out
@@ -578,6 +580,8 @@ def render(modules):
 
 def render_panels(panels):
     lines = header("Module.qml") + [
+        "pragma ComponentBehavior: Bound",
+        "",
         "import QtQuick",
         "",
     ]
@@ -585,12 +589,17 @@ def render_panels(panels):
     for m, _, _ in panels:
         if m not in mods:
             mods.append(m)
+    if mods:
+        lines += ["import qs.services"]
     lines += [f"import qs.modules.{m} as M_{m}" for m in mods]
     if mods:
         lines.append("")
     lines += [
         "// Every module panel's view, by its registry id (PanelSpec.name), in",
-        "// IslandBody's panel frame next to the core's views. Not a singleton:",
+        "// IslandBody's panel frame next to the core's views. A view exists only",
+        "// while its module is on (<module>.enable): its Repeater creates it when",
+        "// that turns true and destroys it when it turns false, so a module off",
+        "// at start never creates the services its view reads. Not a singleton:",
         "// Settings imports this folder, and Qt compiles every singleton of a",
         "// folder it imports.",
         "Item {",
@@ -604,10 +613,14 @@ def render_panels(panels):
     for i, (m, name, view) in enumerate(panels):
         lines += [
             "",
-            f"    M_{m}.{view} {{",
-            f"        id: v{i}",
-            f"        viewId: {json.dumps(name)}",
-            f"        active: root.current === v{i}",
+            "    Repeater {",
+            f"        model: Settings.moduleOn({json.dumps(m)}) ? 1 : 0",
+            "",
+            f"        M_{m}.{view} {{",
+            f"            id: v{i}",
+            f"            viewId: {json.dumps(name)}",
+            f"            active: root.current === v{i}",
+            "        }",
             "    }",
         ]
     lines.append("}")

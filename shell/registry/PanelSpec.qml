@@ -16,6 +16,7 @@ QtObject {
     property int order
     // The view (extends PanelView), as Qt.resolvedUrl("<Name>.qml") of a file
     // beside the manifest: gen.py reads it from the manifest's text and
-    // writes the view into generated/Panels.qml, a typed instance
+    // writes the view into generated/Panels.qml, a typed instance that
+    // exists while the module is on
     property url view
 }

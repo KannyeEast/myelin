@@ -50,15 +50,20 @@ decided.
   (plain python3) writes the one list that does, `shell/generated/Modules.qml`: committed, rewritten by
   `nix run .#update-modules` and by the package build, checked by `modules-current`. It also writes
   `shell/generated/Panels.qml`, a typed instance of each module panel's view that IslandBody places,
+  in a `Repeater` whose model is 1 while `<module>.enable` is true (the view exists only then),
   and `shell/generated/Mains.qml`, each module's runtime `Main.qml` (a `Scope` beside the manifest,
   found by its file: IPC handlers, Connections, its own windows) in a `LazyLoader` active while
   `<module>.enable` is true, the last child of `shell.qml`; the module's code that should stop
   when it is turned off lives there, so turning it off at run time removes its IPC targets and
-  windows (neither file is a singleton: Qt compiles every singleton of a folder it imports, and
-  Settings imports `qs.generated`). gen.py reads every IPC handler's `target`, which must be a
+  windows, and `Panels.qml` its panel views (neither file is a singleton: Qt compiles every
+  singleton of a folder it imports, and Settings imports `qs.generated`). Its services are
+  singletons, created by the first file that reads one: a module off at start never creates them;
+  one turned off at run time keeps those it created, still tracking (Audio's PipeWire objects, the
+  MPRIS players, NetworkManager, BlueZ), until the shell restarts; one whose timers must stop with
+  the module asks `Settings.moduleOn` itself (Brightness, Wallpapers). gen.py reads every IPC handler's `target`, which must be a
   string literal, and refuses one that two handlers declare, the core's and the modules' alike
   (Quickshell only warns and the second one does nothing), and one in any file of a module but
-  its `Main.qml` (its services and panel views can live while it is off). Only these generated files
+  its `Main.qml` (its services can live while it is off). Only these generated files
   import modules: the registry, the island, the lock screen, the services and `shell.qml`
   never do, a
   module imports another only when its manifest `needs` it, and a manifest imports only QtQuick,
@@ -246,7 +251,8 @@ decided.
   panel whose id is taken, whose group is unknown or that has no title or icon is left out with an
   `island:` warning. It imports only QtQuick, Quickshell and `qs.generated` (Settings reads it, also in
   the Nix settings check). A core view not yet moved into a module is a static instance in IslandBody;
-  a module's panel is an instance in `generated/Panels.qml`; IslandBody finds both by `viewId` (the
+  a module's panel is an instance in `generated/Panels.qml` while its module is on; IslandBody finds
+  both by `viewId` (the
   first view of an id wins). What a dock icon shows of its state (`dockLive`) and whether a view has one
   (`docked`) are properties of the view (`PanelView`).
 - **Sizes by kind (design "Units").** `Theme.unit` is `fonts.size` (12): sizes that hold text are
@@ -823,8 +829,9 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 
 - A module (`shell/modules/wallpaper/`, on with `wallpaper.enable`): its `Main.qml` holds the windows, the
   Bus provider and the `wallpaper` IPC target, so with the module off nothing is drawn and the lock's
-  wallpaper background shows the ground colour. `Wallpapers` outlives it (the picker's view reads it) but
-  gates itself on the module: no state file read or written, no rotation, no login pick while off.
+  wallpaper background shows the ground colour. `Wallpapers` is created only while the module is on
+  and outlives a turn-off at run time; then it rotates nothing and makes no login pick (both ask the
+  module).
 - Built: `Wallpapers.qml` lists `wallpaper.folder` with a FolderListModel (not recursive, watched;
   only the formats the package's Qt image plugins read: jpg, png, webp, bmp, gif, tiff, avif, jxl,
   heic/heif, svg, any case). Whether the folder exists is a `test -d` at start and on a change of the

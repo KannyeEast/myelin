@@ -24,7 +24,8 @@ import qs.island.views
 // panel here, only to IslandState.motion.
 //
 // The panel views: the core's, static instances here, and the modules'
-// panels (generated/Panels.qml), each found by its registry id (viewId).
+// panels (generated/Panels.qml, each there only while its module is on),
+// each found by its registry id (viewId).
 // IslandState reads this island through IslandState.body (a view's
 // `docked`).
 //
@@ -97,10 +98,12 @@ FocusScope {
     }
 
     // A registry entry without a view opens only the bar; a view without an
-    // entry never opens; an icon that is no Icons name shows nothing
+    // entry never opens; an icon that is no Icons name shows nothing. A
+    // module's panel has no view while the module is off (Panels.qml), so
+    // only the entries that are on are asked for one.
     Component.onCompleted: {
         for (const id of Views.ids) {
-            if (!(id in panels))
+            if (IslandState.enabled(id) && !(id in panels))
                 console.warn(`island: ${id} has no view in IslandBody`);
         }
         for (const id of Object.keys(panels)) {

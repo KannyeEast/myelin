@@ -295,7 +295,7 @@
         # The other spellings a manifest and a Main.qml may use (the registry
         # or Quickshell under a qualifier, single quotes, panels in a list)
         # pass, their panels' views reach generated/Panels.qml and their
-        # Main.qml generated/Mains.qml, gated by the module's enable key; a
+        # Main.qml generated/Mains.qml, each gated by its module's enable key; a
         # Main.qml added without regenerating and a stale Panels.qml fail
         # --current, the allowlist (nix/modules/coupled.txt's form) lets a
         # listed import through and refuses an entry no file needs, and a
@@ -318,6 +318,8 @@
             grep -q 'M_probe.OtherView {' tree/generated/Panels.qml
             grep -q 'viewId: "other"' tree/generated/Panels.qml
             grep -q 'viewId: "alpha_two"' tree/generated/Panels.qml
+            grep -B4 'viewId: "other"' tree/generated/Panels.qml | grep -q 'model: Settings.moduleOn("probe") ? 1 : 0'
+            grep -B4 'viewId: "alpha_two"' tree/generated/Panels.qml | grep -q 'model: Settings.moduleOn("alpha") ? 1 : 0'
             grep -q 'active: Settings.moduleOn("alpha")' tree/generated/Mains.qml
             grep -q 'M_alpha.Main {}' tree/generated/Mains.qml
             if grep -q 'M_probe.Main' tree/generated/Mains.qml; then
