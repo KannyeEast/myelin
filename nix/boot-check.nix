@@ -19,8 +19,6 @@
   # Calls and their answers: { call = [ "<target>" "<function>" args... ]; answer = "..."; }
   # (an answer's tabs written as "|")
   calls,
-  # How many files of the shell have a PanelWindow (nix/boot-check/offscreen.py)
-  windowFiles ? 6,
   # The user's settings file as a Nix attribute set, or null for none
   settings ? null,
 }:
@@ -49,7 +47,7 @@ pkgs.runCommand name { nativeBuildInputs = [ pkgs.python3 ]; } ''
     mkdir -p "$XDG_CONFIG_HOME/myelin"
     cp ${settingsFile} "$XDG_CONFIG_HOME/myelin/settings.json"
   ''}
-  python3 ${./boot-check/offscreen.py} ${myelin}/share/myelin cfg ${toString windowFiles}
+  python3 ${./boot-check/offscreen.py} ${myelin}/share/myelin cfg
 
   ${myelinExe} -p "$PWD/cfg" > boot.log 2>&1 &
   pid=$!

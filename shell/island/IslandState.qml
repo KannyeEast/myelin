@@ -100,7 +100,7 @@ Singleton {
     // The state a click on a peek opens (a notification's rules may name
     // another: Notifications.clickTarget), by kind, a registry kind's from
     // its PeekSpec; "": none, the click ends the peek. Peek kinds are no
-    // views; the targets are checked against the registry at start.
+    // views; the core's targets are checked against the registry at start.
     readonly property var peekTargets: PeekKinds.all.reduce((targets, p) => {
         targets[p.kind] = p.opens;
         return targets;
@@ -355,9 +355,15 @@ Singleton {
         pinned = true;
     }
 
-    // A peek target that is no view could never open
+    // A core kind's peek target that is no view could never open. A
+    // module's kind may open a panel of another module, which a build can
+    // leave out: no warning, a click on its peek just ends it
+    // (openPeekTarget).
     function checkPeekTargets(): void {
+        const core = Array.from(PeekKinds.core).map(p => p.kind);
         for (const kind of Object.keys(peekTargets)) {
+            if (PeekKinds.byKind(kind) !== null && !core.includes(kind))
+                continue;
             if (peekTargets[kind] !== "" && !Views.ids.includes(peekTargets[kind]))
                 console.warn(`island: the ${kind} peek opens ${peekTargets[kind]}, which is no view in shell/registry/Views.qml`);
         }

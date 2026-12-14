@@ -81,7 +81,7 @@ IslandView {
     readonly property bool isStatus: spec?.shape === "status"
     readonly property bool wide: IslandState.widePeeks.includes(kind)
     // A level or status peek's look: what its PeekSpec.present makes of the
-    // data ({ icon, value, muted, text })
+    // data (the fields: see there)
     readonly property var look: isLevel || isStatus ? PeekKinds.look(kind, info) : ({})
     // The notification on the peek; follows the app's updates while it shows,
     // null once it is gone

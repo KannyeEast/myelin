@@ -12,23 +12,23 @@ import qs.theme
 // Which event peeks, and when: the one place for the peek rules. IslandState
 // shows a peek; Notifications keeps the queue of notifications waiting to
 // peek (with Do not disturb, muted apps and stack tags); the peek sources
-// (PeekSource, `sources`) keep what they have waiting; shell.qml feeds the
-// events in (level keys, status changes, the queue changing, the island at
+// (PeekSource, `sources`) keep what they have waiting. Events come in
+// through level() and status() (a key or a switch, of a kind whose
+// PeekSpec has that shape) and pick() (the queue changed, the island is at
 // rest again).
 //
-// One peek at a time. A level key (volume, brightness, the keyboard light)
-// shows at once, over any peek, and never waits: one that can't show now is
-// dropped. A status change (the default output or the keyboard layout
-// switched) never waits either: it takes the place of a level or status
-// peek or a notification, and is dropped over a source's peek ranked above
-// it or a critical notification. A source's peek waits only behind a level
-// peek and the peeks ranked above it: it goes before the notifications
-// ranked below it and takes the place of a peek ranked below it (Do not
-// disturb doesn't hold it back; over a fullscreen window its kind's
-// PeekSpec.fullscreen class decides). Notifications wait in the queue and
-// peek by priority, then in order; a higher one pushes the one showing
-// aside, which goes back to the queue with the time it had left (a source's
-// peek pushed aside comes back while it waits).
+// One peek at a time. A level peek (a key pressed) shows at once, over any
+// peek, and never waits: one that can't show now is dropped. A status peek
+// (something switched) never waits either: it takes the place of a level
+// or status peek or a notification, and is dropped over a source's peek
+// ranked above it or a critical notification. A source's peek waits only
+// behind a level peek and the peeks ranked above it: it goes before the
+// notifications ranked below it and takes the place of a peek ranked below
+// it (Do not disturb doesn't hold it back; over a fullscreen window its
+// kind's PeekSpec.fullscreen class decides). Notifications wait in the
+// queue and peek by priority, then in order; a higher one pushes the one
+// showing aside, which goes back to the queue with the time it had left (a
+// source's peek pushed aside comes back while it waits).
 //
 // More non-critical notifications waiting than peek.collapse collapse into
 // one summary peek (decided when the next peek is picked: until then the one

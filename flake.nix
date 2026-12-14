@@ -49,18 +49,13 @@
       bootCheck =
         pkgs: name: myelin: expect:
         import ./nix/boot-check.nix ({ inherit pkgs name myelin; } // expect);
-      # What a boot without modules answers: `island views` (tabs as "|") and
-      # the IPC targets
-      coreViews = builtins.concatStringsSep "\n" [
-        "launcher|Launcher|find|on"
-        "clipboard|Clipboard|find|on"
-        "sound|Sound|listen|on"
-        "media|Media|listen|on"
-        "wallpaper|Wallpaper|look|on"
-        "notifications|Notifications|system|on"
-        "power|Power|system|on"
-        "tray|Tray||on"
-      ];
+      # What the core alone has, read from shell/ (nix/core.nix): `island
+      # views` of a boot without modules (tabs as "|"), the view ids, the
+      # states island.states turns on, the IPC targets
+      core = import ./nix/core.nix {
+        inherit (nixpkgs) lib;
+        shell = ./shell;
+      };
       # The core alone with a stand-in for a state of island.states' first
       # version that is a module now (nix/tests/modules-states: `network`)
       # and the probe of modules-probe (never a state, on by default)
@@ -75,30 +70,12 @@
           [
             "clipboard|Clipboard|find|on\nnetwork|Network|connect|${network}\nprobe|Probe|connect|on\n"
           ]
-          coreViews;
-      # A settings file of the first version: island.states without network
+          core.views;
+      # A settings file that sets island.states as one of the first version
+      # does: the core's states, not network (a state then, a module now)
       statesV1Settings = {
-        island.states = [
-          "launcher"
-          "clipboard"
-          "sound"
-          "media"
-          "wallpaper"
-          "notifications"
-          "power"
-        ];
+        island.states = core.states;
       };
-      coreTargets = [
-        "brightness"
-        "idle"
-        "island"
-        "lock"
-        "media"
-        "notifications"
-        "settings"
-        "tray"
-        "wallpaper"
-      ];
       # The native QML modules (plugin/: pairing agent, logind), and the import
       # dir they land in
       plugin = pkgs: pkgs.callPackage ./nix/plugin.nix { };
@@ -290,8 +267,8 @@
             "modules: lib/Leak.qml: imports qs.services; lib/ imports only QtQuick, QtQml, Quickshell and their submodules"
             ''modules: lib/Leak.qml: imports "../theme"; lib/ imports only QtQuick, QtQml, Quickshell and their submodules''
             ''modules: modules/probe/Module.qml: panel probe has no view: Qt.resolvedUrl("<Name>.qml")''
-            "modules: modules/probe/Module.qml: panel sound: sound is a core view's id or a mode (registry/Views.qml)"
-            "modules: modules/probe/Module.qml: panel sound: its view SoundsView.qml doesn't exist"
+            "modules: modules/probe/Module.qml: panel tray: tray is a core view's id or a mode (registry/Views.qml)"
+            "modules: modules/probe/Module.qml: panel tray: its view TraysView.qml doesn't exist"
             ''modules: modules/probe/Module.qml: panel shared: its view is no Qt.resolvedUrl("<Name>.qml") of a string literal''
             ''modules: modules/probe/Module.qml: panel pathy: its view "../x.qml" is no <Name>.qml beside the manifest (a type name)''
             ''modules: modules/probe/Module.qml: a panel has no name: "<id>" (a string literal)''
@@ -306,14 +283,13 @@
             "modules: modules/probe3/ThreeView.qml: has an IpcHandler; in a module only Main.qml may (every other file can live while the module is off)"
             "modules: modules/probe2/Main.qml: is a singleton (pragma Singleton); Main.qml is a Scope the shell creates while the module is on"
             "modules: modules/probe3/Main.qml: the root object is Item, not Scope"
-            "modules: modules: IPC target island is declared more than once: modules/probe3/Main.qml, shell.qml"
+            "modules: modules: IPC target island is declared more than once: modules/probe3/Main.qml, modules/probe4/Main.qml, shell.qml"
             "modules: modules: IPC target settings is declared more than once: modules/probe/Main.qml, services/Settings.qml"
             "modules: modules: IPC target twin is declared more than once: modules/probe/Main.qml, modules/probe3/Main.qml"
             "modules: modules: IPC target idle is declared more than once: modules/probe4/Main.qml, shell.qml"
             "modules: modules: IPC target lock is declared more than once: modules/probe4/Main.qml, shell.qml"
-            "modules: modules: IPC target media is declared more than once: modules/probe4/Main.qml, shell.qml"
+            "modules: modules: IPC target notifications is declared more than once: modules/probe4/Main.qml, shell.qml"
             "modules: modules: IPC target tray is declared more than once: modules/probe4/Main.qml, shell.qml"
-            "modules: modules: IPC target wallpaper is declared more than once: modules/probe4/Main.qml, shell.qml"
           ];
         };
         # The other spellings a manifest and a Main.qml may use (the registry
@@ -383,10 +359,10 @@
                 "island"
                 "views"
               ];
-              answer = coreViews;
+              answer = core.views;
             }
           ];
-          targets = coreTargets;
+          targets = core.targets;
         };
         # ... and with a module added to the core alone (nix/tests/modules-probe:
         # a panel, a key, Main.qml with an IPC target): its panel joins the
@@ -407,7 +383,7 @@
                       [
                         "clipboard|Clipboard|find|on\nprobe|Probe|connect|on\n"
                       ]
-                      coreViews;
+                      core.views;
                 }
                 {
                   call = [
@@ -417,7 +393,7 @@
                   answer = "pong";
                 }
               ];
-              targets = coreTargets ++ [ "probe" ];
+              targets = core.targets ++ [ "probe" ];
             };
         # statesShell with a settings file of the first version: its
         # island.states leaves out network (a state then, a module now), so
@@ -434,7 +410,7 @@
               answer = statesViews "off";
             }
           ];
-          targets = coreTargets ++ [ "probe" ];
+          targets = core.targets ++ [ "probe" ];
         };
         # ... and with network.enable set too (to its default), that key wins:
         # network is on
@@ -451,7 +427,7 @@
               answer = statesViews "on";
             }
           ];
-          targets = coreTargets ++ [
+          targets = core.targets ++ [
             "network"
             "probe"
           ];
@@ -471,7 +447,7 @@
               answer = statesViews "on";
             }
           ];
-          targets = coreTargets ++ [
+          targets = core.targets ++ [
             "network"
             "probe"
           ];
@@ -787,7 +763,7 @@
           };
           expectedBuilderLogEntries = [
             "programs.myelin.settings names what this myelin doesn't have (left out):"
-            ''unknown name "probe" in dock.sections, left out (known: launcher, clipboard, sound, media, wallpaper, notifications, power, tray)''
+            ''unknown name "probe" in dock.sections, left out (known: ${builtins.concatStringsSep ", " core.ids})''
             "programs.myelin.settings has problems:"
             "unknown key probe"
           ];

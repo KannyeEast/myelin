@@ -1154,14 +1154,13 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 
 <!-- keys: island -->
 - `island.states`: the states that can open (by keybind, IPC, the dock, a peek click); one left out
-  has no dock icon and a request to open it gets a warning. Names (the views
-  `shell/registry/Views.qml` turns on with this setting): `launcher`, `clipboard`, `sound`, `media`,
-  `wallpaper`, `notifications`, `power`; an unknown name is left out. A state turned off while open
-  closes. A click on a peek whose state is off opens the peek's own state (sound for volume,
-  brightness and the output, notifications for a notification, network for a pairing request), or
-  nothing when that one is off too. A state of earlier versions that is a module now (`network`) has
-  its module's `<module>.enable`; a list here that leaves it out (a file of an earlier version)
-  still turns it off, unless a settings file sets that key.
+  has no dock icon and a request to open it gets a warning. Names: the core's views that
+  `shell/registry/Views.qml` turns on with this setting (the default lists them all; `myelin ipc
+  call island views` lists every view); an unknown name is left out. A state turned off while open
+  closes. A click on a peek whose state is off opens the peek's own state (the one its kind opens,
+  notifications for a notification), or nothing when that one is off too. A state of earlier
+  versions that is a module now has its module's `<module>.enable`; a list here that leaves it out
+  (a file of an earlier version) still turns it off, unless a settings file sets that key.
 - `island.hover.open`: the pointer at the top edge opens the bar; `false`: it can't (keybinds, IPC
   and peeks only).
 - `island.hover.openDelay`: ms the pointer rests on the notch before the bar opens (a whole number,
@@ -1731,7 +1730,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   the package's shell offscreen, without any module and with `nix/tests/modules-probe/` added, and
   `modules-states*` with a stand-in for a state of the first version that is a module now
   (`nix/tests/modules-states/`) and settings files of that version, and check its IPC answers and
-  its log
+  its log; `nix/core.nix` reads what the core alone answers from `shell/` (its views from
+  `shell/registry/Views.qml`, its IPC targets from its files outside `shell/modules/`)
 - `nix/gallery.nix`, `nix/gallery/`: `nix run .#gallery` (gallery shell, fixture services,
   world and scenarios, coverage table, image generator, `patch.py` with every edit the gallery
   makes to the shell's files, `finish.py` for the crop, index and zip)
@@ -1770,8 +1770,8 @@ beside the manifest that extends `PeekContent`) in a module's manifest, and a `P
 `holdsIsland`, `onEnded`) where it should live, in the module's `Main.qml`: it registers itself
 with `Peeks` while it exists. The network module's `PairingSource.qml` and `PairingPeek.qml` are
 one. A peek of one event (a key, a switch) is a `PeekSpec` with `shape: "level"` or `"status"`
-and `present` in place of `content`: a function from the event's data to its look (`{ icon,
-value, muted, text }`, `icon` a name in `theme/Icons.qml`); `Peeks.level(kind, data)` or
+and `present` in place of `content`: a function from the event's data to its look
+(`shell/registry/PeekSpec.qml` lists its fields); `Peeks.level(kind, data)` or
 `Peeks.status(kind, data)` shows it, from a `Connections` in the module's `Main.qml`.
 
 ## License

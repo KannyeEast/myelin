@@ -19,7 +19,7 @@ Scope {
         target: "idle"
     }
     IpcHandler {
-        target: "media"
+        target: "notifications"
     }
     IpcHandler {
         function tidy(s: string): string {
@@ -34,7 +34,7 @@ Scope {
     }
 
     IpcHandler {
-        target: "wallpaper"
+        target: "island"
     }
     // A `/` inside [...] doesn't end it
     IpcHandler { readonly property bool slash: /[/"]/.test(""); target: "tray" }

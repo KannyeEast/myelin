@@ -15,8 +15,8 @@ ModuleSpec {
         },
         // A core view's id, and a view that doesn't exist
         PanelSpec {
-            name: "sound"
-            view: Qt.resolvedUrl("SoundsView.qml")
+            name: "tray"
+            view: Qt.resolvedUrl("TraysView.qml")
         },
         // A view in another form, and a name another module's panel has
         PanelSpec {

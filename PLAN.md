@@ -350,8 +350,8 @@ decided.
   never changes the size. Status peeks (`PeekSpec.shape` "status": output, layout) are level-sized:
   `LevelRow` with `text` in place of the slider and `valueText` ("WH-1000XM4" / "now playing here",
   "Keyboard layout" / the layout's name). A level or status kind's `PeekSpec.present` turns its event's
-  data (facts: `{ level, muted }`, `{ name, headphones }`) into the look (`{ icon, value, muted, text }`,
-  `icon` an `Icons` name); `PeekView` has no per-kind code, and `Peeks` warns once about an icon name that
+  data (facts: `{ level, muted }`, `{ name, headphones }`) into the look (`PeekSpec.qml` lists its fields);
+  `PeekView` has no per-kind code, and `Peeks` warns once about an icon name that
   `Icons` lacks. The pairing peek is wide (its content `PairingPeek`, see "Peek sources"): the
   Bluetooth glyph, title and code read live from `Bluez` (empty once the request ended, while it fades out),
   the code spaced in threes with the digits typed on the device in `Theme.accentInk` (styled text),

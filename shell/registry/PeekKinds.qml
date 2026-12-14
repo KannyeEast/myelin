@@ -91,8 +91,8 @@ Singleton {
         return all.find(p => p.kind === kind) ?? null;
     }
 
-    // What a kind's PeekSpec.present makes of an event's data: { icon,
-    // value, muted, text }; {} for a kind without one
+    // What a kind's PeekSpec.present makes of an event's data (its look, see
+    // there); {} for a kind without one
     function look(kind: string, data: var): var {
         const spec = byKind(kind);
         const present = spec ? spec.present : null;
