@@ -1259,7 +1259,7 @@ Singleton {
             key: "idle.inhibitWhenPlaying"
             value: false
             label: "Media holds it off"
-            doc: "a playing media player holds the idle stages off."
+            doc: "a playing media player holds the idle stages off, while the media module is on (`media.enable`)."
         }
     ]
 }

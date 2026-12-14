@@ -11,7 +11,7 @@ import Quickshell.Wayland
 // many seconds before the lock stage (shell.qml shows a DimWindow per monitor
 // while `dimmed`). Every stage respects idle inhibitors: an app that inhibits
 // idle (a playing video) holds them all off; with idle.inhibitWhenPlaying a
-// playing media player does too. While locked, the lock stage has nothing to
+// playing media player does too, while the media module is on. While locked, the lock stage has nothing to
 // do and the others run as usual (only the lock surface is shown then, so
 // apps' inhibitors stop counting).
 Singleton {

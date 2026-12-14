@@ -1492,7 +1492,8 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `idle.dim`: seconds before `idle.lock` that the screens dim (0: off; needs `idle.lock`).
 - `idle.dimOpacity`: how dark the dim gets (0 to 1).
 - `idle.suspend`: seconds without input until the system suspends (a whole number; 0: off).
-- `idle.inhibitWhenPlaying`: a playing media player holds the idle stages off.
+- `idle.inhibitWhenPlaying`: a playing media player holds the idle stages off, while the media
+  module is on (`media.enable`).
 <!-- keys: end -->
 
 The modules' keys, by module:
