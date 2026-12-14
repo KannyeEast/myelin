@@ -5,15 +5,15 @@ import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 
-// Wallpapers: the images in wallpaper.dir and which one each monitor shows.
+// Wallpapers: the images in wallpaper.folder and which one each monitor shows.
 // The shell draws them itself (wallpaper/WallpaperWindow.qml); this service
 // only decides the path.
 //
 // - The folder is listed by a FolderListModel (not recursive), which watches
 //   it, so new and removed files show up. Only the formats below are listed,
-//   any case. A folder that is missing at start (or when wallpaper.dir
+//   any case. A folder that is missing at start (or when wallpaper.folder
 //   changes) lists nothing; created later, it shows up only after a restart
-//   or a change of wallpaper.dir.
+//   or a change of wallpaper.folder.
 // - What was picked is kept in $XDG_STATE_HOME/myelin/wallpaper.json (else
 //   ~/.local/state/myelin/): { path, outputs: { <output>: path } }. The folder
 //   is made 0700 and the file 600 before the first read, like the other
@@ -45,7 +45,7 @@ Singleton {
     // kimageformats; each was test-loaded). Only these are listed and accepted.
     readonly property list<string> formats: ["jpg", "jpeg", "png", "webp", "bmp", "gif", "tif", "tiff", "avif", "jxl", "heic", "heif", "svg"]
 
-    readonly property string dir: expand(config.dir)
+    readonly property string dir: expand(config.folder)
 
     // The folder's images, sorted by name: [{ path, name }]
     property var items: []
@@ -72,7 +72,7 @@ Singleton {
     property bool stateRead: false
     // The file could not be read as picks: never written
     property bool broken: false
-    // Whether wallpaper.dir is a folder, checked at start and whenever it
+    // Whether wallpaper.folder is a folder, checked at start and whenever it
     // changes (`checkedDir`: the value the answer is for). FolderListModel
     // can't tell: given a missing folder at start it lists the shell's own
     // folder instead, later it stays empty and never gets ready.

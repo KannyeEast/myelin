@@ -635,7 +635,7 @@ Myelin draws the wallpaper itself, on every monitor (a background layer surface,
 the compositor's startup. `wallpaper.enable: false` leaves the wallpaper to such a tool.
 
 `myelin ipc call island open wallpaper` (or the dock's picture icon) opens the picker over the
-images in `wallpaper.dir` (`~/Pictures/Wallpapers`; not its subfolders): the selected one in the
+images in `wallpaper.folder` (`~/Pictures/Wallpapers`; not its subfolders): the selected one in the
 middle, the previous and next at its sides, its name and number under it. Files added to the
 folder show up while the shell runs.
 
@@ -677,7 +677,7 @@ and the folder; `get` answers at once (empty before that).
   any (by output name, e.g. `DP-1`); a monitor without its own shows the shared one. Rotation
   then gives every monitor its own random image. Turned off again, every monitor shows the
   shared one; the monitors' own picks are kept for next time.
-- A `wallpaper.dir` that doesn't exist when the shell starts (or when the setting changes)
+- A `wallpaper.folder` that doesn't exist when the shell starts (or when the setting changes)
   lists nothing; created later, it shows up after a restart of the shell.
 
 niri's overview shows the workspaces over its own backdrop colour. To see the wallpaper there
@@ -721,10 +721,10 @@ bindel = , XF86KbdBrightnessUp, exec, myelin ipc call brightness kbdUp
 bindel = , XF86KbdBrightnessDown, exec, myelin ipc call brightness kbdDown
 ```
 
-IPC (`myelin ipc call brightness <fn>`): `up` and `down` step by `brightness.step` percent, `set
+IPC (`myelin ipc call brightness <fn>`): `up` and `down` step by `display.step` percent, `set
 <percent>` sets a level; they change every display, or with `brightness.keys: "focused"` only the
 one on the focused output (every display when that output has none). `kbdUp` and `kbdDown` step the
-keyboard light (one step when it has at most 10, else `brightness.step` percent). `get` prints
+keyboard light (one step when it has at most 10, else `display.step` percent). `get` prints
 each display's level and the keyboard light's (`Keyboard N%`).
 
 - The laptop's panel: one backlight from `/sys/class/backlight` (firmware before platform before
@@ -742,7 +742,7 @@ each display's level and the keyboard light's (`Keyboard N%`).
   value whenever the monitor is free. A monitor plugged in shows up about 2 s later (one more
   look after 10 s). The `ddcci` kernel driver (ddcci-driver-linux) holds the monitors' DDC
   address: ddcutil then sees them busy, and myelin skips that driver's backlights; use one or the
-  other. `brightness.ddc: false` leaves monitors alone.
+  other. `display.ddc: false` leaves monitors alone.
 - Changes made elsewhere (another tool, a firmware key) move the sliders but don't peek: the
   panel's and the keyboard light's files are watched and read every `brightness.poll` ms,
   monitors are read again when the sound view opens.
@@ -882,6 +882,12 @@ Old keys of earlier versions are still read while they are set (away from their 
 value they stand for wins over the key that replaced them, with a warning in the log. They are
 listed below with the key that replaced each.
 
+A settings file's folder has to exist when the shell starts for changes to load on their own;
+otherwise restart the shell or run `myelin ipc call settings reload`, which re-reads every file. The
+same command picks up a settings file that was replaced as a symlink (home-manager does; its module
+runs the command itself). A file replaced by a rename (an editor's save, the NixOS module's
+`/etc` file) is seen on its own.
+
 The bar has three zones, `bar.left`, `bar.center` (in the middle of the bar) and `bar.right`, each
 a list of parts in the order shown: `workspaces` (the dots), `clock`, `layout` (the keyboard
 layout's short name, `bar.layout`), `tray` and `battery` (`bar.battery`). A 1 x 14 divider parts the
@@ -896,6 +902,7 @@ and peeks always can); VPN and Server have their own switches, `vpn.enable` and 
 
 The defaults:
 
+<!-- keys: defaults -->
 ```json
 {
   "outputs": { "main": "" },
@@ -904,23 +911,23 @@ The defaults:
     "text": "#a5b6cf", "textBright": "#e6e8ee", "accent": "#8aa2ff", "urgent": "#ff6b7a",
     "green": "#95d3af", "yellow": "#f1d8a5", "magenta": "#c79bf0", "cyan": "#98d3ee"
   },
-  "fonts": { "ui": "Adwaita Sans", "uiSize": 11, "mono": "Adwaita Mono", "monoSize": 11, "size": 12 },
+  "fonts": {
+    "ui": "Adwaita Sans", "uiSize": 11, "mono": "Adwaita Mono", "monoSize": 11, "size": 12
+  },
   "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
   "bluetooth": { "agent": true },
   "island": {
     "states": [
       "launcher", "clipboard", "network", "sound", "media", "wallpaper", "notifications", "power"
     ],
-    "hover": { "open": true, "openDelay": 120, "closeDelay": 350 },
-    "closeDelay": 3000,
-    "restoreFocus": true,
-    "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1, "scale": 1.15,
-    "motion": "full", "speed": 1,
-    "fullscreen": { "hide": true }
+    "hover": { "open": true, "openDelay": 120, "closeDelay": 350 }, "closeDelay": 3000,
+    "restoreFocus": true, "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
+    "scale": 1.15, "motion": "full", "speed": 1, "fullscreen": { "hide": true }
   },
   "peek": {
     "hold": { "level": 1200, "status": 1500 }, "level": true, "status": true, "notifications": true,
-    "fullscreen": "quiet", "fullscreenWait": 300, "whileOpen": "history", "collapse": 3, "click": "action"
+    "fullscreen": "quiet", "fullscreenWait": 300, "whileOpen": "history", "collapse": 3,
+    "click": "action"
   },
   "bar": {
     "left": ["workspaces"], "center": ["clock"], "right": ["layout", "tray", "battery"],
@@ -930,20 +937,17 @@ The defaults:
   "workspaces": { "empty": true },
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
   "dock": { "sections": [], "items": [], "badges": true, "media": "always" },
-  "tray": { "hide": [] },
-  "battery": { "low": 0.15 },
-  "vpn": { "enable": false },
+  "tray": { "hide": [] }, "battery": { "low": 0.15 }, "vpn": { "enable": false },
   "server": { "enable": false },
   "notifications": {
     "popups": "queue", "queueMax": 32, "respectAppTimeout": true,
-    "timeout": { "low": 2500, "normal": 5000, "critical": 0 },
-    "stickyNormal": "cap", "repeekOnUpdate": "summary", "dedupeWindow": 3000,
-    "stackTags": true, "progress": true,
+    "timeout": { "low": 2500, "normal": 5000, "critical": 0 }, "stickyNormal": "cap",
+    "repeekOnUpdate": "summary", "dedupeWindow": 3000, "stackTags": true, "progress": true,
     "clickOpens": [{ "app": "niri", "summary": "Screenshot captured", "open": "clipboard" }],
     "dnd": { "allowCritical": true, "morning": "08:00" },
     "history": {
-      "keep": "dismissed", "persist": true, "maxCount": 100, "maxAgeDays": 7,
-      "transient": false, "group": true
+      "keep": "dismissed", "persist": true, "max": 100, "maxAgeDays": 7, "transient": false,
+      "group": true
     }
   },
   "launcher": {
@@ -962,14 +966,12 @@ The defaults:
     "pasteDelay": 100, "honorClear": true
   },
   "wallpaper": {
-    "enable": true, "dir": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
+    "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
     "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
     "perOutput": false
   },
-  "brightness": {
-    "keys": "all", "curve": "exponential", "exponent": 4, "min": 1, "step": 5, "ddc": true,
-    "poll": 1000
-  },
+  "display": { "step": 5, "ddc": true },
+  "brightness": { "keys": "all", "curve": "exponential", "exponent": 4, "min": 1, "poll": 1000 },
   "lock": {
     "background": "color", "clock": true, "beforeSleep": true, "logindUnlock": true,
     "pam": { "directory": "", "service": "myelin" }
@@ -980,6 +982,7 @@ The defaults:
   }
 }
 ```
+<!-- keys: end -->
 
 The defaults are a GNOME look: libadwaita's colours in GNOME's light or dark style with GNOME's
 accent colour, followed live (see "Colours from GNOME"), Adwaita Sans, sentence-case bold headings,
@@ -998,94 +1001,144 @@ is these values:
 
 JetBrains Mono doesn't come with myelin: any installed monospace font does.
 
+### Keys
+
+What each key does, by its first word. This list and the defaults above are generated from the
+keys themselves (each key's default and description, in `shell/registry/CoreSettings.qml` and the
+modules' manifests) by `nix/settings-check/docs.py`: change a key there, then run
+`nix run .#update-settings-docs` (or `python3 nix/settings-check/docs.py` with quickshell on
+`PATH`); the flake check `settings-docs-current` fails while this list is behind.
+
+#### outputs
+
+<!-- keys: outputs -->
 - `outputs.main`: the monitor that carries the island, by output name (e.g. `DP-1`) or a part of the
   model name. Empty: the largest monitor.
-- `palette.*`: the colours the shell's colour roles are made from with `theme.source`
-  `"palette"` (see "Colour roles" under Develop); the views use only the roles. A user's
-  `palette.*` applies only with `theme.source` `"palette"`: the default, `"gnome"`, takes
-  libadwaita's colours and GNOME's accent instead.
-  - `palette.background`: panels, the rest and side notches, text on an accent fill, the lock screen.
-  - `palette.surface`: the bar, peeks and dock, the inside of the lock screen's ring.
-  - `palette.selection`: row highlight and hover.
-  - `palette.muted`: borders, the lock screen's ring.
-  - `palette.text`: secondary text and icons, hints (at 70 %).
-  - `palette.textBright`: main text; buttons, tracks, separators and idle dots as see-through overlays.
-  - `palette.accent`: accent.
-  - `palette.urgent`: something down or failed.
-  - `palette.green`: success, charging.
-  - `palette.yellow`: warnings (no view uses it yet).
-  - `palette.magenta`, `palette.cyan`: not used by the shell yet.
+<!-- keys: end -->
+
+#### palette
+
+The colours the shell's colour roles are made from with `theme.source` `"palette"` (see "Colour
+roles" under Develop); the views use only the roles. A user's `palette.*` applies only with
+`theme.source` `"palette"`: the default, `"gnome"`, takes libadwaita's colours and GNOME's accent
+instead. Colours (these and `wallpaper.color`) take anything Qt reads as a colour (`#rrggbb`,
+`#aarrggbb`, names like `red`).
+
+<!-- keys: palette -->
+- `palette.background`: panels, the rest and side notches, text on an accent fill, the lock screen.
+- `palette.surface`: the bar, peeks and dock, the inside of the lock screen's ring.
+- `palette.selection`: row highlight and hover.
+- `palette.muted`: borders, the lock screen's ring.
+- `palette.text`: secondary text and icons, hints (at 70 %).
+- `palette.textBright`: main text; buttons, tracks, separators and idle dots as see-through
+  overlays.
+- `palette.accent`: accent.
+- `palette.urgent`: something down or failed.
+- `palette.green`: success, charging.
+- `palette.yellow`: warnings (no view uses it yet).
+- `palette.magenta`: not used by the shell yet.
+- `palette.cyan`: not used by the shell yet.
+<!-- keys: end -->
+
+#### fonts
+
+<!-- keys: fonts -->
 - `fonts.ui`: the island's font, for all its text but code, commands and keys.
-- `fonts.mono`: the font of code, commands and keys: the launcher's command and calculator
-  rows, key hints.
-  Adwaita Sans and Adwaita Mono come with myelin: the package's wrapper sets `FONTCONFIG_FILE` to
-  a fontconfig file of its own that includes the system's (`/etc/fonts/fonts.conf`, with the
-  user's fonts and settings) and adds them, so they are there for the shell only. A session that
-  sets its own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it back.
-- `fonts.size`: the island's font size in px (whole, 8 to 24) before `island.scale`, also its
-  unit: everything that holds text grows with it (the bar's and rows' heights, dock items, panel
-  widths, peeks); secondary text is 1 px smaller, small labels and key hints 2 px (then both
-  scaled). The lock screen and the side notches keep their own sizes.
-- `fonts.uiSize`, `fonts.monoSize`: not used by the shell yet.
-- `theme.source`: where the colour set comes from: `"gnome"` (libadwaita's colours in GNOME's
-  light or dark style with GNOME's accent colour, followed live, see "Colours from GNOME";
-  Adwaita's popover shadow, darker, with a 1 px dark outline) or `"palette"` (the `palette.*`
-  keys; the classic shadow, softer, without the outline).
+- `fonts.uiSize`: not used by the shell yet.
+- `fonts.mono`: the font of code, commands and keys: the launcher's command and calculator rows, key
+  hints.
+- `fonts.monoSize`: not used by the shell yet.
+- `fonts.size`: the island's font size in px (whole, 8 to 24) before `island.scale`, also its unit:
+  everything that holds text grows with it (the bar's and rows' heights, dock items, panel widths,
+  peeks); secondary text is 1 px smaller, small labels and key hints 2 px (then both scaled). The
+  lock screen and the side notches keep their own sizes.
+<!-- keys: end -->
+
+Adwaita Sans and Adwaita Mono come with myelin: the package's wrapper sets `FONTCONFIG_FILE` to a
+fontconfig file of its own that includes the system's (`/etc/fonts/fonts.conf`, with the user's
+fonts and settings) and adds them, so they are there for the shell only. A session that sets its
+own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it back.
+
+#### theme
+
+<!-- keys: theme -->
+- `theme.source`: where the colour set comes from: `"gnome"` (libadwaita's colours in GNOME's light
+  or dark style with GNOME's accent colour, followed live, see "Colours from GNOME"; Adwaita's
+  popover shadow, darker, with a 1 px dark outline) or `"palette"` (the `palette.*` keys; the
+  classic shadow, softer, without the outline).
 - `theme.mode`: `"auto"` (GNOME's `color-scheme`), `"dark"` or `"light"`: GNOME's light or dark
   style whatever GNOME says. With `"palette"` it has no effect (the palette's own colours) and a
   value other than `"auto"` gets a warning.
 - `theme.labels`: section labels (Output, Apps, Pinned, ...): `"heading"`, a bold heading in
-  sentence case at the text size, or `"caps"`, small, upper case and letter-spaced in the muted
-  text colour.
+  sentence case at the text size, or `"caps"`, small, upper case and letter-spaced in the muted text
+  colour.
+<!-- keys: end -->
+
+#### bluetooth
+
+<!-- keys: bluetooth -->
 - `bluetooth.agent`: the shell is BlueZ's pairing agent (codes, devices pairing from their side,
-  service requests). `false` for a system that runs its own agent (e.g. blueman); without any
-  agent only devices that need no code pair. Also off while `network` is left out of
-  `island.states` (the prompts live in the network view). See Bluetooth pairing.
-- `island.states`: the states that can open (by keybind, IPC, the dock, a peek click); one left
-  out has no dock icon and a request to open it gets a warning. Names (the views
+  service requests). `false` for a system that runs its own agent (e.g. blueman); without any agent
+  only devices that need no code pair. Also off while `network` is left out of `island.states` (the
+  prompts live in the network view). See Bluetooth pairing.
+<!-- keys: end -->
+
+#### island
+
+<!-- keys: island -->
+- `island.states`: the states that can open (by keybind, IPC, the dock, a peek click); one left out
+  has no dock icon and a request to open it gets a warning. Names (the views
   `shell/registry/Views.qml` turns on with this setting): `launcher`, `clipboard`, `network`,
   `sound`, `media`, `wallpaper`, `notifications`, `power`; an unknown name is left out. A state
-  turned off while open closes. A click on a peek whose state is off opens the peek's own state (sound for volume,
-  brightness and the output, notifications for a notification, network for a pairing request),
-  or nothing when that one is off too.
+  turned off while open closes. A click on a peek whose state is off opens the peek's own state
+  (sound for volume, brightness and the output, notifications for a notification, network for a
+  pairing request), or nothing when that one is off too.
 - `island.hover.open`: the pointer at the top edge opens the bar; `false`: it can't (keybinds, IPC
   and peeks only).
-- `island.hover.openDelay`, `island.hover.closeDelay`: ms the pointer rests on the notch before
-  the bar opens, and ms after it left a hover-opened bar until it closes (whole numbers, 0 or
-  more).
-- `island.closeDelay`: ms after the pointer left a pinned state until it closes; `0`: a pinned
-  state never closes on leave (Escape, a click outside or its action done close it).
+- `island.hover.openDelay`: ms the pointer rests on the notch before the bar opens (a whole number,
+  0 or more).
+- `island.hover.closeDelay`: ms after the pointer left a hover-opened bar until it closes (a whole
+  number, 0 or more).
+- `island.closeDelay`: ms after the pointer left a pinned state until it closes; `0`: a pinned state
+  never closes on leave (Escape, a click outside or its action done close it).
 - `island.restoreFocus`: a keybind on another monitor moved the focus to the island's; when the
   island closes, the focus goes back to that monitor's window. `false`: it stays on the island's
   monitor.
-- `island.peek.volume`, `island.peek.brightness`, `island.peek.keyboard`: old keys, still read:
-  while one is set (ms, not `-1`), it wins over `peek.hold.level` for that key's peek, with a
-  warning in the log.
-- `island.opacity`: how opaque the bar, the dock and peeks are, 0.8 to 1; panels are 0.01 less.
-- `island.radius`: multiplies every corner radius of the island, 0 to 1.5; 0 is square.
-- `island.scale`: multiplies every size of the island, 0.8 to 1.5, on top of the output's own
-  scale: heights, widths, gaps, icons, radii, the shadow and the font size (`fonts.size` 12 at
-  1.15 is 14 px text). `1` is the design's size. The limits that are parts of the output (the
-  bar's 60 % of its width, a panel's 55 % of its height, a peek's 40 %) stay as they are, and so
-  do the lock screen, the side monitors' notch and the rest notch (apart from its edge fillets,
-  which peeks share).
-- `island.motion`: how the island moves. `"full"`: the shape morphs (open 200 ms, close 150 ms,
-  panel to panel 180 ms, peeks 180 ms in) and content fades in during the morph, rising 4 px or
-  sliding 12 px (times `island.scale`) towards the new dock icon; `"reduced"`: the shape jumps, content still fades,
-  nothing rises, slides or pulses, and the bar has no synth; `"off"`: nothing animates, states switch
-  in one frame (no synth either).
-- `island.speed`: divides every duration of the island's motion, 0.5 to 2: `2` is twice as
-  fast, `0.5` half as fast (the design calls it a multiplier; a speed that slows down when
-  raised reads backwards).
+- `island.peek.volume`: an old key, still read: while it is set (ms, not `-1`), it wins over
+  `peek.hold.level` for the volume peek, with a warning in the log.
+- `island.peek.brightness`: an old key, still read: while it is set (ms, not `-1`), it wins over
+  `peek.hold.level` for the brightness peek, with a warning in the log.
+- `island.peek.keyboard`: an old key, still read: while it is set (ms, not `-1`), it wins over
+  `peek.hold.level` for the keyboard light peek, with a warning in the log.
 - `island.separator`: the line between the bar and the dock: `"hairline"` (one faded line),
-  `"groove"` (a dark line over a light one) or `"auto"` (the groove on a dark surface, the
-  hairline on a light one).
+  `"groove"` (a dark line over a light one) or `"auto"` (the groove on a dark surface, the hairline
+  on a light one).
 - `island.shadow`: the drop shadow under the island (its look follows `theme.source`); `false`:
   none.
+- `island.opacity`: how opaque the bar, the dock and peeks are, 0.8 to 1; panels are 0.01 less.
+- `island.radius`: multiplies every corner radius of the island, 0 to 1.5; 0 is square.
+- `island.scale`: multiplies every size of the island, 0.8 to 1.5, on top of the output's own scale:
+  heights, widths, gaps, icons, radii, the shadow and the font size (`fonts.size` 12 at 1.15 is 14
+  px text). `1` is the design's size. The limits that are parts of the output (the bar's 60 % of its
+  width, a panel's 55 % of its height, a peek's 40 %) stay as they are, and so do the lock screen,
+  the side monitors' notch and the rest notch (apart from its edge fillets, which peeks share).
+- `island.motion`: how the island moves. `"full"`: the shape morphs (open 200 ms, close 150 ms,
+  panel to panel 180 ms, peeks 180 ms in) and content fades in during the morph, rising 4 px or
+  sliding 12 px (times `island.scale`) towards the new dock icon; `"reduced"`: the shape jumps,
+  content still fades, nothing rises, slides or pulses, and the bar has no synth; `"off"`: nothing
+  animates, states switch in one frame (no synth either).
+- `island.speed`: divides every duration of the island's motion, 0.5 to 2: `2` is twice as fast,
+  `0.5` half as fast (the design calls it a multiplier; a speed that slows down when raised reads
+  backwards).
 - `island.fullscreen.hide`: a fullscreen window hides the rest notch on its monitor (and a side
   monitor's notch).
 - `island.fullscreen.notifications`: an old key, still read: while it is set, it wins over
   `peek.fullscreen` (`"show"` reads as `"all"`, `"wait"` as `"quiet"`), with a warning in the log.
+<!-- keys: end -->
+
+#### peek
+
+<!-- keys: peek -->
 - `peek.hold.level`: ms a volume, brightness or keyboard light peek stays after the last key; 0:
   until clicked or dismissed. A notification's peek takes its time from `notifications.timeout`.
 - `peek.hold.status`: ms a status peek (output or keyboard layout switched) stays; 0: until clicked
@@ -1095,63 +1148,86 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   peek (see Peeks).
 - `peek.notifications`: notifications peek; `false`: they only go to the history (critical ones
   still peek).
-- `peek.fullscreen`: what peeks while a fullscreen window covers the island's monitor:
-  `"quiet"` (keys and critical notifications), `"all"` (also the other notifications but low ones,
-  and status changes) or `"none"`. A pairing request always peeks. The notifications held back
-  wait (see `peek.fullscreenWait`); keys and status changes held back are dropped.
-- `peek.fullscreenWait`: s; a notification held back by a fullscreen window peeks once the window
-  is gone only if it came within this long, else it stays in the history only. `0`: none peeks
+- `peek.fullscreen`: what peeks while a fullscreen window covers the island's monitor: `"quiet"`
+  (keys and critical notifications), `"all"` (also the other notifications but low ones, and status
+  changes) or `"none"`. A pairing request always peeks. The notifications held back wait (see
+  `peek.fullscreenWait`); keys and status changes held back are dropped.
+- `peek.fullscreenWait`: s; a notification held back by a fullscreen window peeks once the window is
+  gone only if it came within this long, else it stays in the history only. `0`: none peeks
   afterwards.
-- `peek.whileOpen`: a notification that comes while the bar or a panel is open: `"history"` (it
-  goes to the history; critical ones still peek after) or `"after"` (it peeks once the island is
-  back at rest).
-- `peek.collapse`: more non-critical notifications waiting than this collapse into one summary
-  peek ("4 new · Signal, Thunderbird"); `0`: never.
-- `peek.click`: a click on a notification peek: `"action"` runs its default action (else its
-  first; without actions it opens what `notifications.clickOpens` names), `"panel"` opens that
-  state (the notifications view unless a rule names another).
-- `bar.left`, `bar.center`, `bar.right`: the parts in each zone of the bar, in order: `workspaces`,
-  `clock`, `layout`, `tray`, `battery`. A list may be empty and may name a part
-  twice; an unknown name is left out.
-- `bar.battery`: `"auto"`: the battery only on a laptop; `"always"`: also another power source
-  UPower reports (a UPS on a desktop), hidden only when there is none; `"off"`: never.
-- `bar.layout`: the keyboard layout's short name (`EN`, from xkeyboard-config's indicator for
-  the layout niri names; Hyprland's layout code, `US`): `"auto"`: only with more than one layout;
-  `"off"`: never.
-- `bar.tray.tint`: `"accent"` draws the tray icons in the accent colour, `"mono"` in the dim text
-  colour (both: their own colours under the pointer and while an item asks for attention; drawn by
-  a shader, so the software renderer shows them in colour); `"color"` always in their own colours.
-- `bar.tray.max`: most tray icons on the bar (a whole number); the others fold into `+n`. `0`: no
-  count limit, they fold only when the bar would pass 60 % of the output.
-- `bar.synth`: the synth, columns of up to four dots rising from the bar's bottom edge across
-  its free space, following the spectrum of what plays (cava, at most 30 frames a second). The
-  left channel sits left of the centre and the right one right of it, each with its low end next to
-  the centre; a soft mask fades the dots out before every zone and the clock (or the caption while
-  one shows), following their widths as they change. Drawn only while audio plays: it fades in over
-  400 ms when sound starts and out over 1200 ms once its levels
-  fall silent; only with `island.motion`
+- `peek.whileOpen`: a notification that comes while the bar or a panel is open: `"history"` (it goes
+  to the history; critical ones still peek after) or `"after"` (it peeks once the island is back at
+  rest).
+- `peek.collapse`: more non-critical notifications waiting than this collapse into one summary peek
+  ("4 new · Signal, Thunderbird"); `0`: never.
+- `peek.click`: a click on a notification peek: `"action"` runs its default action (else its first;
+  without actions it opens what `notifications.clickOpens` names), `"panel"` opens that state (the
+  notifications view unless a rule names another).
+<!-- keys: end -->
+
+#### bar
+
+<!-- keys: bar -->
+- `bar.left`: the parts in the bar's left zone, in order: `workspaces`, `clock`, `layout`, `tray`,
+  `battery`. A list may be empty and may name a part twice; an unknown name is left out.
+- `bar.center`: the parts in the bar's centre zone (in the middle of the bar), in order; the same
+  parts and rules as `bar.left`.
+- `bar.right`: the parts in the bar's right zone, in order; the same parts and rules as `bar.left`.
+- `bar.synth`: the synth, columns of up to four dots rising from the bar's bottom edge across its
+  free space, following the spectrum of what plays (cava, at most 30 frames a second). The left
+  channel sits left of the centre and the right one right of it, each with its low end next to the
+  centre; a soft mask fades the dots out before every zone and the clock (or the caption while one
+  shows), following their widths as they change. Drawn only while audio plays: it fades in over 400
+  ms when sound starts and out over 1200 ms once its levels fall silent; only with `island.motion`
   `"full"`. `false` hides it and cava doesn't run.
 - `bar.caption`: the caption slot: hovering a dock icon, a workspace dot, the clock, the keyboard
-  layout, the battery, a tray item or `+n` names it in the bar's centre in place of the clock (with full `island.motion` the
-  two cross-fade); `false` keeps the clock.
+  layout, the battery, a tray item or `+n` names it in the bar's centre in place of the clock (with
+  full `island.motion` the two cross-fade); `false` keeps the clock.
+- `bar.battery`: `"auto"`: the battery only on a laptop; `"always"`: also another power source
+  UPower reports (a UPS on a desktop), hidden only when there is none; `"off"`: never.
+- `bar.layout`: the keyboard layout's short name (`EN`, from xkeyboard-config's indicator for the
+  layout niri names; Hyprland's layout code, `US`): `"auto"`: only with more than one layout;
+  `"off"`: never.
+- `bar.tray.tint`: `"accent"` draws the tray icons in the accent colour, `"mono"` in the dim text
+  colour (both: their own colours under the pointer and while an item asks for attention; drawn by a
+  shader, so the software renderer shows them in colour); `"color"` always in their own colours.
+- `bar.tray.max`: most tray icons on the bar (a whole number); the others fold into `+n`. `0`: no
+  count limit, they fold only when the bar would pass 60 % of the output.
+<!-- keys: end -->
+
+#### workspaces
+
+<!-- keys: workspaces -->
 - `workspaces.empty`: dots (on the bar, the rest notch and the side strips) also for workspaces
   without a window; `false`: only the ones with windows, and the active one.
-- `clock.time`, `clock.date`: Qt date formats (as `Qt.formatDateTime` takes them, not empty) for
-  the bar and the lock screen, e.g. `"h:mm AP"`, `"dddd d MMMM"`; text in single quotes stays as
-  it is. A format with seconds (`s`) makes the clock tick every second.
+<!-- keys: end -->
+
+#### clock
+
+<!-- keys: clock -->
+- `clock.time`: a Qt date format for the time (as `Qt.formatDateTime` takes it, not empty), for the
+  bar and the lock screen, e.g. `"h:mm AP"`; text in single quotes stays as it is. A format with
+  seconds (`s`) makes the clock tick every second.
+- `clock.date`: a Qt date format for the date (as `Qt.formatDateTime` takes it, not empty), for the
+  bar and the lock screen, e.g. `"dddd d MMMM"`; text in single quotes stays as it is. A format with
+  seconds (`s`) makes the clock tick every second.
 - `clock.bar`: the bar's clock text; `{time}` and `{date}` stand for the two formats above.
-- `dock.sections`: the dock's icons in sections, in order, with a divider between two sections:
-  a list of `{ "name": "...", "items": [...] }`. A name is a label only (never shown); items are
-  view names (every view of `shell/registry/Views.qml`: `launcher`, `clipboard`, `network`,
-  `vpn`, `server`, `sound`, `media`, `wallpaper`, `notifications`, `power`, `tray`), each in one
-  section at most. A state that is off has no icon whatever this says, and a section left
-  without icons drops with its divider. Empty (the default): the registry's groups, find
-  (`launcher`, `clipboard`), connect (`network`, `vpn`, `server`), listen (`sound`, `media`),
-  look (`wallpaper`), system (`notifications`, `power`). An unknown name is left out; an
-  unknown key or a name listed twice drops the list to the layers below. The design writes the
-  sections as the `dock` object itself (`"dock": { "find": [...] }`); here they are a list under
-  `dock.sections`, because a list keeps its order through the settings layers and Nix, and
-  `dock` keeps room for other keys.
+<!-- keys: end -->
+
+#### dock
+
+<!-- keys: dock -->
+- `dock.sections`: the dock's icons in sections, in order, with a divider between two sections: a
+  list of `{ "name": "...", "items": [...] }`. A name is a label only (never shown); items are view
+  names (every view of `shell/registry/Views.qml`: `launcher`, `clipboard`, `network`, `vpn`,
+  `server`, `sound`, `media`, `wallpaper`, `notifications`, `power`, `tray`), each in one section at
+  most. A state that is off has no icon whatever this says, and a section left without icons drops
+  with its divider. Empty (the default): the registry's groups, find (`launcher`, `clipboard`),
+  connect (`network`, `vpn`, `server`), listen (`sound`, `media`), look (`wallpaper`), system
+  (`notifications`, `power`). An unknown name is left out; an unknown key or a name listed twice
+  drops the list to the layers below. The design writes the sections as the `dock` object itself
+  (`"dock": { "find": [...] }`); here they are a list under `dock.sections`, because a list keeps
+  its order through the settings layers and Nix, and `dock` keeps room for other keys.
   ```json
   "dock": { "sections": [
     { "name": "find", "items": ["launcher", "clipboard"] },
@@ -1159,127 +1235,185 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
     { "name": "system", "items": ["power"] }
   ] }
   ```
-- `dock.items`: the old form of the dock, one flat list of view names in order: one section,
-  no dividers. Used only while `dock.sections` is empty; with both set, `dock.sections` wins
-  and the log warns that `dock.items` is ignored. An unknown name is left out.
-- `dock.badges`: the count of unseen notifications on the dock's bell (99+ at most); `false`
-  hides it.
-- `dock.media`: the media icon: `"always"`, or `"auto"`: only while a player exists. The media
-  state still opens by keybind or IPC without one, and the open panel keeps its icon.
+- `dock.items`: the old form of the dock, one flat list of view names in order: one section, no
+  dividers. Used only while `dock.sections` is empty; with both set, `dock.sections` wins and the
+  log warns that `dock.items` is ignored. An unknown name is left out.
+- `dock.badges`: the count of unseen notifications on the dock's bell (99+ at most); `false` hides
+  it.
+- `dock.media`: the media icon: `"always"`, or `"auto"`: only while a player exists. The media state
+  still opens by keybind or IPC without one, and the open panel keeps its icon.
+<!-- keys: end -->
+
+#### tray
+
+<!-- keys: tray -->
 - `tray.hide`: tray items not shown, by id or title (any case; `myelin ipc call tray list` shows
   both).
+<!-- keys: end -->
+
+#### battery
+
+<!-- keys: battery -->
 - `battery.low`: below this charge (0 to 1) on battery, the bar's battery turns red.
-- `vpn.enable`, `server.enable`: the VPN and Server states, their dock icons and their rows in the
-  network view. Off by default: both show sample data until their modules are built.
-- `notifications.popups`: `"queue"` (one peek at a time, the others wait) or `"replace"` (a new
-  one replaces the one showing; a non-critical one never replaces a critical one).
-- `notifications.queueMax`: most peeks waiting (at least 1); when full, the oldest non-critical
-  one stays in the history only.
+<!-- keys: end -->
+
+#### vpn, server
+
+<!-- keys: vpn server -->
+- `vpn.enable`: the VPN state, its dock icon and its row in the network view. Off by default: it
+  shows sample data until its module is built.
+- `server.enable`: the Server state, its dock icon and its row in the network view. Off by default:
+  it shows sample data until its module is built.
+<!-- keys: end -->
+
+#### notifications
+
+<!-- keys: notifications -->
+- `notifications.popups`: `"queue"` (one peek at a time, the others wait) or `"replace"` (a new one
+  replaces the one showing; a non-critical one never replaces a critical one).
+- `notifications.queueMax`: most peeks waiting (at least 1); when full, the oldest non-critical one
+  stays in the history only.
 - `notifications.respectAppTimeout`: an app's own timeout wins over `timeout` (not for critical
   ones).
-- `notifications.timeout.low`, `.normal`, `.critical`: ms a notification's peek shows, by urgency
-  (2.5 s, 5 s, until clicked); 0: until clicked or dismissed (for low and normal only with
-  `stickyNormal: "stay"`).
+- `notifications.timeout.low`: ms the peek of a low-urgency notification shows (2.5 s); 0: until
+  clicked or dismissed (only with `stickyNormal: "stay"`).
+- `notifications.timeout.normal`: ms the peek of a normal notification shows (5 s); 0: until clicked
+  or dismissed (only with `stickyNormal: "stay"`).
+- `notifications.timeout.critical`: ms the peek of a critical notification shows; 0 (the default):
+  until clicked or dismissed.
 - `notifications.stickyNormal`: a non-critical notification without a timeout (the app's 0, or
   `timeout` 0): `"cap"` shows it for the normal timeout (5000 if that is 0), then it waits in the
   history; `"stay"` keeps it on the peek.
-- `notifications.repeekOnUpdate`: an app updates a notification that already peeked: peek it
-  again when its summary changed (`"summary"`), on any change (`"always"`) or `"never"`. A change
-  of the progress alone never peeks again.
-- `notifications.dedupeWindow`: ms in which the same app, text and urgency again is dropped
-  (the peek showing it gets its time again); 0: off.
+- `notifications.repeekOnUpdate`: an app updates a notification that already peeked: peek it again
+  when its summary changed (`"summary"`), on any change (`"always"`) or `"never"`. A change of the
+  progress alone never peeks again.
+- `notifications.dedupeWindow`: ms in which the same app, text and urgency again is dropped (the
+  peek showing it gets its time again); 0: off.
 - `notifications.stackTags`: the same stack tag from the same app replaces the earlier one.
 - `notifications.progress`: a progress bar from the `value` hint.
-- `notifications.clickOpens`: what a click on the peek of a notification without actions opens,
-  as rules `{ "app": …, "summary": …, "open": … }`. `app` is the app name the notification
-  carries (niri's own: `"niri"`), `summary` its title; each is compared as the whole text, any
-  case, and one left out matches anything (a rule needs at least one of them). The first rule
-  that matches opens its `open` state (a name as for `island open`); without a match the
-  notifications view opens, and so it does with a name that isn't a state (a warning in the
-  log). A list you set replaces the default list, so copy the default rule to keep it; an
-  invalid rule (an unknown key, an empty or non-text `app`/`summary`, no `open`) makes the whole
-  list fall back to the default, with a warning. `[]`: no rules.
+- `notifications.clickOpens`: what a click on the peek of a notification without actions opens, as
+  rules `{ "app": …, "summary": …, "open": … }`. `app` is the app name the notification carries
+  (niri's own: `"niri"`), `summary` its title; each is compared as the whole text, any case, and one
+  left out matches anything (a rule needs at least one of them). The first rule that matches opens
+  its `open` state (a name as for `island open`); without a match the notifications view opens, and
+  so it does with a name that isn't a state (a warning in the log). A list you set replaces the
+  default list, so copy the default rule to keep it; an invalid rule (an unknown key, an empty or
+  non-text `app`/`summary`, no `open`) makes the whole list fall back to the default, with a
+  warning. `[]`: no rules.
 - `notifications.dnd.allowCritical`: critical ones still peek during Do not disturb.
 - `notifications.dnd.morning`: `HH:MM` where "until morning" ends (the next one).
 - `notifications.history.keep`: `"dismissed"` (an entry stays until dismissed or cleared) or
-  `"timeout"` (it goes when its peek times out, like mako; critical ones, ones without a timeout
-  and ones that never peeked stay).
+  `"timeout"` (it goes when its peek times out, like mako; critical ones, ones without a timeout and
+  ones that never peeked stay).
 - `notifications.history.persist`: keep the history across restarts (see Notifications).
-- `notifications.history.maxCount` (at least 1), `notifications.history.maxAgeDays` (0: no
-  limit): older entries go.
+- `notifications.history.max`: most entries in the history (at least 1); older entries go.
+- `notifications.history.maxCount`: the old name of `notifications.history.max`, still read: while
+  it is set (away from its default), it wins over `notifications.history.max`, with a warning in the
+  log.
+- `notifications.history.maxAgeDays`: days an entry stays in the history (0: no limit); older
+  entries go.
 - `notifications.history.transient`: keep transient notifications in the history too.
 - `notifications.history.group`: group the history by app.
-- `launcher.terminal`: the command (a list, not empty) an app with `Terminal=true` and a
-  command run with Shift+Enter run in; the command is appended, e.g. `["alacritty", "-e"]`.
-- `launcher.scope`: start each launch in its own systemd scope (see Launcher); `false` starts
-  apps as the shell's children (a shell restart ends them).
-- `launcher.calculator`: `"prefix"` (`=` typed first switches to the calculator), `"auto"`
-  (also any typed text that is a calculation, its result above the apps; qalc only in the
-  calculator) or `"off"` (`=` is plain text).
+<!-- keys: end -->
+
+#### launcher
+
+<!-- keys: launcher -->
+- `launcher.terminal`: the command (a list, not empty) an app with `Terminal=true` and a command run
+  with Shift+Enter run in; the command is appended, e.g. `["alacritty", "-e"]`.
+- `launcher.scope`: start each launch in its own systemd scope (see Launcher); `false` starts apps
+  as the shell's children (a shell restart ends them).
+- `launcher.calculator`: `"prefix"` (`=` typed first switches to the calculator), `"auto"` (also any
+  typed text that is a calculation, its result above the apps; qalc only in the calculator) or
+  `"off"` (`=` is plain text).
 - `launcher.qalc`: use qalc, when it is on `PATH`, for what the built-in calculator can't read.
 - `launcher.run`: the command mode (`$` typed first); off, `$` is plain text (and
   `launcher.shiftEnter: "run"` runs nothing).
-- `launcher.tab`: `"mode"` (Tab switches between apps, calculator and command, Shift+Tab back)
-  or `"next"` (Tab and Shift+Tab move the selection like Down and Up).
+- `launcher.tab`: `"mode"` (Tab switches between apps, calculator and command, Shift+Tab back) or
+  `"next"` (Tab and Shift+Tab move the selection like Down and Up).
 - `launcher.maxResults`: most apps listed (at least 1).
-- `launcher.rows`: rows the list shows before it scrolls (a whole number, at least 1); the
-  panel's height limit still applies.
-- `launcher.frecency`: days after which a launch counts half as much in the order of the apps
-  (at least 1; see Launcher).
-- `launcher.history`: commands kept for the command mode's Recent list (a whole number, at
-  least 0); 0 keeps none and empties the file, a lower number shortens it at once.
-- `launcher.shiftEnter`: Shift+Enter in the app search: `"workspace"` (the selected app on a
-  new empty workspace) or `"run"` (the typed text as a command).
-- `launcher.escape`: `"clear"` (Esc empties the field, closes on an empty one) or `"close"`
-  (Esc closes at once). The clipboard's search field follows it too.
-- `clipboard.watch`: the shell stores what is copied (see Clipboard); `false` stores nothing
-  new, the panel still shows what is kept.
+- `launcher.rows`: rows the list shows before it scrolls (a whole number, at least 1); the panel's
+  height limit still applies.
+- `launcher.frecency`: days after which a launch counts half as much in the order of the apps (at
+  least 1; see Launcher).
+- `launcher.history`: commands kept for the command mode's Recent list (a whole number, at least 0);
+  0 keeps none and empties the file, a lower number shortens it at once.
+- `launcher.shiftEnter`: Shift+Enter in the app search: `"workspace"` (the selected app on a new
+  empty workspace) or `"run"` (the typed text as a command).
+- `launcher.escape`: `"clear"` (Esc empties the field, closes on an empty one) or `"close"` (Esc
+  closes at once). The clipboard's search field follows it too.
+<!-- keys: end -->
+
+#### clipboard
+
+<!-- keys: clipboard -->
+- `clipboard.watch`: the shell stores what is copied (see Clipboard); `false` stores nothing new,
+  the panel still shows what is kept.
 - `clipboard.history`: `"session"` (until logout, in RAM) or `"persistent"` (on disk, across
   reboots). Pinned entries persist either way.
-- `clipboard.max`: most history entries (at least 1); the oldest go first. A longer history
-  is cut to it at the next copy, for good.
+- `clipboard.max`: most history entries (at least 1); the oldest go first. A longer history is cut
+  to it at the next copy, for good.
 - `clipboard.maxItems`: an old key, still read: while it is set (not `0`), it wins over
   `clipboard.max`, with a warning in the log.
-- `clipboard.images`: store copied images (png, jpeg, gif, bmp, tiff; up to 5 MB, a bigger one
-  is kept as a row "Image too large").
-- `clipboard.maxImages`: most images in the history (0 or more); the oldest go first, also once
-  the images add up to more than 256 MiB.
-- `clipboard.onPick`: what Enter and a click do: `"paste"` (copy, then paste into the window
-  below) or `"copy"`; Shift+Enter does the other.
+- `clipboard.images`: store copied images (png, jpeg, gif, bmp, tiff; up to 5 MB, a bigger one is
+  kept as a row "Image too large").
+- `clipboard.maxImages`: most images in the history (0 or more); the oldest go first, also once the
+  images add up to more than 256 MiB.
+- `clipboard.onPick`: what Enter and a click do: `"paste"` (copy, then paste into the window below)
+  or `"copy"`; Shift+Enter does the other.
 - `clipboard.pasteKeys`: the keys a paste sends: `"shift-insert"` (the entry also goes on the
-  PRIMARY selection, which many terminals paste on Shift+Insert; when that fails, the
-  `"auto"` keys), `"auto"` (Ctrl+Shift+V in `terminals`, else Ctrl+V; images always Ctrl+V),
-  `"ctrl-v"` or `"ctrl-shift-v"`. Only `"shift-insert"` sets PRIMARY.
-- `clipboard.terminals`: app ids (as the compositor reports them, any case) that get
-  Ctrl+Shift+V under `pasteKeys` `"auto"` (and when Shift+Insert falls back to it). A list you set replaces the default list, so copy
-  the defaults you want to keep.
-- `clipboard.pasteDelay`: ms between the window getting the keyboard back and the keys (0 to
-  2000).
+  PRIMARY selection, which many terminals paste on Shift+Insert; when that fails, the `"auto"`
+  keys), `"auto"` (Ctrl+Shift+V in `terminals`, else Ctrl+V; images always Ctrl+V), `"ctrl-v"` or
+  `"ctrl-shift-v"`. Only `"shift-insert"` sets PRIMARY.
+- `clipboard.terminals`: app ids (as the compositor reports them, any case) that get Ctrl+Shift+V
+  under `pasteKeys` `"auto"` (and when Shift+Insert falls back to it). A list you set replaces the
+  default list, so copy the defaults you want to keep.
+- `clipboard.pasteDelay`: ms between the window getting the keyboard back and the keys (0 to 2000).
 - `clipboard.honorClear`: a program clearing the clipboard removes its copy from the history.
+<!-- keys: end -->
+
+#### wallpaper
+
+<!-- keys: wallpaper -->
 - `wallpaper.enable`: the shell draws the wallpaper; `false` for another wallpaper tool.
-- `wallpaper.dir`: the picker's folder, an absolute path or `~/…` (`~` is the home folder).
+- `wallpaper.folder`: the picker's folder, an absolute path or `~/…` (`~` is the home folder).
+- `wallpaper.dir`: the old name of `wallpaper.folder`, still read: while it is set (away from its
+  default), it wins over `wallpaper.folder`, with a warning in the log.
 - `wallpaper.default`: the image shown while nothing has been picked (and when the pick can't be
   loaded at start); `""`: only the colour.
-- `wallpaper.fit`: `"fill"` (cover the monitor, cropping), `"fit"` (the whole image, bars in
-  the colour), `"stretch"`, `"center"` (native size) or `"tile"`.
+- `wallpaper.fit`: `"fill"` (cover the monitor, cropping), `"fit"` (the whole image, bars in the
+  colour), `"stretch"`, `"center"` (native size) or `"tile"`.
 - `wallpaper.color`: behind the image, and alone while there is none.
 - `wallpaper.transition`: ms of the crossfade to a new image (0 to 5000; 0: at once).
 - `wallpaper.preview`: the desktop shows the image selected in the picker before Enter.
-- `wallpaper.rotate`: `"off"`, `"timed"` (every `interval` minutes) or `"login"` (see
-  Wallpaper).
+- `wallpaper.rotate`: `"off"`, `"timed"` (every `interval` minutes) or `"login"` (see Wallpaper).
 - `wallpaper.interval`: minutes between timed changes (1 to 10080, a week).
 - `wallpaper.perOutput`: each monitor its own image (see Wallpaper).
-- `brightness.keys`: what the brightness keys change: `"all"` displays or the one on the
-  `"focused"` output (all when that output has none).
+<!-- keys: end -->
+
+#### display, brightness
+
+<!-- keys: display brightness -->
+- `display.step`: percent per key press (1 to 50).
+- `display.ddc`: external monitors over DDC/CI (ddcutil).
+- `brightness.keys`: what the brightness keys change: `"all"` displays or the one on the `"focused"`
+  output (all when that output has none).
 - `brightness.curve`: the laptop panel's levels: `"exponential"` (like `brightnessctl -e`) or
   `"linear"`; external monitors and the keyboard light are always linear.
 - `brightness.exponent`: the exponential curve's exponent (1 to 10; brightnessctl's `-e` is 4).
 - `brightness.min`: the lowest raw value the panel is set to (a whole number, 0 or more; 0 allows
   off).
-- `brightness.step`: percent per key press (1 to 50).
-- `brightness.ddc`: external monitors over DDC/CI (ddcutil).
+- `brightness.step`: the old name of `display.step`, still read: while it is set (away from its
+  default), it wins over `display.step`, with a warning in the log.
+- `brightness.ddc`: the old name of `display.ddc`, still read: while it is set (away from its
+  default), it wins over `display.ddc`, with a warning in the log.
 - `brightness.poll`: ms between reads of the panel's and the keyboard light's files, for changes
   their watch misses (0 to 60000; 0: off; below 200 counts as 200).
+<!-- keys: end -->
+
+#### lock
+
+<!-- keys: lock -->
 - `lock.background`: `"color"` (the theme's ground colour) or `"wallpaper"` (the wallpaper of each
   monitor, dimmed; it loads after the first frame).
 - `lock.clock`: the clock and date above the ring.
@@ -1288,19 +1422,18 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
 - `lock.pam.directory`: where the PAM service file is, an absolute path; `""` is `/etc/pam.d`.
 - `lock.pam.service`: the PAM service's file name. A missing file falls back to
   `/etc/pam.d/<service>`, then to the package's own `pam/myelin`.
-- `idle.lock`, `idle.monitorsOff`, `idle.suspend`: seconds without input until the screen locks,
-  the monitors go off, the system suspends (whole numbers; 0: off).
+<!-- keys: end -->
+
+#### idle
+
+<!-- keys: idle -->
+- `idle.lock`: seconds without input until the screen locks (a whole number; 0: off).
+- `idle.monitorsOff`: seconds without input until the monitors go off (a whole number; 0: off).
 - `idle.dim`: seconds before `idle.lock` that the screens dim (0: off; needs `idle.lock`).
 - `idle.dimOpacity`: how dark the dim gets (0 to 1).
+- `idle.suspend`: seconds without input until the system suspends (a whole number; 0: off).
 - `idle.inhibitWhenPlaying`: a playing media player holds the idle stages off.
-
-Colours take anything Qt reads as a colour (`#rrggbb`, `#aarrggbb`, names like `red`).
-
-A settings file's folder has to exist when the shell starts for changes to load on their own;
-otherwise restart the shell or run `myelin ipc call settings reload`, which re-reads every file. The
-same command picks up a settings file that was replaced as a symlink (home-manager does; its module
-runs the command itself). A file replaced by a rename (an editor's save, the NixOS module's
-`/etc` file) is seen on its own.
+<!-- keys: end -->
 
 ## Develop
 
@@ -1314,6 +1447,7 @@ nix run .#gallery                          # every state as PNGs for the design 
 nix run .#update-icons                     # regenerate shell/theme/Icons.qml (see Icons)
 nix run .#update-modules                   # regenerate shell/generated/Modules.qml (see Layout)
 nix run .#update-deps                      # regenerate what derives from packaging/deps.json
+nix run .#update-settings-docs             # regenerate the settings key reference (see Settings)
 ```
 
 `nix develop` builds the plugin and sets `QML_IMPORT_PATH` to it, so `quickshell -p shell` finds
@@ -1433,8 +1567,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `SideStrip` is the passive notch on the other monitors
 - `shell/registry/`: `Views`, the list of the island's views (ids, titles, dock icons, groups,
   the setting that turns each on) that IslandState, the dock, the IPC and the settings rules read;
-  the types a module's manifest is made of (`ModuleSpec`, `Key`, `PanelSpec`, `BarPartSpec`,
-  `PeekSpec`)
+  `CoreSettings`, the core's settings keys (each a `Key`: default, rule, description, old-key
+  link); the types a module's manifest is made of (`ModuleSpec`, `Key`, `Renamed`, `PanelSpec`,
+  `BarPartSpec`, `PeekSpec`)
 - `shell/modules/<name>/`: a module, one feature in one folder, with its manifest `Module.qml`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest (`nix/modules/gen.py`, which also checks the modules' rules; its allowlist

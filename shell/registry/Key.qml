@@ -1,10 +1,11 @@
 import QtQuick
 
 // One settings key: its default, the rule its values follow and its docs, in
-// one place. A module's manifest lists its keys (ModuleSpec.settings); each
-// sits under one of the module's prefixes or bar.<one of its bar parts>.
-// The rule fields mean what they mean in Settings.coreRules; a default is a
-// value or a list (a tree of keys is several Keys) and passes its own rule.
+// one place. The core lists its keys in CoreSettings, a module in its
+// manifest (ModuleSpec.settings; each sits under one of the module's
+// prefixes or bar.<one of its bar parts>). Settings checks a value against
+// the rule fields (Settings.vet); a default is a value or a list (a tree of
+// keys is several Keys) and passes its own rule.
 QtObject {
     // The key's path, e.g. "clipboard.max"
     required property string key
@@ -29,9 +30,13 @@ QtObject {
     // An array of names from a set Settings knows (Settings.sets: "views",
     // "coreViews", "barParts"); a name outside it is left out with a warning
     property string among
-    // function(item) giving what is wrong with one array item, or ""
+    // With among: the field of each item (an object) that holds the names
+    property string field
+    // function(item) giving what is wrong with one array item, or "" (one bad
+    // item drops the whole array)
     property var each
-    // function(array) giving what is wrong across its items, or ""
+    // function(array) giving what is wrong across its items, or "" (runs
+    // once every item passed `each`)
     property var whole
     // An old key: while set (away from its default) it wins over this key,
     // with a warning
@@ -46,8 +51,12 @@ QtObject {
     property var resolve
     // The unit a number is in (the settings page's stepper shows it)
     property string unit
-    // The settings page's name for it, and its one-line description
+    // The settings page's name for it
     property string label
+    // What it does, in Markdown: the README's key reference is generated
+    // from it ("- `key`: " and the doc; nix/settings-check/docs.py), and
+    // the settings page shows it. Every key but an old one has one. Lines
+    // after the first (joined by "\n") are kept as they are (a code block).
     property string doc
     // Left off the settings page (still read from the files)
     property bool advanced

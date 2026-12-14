@@ -14,7 +14,7 @@ import Quickshell.Io
 //   monitor named eDP*, LVDS* or DSI*.
 // - Keyboard light: the first /sys/class/leds/*::kbd_backlight (like
 //   `brightnessctl -d '*::kbd_backlight'`).
-// - External monitors (brightness.ddc): DDC/CI through ddcutil (it comes with
+// - External monitors (display.ddc): DDC/CI through ddcutil (it comes with
 //   the package), VCP feature 10, one display per monitor that answers. Needs
 //   read/write access to /dev/i2c-* (NixOS: hardware.i2c.enable, which the
 //   myelin module turns on); without it one warning, no DDC displays.
@@ -29,7 +29,7 @@ import Quickshell.Io
 // DDC monitors and the keyboard light are always linear: a monitor's VCP 10
 // is its own perceptual scale, and a keyboard light has a few steps only.
 // Backlight writes never go below brightness.min (raw units), so the panel
-// never goes black. Steps (brightness.step percent) work like brightnessctl's
+// never goes black. Steps (display.step percent) work like brightnessctl's
 // relative ones: through the curve, and a step that would change nothing
 // moves one raw unit. A keyboard light with at most 10 steps moves one step.
 //
@@ -51,7 +51,7 @@ import Quickshell.Io
 //
 // Rescans: at start, 2 s after the monitors change (and once more 10 s
 // later while a monitor still has no display: a monitor answers DDC a
-// while after it is plugged in), and when brightness.ddc changes.
+// while after it is plugged in), and when display.ddc changes.
 Singleton {
     id: root
 
@@ -187,7 +187,7 @@ Singleton {
         if (!(d.kind === "leds" && d.max <= 10)) {
             const e = exponentOf(d);
             const percent = Math.pow(cur / d.max, 1 / e) * 100;
-            mod = Math.round(Math.pow(Math.max(0, percent + dir * config.step) / 100, e) * d.max) - cur;
+            mod = Math.round(Math.pow(Math.max(0, percent + dir * Settings.display.step) / 100, e) * d.max) - cur;
             if (mod === 0)
                 mod = dir;
         }
@@ -405,7 +405,7 @@ Singleton {
     }
 
     function rescanDdc(): void {
-        if (!config.ddc) {
+        if (!Settings.display.ddc) {
             dropDdc();
             return;
         }
@@ -537,7 +537,7 @@ Singleton {
         if (/not readable and writable|i2c_dev must be loaded|No \/dev\/i2c devices exist/.test(out + "\n" + err))
             warnOnce("i2c", "ddcutil can't reach the monitors (no access to /dev/i2c-*); on NixOS set hardware.i2c.enable = true (the myelin module does), switch and restart myelin (or reboot). External monitors have no slider meanwhile.");
         // Turned off while it ran
-        if (!config.ddc) {
+        if (!Settings.display.ddc) {
             dropDdc();
             return;
         }
@@ -621,8 +621,8 @@ Singleton {
         }
     }
 
-    // brightness.ddc turned on or off (after the first scan)
-    readonly property bool ddcOn: config.ddc
+    // display.ddc turned on or off (after the first scan)
+    readonly property bool ddcOn: Settings.display.ddc
     onDdcOnChanged: if (started)
         Qt.callLater(rescanDdc)
 

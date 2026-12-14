@@ -1,9 +1,8 @@
 # The settings file the Nix modules write (programs.myelin.settings), checked
 # at build time by myelin's own Settings.qml: the package's quickshell runs
-# offscreen with only that singleton, the registry it reads its rules from
-# (registry/, generated/ and each module's manifest, modules/*/Module.qml:
-# Qt compiles every singleton of a folder it imports, so no module's services
-# come along) and nix/settings-check/shell.qml, which writes
+# offscreen with only that singleton, the registry it reads its keys from
+# (registry/, generated/ and each module's manifest, laid out by
+# nix/settings-check/config.sh) and nix/settings-check/shell.qml, which writes
 # Settings.problems() and Settings.warnings() of the file. An unknown key or
 # a bad value fails the build with the problems listed, and so does a module
 # key that breaks the modules' rules (the package's own fault); a name in an
@@ -30,16 +29,9 @@ pkgs.runCommand "myelin-settings.json" { } ''
     XDG_RUNTIME_DIR=$TMPDIR/run QT_QPA_PLATFORM=offscreen LC_ALL=C.UTF-8 \
     MYELIN_SETTINGS_CHECK=${json} MYELIN_SETTINGS_RESULT=$TMPDIR/problems
   mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_CONFIG_DIRS" "$XDG_STATE_HOME" "$XDG_CACHE_HOME" \
-    "$XDG_DATA_HOME" "$XDG_RUNTIME_DIR" cfg/services
+    "$XDG_DATA_HOME" "$XDG_RUNTIME_DIR"
   chmod 700 "$XDG_RUNTIME_DIR"
-  cp ${myelin}/share/myelin/services/Settings.qml cfg/services/
-  cp -r ${myelin}/share/myelin/registry ${myelin}/share/myelin/generated cfg/
-  for m in ${myelin}/share/myelin/modules/*/Module.qml; do
-    [ -e "$m" ] || continue
-    name=$(basename "$(dirname "$m")")
-    mkdir -p "cfg/modules/$name"
-    cp "$m" "cfg/modules/$name/"
-  done
+  sh ${./settings-check/config.sh} ${myelin}/share/myelin cfg
   cp ${./settings-check/shell.qml} cfg/shell.qml
 
   status=0
@@ -57,7 +49,7 @@ pkgs.runCommand "myelin-settings.json" { } ''
   fi
   failed=
   if grep -q '^module: ' "$MYELIN_SETTINGS_RESULT"; then
-    echo "myelin: the package's modules declare settings keys that break the modules' rules:" >&2
+    echo "myelin: the package's settings keys (core or a module's) break the key rules:" >&2
     lines module >&2
     failed=1
   fi

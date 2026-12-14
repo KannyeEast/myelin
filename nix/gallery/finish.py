@@ -89,7 +89,7 @@ lines = [
     "# Tokens",
     "",
     "The current values, read from the running shell (`shell/theme/Theme.qml` and the settings",
-    "defaults in `shell/services/Settings.qml`). Sizes are in logical pixels; the images are at",
+    "defaults in `shell/registry/CoreSettings.qml`). Sizes are in logical pixels; the images are at",
     f"{scale:g}x.",
     "",
     "## Palette (settings `palette`: the colours of `theme.source` \"palette\")",

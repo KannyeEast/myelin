@@ -569,13 +569,13 @@ Singleton {
         saveHistory();
     }
 
-    // history.maxCount and history.maxAgeDays; the entry on the peek stays
+    // history.max and history.maxAgeDays; the entry on the peek stays
     // until its peek ends
     function prune(): void {
         const days = config.history.maxAgeDays;
         const oldest = days > 0 ? Date.now() - days * 86400000 : 0;
         const kept = history;
-        const drop = kept.filter((e, i) => i >= config.history.maxCount || e.time < oldest);
+        const drop = kept.filter((e, i) => i >= config.history.max || e.time < oldest);
         removeMany(drop.filter(e => e !== showing));
     }
 

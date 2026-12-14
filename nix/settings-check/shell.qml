@@ -4,7 +4,8 @@
 // starts (no D-Bus, no Wayland, no tools). Reads the
 // file named by MYELIN_SETTINGS_CHECK, writes the line "checked" and then,
 // one per line, to MYELIN_SETTINGS_RESULT: "module: " and each problem of
-// the modules' keys (Settings.schema.problems), "problem: " and each of
+// the keys (Settings.schema.problems: a module's, or the core's, which has
+// none), "problem: " and each of
 // Settings.problems() of the file, "warning: " and each of
 // Settings.warnings() (names left out of id lists); then quits.
 

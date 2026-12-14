@@ -9,7 +9,7 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// Wallpaper picker: a carousel over the images of wallpaper.dir, the selected
+// Wallpaper picker: a carousel over the images of wallpaper.folder, the selected
 // one large in the middle, the previous and next smaller at its sides, its
 // name and "n / total" under it. Opens on the image showing (with
 // wallpaper.perOutput: the island's monitor's). Left/Right, Up/Down and
@@ -221,7 +221,7 @@ PanelView {
         color: Theme.inkMuted
         font.pixelSize: Theme.smallFontSize
         textFormat: Text.PlainText
-        text: (Wallpapers.dirExists ? `No images in ${Wallpapers.dir}` : `${Wallpapers.dir} doesn't exist`) + "; the folder is the setting wallpaper.dir"
+        text: (Wallpapers.dirExists ? `No images in ${Wallpapers.dir}` : `${Wallpapers.dir} doesn't exist`) + "; the folder is the setting wallpaper.folder"
     }
 
     Label {

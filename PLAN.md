@@ -64,17 +64,21 @@ decided.
   (`~/.config/myelin/settings.json`) < the settings page's changes in `~/.local/state/myelin/`. Objects merge,
   other values replace; a bad value falls back to the layers below; a broken file keeps its last good parse.
   Each file reloads on change; `myelin ipc call settings reload` re-reads all. The page never writes into
-  the files (they may be read-only Nix store links). The schema is the core's keys plus each module's
-  (`ModuleSpec.settings`, a list of `Key`: default, rule, old-key link and docs of one key together),
-  joined by `Settings.schema`: a module owns the first words it names (`prefixes`) and `bar.<its bar
-  part>.*`, never a core key's or another module's, and gets `<name>.enable` derived (on unless it
+  the files (they may be read-only Nix store links). The schema is the core's keys
+  (`registry/CoreSettings.qml`) plus each module's (`ModuleSpec.settings`), each a `Key`: default,
+  rule, old-key link and docs of one key together, joined by `Settings.schema`: a module owns the
+  first words it names (`prefixes`) and `bar.<its bar part>.*`, never a core key's or another module's, and gets `<name>.enable` derived (on unless it
   declares the key itself); a module key that breaks this is left out with a warning (the Nix check
   fails). A list of ids (an `among` rule: views, the views `island.states` turns on, bar parts) leaves out
   a name none has, one warning per name, and keeps the rest: removing a module never resets a user's
   bar, dock or states, and never fails the Nix check. Old keys name the key that replaced them
   (`replacedBy`): while one is set its value (through `map`) is written over that key, with a warning
   from `apply()` only; one that stands for only a part of it (a peek kind's duration) has `resolve`
-  and is read through `Settings.resolved()` instead.
+  and is read through `Settings.resolved()` instead. A key renamed (to the design's name) keeps its
+  old name as a `Renamed` old key: the new key's default and rule under the old name. A key's
+  description is its `doc` and nothing else: README's key reference and its defaults are generated
+  from the keys (`nix/settings-check/docs.py`, which runs them offscreen; `nix run
+  .#update-settings-docs`, checked by `settings-docs-current`).
 - **Settings from Nix (owner, 2026-12-11): freeform, checked at build time.** `programs.myelin.settings` is
   one free attribute set (`pkgs.formats.json`), not a Nix option per key: the settings keep changing in the
   design rounds, and a second schema would have to follow. The build runs myelin's own check instead
@@ -732,7 +736,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 
 ## Wallpaper
 
-- Built: `services/Wallpapers.qml` lists `wallpaper.dir` with a FolderListModel (not recursive, watched;
+- Built: `services/Wallpapers.qml` lists `wallpaper.folder` with a FolderListModel (not recursive, watched;
   only the formats the package's Qt image plugins read: jpg, png, webp, bmp, gif, tiff, avif, jxl,
   heic/heif, svg, any case). Whether the folder exists is a `test -d` at start and on a change of the
   setting: FolderListModel lists the shell's own folder for a missing one at start and stays empty and
@@ -789,7 +793,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   (brightnessctl raises it to an even power, so "down" near 0 can go up), and doubles instead of
   floats (±1 raw on maxima above ~10000). Only the backlight uses the curve.
 - Rescans: 2 s after `Quickshell.screens` changes, once more 10 s later while a monitor has no
-  display, and when `brightness.ddc` changes. IPC `brightness` lives in shell.qml, which turns what
+  display, and when `display.ddc` changes. IPC `brightness` lives in shell.qml, which turns what
   the service returns into the peek; the service never imports the island.
 
 ## Lock and idle

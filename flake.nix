@@ -79,6 +79,14 @@
         # `nix run .#update-deps` in the repo: rewrites what derives from
         # packaging/deps.json (shell/generated/Deps.qml, README's Dependencies)
         update-deps = inRepo pkgs "myelin-update-deps" "python3 packaging/deps.py";
+        # `nix run .#update-settings-docs` in the repo: rewrites README's settings
+        # key reference from the keys (nix/settings-check/docs.py, run by this
+        # flake's quickshell)
+        update-settings-docs =
+          inRepo pkgs "myelin-update-settings-docs"
+            "python3 nix/settings-check/docs.py --quickshell ${
+              pkgs.lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.default
+            }";
       });
 
       devShells = forAllSystems (pkgs: {
@@ -226,6 +234,16 @@
             --qml ${./shell/generated/Deps.qml} --readme ${./README.md}
           touch $out
         '';
+        # README's settings key reference (every key's description and default)
+        # is what nix/settings-check/docs.py writes from the keys
+        settings-docs-current =
+          pkgs.runCommand "myelin-settings-docs-current" { nativeBuildInputs = [ pkgs.python3 ]; }
+            ''
+              python3 ${./nix/settings-check}/docs.py --check \
+                --quickshell ${pkgs.lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.default} \
+                --shell ${./shell} --readme ${./README.md}
+              touch $out
+            '';
         # The settings check passes a good file through
         settings-good = checkSettings pkgs {
           outputs.main = "DP-1";
@@ -307,9 +325,16 @@
             maxItems = 200;
             pasteKeys = "shift-insert";
           };
+          # Keys renamed to the design's names
+          display = {
+            step = 10;
+            ddc = false;
+          };
+          wallpaper.folder = "~/Walls";
+          notifications.history.max = 50;
         };
         # The old keys' other values pass too: "wait", a fraction, a value
-        # at its default (not set)
+        # at its default (not set), the old names of renamed keys
         settings-good-old = checkSettings pkgs {
           island = {
             fullscreen.notifications = "wait";
@@ -319,6 +344,12 @@
             };
           };
           clipboard.maxItems = 0;
+          brightness = {
+            step = 10;
+            ddc = false;
+          };
+          wallpaper.dir = "/srv/walls";
+          notifications.history.maxCount = 50;
         };
         # A file naming views and bar parts this myelin doesn't have (a module
         # removed since) passes: the names are only printed, the shell leaves
@@ -381,7 +412,7 @@
             };
           };
           expectedBuilderLogEntries = [
-            "the package's modules declare settings keys that break the modules' rules:"
+            "the package's settings keys (core or a module's) break the key rules:"
             "module probe: outputs belongs to the core settings; its keys under it are left out"
             ''module probe: prefix "two words" is not one word''
             "module probe: bar.clock belongs to the core settings; its keys under it are left out"
@@ -432,6 +463,10 @@
             clipboard.max = 0;
             clipboard.maxItems = -1;
             clipboard.pasteKeys = "insert";
+            brightness.step = 60;
+            display.step = 0;
+            wallpaper.dir = "Pictures";
+            notifications.history.maxCount = 2.5;
           };
           expectedBuilderLogEntries = [
             "programs.myelin.settings has problems:"
@@ -460,6 +495,10 @@
             "clipboard.max should be at least 1, not 0"
             "clipboard.maxItems should be at least 0, not -1"
             ''clipboard.pasteKeys should be one of "shift-insert", "auto", "ctrl-v", "ctrl-shift-v", not "insert"''
+            "brightness.step should be at most 50, not 60"
+            "display.step should be at least 1, not 0"
+            ''wallpaper.dir should look like an absolute path or ~/…, not "Pictures"''
+            "notifications.history.maxCount should be a whole number, not 2.5"
           ];
         };
       });
