@@ -35,6 +35,14 @@ def edit(path, old, new, count=1):
     open(p, "w").write(s.replace(old, new))
 
 
+def find(name):
+    """The path of the one file called `name` in the shell, wherever it
+    lives (core or a module's folder)."""
+    hits = sorted(os.path.relpath(os.path.join(root, name), out) for root, dirs, files in os.walk(out) if name in files)
+    assert len(hits) == 1, f"{name}: {len(hits)} files of that name, expected 1: {hits}"
+    return hits[0]
+
+
 # The fixture services replace these files (same name, same interface)
 fixtures = sorted(f for f in os.listdir(os.path.join(gallery, "services")) if f.endswith(".qml"))
 for f in fixtures:
@@ -106,7 +114,8 @@ if offscreen:
         assert s.count(old) == 1, f"island/SideStrip.qml: {old!r}"
         s = s.replace(old, new)
     open(p, "w").write(s)
-    edit("island/views/MediaView.qml", "        ClippingRectangle {\n", "        Rectangle {\n            clip: true\n")
-    edit("island/views/WallpaperView.qml", "    component Frame: ClippingRectangle {\n", "    component Frame: Rectangle {\n        clip: true\n")
-    edit("widgets/NotificationIcon.qml", "    ClippingRectangle {\n        id: rounded\n", "    Rectangle {\n        id: rounded\n        clip: true\n")
-    edit("widgets/NotificationIcon.qml", "root.radius > 0 ? rounded.contentItem : root", "root.radius > 0 ? rounded : root")
+    # Found by name: a view keeps its edit when it moves into a module
+    edit(find("MediaView.qml"), "        ClippingRectangle {\n", "        Rectangle {\n            clip: true\n")
+    edit(find("WallpaperView.qml"), "    component Frame: ClippingRectangle {\n", "    component Frame: Rectangle {\n        clip: true\n")
+    edit(find("NotificationIcon.qml"), "    ClippingRectangle {\n        id: rounded\n", "    Rectangle {\n        id: rounded\n        clip: true\n")
+    edit(find("NotificationIcon.qml"), "root.radius > 0 ? rounded.contentItem : root", "root.radius > 0 ? rounded : root")

@@ -23,19 +23,21 @@ Item {
     // Clock, date and ring here
     property bool main: false
 
-    readonly property bool wallpaper: Settings.lock.background === "wallpaper"
+    // lock.background "wallpaper", and something gives one (Bus.wallpaper);
+    // without it the ground alone, as with "color"
+    readonly property bool wallpaper: Settings.lock.background === "wallpaper" && Bus.wallpaper !== null
 
     Rectangle {
         anchors.fill: parent
         color: Theme.ground
     }
 
-    // lock.background "wallpaper": the current wallpaper, dimmed. Loads
-    // asynchronously over the colour, so the first frame doesn't wait for it.
+    // The wallpaper of this monitor, dimmed. Loads asynchronously over the
+    // colour, so the first frame doesn't wait for it.
     Image {
         anchors.fill: parent
         visible: root.wallpaper
-        source: root.wallpaper ? Wallpapers.url(Wallpapers.pathFor(root.output)) : ""
+        source: root.wallpaper ? Bus.wallpaperFor(root.output) : ""
         asynchronous: true
         fillMode: Image.PreserveAspectCrop
         sourceSize.width: width

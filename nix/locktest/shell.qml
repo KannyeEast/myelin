@@ -38,4 +38,8 @@ ShellRoot {
             Quickshell.reload(false);
         }
     }
+
+    // Each monitor's wallpaper for lock.background "wallpaper", as in the
+    // real shell.qml
+    WallpaperProvider {}
 }

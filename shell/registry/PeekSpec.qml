@@ -1,8 +1,8 @@
 import QtQuick
 
-// A kind of peek a module brings (the compact view of one event; PeekKinds
-// lists them). Level and status peeks are drawn from their data; a wide peek
-// loads `content`.
+// A kind of peek (the compact view of one event; PeekKinds lists them). A
+// level or status peek is drawn from what `present` makes of its event's
+// data; a wide peek loads `content`.
 QtObject {
     // Its name (Peeks.level(kind, ...), Peeks.status(kind, ...))
     required property string kind
@@ -17,6 +17,12 @@ QtObject {
     // Which peek.fullscreen class it follows over a fullscreen window:
     // "level", "critical", "normal", "low", "status" or "always"
     property string fullscreen
+    // A level or status peek's look from its event's data: data => ({ icon,
+    // value, muted, text }). `icon` names an icon of theme/Icons.qml; a
+    // level peek reads `value` (the level, 0 to 1) and `muted` (a grey
+    // fill, "Muted"), a status peek `text` (in place of the level bar) and
+    // `value` (the text after it).
+    property var present
     // A wide peek's content (extends PeekContent); empty for the others
     property url content
 }

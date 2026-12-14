@@ -347,9 +347,12 @@ decided.
   app name: battery, Bluetooth, bell), two lines, right slot (progress `Track`, `+n` `Chip` = the queue's
   length, or under the pointer the first two actions as `Button`s, default primary, empty label "Open";
   buttons grab the press, so the peek's own click never fires under them). Passing over takes no focus and
-  never changes the size. Status peeks (`Peeks.statusPeeks`: output, layout) are level-sized: `LevelRow`
-  with `text` in place of the slider and `valueText` ("WH-1000XM4" / "now playing here", "Keyboard layout" /
-  the layout's name). The pairing peek is wide (its content `PairingPeek`, see "Peek sources"): the
+  never changes the size. Status peeks (`PeekSpec.shape` "status": output, layout) are level-sized:
+  `LevelRow` with `text` in place of the slider and `valueText` ("WH-1000XM4" / "now playing here",
+  "Keyboard layout" / the layout's name). A level or status kind's `PeekSpec.present` turns its event's
+  data (facts: `{ level, muted }`, `{ name, headphones }`) into the look (`{ icon, value, muted, text }`,
+  `icon` an `Icons` name); `PeekView` has no per-kind code, and `Peeks` warns once about an icon name that
+  `Icons` lacks. The pairing peek is wide (its content `PairingPeek`, see "Peek sources"): the
   Bluetooth glyph, title and code read live from `Bluez` (empty once the request ended, while it fades out),
   the code spaced in threes with the digits typed on the device in `Theme.accentInk` (styled text),
   `PairAnswers` in the right slot.
@@ -390,8 +393,11 @@ decided.
   or over a peek ranked below it, never over a peek the pointer holds (`IslandState.peekHeld`; shell.qml
   picks again when it turns false); nothing else picks while one waits. Do not disturb doesn't hold it
   back. Its kinds are `PeekSpec`s, the modules' `ModuleSpec.peeks` (`registry/PeekKinds.qml` lists
-  them): `IslandState.widePeeks` and `peekTargets` take the wide kinds and `opens` from
-  there (the level and status kinds and the notifications' stay listed in IslandState and Peeks). A wide
+  them after its `core` ones: volume, brightness, keyboard, output, layout): `IslandState.levelPeeks`,
+  `widePeeks` and `peekTargets` take the level and wide kinds and `opens` from there, `Peeks` a kind's
+  rank and its fullscreen class (`Peeks.level`/`status` too; a level kind without an old
+  `island.peek.<kind>` key holds `peek.hold.level`); only the notifications' kinds stay named in
+  IslandState and Peeks. A wide
   kind's `content` (a `PeekContent`: `title`, `line`, `richLine`, `tabular`, `leadApp`, `present`,
   `takesClicks`, `armKey`, `armDelay`) is loaded by `PeekView` into its right slot (a synchronous Loader
   cast `as PeekContent`, visible while `present`); the frame draws the lead and the two lines from it and
@@ -907,7 +913,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   secure (logind's 5 s max as the backstop); PrepareForSleep(false) takes it again. Release drops every copy
   of the descriptor (the reply message too).
 - `services/Idle.qml`: one IdleMonitor per stage (respectInhibitors), `Idle.keepAwake` (IPC) and optionally a
-  playing MPRIS player hold them off; monitors off through `Compositor.powerOffMonitors` (niri action,
+  playing MPRIS player (`Bus.mediaPlaying`) hold them off; monitors off through `Compositor.powerOffMonitors` (niri action,
   Hyprland `dpms`); the dim is a `lock/DimWindow` per monitor from shell.qml while `Idle.dimmed`.
 - Tested: offscreen with a fake compositor lock, the real plugin against a fake logind on a private bus, PAM
   through test services; `nix run .#locktest` (nested niri) before the real session.

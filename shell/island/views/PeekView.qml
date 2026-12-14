@@ -15,12 +15,12 @@ import qs.widgets
 // Peek: one row with only what changed, shown for a moment instead of the
 // bar. It hangs from the top edge like the rest notch.
 //
-// A level peek (volume, brightness, the keyboard light): an icon, the level
-// as a slider and its value; a repeat key moves the fill in place. Muted: a
-// grey fill, the struck speaker and "Muted". A status peek has the same
-// shape with text in place of the slider: "WH-1000XM4 · now playing here"
-// (the default output switched; headphones or a speaker), "Keyboard layout
-// · English (US)".
+// A level peek (a level kind of the registry, registry/PeekKinds.qml): an
+// icon, the level as a slider and its value; a repeat key moves the fill in
+// place. Muted: a grey fill and "Muted". A status peek has the same shape
+// with text in place of the slider and a value after it ("WH-1000XM4 · now
+// playing here"). Its PeekSpec's `present` gives the icon, the level or the
+// text and the value from the event's data.
 //
 // A wide peek, one shape, one slot: a lead (the notification's picture, else
 // its app's icon, else a glyph for its kind), two lines ("App · Summary", one
@@ -40,8 +40,8 @@ import qs.widgets
 // instead (peek.click "action"), one without actions (or with peek.click
 // "panel") opens the state its notifications.clickOpens rule names (else
 // the history); the summary opens the history, a registry kind what its
-// PeekSpec opens (before its content is armed the click does nothing), the
-// layout peek nothing (it ends). Scrolling up or a middle click dismisses
+// PeekSpec opens (before its content is armed the click does nothing; one
+// that opens nothing ends). Scrolling up or a middle click dismisses
 // it to the history; scrolling down does nothing. A right-click dismisses a
 // notification (out of the history too).
 //
@@ -75,10 +75,14 @@ IslandView {
         restoreMode: Binding.RestoreNone
     }
 
-    readonly property bool isLevel: IslandState.levelPeeks.includes(kind)
-    readonly property bool isStatus: Peeks.statusPeeks.includes(kind)
+    // Its kind's PeekSpec (null for the notifications' kinds)
+    readonly property PeekSpec spec: PeekKinds.byKind(kind)
+    readonly property bool isLevel: spec?.shape === "level"
+    readonly property bool isStatus: spec?.shape === "status"
     readonly property bool wide: IslandState.widePeeks.includes(kind)
-    readonly property bool muted: kind === "volume" && info.muted === true
+    // A level or status peek's look: what its PeekSpec.present makes of the
+    // data ({ icon, value, muted, text })
+    readonly property var look: isLevel || isStatus ? PeekKinds.look(kind, info) : ({})
     // The notification on the peek; follows the app's updates while it shows,
     // null once it is gone
     readonly property NotificationEntry entry: kind === "notification" ? info.entry ?? null : null
@@ -89,18 +93,6 @@ IslandView {
     readonly property var actions: hover.hovered && entry ? Array.from(entry.actions).slice(0, 2) : []
     // Left and right of the row
     readonly property int padding: wide ? Theme.notificationPeekPadding : Theme.peekPadding
-
-    // The dock's speaker, with an x when muted; a sun for brightness, a
-    // keyboard for its light; headphones or the speaker for an output, the
-    // languages glyph for the layout
-    readonly property var icons: ({
-            volume: Icons.volume2,
-            muted: Icons.volumeX,
-            brightness: Icons.sun,
-            keyboard: Icons.keyboard,
-            output: info.headphones ? Icons.headphones : Icons.volume2,
-            layout: Icons.languages
-        })
 
     // A registry kind's content (PeekSpec.content), null for the others
     readonly property PeekContent content: contentLoader.item as PeekContent
@@ -126,12 +118,11 @@ IslandView {
         onTriggered: root.armed = true
     }
 
-    // A status peek's text and the value with it
-    function statusText(): string {
-        return kind === "output" ? info.name ?? "" : "Keyboard layout";
-    }
-    function statusValue(): string {
-        return kind === "output" ? "now playing here" : info.name ?? "";
+    // The path of the look's icon; a name that is none in theme/Icons.qml
+    // shows nothing (Peeks warns about it)
+    function iconPath(): string {
+        const path = isLevel || isStatus ? Icons[String(look.icon ?? "")] : undefined;
+        return typeof path === "string" ? path : "";
     }
 
     // The first line: "App · Summary", or the summary's "4 new · App, App",
@@ -229,9 +220,8 @@ IslandView {
         onWheel: event => root.wheel(event)
     }
 
-    // Volume, brightness, keyboard light: shown, not moved here (a click
-    // goes to the peek: it opens the sound view). Status: text in place of
-    // the slider.
+    // A level: shown, not moved here (a click goes to the peek: it opens
+    // what its PeekSpec names). Status: text in place of the slider.
     LevelRow {
         id: levelRow
 
@@ -242,10 +232,10 @@ IslandView {
         anchors.verticalCenter: parent.verticalCenter
         visible: root.isLevel || root.isStatus
         enabled: false
-        icon: root.icons[root.muted ? "muted" : root.kind] ?? ""
-        value: root.info.level ?? 0
-        muted: root.muted
-        text: root.isStatus ? root.statusText() : ""
+        icon: root.iconPath()
+        value: root.isLevel ? root.look.value ?? 0 : 0
+        muted: root.look.muted === true
+        text: root.isStatus ? root.look.text ?? "" : ""
         // Only once it shows: a new peek's level is there at once
         animated: root.active && root.opacity === 1
     }
@@ -253,7 +243,7 @@ IslandView {
     Binding {
         target: levelRow
         property: "valueText"
-        value: root.statusValue()
+        value: root.look.value ?? ""
         when: root.isStatus
     }
 
@@ -319,7 +309,7 @@ IslandView {
         Loader {
             id: contentLoader
 
-            source: PeekKinds.byKind(root.kind)?.content ?? ""
+            source: root.spec?.content ?? ""
             visible: root.content?.present ?? false
             enabled: !(root.content?.takesClicks ?? false) || root.armed
         }

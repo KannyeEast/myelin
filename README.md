@@ -1662,8 +1662,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `SideStrip` is the passive notch on the other monitors
 - `shell/registry/`: `Views`, the list of the island's views, the core's and the modules' panels
   (ids, titles, dock icons, groups, order, the setting that turns each on) that IslandState, the
-  dock, the IPC and the settings rules read; `PeekKinds`, the peek kinds the modules declare as a
-  `PeekSpec`;
+  dock, the IPC and the settings rules read; `PeekKinds`, the peek kinds, the core's and the
+  modules', each a `PeekSpec`;
   `CoreSettings`, the core's settings keys (each a `Key`: default, rule, description, old-key
   link); the types a module's manifest is made of (`ModuleSpec`, `Key`, `Renamed`, `PanelSpec`,
   `BarPartSpec`, `PeekSpec`)
@@ -1708,7 +1708,10 @@ check `icons-current` fails while the committed files differ from a fresh genera
   the dependency table once at start; `Brightness` is the panel's
   backlight, the keyboard light (both through logind) and external monitors (ddcutil); `Lock`
   is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages; `GnomeTheme` reads
-  GNOME's style and accent colour with dconf
+  GNOME's style and accent colour with dconf; `Bus` is what one part gives another without
+  naming it: a provider (a `WallpaperSource` or `MediaSource`, here `WallpaperProvider` and
+  `MediaProvider`, created in shell.qml) registers itself while it exists, and the lock screen
+  (the wallpaper) and `Idle` (a player playing) read only `Bus`
 - `shell/wallpaper/`: `WallpaperWindow`, the wallpaper surface of one monitor (not part of the
   island)
 - `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor, `Ring`) and
@@ -1766,7 +1769,10 @@ Adding a peek that waits for its turn (a request open until it is answered): a `
 beside the manifest that extends `PeekContent`) in a module's manifest, and a `PeekSource` subtype for its kinds (`bestRank`, `next()`,
 `holdsIsland`, `onEnded`) where it should live, in the module's `Main.qml`: it registers itself
 with `Peeks` while it exists. The network module's `PairingSource.qml` and `PairingPeek.qml` are
-one.
+one. A peek of one event (a key, a switch) is a `PeekSpec` with `shape: "level"` or `"status"`
+and `present` in place of `content`: a function from the event's data to its look (`{ icon,
+value, muted, text }`, `icon` a name in `theme/Icons.qml`); `Peeks.level(kind, data)` or
+`Peeks.status(kind, data)` shows it, from a `Connections` in the module's `Main.qml`.
 
 ## License
 

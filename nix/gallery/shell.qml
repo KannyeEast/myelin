@@ -115,6 +115,10 @@ ShellRoot {
         blockWrites: true
     }
 
+    // The wallpaper for Bus (the context background and the lock screen's),
+    // as in the real shell.qml
+    WallpaperProvider {}
+
     Component.onCompleted: Qt.callLater(start)
 
     function start(): void {
@@ -512,7 +516,7 @@ ShellRoot {
 
                 Image {
                     anchors.fill: parent
-                    source: Wallpapers.url(Wallpapers.path)
+                    source: Bus.wallpaperFor(root.outputName)
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: width
                     sourceSize.height: height

@@ -54,20 +54,17 @@ Singleton {
     property bool pinned: false
     readonly property bool hoverOpened: expanded && mode !== "peek" && !pinned
 
-    // What the peek shows: "volume" { level, muted }, "brightness" { level }
-    // (a brightness key), "keyboard" { level } (a keyboard light key),
-    // "output" { name, headphones } (the default output switched), "layout"
-    // { name } (the keyboard layout switched), "notification" { entry } (a
-    // NotificationEntry, live while it shows), "summary" {} (the
-    // notifications waiting, collapsed into one: Peeks), and the kinds of
-    // the registry (registry/PeekKinds.qml) with what their source gives
+    // What the peek shows: "notification" { entry } (a NotificationEntry,
+    // live while it shows), "summary" {} (the notifications waiting,
+    // collapsed into one: Peeks), and the kinds of the registry
+    // (registry/PeekKinds.qml) with their event's data
     property string peekKind: ""
     property var peekData: ({})
-    // The level peeks (a repeat key updates one in place) and the wide ones
-    // (two lines: the notifications' and the registry's wide kinds); a peek
-    // of the same width as the one showing swaps its content in place,
-    // another one morphs the shape
-    readonly property var levelPeeks: ["volume", "brightness", "keyboard"]
+    // The level peeks (the registry's level kinds: a repeat key updates one
+    // in place) and the wide ones (two lines: the notifications' and the
+    // registry's wide kinds); a peek of the same width as the one showing
+    // swaps its content in place, another one morphs the shape
+    readonly property var levelPeeks: PeekKinds.all.filter(p => p.shape === "level").map(p => p.kind)
     readonly property var widePeeks: ["notification", "summary"].concat(PeekKinds.all.filter(p => p.shape === "wide").map(p => p.kind))
     // Which of IslandBody's two peek views shows the peek (0 or 1): a peek
     // taking another's place goes to the other one, so the old content
@@ -108,11 +105,6 @@ Singleton {
         targets[p.kind] = p.opens;
         return targets;
     }, {
-        volume: "sound",
-        brightness: "sound",
-        keyboard: "sound",
-        output: "sound",
-        layout: "",
         notification: "notifications",
         summary: "notifications"
     })
@@ -275,11 +267,10 @@ Singleton {
     // Shows an event for a moment. Only over the rest notch or another peek,
     // never over something the user opened; a second peek ends the first one
     // and restarts the time. `duration` in ms, 0 = until clicked or
-    // dismissed, -1 = the kind's own (Settings.peekDurations). `first` > 0:
-    // the first run of its time is that long instead (a peek pushed aside
-    // coming back with what it had left); a repeat or the pointer leaving
-    // gives it its full time again. Events come through Peeks, which decides
-    // whether they may show.
+    // dismissed. `first` > 0: the first run of its time is that long instead
+    // (a peek pushed aside coming back with what it had left); a repeat or
+    // the pointer leaving gives it its full time again. Events come through
+    // Peeks, which decides whether they may show.
     //
     // Over a peek: a repeat of the same level key updates it in place;
     // anything else goes to the other peek view (peekSlot), after the motion
@@ -301,7 +292,7 @@ Singleton {
             peekSlot = 1 - peekSlot;
         peekKind = kind;
         peekData = data;
-        peekDuration = (duration ?? -1) >= 0 ? duration : Settings.peekDurations[kind] ?? 0;
+        peekDuration = Math.max(0, duration ?? 0);
         pinned = false;
         runPeekTimer(first > 0 ? first : peekDuration);
     }

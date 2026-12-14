@@ -321,6 +321,9 @@ ShellRoot {
         }
     }
 
+    // Whether a player plays, for Bus (idle.inhibitWhenPlaying)
+    MediaProvider {}
+
     // myelin ipc call tray list
     // One line per tray item, "id<TAB>title" (hidden ones too), the names
     // tray.hide takes.
@@ -401,6 +404,9 @@ ShellRoot {
             return Wallpapers.pathFor(IslandState.output);
         }
     }
+
+    // Each monitor's wallpaper, for Bus (the lock screen's background)
+    WallpaperProvider {}
 
     // myelin ipc call lock lock
     // Locks the session (as loginctl lock-session does). There is no unlock:

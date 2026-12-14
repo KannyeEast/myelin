@@ -4,8 +4,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
 
+import qs.lib
 import qs.registry
 import qs.services
+import qs.theme
 
 // Which event peeks, and when: the one place for the peek rules. IslandState
 // shows a peek; Notifications keeps the queue of notifications waiting to
@@ -50,10 +52,6 @@ Singleton {
             normal: 4,
             low: 5
         })
-
-    // Status peeks: the default output switched, the keyboard layout
-    // switched
-    readonly property var statusPeeks: ["output", "layout"]
 
     // The peek sources that exist (PeekSource registers itself); a new
     // list on every change, never changed in place
@@ -101,11 +99,25 @@ Singleton {
         return kind === "always" || !IslandState.fullscreenWindow || fullscreenKinds[Settings.peekFullscreen].includes(kind);
     }
 
-    // A level key: `kind` "volume" { level, muted }, "brightness" or
-    // "keyboard" { level }. Refused over an open state (IslandState.peek).
+    // A level key: `kind` a level kind of the registry (PeekKinds), `data`
+    // what its PeekSpec.present reads. Shows for peek.hold.level (or an old
+    // key of its kind that is still set: Settings.peekDurations). Refused
+    // over an open state (IslandState.peek).
     function level(kind: string, data: var): void {
-        if (Settings.peek.level && allowed("level"))
-            IslandState.peek(kind, data, -1, -1);
+        checkIcon(kind, data);
+        if (Settings.peek.level && allowed(PeekKinds.byKind(kind)?.fullscreen ?? ""))
+            IslandState.peek(kind, data, Settings.peekDurations[kind] ?? Settings.peek.hold.level, -1);
+    }
+
+    // A level or status event whose look (its PeekSpec.present) names an
+    // icon that is no name in theme/Icons.qml: PeekView shows none; warned
+    // once per kind and name
+    function checkIcon(kind: string, data: var): void {
+        if (PeekKinds.byKind(kind) === null)
+            return;
+        const name = String(PeekKinds.look(kind, data).icon ?? "");
+        if (typeof Icons[name] !== "string")
+            Log.warnOnce("island", `peek icon ${kind} ${name}`, `the ${kind} peek's icon "${name}" is no name in theme/Icons.qml`);
     }
 
     // The priority of the peek showing (priorities), -1 at rest
@@ -113,20 +125,17 @@ Singleton {
         if (IslandState.mode !== "peek")
             return -1;
         const kind = IslandState.peekKind;
-        if (IslandState.levelPeeks.includes(kind))
-            return priorities.level;
-        if (statusPeeks.includes(kind))
-            return priorities.status;
         if (kind === "notification")
             return priorities[IslandState.peekData.entry ? kindOf(IslandState.peekData.entry) : "normal"];
         return priorities[kind === "summary" ? "normal" : PeekKinds.byKind(kind)?.rank];
     }
 
-    // A status change: `kind` "output" { name, headphones } (the default
-    // output switched to another device) or "layout" { name } (the keyboard
-    // layout switched). Shows now or never (see the top).
+    // A status change: `kind` a status kind of the registry (PeekKinds),
+    // `data` what its PeekSpec.present reads. Shows now or never (see the
+    // top).
     function status(kind: string, data: var): void {
-        if (!Settings.peek.status || !allowed("status"))
+        checkIcon(kind, data);
+        if (!Settings.peek.status || !allowed(PeekKinds.byKind(kind)?.fullscreen ?? ""))
             return;
         const shown = shownPriority();
         if (shown === priorities.level || shown === -1 || shown >= priorities.status)
