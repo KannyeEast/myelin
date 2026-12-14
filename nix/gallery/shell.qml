@@ -115,10 +115,6 @@ ShellRoot {
         blockWrites: true
     }
 
-    // The wallpaper for Bus (the context background and the lock screen's),
-    // as in the real shell.qml
-    WallpaperProvider {}
-
     Component.onCompleted: Qt.callLater(start)
 
     function start(): void {

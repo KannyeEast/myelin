@@ -576,12 +576,12 @@ Singleton {
             doc: "the dock's icons in sections, in order, with a divider between two sections: a list of "
                 + "`{ \"name\": \"...\", \"items\": [...] }`. A name is a label only (never shown); items "
                 + "are view names (`island views` lists them: the core's `launcher`, `clipboard`, "
-                + "`sound`, `wallpaper`, `notifications`, `power`, `tray`, and the modules' panels), "
-                + "each in one section at most. A state that is off has no icon whatever this "
+                + "`sound`, `notifications`, `power`, `tray`, and the modules' panels), each in one "
+                + "section at most. A state that is off has no icon whatever this "
                 + "says, and a section left without icons drops with its divider. Empty (the default): the "
-                + "registry's groups, find (`launcher`, `clipboard`), listen (`sound`, `media`), look "
-                + "(`wallpaper`), system (`notifications`, `power`), a module's panel in its own group at "
-                + "its `order` (connect: `network`, `vpn`, `server`). An unknown name is left out; an unknown "
+                + "registry's groups, find (`launcher`, `clipboard`), listen (`sound`, `media`), "
+                + "system (`notifications`, `power`), a module's panel in its own group at "
+                + "its `order` (connect: `network`, `vpn`, `server`; look: `wallpaper`). An unknown name is left out; an unknown "
                 + "key or a name listed twice drops the list to the layers below. The design writes the "
                 + "sections as the `dock` object itself (`\"dock\": { \"find\": [...] }`); here they are a "
                 + "list under `dock.sections`, because a list keeps its order through the settings layers "
@@ -1008,87 +1008,6 @@ Singleton {
             doc: "a program clearing the clipboard removes its copy from the history."
         },
         Key {
-            key: "wallpaper.enable"
-            value: true
-            label: "Wallpaper"
-            doc: "the shell draws the wallpaper; `false` for another wallpaper tool."
-        },
-        Key {
-            id: wallpaperFolder
-
-            key: "wallpaper.folder"
-            value: "~/Pictures/Wallpapers"
-            pattern: /^(~$|~\/|\/)/
-            hint: "an absolute path or ~/…"
-            label: "Folder"
-            doc: "the picker's folder, an absolute path or `~/…` (`~` is the home folder)."
-        },
-        Renamed {
-            key: "wallpaper.dir"
-            to: wallpaperFolder
-        },
-        Key {
-            key: "wallpaper.default"
-            value: ""
-            label: "Default image"
-            doc: "the image shown while nothing has been picked (and when the pick can't be loaded at "
-                + "start); `\"\"`: only the colour."
-        },
-        Key {
-            key: "wallpaper.fit"
-            value: "fill"
-            oneOf: ["fill", "fit", "stretch", "center", "tile"]
-            label: "Fit"
-            doc: "`\"fill\"` (cover the monitor, cropping), `\"fit\"` (the whole image, bars in the "
-                + "colour), `\"stretch\"`, `\"center\"` (native size) or `\"tile\"`."
-        },
-        Key {
-            key: "wallpaper.color"
-            value: "#000000"
-            color: true
-            label: "Colour"
-            doc: "behind the image, and alone while there is none."
-        },
-        Key {
-            key: "wallpaper.transition"
-            value: 400
-            min: 0
-            max: 5000
-            integer: true
-            unit: "ms"
-            label: "Crossfade"
-            doc: "ms of the crossfade to a new image (0 to 5000; 0: at once)."
-        },
-        Key {
-            key: "wallpaper.preview"
-            value: false
-            label: "Preview"
-            doc: "the desktop shows the image selected in the picker before Enter."
-        },
-        Key {
-            key: "wallpaper.rotate"
-            value: "off"
-            oneOf: ["off", "timed", "login"]
-            label: "Change"
-            doc: "`\"off\"`, `\"timed\"` (every `interval` minutes) or `\"login\"` (see Wallpaper)."
-        },
-        // A Timer's interval is an int of ms (max ~35791 min)
-        Key {
-            key: "wallpaper.interval"
-            value: 30
-            min: 1
-            max: 10080
-            unit: "minutes"
-            label: "Every"
-            doc: "minutes between timed changes (1 to 10080, a week)."
-        },
-        Key {
-            key: "wallpaper.perOutput"
-            value: false
-            label: "Per monitor"
-            doc: "each monitor its own image (see Wallpaper)."
-        },
-        Key {
             id: displayStep
 
             key: "display.step"
@@ -1167,7 +1086,8 @@ Singleton {
             oneOf: ["color", "wallpaper"]
             label: "Background"
             doc: "`\"color\"` (the theme's ground colour) or `\"wallpaper\"` (the wallpaper of each "
-                + "monitor, dimmed; it loads after the first frame)."
+                + "monitor, dimmed, while the wallpaper module is on, else the ground colour; it loads after "
+                + "the first frame)."
         },
         Key {
             key: "lock.clock"

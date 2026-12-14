@@ -114,7 +114,7 @@
     { "view": "clipboard", "branch": "on the desktop", "scenarios": ["clipboard/context"] },
     { "view": "wallpaper", "branch": "carousel: few, one, two, many, moved, long name", "scenarios": ["wallpaper/default", "wallpaper/one", "wallpaper/two", "wallpaper/many", "wallpaper/moved", "wallpaper/long-name"] },
     { "view": "wallpaper", "branch": "empty folder, missing folder", "scenarios": ["wallpaper/empty-folder", "wallpaper/missing-folder"] },
-    { "view": "wallpaper", "branch": "the wallpaper itself, preview while picking", "unreachable": "the desktop background (wallpaper/WallpaperWindow.qml) is not part of the island; context images show a wallpaper" },
+    { "view": "wallpaper", "branch": "the wallpaper itself, preview while picking", "unreachable": "the desktop background (modules/wallpaper/WallpaperWindow.qml) is not part of the island; context images show a wallpaper" },
     { "view": "wallpaper", "branch": "on the desktop", "scenarios": ["wallpaper/context"] },
     { "view": "power", "branch": "profiles, none, no performance (saver selected), hover", "scenarios": ["power/default", "power/no-profiles", "power/no-performance", "power/hover"] },
     { "view": "power", "branch": "on the desktop", "scenarios": ["power/context"] },

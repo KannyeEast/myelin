@@ -170,7 +170,8 @@ notification stays in the history, see Peeks).
 `myelin ipc call brightness <fn>`: `up`, `down`, `set <percent>`, `kbdUp`, `kbdDown`, `get`; see
 Brightness.
 `myelin ipc call wallpaper <fn>`: `set <path>`, `next`, `previous`, `random`, `get` (the image's
-path), `setOutput <path> <output>` (only with `wallpaper.perOutput`); see Wallpaper.
+path), `setOutput <path> <output>` (only with `wallpaper.perOutput`); see Wallpaper. The target
+exists only while the wallpaper module is on (`wallpaper.enable`).
 `myelin ipc call lock <fn>`: `lock`, `isLocked`; there is no unlock (see Lock).
 `myelin ipc call tray list`: one line per tray item, its id and title separated by a tab, the
 names `tray.hide` takes (hidden items too).
@@ -182,9 +183,9 @@ its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not distu
 else the newest in the history.
 
 States for `open`: `bar` and the views listed in `shell/registry/Views.qml` and the modules'
-panels (`island views` prints them): `launcher`, `clipboard`, `sound`, `wallpaper`,
+panels (`island views` prints them): `launcher`, `clipboard`, `sound`,
 `notifications`, `power`, `tray` (the tray items the bar has no room for; always on), and the
-modules' panels (`network`, `media`, ...); `rest` closes. `mode` may also answer `peek`: the compact
+modules' panels (`network`, `media`, `wallpaper`, ...); `rest` closes. `mode` may also answer `peek`: the compact
 view of one event (a volume or brightness key, a status change, a notification, a Bluetooth
 pairing request) that closes on its own (a notification without a timeout stays until clicked or
 dismissed, a pairing request until answered); `open peek` is refused. A state that is off
@@ -706,7 +707,9 @@ never the content.
 
 Myelin draws the wallpaper itself, on every monitor (a background layer surface, namespace
 `myelin-wallpaper`, that takes no input), so swaybg (or swww, hyprpaper) goes: remove it from
-the compositor's startup. `wallpaper.enable: false` leaves the wallpaper to such a tool.
+the compositor's startup. `wallpaper.enable: false` leaves the wallpaper to such a tool: it turns
+the wallpaper module off, the picker and the `wallpaper` IPC target with it. An `island.states`
+that leaves out `wallpaper` turns it off too, the wallpaper with it (see `island.states`).
 
 `myelin ipc call island open wallpaper` (or the dock's picture icon) opens the picker over the
 images in `wallpaper.folder` (`~/Pictures/Wallpapers`; not its subfolders): the selected one in the
@@ -824,9 +827,9 @@ each display's level and the keyboard light's (`Keyboard N%`).
 ## Lock
 
 The shell is the session's lock screen (ext-session-lock; it replaces swaylock): every monitor shows
-the theme's ground colour (`lock.background: "wallpaper"`: the wallpaper, dimmed), and the island's
-monitor the clock, the date and swaylock's ring. Type on any monitor (niri gives the keyboard to the
-lock surface under the cursor); dead keys and compose work. Each key lights a piece of the ring
+the theme's ground colour (`lock.background: "wallpaper"`: the wallpaper, dimmed, while the wallpaper
+module is on), and the island's monitor the clock, the date and swaylock's ring. Type on any
+monitor (niri gives the keyboard to the lock surface under the cursor); dead keys and compose work. Each key lights a piece of the ring
 (in the accent colour, a removed one in red); Enter checks the password ("Verifying"), a
 wrong one turns the ring red ("Wrong"); Escape clears what was typed and gives up a check that is
 still running. Text from PAM (e.g. a locked account) shows under the ring.
@@ -992,7 +995,7 @@ The defaults:
   },
   "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
   "island": {
-    "states": ["launcher", "clipboard", "sound", "wallpaper", "notifications", "power"],
+    "states": ["launcher", "clipboard", "sound", "notifications", "power"],
     "hover": { "open": true, "openDelay": 120, "closeDelay": 350 }, "closeDelay": 3000,
     "restoreFocus": true, "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
     "scale": 1.15, "motion": "full", "speed": 1, "fullscreen": { "hide": true }
@@ -1037,11 +1040,6 @@ The defaults:
     ],
     "pasteDelay": 100, "honorClear": true
   },
-  "wallpaper": {
-    "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
-    "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
-    "perOutput": false
-  },
   "display": { "step": 5, "ddc": true },
   "brightness": { "keys": "all", "curve": "exponential", "exponent": 4, "min": 1, "poll": 1000 },
   "lock": {
@@ -1053,7 +1051,12 @@ The defaults:
     "inhibitWhenPlaying": false
   },
   "media": { "enable": true }, "network": { "enable": true }, "bluetooth": { "agent": true },
-  "server": { "enable": false }, "vpn": { "enable": false }
+  "server": { "enable": false }, "vpn": { "enable": false },
+  "wallpaper": {
+    "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
+    "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
+    "perOutput": false
+  }
 }
 ```
 <!-- keys: end -->
@@ -1287,16 +1290,15 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 <!-- keys: dock -->
 - `dock.sections`: the dock's icons in sections, in order, with a divider between two sections: a
   list of `{ "name": "...", "items": [...] }`. A name is a label only (never shown); items are view
-  names (`island views` lists them: the core's `launcher`, `clipboard`, `sound`, `wallpaper`,
-  `notifications`, `power`, `tray`, and the modules' panels), each in one section at most. A state
-  that is off has no icon whatever this says, and a section left without icons drops with its
-  divider. Empty (the default): the registry's groups, find (`launcher`, `clipboard`), listen
-  (`sound`, `media`), look (`wallpaper`), system (`notifications`, `power`), a module's panel in its
-  own group at its `order` (connect: `network`, `vpn`, `server`). An unknown name is left out; an
-  unknown key or a name listed twice drops the list to the layers below. The design writes the
-  sections as the `dock` object itself (`"dock": { "find": [...] }`); here they are a list under
-  `dock.sections`, because a list keeps its order through the settings layers and Nix, and `dock`
-  keeps room for other keys.
+  names (`island views` lists them: the core's `launcher`, `clipboard`, `sound`, `notifications`,
+  `power`, `tray`, and the modules' panels), each in one section at most. A state that is off has no
+  icon whatever this says, and a section left without icons drops with its divider. Empty (the
+  default): the registry's groups, find (`launcher`, `clipboard`), listen (`sound`, `media`), system
+  (`notifications`, `power`), a module's panel in its own group at its `order` (connect: `network`,
+  `vpn`, `server`; look: `wallpaper`). An unknown name is left out; an unknown key or a name listed
+  twice drops the list to the layers below. The design writes the sections as the `dock` object
+  itself (`"dock": { "find": [...] }`); here they are a list under `dock.sections`, because a list
+  keeps its order through the settings layers and Nix, and `dock` keeps room for other keys.
   ```json
   "dock": { "sections": [
     { "name": "find", "items": ["launcher", "clipboard"] },
@@ -1432,25 +1434,6 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `clipboard.honorClear`: a program clearing the clipboard removes its copy from the history.
 <!-- keys: end -->
 
-#### wallpaper
-
-<!-- keys: wallpaper -->
-- `wallpaper.enable`: the shell draws the wallpaper; `false` for another wallpaper tool.
-- `wallpaper.folder`: the picker's folder, an absolute path or `~/…` (`~` is the home folder).
-- `wallpaper.dir`: the old name of `wallpaper.folder`, still read: while it is set (away from its
-  default), it wins over `wallpaper.folder`, with a warning in the log.
-- `wallpaper.default`: the image shown while nothing has been picked (and when the pick can't be
-  loaded at start); `""`: only the colour.
-- `wallpaper.fit`: `"fill"` (cover the monitor, cropping), `"fit"` (the whole image, bars in the
-  colour), `"stretch"`, `"center"` (native size) or `"tile"`.
-- `wallpaper.color`: behind the image, and alone while there is none.
-- `wallpaper.transition`: ms of the crossfade to a new image (0 to 5000; 0: at once).
-- `wallpaper.preview`: the desktop shows the image selected in the picker before Enter.
-- `wallpaper.rotate`: `"off"`, `"timed"` (every `interval` minutes) or `"login"` (see Wallpaper).
-- `wallpaper.interval`: minutes between timed changes (1 to 10080, a week).
-- `wallpaper.perOutput`: each monitor its own image (see Wallpaper).
-<!-- keys: end -->
-
 #### display, brightness
 
 <!-- keys: display brightness -->
@@ -1475,7 +1458,8 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 
 <!-- keys: lock -->
 - `lock.background`: `"color"` (the theme's ground colour) or `"wallpaper"` (the wallpaper of each
-  monitor, dimmed; it loads after the first frame).
+  monitor, dimmed, while the wallpaper module is on, else the ground colour; it loads after the
+  first frame).
 - `lock.clock`: the clock and date above the ring.
 - `lock.beforeSleep`: lock before the system sleeps (see Lock).
 - `lock.logindUnlock`: logind's Unlock (`loginctl unlock-session(s)`) unlocks.
@@ -1521,6 +1505,24 @@ The modules' keys, by module:
 
 - `vpn.enable`: the VPN state and its dock icon. Off by default: it shows sample data until its
   backend is built.
+
+#### wallpaper
+
+- `wallpaper.enable`: the shell draws the wallpaper, with its picker and the `wallpaper` IPC target;
+  `false` for another wallpaper tool (swww, hyprpaper or similar). See Wallpaper.
+- `wallpaper.folder`: the picker's folder, an absolute path or `~/…` (`~` is the home folder).
+- `wallpaper.dir`: the old name of `wallpaper.folder`, still read: while it is set (away from its
+  default), it wins over `wallpaper.folder`, with a warning in the log.
+- `wallpaper.default`: the image shown while nothing has been picked (and when the pick can't be
+  loaded at start); `""`: only the colour.
+- `wallpaper.fit`: `"fill"` (cover the monitor, cropping), `"fit"` (the whole image, bars in the
+  colour), `"stretch"`, `"center"` (native size) or `"tile"`.
+- `wallpaper.color`: behind the image, and alone while there is none.
+- `wallpaper.transition`: ms of the crossfade to a new image (0 to 5000; 0: at once).
+- `wallpaper.preview`: the desktop shows the image selected in the picker before Enter.
+- `wallpaper.rotate`: `"off"`, `"timed"` (every `interval` minutes) or `"login"` (see Wallpaper).
+- `wallpaper.interval`: minutes between timed changes (1 to 10080, a week).
+- `wallpaper.perOutput`: each monitor its own image (see Wallpaper).
 <!-- keys: end -->
 
 ## Develop
@@ -1652,8 +1654,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
 
 ## Layout
 
-- `shell/shell.qml`: the lock screen (its first child), picks the main monitor, a wallpaper window
-  and an idle dim per monitor, IPC handler, feeds events (keys, status changes, the notification
+- `shell/shell.qml`: the lock screen (its first child), picks the main monitor, an idle dim per
+  monitor, IPC handler, feeds events (keys, status changes, the notification
   queue) to `Peeks`, the modules' runtimes (`generated/Mains.qml`)
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, the peek showing), `Peeks`
   (which event peeks and when: priorities, the fullscreen and while-open rules), `PeekSource`
@@ -1678,7 +1680,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `PairingPeek`, `PairKinds.js` and `PairAnswers`: the Bluetooth pairing request as a peek source,
   its peek's content, its kinds, and its buttons, shared by the network view and the pairing peek),
   `media` (`Media`, the current MPRIS player; `MediaView`; `MediaProvider`, Bus's media provider),
-  `vpn` and `server`;
+  `wallpaper` (`Wallpapers`, the wallpaper folder and the picks; `WallpaperWindow`, the wallpaper
+  surface of one monitor, not part of the island; `WallpaperView`, the picker; `WallpaperProvider`,
+  the wallpaper for `Bus`), `vpn` and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, and `Mains.qml`, every module's `Main.qml`
   (all three by `nix/modules/gen.py`, which also checks the modules' rules; its allowlist
@@ -1710,16 +1714,15 @@ check `icons-current` fails while the committed files differ from a fresh genera
   notification server (queue, Do not disturb, mutes, history), with `NotificationEntry` (one
   notification) and `NotificationStore` (its files and image cache); `Clipboard` is the
   clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call);
-  `Wallpapers` lists the wallpaper folder and keeps the picks; `Tools` looks up the commands of
+  `Tools` looks up the commands of
   the dependency table once at start; `Brightness` is the panel's
   backlight, the keyboard light (both through logind) and external monitors (ddcutil); `Lock`
   is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages; `GnomeTheme` reads
   GNOME's style and accent colour with dconf; `Bus` is what one part gives another without
-  naming it: a provider (a `WallpaperSource` or `MediaSource`, here `WallpaperProvider`, created
-  in shell.qml, and the media module's `MediaProvider`) registers itself while it exists, and the lock screen
+  naming it: a provider (a `WallpaperSource` or `MediaSource`: the wallpaper module's
+  `WallpaperProvider` and the media module's `MediaProvider`, each created in its `Main.qml`)
+  registers itself while it exists, and the lock screen
   (the wallpaper) and `Idle` (a player playing) read only `Bus`
-- `shell/wallpaper/`: `WallpaperWindow`, the wallpaper surface of one monitor (not part of the
-  island)
 - `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor, `Ring`) and
   `DimWindow` (the idle dim); not part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's

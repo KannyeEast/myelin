@@ -56,14 +56,6 @@ Singleton {
             enable: "island.states"
         },
         {
-            id: "wallpaper",
-            title: "Wallpaper",
-            icon: "image",
-            group: "look",
-            order: 10,
-            enable: "island.states"
-        },
-        {
             id: "notifications",
             title: "Notifications",
             icon: "bell",

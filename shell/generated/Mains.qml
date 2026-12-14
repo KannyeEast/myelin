@@ -6,6 +6,7 @@ import Quickshell
 import qs.services
 import qs.modules.media as M_media
 import qs.modules.network as M_network
+import qs.modules.wallpaper as M_wallpaper
 
 // Every module's runtime Scope (its Main.qml: IPC handlers, Connections,
 // its own windows), created while <module>.enable is true and destroyed
@@ -22,5 +23,11 @@ Scope {
         active: Settings.moduleOn("network")
 
         M_network.Main {}
+    }
+
+    LazyLoader {
+        active: Settings.moduleOn("wallpaper")
+
+        M_wallpaper.Main {}
     }
 }

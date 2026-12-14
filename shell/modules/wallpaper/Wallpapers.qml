@@ -6,9 +6,10 @@ import Quickshell
 import Quickshell.Io
 
 import qs.lib
+import qs.services
 
 // Wallpapers: the images in wallpaper.folder and which one each monitor shows.
-// The shell draws them itself (wallpaper/WallpaperWindow.qml); this service
+// The shell draws them itself (WallpaperWindow.qml); this service
 // only decides the path.
 //
 // - The folder is listed by a FolderListModel (not recursive), which watches

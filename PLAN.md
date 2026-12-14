@@ -821,7 +821,10 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 
 ## Wallpaper
 
-- Built: `services/Wallpapers.qml` lists `wallpaper.folder` with a FolderListModel (not recursive, watched;
+- A module (`shell/modules/wallpaper/`, on with `wallpaper.enable`): its `Main.qml` holds the windows, the
+  Bus provider and the `wallpaper` IPC target, so with the module off nothing is drawn and the lock's
+  wallpaper background shows the ground colour.
+- Built: `Wallpapers.qml` lists `wallpaper.folder` with a FolderListModel (not recursive, watched;
   only the formats the package's Qt image plugins read: jpg, png, webp, bmp, gif, tiff, avif, jxl,
   heic/heif, svg, any case). Whether the folder exists is a `test -d` at start and on a change of the
   setting: FolderListModel lists the shell's own folder for a missing one at start and stays empty and
@@ -831,19 +834,19 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   or rotation is decoded small first (a hidden Image) and saved only when it loads; IPC `set` checks the
   path (absolute, a listed format) at once and answers. Rotation, the login pick and the IPC actions
   wait until the file was read and the folder listed.
-- `wallpaper/WallpaperWindow.qml` (one per monitor, from shell.qml; a window of its own, not part of the
+- `WallpaperWindow.qml` (one per monitor, from the module's `Main.qml`; a window of its own, not part of the
   island): background layer, namespace `myelin-wallpaper`, all edges, no exclusive zone, no keyboard,
   empty input mask, `wallpaper.color` behind. Two Images: the new one loads hidden and crossfades in
   (`wallpaper.transition`; none for the first image), then the old one's source is emptied, so a monitor
   holds one full-size image. fill/fit/stretch decode at the window's size in device pixels, center and
   tile at the image's own. A failed load keeps what is shown; with nothing shown yet it tries
   `wallpaper.default`, then leaves the colour; one warning per path.
-- Picker (`island/views/WallpaperView.qml`): keys through a focused item in the island's focus scope; no
+- Picker (`WallpaperView.qml`): keys through a focused item in the island's focus scope; no
   `wantsKeyboard` (the pinned island has the keyboard, and it would stop the auto-close). With
   `wallpaper.preview` the selection is shown on the desktop after 150 ms; the view going inactive (any
   close, another state) ends the preview; after Enter the preview stays until the pick is checked, so the
   desktop doesn't flash back.
-- `wallpaper.perOutput`: picks per output name; the service takes output names as arguments (shell.qml
+- `wallpaper.perOutput`: picks per output name; the service takes output names as arguments (`Main.qml`
   passes the island's), it never reads IslandState. Rotation with it gives every connected output its own
   random image and changes the shared one too. `"login"` rotation: a marker with the boot id in
   `$XDG_RUNTIME_DIR/myelin/`, so a restart or (with lingering) a new login in the same boot keeps the image.

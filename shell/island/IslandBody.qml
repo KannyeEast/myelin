@@ -288,11 +288,6 @@ FocusScope {
                 viewId: "clipboard"
                 active: root.panel === clipboard
             }
-            WallpaperView {
-                id: wallpaper
-                viewId: "wallpaper"
-                active: root.panel === wallpaper
-            }
             PowerView {
                 id: power
                 viewId: "power"

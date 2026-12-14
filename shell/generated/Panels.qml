@@ -7,6 +7,7 @@ import qs.modules.media as M_media
 import qs.modules.network as M_network
 import qs.modules.server as M_server
 import qs.modules.vpn as M_vpn
+import qs.modules.wallpaper as M_wallpaper
 
 // Every module panel's view, by its registry id (PanelSpec.name), in
 // IslandBody's panel frame next to the core's views. Not a singleton:
@@ -42,5 +43,11 @@ Item {
         id: v3
         viewId: "vpn"
         active: root.current === v3
+    }
+
+    M_wallpaper.WallpaperView {
+        id: v4
+        viewId: "wallpaper"
+        active: root.current === v4
     }
 }

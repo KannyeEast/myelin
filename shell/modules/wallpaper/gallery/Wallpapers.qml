@@ -4,9 +4,12 @@ import QtQuick
 import Quickshell
 
 import qs.lib
+import qs.services
 
-// Gallery fixture for services/Wallpapers.qml: the world's folder and
-// images (generated ones); nothing is set or saved.
+// Gallery fixture for modules/wallpaper/Wallpapers.qml: the world's folder
+// and images (generated ones, Fixture in qs.services); nothing is set or
+// saved. It gives Bus the wallpaper itself (the gallery has no Main.qml): the
+// context background and the lock screen's.
 //
 // world.wallpapers: { dir (as shown), exists, items: [{ name, image }],
 // current (index of the image showing) }
@@ -60,4 +63,6 @@ Singleton {
 
     function stopPreview(): void {
     }
+
+    WallpaperProvider {}
 }
