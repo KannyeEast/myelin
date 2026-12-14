@@ -4,6 +4,7 @@
 import Quickshell
 
 import qs.services
+import qs.modules.media as M_media
 import qs.modules.network as M_network
 
 // Every module's runtime Scope (its Main.qml: IPC handlers, Connections,
@@ -11,6 +12,12 @@ import qs.modules.network as M_network
 // when it turns false. Not a singleton: Settings imports this folder, and
 // Qt compiles every singleton of a folder it imports.
 Scope {
+    LazyLoader {
+        active: Settings.moduleOn("media")
+
+        M_media.Main {}
+    }
+
     LazyLoader {
         active: Settings.moduleOn("network")
 

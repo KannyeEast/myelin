@@ -70,8 +70,8 @@ decided.
   and with a probe module added, and `modules-states*` with a stand-in for a state of `island.states`' first
   version that is a module now and settings files of that version; each checks the IPC answers and the
   log. The first modules (2026-12-14): `vpn` and
-  `server`, then `network` (Wi-Fi, Bluetooth, the pairing agent and its peek), moved out of the core with
-  their behaviour unchanged.
+  `server`, then `network` (Wi-Fi, Bluetooth, the pairing agent and its peek) and `media` (the MPRIS
+  players), moved out of the core with their behaviour unchanged.
 - **Native code only where Quickshell has no API (owner, 2026-12-11): `plugin/`**, C++, public QtDBus/QtQml
   API only, built by the top-level CMake (on Nix apart, `nix/plugin.nix`); the launcher puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
   user: `Myelin.Bluez`, the Bluetooth pairing agent (`modules/network/Bluez.qml`): BlueZ asks an agent over D-Bus and
@@ -913,7 +913,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   secure (logind's 5 s max as the backstop); PrepareForSleep(false) takes it again. Release drops every copy
   of the descriptor (the reply message too).
 - `services/Idle.qml`: one IdleMonitor per stage (respectInhibitors), `Idle.keepAwake` (IPC) and optionally a
-  playing MPRIS player (`Bus.mediaPlaying`) hold them off; monitors off through `Compositor.powerOffMonitors` (niri action,
+  playing MPRIS player (`Bus.mediaPlaying`, while the media module is on) hold them off; monitors off through `Compositor.powerOffMonitors` (niri action,
   Hyprland `dpms`); the dim is a `lock/DimWindow` per monitor from shell.qml while `Idle.dimmed`.
 - Tested: offscreen with a fake compositor lock, the real plugin against a fake logind on a private bus, PAM
   through test services; `nix run .#locktest` (nested niri) before the real session.

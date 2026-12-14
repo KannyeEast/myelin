@@ -56,14 +56,6 @@ Singleton {
             enable: "island.states"
         },
         {
-            id: "media",
-            title: "Media",
-            icon: "music",
-            group: "listen",
-            order: 20,
-            enable: "island.states"
-        },
-        {
             id: "wallpaper",
             title: "Wallpaper",
             icon: "image",

@@ -304,26 +304,6 @@ ShellRoot {
         }
     }
 
-    // myelin ipc call media toggle
-    // Acts on the media view's current player (Media.player, the chooser's
-    // pick), for media keys that should follow it; playerctl keeps its own.
-    IpcHandler {
-        target: "media"
-
-        function toggle(): void {
-            Media.togglePlaying();
-        }
-        function next(): void {
-            Media.next();
-        }
-        function previous(): void {
-            Media.previous();
-        }
-    }
-
-    // Whether a player plays, for Bus (idle.inhibitWhenPlaying)
-    MediaProvider {}
-
     // myelin ipc call tray list
     // One line per tray item, "id<TAB>title" (hidden ones too), the names
     // tray.hide takes.

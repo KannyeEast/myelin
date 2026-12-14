@@ -298,11 +298,6 @@ FocusScope {
                 viewId: "power"
                 active: root.panel === power
             }
-            MediaView {
-                id: media
-                viewId: "media"
-                active: root.panel === media
-            }
             TrayView {
                 id: tray
                 viewId: "tray"

@@ -166,7 +166,7 @@ notification stays in the history, see Peeks).
 `submit <code>` (a passkey or PIN). The target exists only while the network module is on
 (`network.enable`).
 `myelin ipc call media <fn>` controls the media view's current player: `toggle`, `next`,
-`previous`.
+`previous`. The target exists only while the media module is on (`media.enable`).
 `myelin ipc call brightness <fn>`: `up`, `down`, `set <percent>`, `kbdUp`, `kbdDown`, `get`; see
 Brightness.
 `myelin ipc call wallpaper <fn>`: `set <path>`, `next`, `previous`, `random`, `get` (the image's
@@ -182,9 +182,9 @@ its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not distu
 else the newest in the history.
 
 States for `open`: `bar` and the views listed in `shell/registry/Views.qml` and the modules'
-panels (`island views` prints them): `launcher`, `clipboard`, `sound`, `media`, `wallpaper`,
+panels (`island views` prints them): `launcher`, `clipboard`, `sound`, `wallpaper`,
 `notifications`, `power`, `tray` (the tray items the bar has no room for; always on), and the
-modules' panels (`network`, ...); `rest` closes. `mode` may also answer `peek`: the compact
+modules' panels (`network`, `media`, ...); `rest` closes. `mode` may also answer `peek`: the compact
 view of one event (a volume or brightness key, a status change, a notification, a Bluetooth
 pairing request) that closes on its own (a notification without a timeout stays until clicked or
 dismissed, a pairing request until answered); `open peek` is refused. A state that is off
@@ -896,9 +896,9 @@ power-off-monitors' before-sleep 'swaylock -f'` did.
 
 Apps that inhibit idle (a playing video, the compositor's `org.freedesktop.ScreenSaver` users)
 hold every stage off; with `idle.inhibitWhenPlaying` a playing media player does too, also one
-that doesn't inhibit by itself. `myelin ipc call idle keepAwake` holds them off until `allowSleep`
-(or a restart); `toggle` switches. While locked only the lock screen is shown, so apps' inhibitors
-stop counting: the monitors still go off.
+that doesn't inhibit by itself, while the media module is on (`media.enable`). `myelin ipc call
+idle keepAwake` holds them off until `allowSleep` (or a restart); `toggle` switches. While locked
+only the lock screen is shown, so apps' inhibitors stop counting: the monitors still go off.
 
 ## Colours from GNOME
 
@@ -992,7 +992,7 @@ The defaults:
   },
   "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
   "island": {
-    "states": ["launcher", "clipboard", "sound", "media", "wallpaper", "notifications", "power"],
+    "states": ["launcher", "clipboard", "sound", "wallpaper", "notifications", "power"],
     "hover": { "open": true, "openDelay": 120, "closeDelay": 350 }, "closeDelay": 3000,
     "restoreFocus": true, "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
     "scale": 1.15, "motion": "full", "speed": 1, "fullscreen": { "hide": true }
@@ -1052,8 +1052,8 @@ The defaults:
     "lock": 900, "monitorsOff": 1200, "dim": 0, "dimOpacity": 0.6, "suspend": 0,
     "inhibitWhenPlaying": false
   },
-  "network": { "enable": true }, "bluetooth": { "agent": true }, "server": { "enable": false },
-  "vpn": { "enable": false }
+  "media": { "enable": true }, "network": { "enable": true }, "bluetooth": { "agent": true },
+  "server": { "enable": false }, "vpn": { "enable": false }
 }
 ```
 <!-- keys: end -->
@@ -1287,14 +1287,14 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 <!-- keys: dock -->
 - `dock.sections`: the dock's icons in sections, in order, with a divider between two sections: a
   list of `{ "name": "...", "items": [...] }`. A name is a label only (never shown); items are view
-  names (`island views` lists them: the core's `launcher`, `clipboard`, `sound`, `media`,
-  `wallpaper`, `notifications`, `power`, `tray`, and the modules' panels), each in one section at
-  most. A state that is off has no icon whatever this says, and a section left without icons drops
-  with its divider. Empty (the default): the registry's groups, find (`launcher`, `clipboard`),
-  listen (`sound`, `media`), look (`wallpaper`), system (`notifications`, `power`), a module's panel
-  in its own group at its `order` (connect: `network`, `vpn`, `server`). An unknown name is left
-  out; an unknown key or a name listed twice drops the list to the layers below. The design writes
-  the sections as the `dock` object itself (`"dock": { "find": [...] }`); here they are a list under
+  names (`island views` lists them: the core's `launcher`, `clipboard`, `sound`, `wallpaper`,
+  `notifications`, `power`, `tray`, and the modules' panels), each in one section at most. A state
+  that is off has no icon whatever this says, and a section left without icons drops with its
+  divider. Empty (the default): the registry's groups, find (`launcher`, `clipboard`), listen
+  (`sound`, `media`), look (`wallpaper`), system (`notifications`, `power`), a module's panel in its
+  own group at its `order` (connect: `network`, `vpn`, `server`). An unknown name is left out; an
+  unknown key or a name listed twice drops the list to the layers below. The design writes the
+  sections as the `dock` object itself (`"dock": { "find": [...] }`); here they are a list under
   `dock.sections`, because a list keeps its order through the settings layers and Nix, and `dock`
   keeps room for other keys.
   ```json
@@ -1498,6 +1498,11 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 The modules' keys, by module:
 
 <!-- keys: modules -->
+#### media
+
+- `media.enable`: MPRIS: the Media panel and its dock icon, the `media` IPC target, and a playing
+  player holding the idle stages off (`idle.inhibitWhenPlaying`). `false` turns them off.
+
 #### network
 
 - `network.enable`: the network module; `false` turns it off.
@@ -1671,6 +1676,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   named so because `Bluetooth` is Quickshell's singleton; `NetworkView`; `PairingSource`,
   `PairingPeek`, `PairKinds.js` and `PairAnswers`: the Bluetooth pairing request as a peek source,
   its peek's content, its kinds, and its buttons, shared by the network view and the pairing peek),
+  `media` (`Media`, the current MPRIS player; `MediaView`; `MediaProvider`, Bus's media provider),
   `vpn` and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, and `Mains.qml`, every module's `Main.qml`
@@ -1708,8 +1714,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   backlight, the keyboard light (both through logind) and external monitors (ddcutil); `Lock`
   is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages; `GnomeTheme` reads
   GNOME's style and accent colour with dconf; `Bus` is what one part gives another without
-  naming it: a provider (a `WallpaperSource` or `MediaSource`, here `WallpaperProvider` and
-  `MediaProvider`, created in shell.qml) registers itself while it exists, and the lock screen
+  naming it: a provider (a `WallpaperSource` or `MediaSource`, here `WallpaperProvider`, created
+  in shell.qml, and the media module's `MediaProvider`) registers itself while it exists, and the lock screen
   (the wallpaper) and `Idle` (a player playing) read only `Bus`
 - `shell/wallpaper/`: `WallpaperWindow`, the wallpaper surface of one monitor (not part of the
   island)

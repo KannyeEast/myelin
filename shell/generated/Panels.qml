@@ -3,6 +3,7 @@
 // python3 nix/modules/gen.py shell).
 import QtQuick
 
+import qs.modules.media as M_media
 import qs.modules.network as M_network
 import qs.modules.server as M_server
 import qs.modules.vpn as M_vpn
@@ -19,21 +20,27 @@ Item {
 
     anchors.fill: parent
 
-    M_network.NetworkView {
+    M_media.MediaView {
         id: v0
-        viewId: "network"
+        viewId: "media"
         active: root.current === v0
     }
 
-    M_server.ServerView {
+    M_network.NetworkView {
         id: v1
-        viewId: "server"
+        viewId: "network"
         active: root.current === v1
     }
 
-    M_vpn.VpnView {
+    M_server.ServerView {
         id: v2
-        viewId: "vpn"
+        viewId: "server"
         active: root.current === v2
+    }
+
+    M_vpn.VpnView {
+        id: v3
+        viewId: "vpn"
+        active: root.current === v3
     }
 }

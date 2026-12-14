@@ -1,7 +1,9 @@
 import QtQuick
 
+import qs.services
+
 // Gives Bus whether a media player plays (idle.inhibitWhenPlaying), while it
-// exists.
+// exists (one in Main.qml: while the media module is on).
 MediaSource {
     id: root
 

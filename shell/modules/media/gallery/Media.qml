@@ -3,8 +3,11 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Gallery fixture for services/Media.qml: the world's players as plain
-// objects shaped like MprisPlayer; the buttons do nothing.
+import qs.services
+
+// Gallery fixture for modules/media/Media.qml: the world's players (Fixture,
+// in qs.services) as plain objects shaped like MprisPlayer; the buttons do
+// nothing.
 //
 // world.media: { players: [{ identity, title, artist, art, playing, length,
 // position, canSeek }], selected (index; else the playing one, else the
