@@ -1,6 +1,7 @@
 //@ pragma UseQApplication
 
-// Bound: the side catchers reach root.focusReturn
+// Bound: the Variants delegates take modelData as a required property and
+// reach outer ids only qualified (root.x)
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -104,55 +105,8 @@ ShellRoot {
         ClickCatcher {
             required property var modelData
             screen: modelData
-            onClosing: root.focusReturn = ""
+            onClosing: Focus.focusReturn = ""
         }
-    }
-
-    // The output focusIsland took the keyboard focus from; "" when it took none
-    property string focusReturn: ""
-
-    // niri gives a layer surface exclusive keyboard focus only on the focused
-    // output, so a keybind pressed on another monitor moves the focus to the
-    // island's monitor; otherwise Escape and typing would go nowhere. That
-    // output is remembered for the way back (returnFocus).
-    function focusIsland(): void {
-        const name = mainScreen ? mainScreen.name : "";
-        if (IslandState.pinned && name !== "" && Compositor.focusedOutput !== "" && Compositor.focusedOutput !== name) {
-            focusReturn = Compositor.focusedOutput;
-            Compositor.focusOutput(name);
-        }
-    }
-
-    // Pinned again (a keybind, dock or peek click, a pairing request) while
-    // the focus was on its way back: the island takes the keyboard back, and
-    // the way back is remembered for its next close. Without this the focus
-    // would arrive on the other monitor and leave the open island without
-    // the keyboard.
-    function keepFocus(): void {
-        const back = Compositor.restoreTarget;
-        if (back === "")
-            return;
-        const sent = Compositor.cancelRestore();
-        focusReturn = back;
-        const name = mainScreen ? mainScreen.name : "";
-        if (sent && name !== "")
-            Compositor.focusOutput(name);
-    }
-
-    // The pinned island closed (Escape, a pick, a launch, auto-close, a click
-    // outside): with island.restoreFocus the focus goes back to the output
-    // focusIsland took it from, and the compositor focuses that output's
-    // active window, the one that had the focus. Without it the focus would
-    // stay on the window under the island (and a paste would land there).
-    // Not after a click on another monitor (its catcher clears focusReturn),
-    // when a bind moved the focus off the island's monitor meanwhile, or when
-    // that output is gone.
-    function returnFocus(): void {
-        const back = focusReturn;
-        focusReturn = "";
-        const name = mainScreen ? mainScreen.name : "";
-        if (back !== "" && Settings.islandRestoreFocus && Compositor.focusedOutput === name && hasOutput(back))
-            Compositor.restoreFocus(back);
     }
 
     // myelin ipc call island toggle
@@ -161,14 +115,12 @@ ShellRoot {
         target: "island"
 
         function toggle(): void {
-            IslandState.toggle();
-            root.focusIsland();
+            Focus.toggle();
         }
         // Any mode but peek (a peek only comes from events) and states that
         // are off (IslandState.enabled); rest closes
         function open(mode: string): void {
-            IslandState.open(mode, false);
-            root.focusIsland();
+            Focus.open(mode);
         }
         function close(): void {
             IslandState.close();
@@ -189,7 +141,8 @@ ShellRoot {
         }
     }
 
-    // Tells IslandState which output it is on, for the fullscreen check
+    // Tells IslandState which output it is on, for the fullscreen check and
+    // Focus
     Binding {
         target: IslandState
         property: "output"
@@ -320,12 +273,6 @@ ShellRoot {
     Connections {
         target: IslandState
 
-        function onPinnedChanged(): void {
-            if (!IslandState.pinned)
-                root.returnFocus();
-            else
-                root.keepFocus();
-        }
         // The pointer left the peek: a pairing request held back meanwhile
         // may take its place now
         function onPeekHeldChanged(): void {
@@ -416,8 +363,7 @@ ShellRoot {
             Notifications.clear();
         }
         function open(): void {
-            IslandState.open("notifications", false);
-            root.focusIsland();
+            Focus.open("notifications");
         }
         // Do not disturb: toggle (on until turned off), on for `minutes`
         // (0 = until turned off), off, and the state as text
@@ -437,15 +383,6 @@ ShellRoot {
         }
     }
 
-    // A connected monitor has this output name
-    function hasOutput(name: string): bool {
-        for (const s of Quickshell.screens) {
-            if (s.name === name)
-                return true;
-        }
-        return false;
-    }
-
     // myelin ipc call wallpaper set ~/Pictures/Wallpapers/a.jpg
     // With wallpaper.perOutput, set, next, previous, random and get act on
     // the island's monitor (setOutput names one); otherwise on every monitor.
@@ -460,7 +397,7 @@ ShellRoot {
         function setOutput(path: string, output: string): string {
             if (!Settings.wallpaper.perOutput)
                 return "wallpaper.perOutput is off: use set";
-            if (!root.hasOutput(output))
+            if (!Focus.hasOutput(output))
                 return `no output named ${output}`;
             return Wallpapers.set(path, output);
         }

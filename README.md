@@ -1604,7 +1604,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `IslandShape` (its outline: edge sheet or floating bar, the dock's lip, the panel's frame
   and tab, the separator, the shadow), `Dock` and `DockItem` (the icons under the bar), `Caption`
   and `CaptionSource` (the caption slot in the bar's centre and what a hovered item puts there),
-  `ClickCatcher` (closes a pinned state on a click outside), `views/` (one file per state);
+  `ClickCatcher` (closes a pinned state on a click outside), `Focus` (moves the keyboard focus
+  to a pinned island on another monitor and back), `views/` (one file per state);
   `SideStrip` is the passive notch on the other monitors
 - `shell/registry/`: `Views`, the list of the island's views, the core's and the modules' panels
   (ids, titles, dock icons, groups, order, the setting that turns each on) that IslandState, the

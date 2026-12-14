@@ -20,7 +20,7 @@ PanelWindow {
     property int holeHeight: 0
 
     // A press is about to close the island: emitted right before close(), so
-    // a handler runs before what reacts to the close (shell.qml's focus return)
+    // a handler runs before what reacts to the close (Focus's way back)
     signal closing
 
     anchors.top: true

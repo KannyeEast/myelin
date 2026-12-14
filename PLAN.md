@@ -290,13 +290,15 @@ decided.
   and views pass them on; the launcher's Tab stays its mode switch); scrolling over the dock steps the same
   way, one per wheel notch with a 150 ms gap, stopping at the ends. niri gives
   exclusive focus only on the focused output, so an IPC open moves the focus to the island's monitor when
-  another one has it (`Compositor.focusOutput`) and remembers that output. When the pinned state ends (any
+  another one has it (`Compositor.focusOutput`) and remembers that output. `island/Focus.qml` holds the way
+  there and back: `Focus.open`/`toggle` pin through IslandState and then move the focus, `Focus.island()`
+  moves it after a pin made elsewhere; Focus never pins on its own. When the pinned state ends (any
   way) and `island.restoreFocus` is on (default), `Compositor.restoreFocus` moves the focus back there; the
   compositor focuses that output's active window, which nothing could change while the island had the
   keyboard. The request goes out at once, from the close itself: niri moves the focus as soon as it reads
   it, before the island's surface commits giving up the keyboard, so the island's monitor never shows a
   focused window in between. Not after a click on another monitor (niri focused that one before the click
-  reached the shell; its `ClickCatcher` emits `closing` and shell.qml drops the way back), when the focus
+  reached the shell; its `ClickCatcher` emits `closing` and the way back is dropped), when the focus
   left the island's monitor meanwhile (a bind), or when the output is gone. `Compositor.restoreTarget` is
   set until the focus arrived (or 1 s passed); a clipboard paste waits for it. The launcher closes the
   island before it launches, so the new window opens on the restored output (niri places it on the
