@@ -13,17 +13,19 @@
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
       # programs.myelin.settings checked by the package's own settings check
       # (nix/settings-check.nix), as the modules do
-      checkSettings = pkgs: checkSettingsOf pkgs self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      checkSettings = pkgs: checkSettingsOf pkgs (myelinOf pkgs);
       # ... by the settings check of another build of the package
       checkSettingsOf =
         pkgs: myelin: settings:
         import ./nix/settings-check.nix { inherit pkgs myelin settings; };
-      # The package with more module folders laid into shell/modules/ (a
-      # folder of nix/tests/) before the build, its module list generated
-      # with them
+      # The package
+      myelinOf = pkgs: self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      # A build of the package (base) with more module folders laid into
+      # shell/modules/ (a folder of nix/tests/) before the build, its module
+      # list generated with them
       withModules =
-        pkgs: modules:
-        self.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+        base: modules:
+        base.overrideAttrs (old: {
           pname = "myelin-test-modules";
           postPatch = (old.postPatch or "") + ''
             mkdir -p shell/modules
@@ -31,6 +33,47 @@
             chmod -R u+w shell/modules
           '';
         });
+      # The package without its module folders, the core alone (whatever
+      # modules shell/modules/ holds, also none): the base of the checks
+      # that must not depend on them
+      coreOnly =
+        pkgs:
+        (myelinOf pkgs).overrideAttrs (old: {
+          pname = "myelin-test-modules";
+          postPatch = (old.postPatch or "") + ''
+            rm -rf shell/modules
+          '';
+        });
+      # A boot of a build of the package offscreen, its IPC answers and its
+      # log checked (nix/boot-check.nix)
+      bootCheck =
+        pkgs: name: myelin: expect:
+        import ./nix/boot-check.nix ({ inherit pkgs name myelin; } // expect);
+      # What a boot without modules answers: `island views` (tabs as "|") and
+      # the IPC targets
+      coreViews = builtins.concatStringsSep "\n" [
+        "launcher|Launcher|find|on"
+        "clipboard|Clipboard|find|on"
+        "network|Network|connect|on"
+        "sound|Sound|listen|on"
+        "media|Media|listen|on"
+        "wallpaper|Wallpaper|look|on"
+        "notifications|Notifications|system|on"
+        "power|Power|system|on"
+        "tray|Tray||on"
+      ];
+      coreTargets = [
+        "bluetooth"
+        "brightness"
+        "idle"
+        "island"
+        "lock"
+        "media"
+        "notifications"
+        "settings"
+        "tray"
+        "wallpaper"
+      ];
       # The native QML modules (plugin/: pairing agent, logind), and the import
       # dir they land in
       plugin = pkgs: pkgs.callPackage ./nix/plugin.nix { };
@@ -246,8 +289,9 @@
         # pass, their panels' views reach generated/Panels.qml and their
         # Main.qml generated/Mains.qml, gated by the module's enable key; a
         # Main.qml added without regenerating and a stale Panels.qml fail
-        # --current, and the allowlist (nix/modules/coupled.txt's form) lets a
-        # listed import through and refuses an entry no file needs: shell/
+        # --current, the allowlist (nix/modules/coupled.txt's form) lets a
+        # listed import through and refuses an entry no file needs, and a
+        # module's gallery fixture that breaks the rules is left out: shell/
         # with nix/tests/modules-allow/tree/ laid over it
         modules-allow =
           let
@@ -298,6 +342,51 @@
             diff -u want.log stale.log
             touch $out
           '';
+        # The shell without its modules (the core alone) boots clean: its views
+        # are the core's (`island views`), its IPC targets too
+        modules-none = bootCheck pkgs "myelin-modules-none" (coreOnly pkgs) {
+          calls = [
+            {
+              call = [
+                "island"
+                "views"
+              ];
+              answer = coreViews;
+            }
+          ];
+          targets = coreTargets;
+        };
+        # ... and with a module added to the core alone (nix/tests/modules-probe:
+        # a panel, a key, Main.qml with an IPC target): its panel joins the
+        # views in its group's order, on with its module, and its target
+        # answers with its key's default
+        modules-probe =
+          bootCheck pkgs "myelin-modules-probe" (withModules (coreOnly pkgs) ./nix/tests/modules-probe)
+            {
+              calls = [
+                {
+                  call = [
+                    "island"
+                    "views"
+                  ];
+                  answer =
+                    builtins.replaceStrings
+                      [ "network|Network|connect|on\n" ]
+                      [
+                        "network|Network|connect|on\nprobe|Probe|connect|on\n"
+                      ]
+                      coreViews;
+                }
+                {
+                  call = [
+                    "probe"
+                    "ping"
+                  ];
+                  answer = "pong";
+                }
+              ];
+              targets = coreTargets ++ [ "probe" ];
+            };
         # The committed shell/generated/Deps.qml and README's Dependencies
         # section are what packaging/deps.py writes from packaging/deps.json
         deps-current = pkgs.runCommand "myelin-deps-current" { nativeBuildInputs = [ pkgs.python3 ]; } ''
@@ -545,7 +634,7 @@
         # A module's keys join the check (nix/tests/settings-modules: the
         # derived probe.enable, its rules, an old key, a key of its bar part);
         # its other files (a singleton Qt can't build) stay out of the check
-        settings-modules = checkSettingsOf pkgs (withModules pkgs ./nix/tests/settings-modules) {
+        settings-modules = checkSettingsOf pkgs (withModules (myelinOf pkgs) ./nix/tests/settings-modules) {
           probe = {
             enable = false;
             interval = 10;
@@ -562,7 +651,7 @@
         # ... and modules whose keys break the rules fail it, naming each
         # (nix/tests/settings-modules-bad), as do the file's problems with them
         settings-modules-bad = pkgs.testers.testBuildFailure' {
-          drv = checkSettingsOf pkgs (withModules pkgs ./nix/tests/settings-modules-bad) {
+          drv = checkSettingsOf pkgs (withModules (myelinOf pkgs) ./nix/tests/settings-modules-bad) {
             probe = {
               enable = false;
               count = 2;
@@ -588,6 +677,30 @@
             "module probe_two: its prefixes leave out its name, so it has no probe_two.enable"
             "programs.myelin.settings has problems:"
             "unknown key probe.count"
+          ];
+        };
+        # A module removed since (the probe of modules-probe, against the core
+        # alone): a file naming its panel in an id list only gets a warning
+        # (the list keeps its other names), but its own keys are unknown keys,
+        # a problem like a typo (remove them too)
+        settings-removed-module = pkgs.testers.testBuildFailure' {
+          drv = checkSettingsOf pkgs (coreOnly pkgs) {
+            probe.enable = true;
+            dock.sections = [
+              {
+                name = "connect";
+                items = [
+                  "network"
+                  "probe"
+                ];
+              }
+            ];
+          };
+          expectedBuilderLogEntries = [
+            "programs.myelin.settings names what this myelin doesn't have (left out):"
+            ''unknown name "probe" in dock.sections, left out (known: launcher, clipboard, network, sound, media, wallpaper, notifications, power, tray)''
+            "programs.myelin.settings has problems:"
+            "unknown key probe"
           ];
         };
         # ... and fails a bad one, naming each problem

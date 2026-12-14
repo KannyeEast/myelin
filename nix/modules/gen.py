@@ -42,6 +42,10 @@ follow (the static part of the flake check modules-valid):
   nothing), and in a module only Main.qml has one (its singletons, panel
   views and the rest can live while the module is off).
 
+A module's gallery/ folder (its gallery fixtures, which replace its files of
+the same name only in the gallery's copy, nix/gallery/patch.py) is left out
+of every scan and rule.
+
 Plain python3, no other inputs: any packaging can run it.
 
 Usage:
@@ -329,9 +333,14 @@ def ipc_problems(shell):
     return problems
 
 
-def qml_files(root):
-    for dirpath, dirnames, filenames in os.walk(root):
+def qml_files(shell, sub=""):
+    """The .qml and .js files of shell/<sub> (sorted), without the modules'
+    gallery/ folders (no rule applies to them, see the top)."""
+    for dirpath, dirnames, filenames in os.walk(os.path.join(shell, sub)):
         dirnames.sort()
+        # A module's folder, shell/modules/<name>
+        if os.path.dirname(os.path.relpath(dirpath, shell)) == "modules":
+            dirnames[:] = [d for d in dirnames if d != "gallery"]
         for f in sorted(filenames):
             if f.endswith((".qml", ".js")):
                 yield os.path.join(dirpath, f)
@@ -435,7 +444,7 @@ def scan(shell, deps_path, allow_path):
     # Singletons: one name each across the modules
     singletons = {}
     for m in modules:
-        for file in qml_files(os.path.join(mods_dir, m)):
+        for file in qml_files(shell, os.path.join("modules", m)):
             if file.endswith(".qml"):
                 with open(file, encoding="utf-8") as f:
                     if is_singleton(f.read()):

@@ -98,7 +98,8 @@ Nix attribute set, as they are: there is no Nix option per key. The build checks
 own settings check (the package's quickshell runs `services/Settings.qml` offscreen in the build) and
 fails on an unknown key or a bad value, listing every problem. A view or bar part a list names that
 this myelin doesn't have (a module removed since) only gets a warning in the build log: the shell
-leaves that name out. A switch reloads them in the running shell.
+leaves that name out. A removed module's own keys (its `<module>.enable`, for one) are unknown keys
+and fail the build: remove its keys too. A switch reloads them in the running shell.
 
 ```nix
 # NixOS (configuration.nix or a module of it)
@@ -156,9 +157,9 @@ bind = SUPER, V, exec, myelin ipc call island open clipboard
 IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what is pinned),
 `open <state>`, `close`, `mode` (the current state), `views` (one line per view, also those
 switched off: its name, title, group and `on` or `off`, separated by tabs; the names `open`,
-`dock.sections` and `dock.items` take; `island.states` takes those not switched by `vpn.enable` /
-`server.enable`), `dismissPeek` (ends the peek showing; a notification stays in the history, see
-Peeks).
+`dock.sections` and `dock.items` take; `island.states` takes the core's, not a module's panel,
+which its module's `<module>.enable` switches), `dismissPeek` (ends the peek showing; a
+notification stays in the history, see Peeks).
 `myelin ipc call settings reload` re-reads every settings file.
 `myelin ipc call bluetooth <fn>` answers an open Bluetooth pairing request: `accept`, `reject`,
 `submit <code>` (a passkey or PIN).
@@ -179,16 +180,14 @@ its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not distu
 else the newest in the history.
 
 States for `open`: `bar` and the views listed in `shell/registry/Views.qml` and the modules'
-panels (`island views` prints them): `launcher`, `clipboard`, `network`, `vpn`, `server`, `sound`,
-`media`, `wallpaper`,
-`notifications`, `power`, `tray` (the tray items the bar has no room for; always on); `rest`
-closes. `mode` may also answer `peek`: the compact view of
-one event (a volume or brightness key, a status change, a notification, a Bluetooth pairing
-request) that closes on its own (a notification without a timeout stays until clicked or
+panels (`island views` prints them): `launcher`, `clipboard`, `network`, `sound`, `media`,
+`wallpaper`, `notifications`, `power`, `tray` (the tray items the bar has no room for; always on),
+and the modules' panels; `rest` closes. `mode` may also answer `peek`: the compact
+view of one event (a volume or brightness key, a status change, a notification, a Bluetooth
+pairing request) that closes on its own (a notification without a timeout stays until clicked or
 dismissed, a pairing request until answered); `open peek` is refused. A state that is off
-(`island.states`; VPN and Server with `vpn.enable` and `server.enable`, off by default: their views
-show sample data until those modules are built; a module's panel with `<module>.enable`) is
-refused with a warning in the log and has no dock icon. Every state that is on has an icon in
+(`island.states`; a module's panel with `<module>.enable`) is refused with a warning in the log
+and has no dock icon. Every state that is on has an icon in
 the dock under the bar, in sections with a divider between them (`dock.sections` sets the
 sections and the order); the tray list has no icon unless `dock.sections` lists `tray`. A
 customised `dock.sections` (or `dock.items`) shows only what it names: a module's panel added
@@ -942,7 +941,8 @@ and the value of the layers below; a file that isn't valid JSON (or not an objec
 keeps its last good settings, the other files still apply. A deleted file drops out. A name in a
 list of views or bar parts (`island.states`, `dock.sections`, `dock.items`, `bar.left`,
 `bar.center`, `bar.right`) that no view or part has is left out of the list with a warning, once per
-name; the list keeps its other names. From Nix, the build checks the files first (see Run).
+name; the list keeps its other names. A removed module's own keys are unknown keys: remove them
+too. From Nix, the build checks the files first (see Run).
 
 Each module brings its own keys (its manifest's `settings`: every key with its default, the values
 it takes and its description, in one place), under the first words its manifest names
@@ -971,7 +971,7 @@ item (a click closes the island and activates it, a middle click closes and seco
 a right click or the row's menu button opens its menu). Only the first `tray` part folds, and only
 the tray: other parts too wide for the limit still widen the bar. Without a `tray` part on the bar
 the tray list shows every item. The states that can open are the ones `island.states` lists (rest, the bar
-and peeks always can); VPN and Server have their own switches, `vpn.enable` and `server.enable`.
+and peeks always can); a module's panels have their module's switch, `<module>.enable`.
 
 The defaults:
 
@@ -1010,8 +1010,7 @@ The defaults:
   "workspaces": { "empty": true },
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
   "dock": { "sections": [], "items": [], "badges": true, "media": "always" },
-  "tray": { "hide": [] }, "battery": { "low": 0.15 }, "vpn": { "enable": false },
-  "server": { "enable": false },
+  "tray": { "hide": [] }, "battery": { "low": 0.15 },
   "notifications": {
     "popups": "queue", "queueMax": 32, "respectAppTimeout": true,
     "timeout": { "low": 2500, "normal": 5000, "critical": 0 }, "stickyNormal": "cap",
@@ -1052,7 +1051,8 @@ The defaults:
   "idle": {
     "lock": 900, "monitorsOff": 1200, "dim": 0, "dimOpacity": 0.6, "suspend": 0,
     "inhibitWhenPlaying": false
-  }
+  },
+  "server": { "enable": false }, "vpn": { "enable": false }
 }
 ```
 <!-- keys: end -->
@@ -1294,15 +1294,16 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 <!-- keys: dock -->
 - `dock.sections`: the dock's icons in sections, in order, with a divider between two sections: a
   list of `{ "name": "...", "items": [...] }`. A name is a label only (never shown); items are view
-  names (every view of `shell/registry/Views.qml`: `launcher`, `clipboard`, `network`, `vpn`,
-  `server`, `sound`, `media`, `wallpaper`, `notifications`, `power`, `tray`), each in one section at
+  names (`island views` lists them: the core's `launcher`, `clipboard`, `network`, `sound`, `media`,
+  `wallpaper`, `notifications`, `power`, `tray`, and the modules' panels), each in one section at
   most. A state that is off has no icon whatever this says, and a section left without icons drops
   with its divider. Empty (the default): the registry's groups, find (`launcher`, `clipboard`),
-  connect (`network`, `vpn`, `server`), listen (`sound`, `media`), look (`wallpaper`), system
-  (`notifications`, `power`). An unknown name is left out; an unknown key or a name listed twice
-  drops the list to the layers below. The design writes the sections as the `dock` object itself
-  (`"dock": { "find": [...] }`); here they are a list under `dock.sections`, because a list keeps
-  its order through the settings layers and Nix, and `dock` keeps room for other keys.
+  connect (`network`), listen (`sound`, `media`), look (`wallpaper`), system (`notifications`,
+  `power`), a module's panel in its own group at its `order`. An unknown name is left out; an
+  unknown key or a name listed twice drops the list to the layers below. The design writes the
+  sections as the `dock` object itself (`"dock": { "find": [...] }`); here they are a list under
+  `dock.sections`, because a list keeps its order through the settings layers and Nix, and `dock`
+  keeps room for other keys.
   ```json
   "dock": { "sections": [
     { "name": "find", "items": ["launcher", "clipboard"] },
@@ -1330,15 +1331,6 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 
 <!-- keys: battery -->
 - `battery.low`: below this charge (0 to 1) on battery, the bar's battery turns red.
-<!-- keys: end -->
-
-#### vpn, server
-
-<!-- keys: vpn server -->
-- `vpn.enable`: the VPN state and its dock icon. Off by default: it shows sample data until its
-  module is built.
-- `server.enable`: the Server state and its dock icon. Off by default: it shows sample data until
-  its module is built.
 <!-- keys: end -->
 
 #### notifications
@@ -1510,6 +1502,20 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `idle.inhibitWhenPlaying`: a playing media player holds the idle stages off.
 <!-- keys: end -->
 
+The modules' keys, by module:
+
+<!-- keys: modules -->
+#### server
+
+- `server.enable`: the Server state and its dock icon. Off by default: it shows sample data until
+  its backend is built.
+
+#### vpn
+
+- `vpn.enable`: the VPN state and its dock icon. Off by default: it shows sample data until its
+  backend is built.
+<!-- keys: end -->
+
 ## Develop
 
 ```sh
@@ -1537,8 +1543,9 @@ at 2x in a nested niri and writes `~/myelin-gallery/myelin-gallery-<date>/` (cro
 `<state>/<scenario>`, `index.html`, `tokens.md` with the Theme values, palette, fonts and layout
 settings, `coverage.md`) and a zip of it next to it. Keep the pointer out of the nested window
 while it runs. The views are the package's own; the services are fixtures
-(`nix/gallery/services/`, same interface, data from `nix/gallery/world.json` plus each scenario's
-overrides), so the run reads and changes nothing of the session (own XDG folders, own session bus,
+(`nix/gallery/services/`, a module's in its `gallery/` folder; same interface, data from
+`nix/gallery/world.json` plus each scenario's overrides), so the run reads and changes nothing of
+the session (own XDG folders, own session bus,
 no system bus).
 
 ```sh
@@ -1648,7 +1655,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `CoreSettings`, the core's settings keys (each a `Key`: default, rule, description, old-key
   link); the types a module's manifest is made of (`ModuleSpec`, `Key`, `Renamed`, `PanelSpec`,
   `BarPartSpec`, `PeekSpec`)
-- `shell/modules/<name>/`: a module, one feature in one folder, with its manifest `Module.qml`;
+- `shell/modules/<name>/`: a module, one feature in one folder, with its manifest `Module.qml`
+  and its gallery fixtures in `gallery/`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, and `Mains.qml`, every module's `Main.qml`
   (all three by `nix/modules/gen.py`, which also checks the modules' rules; its allowlist
@@ -1699,6 +1707,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `shell/services/Bluez.qml`; `Myelin.Logind`, the logind session (lock and unlock requests, sleep,
   LockedHint), used only by `shell/services/Lock.qml`
 - `nix/locktest.nix`, `nix/locktest/`: `nix run .#locktest`
+- `nix/boot-check.nix`, `nix/boot-check/`: the flake checks `modules-none` and `modules-probe` boot
+  the package's shell offscreen, without any module and with `nix/tests/modules-probe/` added, and
+  check its IPC answers and its log
 - `nix/gallery.nix`, `nix/gallery/`: `nix run .#gallery` (gallery shell, fixture services,
   world and scenarios, coverage table, image generator, `patch.py` with every edit the gallery
   makes to the shell's files, `finish.py` for the crop, index and zip)
@@ -1713,7 +1724,12 @@ its panels' views) can exist while it is off too, its panels only never open. So
 stop with the module goes in `Main.qml`, IPC handlers always: `nix/modules/gen.py` refuses one
 in any other file of a module, and a `Main.qml` that is a singleton or whose root is no `Scope`.
 A module whose `prefixes` leave out its name has no `<name>.enable`, so its panels never open
-and its `Main.qml` never loads. Then `nix run .#update-modules`.
+and its `Main.qml` never loads. A gallery fixture of one of its files (a service) goes in its
+`gallery/` folder under the same name; it imports `qs.services` for `Fixture`, and the gallery's
+copy of the shell uses it in place of that file (its world data and scenarios are in
+`nix/gallery/`). Then `nix run .#update-modules` and `nix run .#update-settings-docs` (its keys'
+reference). Removing a module: delete its folder, then the same two; a settings file's lists that
+name its panels only warn, its own keys are unknown keys (remove them too).
 
 Adding a state: a module's panel or a core view. A module's panel is a `PanelSpec` in its
 manifest (`name`, `title`, `icon`, `group`, `order`, `view: Qt.resolvedUrl("XView.qml")`, a view

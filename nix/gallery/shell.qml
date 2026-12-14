@@ -7,6 +7,7 @@ import QtTest
 import Quickshell
 import Quickshell.Io
 
+import qs.generated
 import qs.island
 import qs.lock
 import qs.services
@@ -409,6 +410,8 @@ ShellRoot {
             settings: Settings.values,
             defaults: Settings.defaults,
             dockSections: Settings.dockSections,
+            // Each module's <name>.enable
+            moduleEnables: Array.from(Modules.all).map(m => m.enableKey),
             screen: {
                 width: screen.width,
                 height: screen.height,

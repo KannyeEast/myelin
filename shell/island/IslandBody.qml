@@ -308,16 +308,6 @@ FocusScope {
                 viewId: "media"
                 active: root.panel === media
             }
-            VpnView {
-                id: vpn
-                viewId: "vpn"
-                active: root.panel === vpn
-            }
-            ServerView {
-                id: server
-                viewId: "server"
-                active: root.panel === server
-            }
             TrayView {
                 id: tray
                 viewId: "tray"

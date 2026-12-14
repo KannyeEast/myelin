@@ -3,7 +3,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Gallery fixture for services/Vpn.qml (itself a mock): the world's vpn.
+import qs.services
+
+// Gallery fixture for modules/vpn/Vpn.qml (itself a mock): the world's
+// vpn (Fixture, in qs.services).
 Singleton {
     readonly property var data: Fixture.world.vpn ?? {}
 

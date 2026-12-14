@@ -13,14 +13,19 @@ right.
 
 README.md holds the reference in blocks between marker lines:
   <!-- keys: island -->  ...  <!-- keys: end -->
-  the bullets of every key whose first word is listed (several words may
-  share a block), in the Keys' order: "- `key`: " and its doc;
+  the bullets of every core key whose first word is listed (several words
+  may share a block), in the Keys' order: "- `key`: " and its doc;
+  <!-- keys: modules -->  ...  <!-- keys: end -->
+  every module's keys, a "#### <module>" heading over each module's
+  bullets (folder order), so adding or removing a module needs no edit of
+  the README's own text;
   <!-- keys: defaults -->  ...  <!-- keys: end -->
   every default as one JSON object (old keys left out).
 The text between the blocks (headings, notes about a group) is the README's
-own. Every first word needs exactly one block; every key but an old one
-needs a doc (an old key without one gets a line naming the key that
-replaced it, as does a module's derived <name>.enable).
+own. Every first word of a core key needs exactly one block, and the
+modules block is there once; every key but an old one needs a doc (an old
+key without one gets a line naming the key that replaced it, as does a
+module's derived <name>.enable).
 
 Usage:
   docs.py [--quickshell CMD] [--shell DIR] [--readme FILE]           write
@@ -118,7 +123,7 @@ def keys_of(dump):
                 doc = f"an old key, still read: while it is set, it wins over `{old}`, with a warning in the log."
             elif not doc:
                 problems.append(f"key {k['key']} has no doc (its Key's `doc`: what it does)")
-            out.append({"key": k["key"], "doc": doc, "old": bool(old)})
+            out.append({"key": k["key"], "doc": doc, "old": bool(old), "module": name})
     return out, problems
 
 
@@ -196,8 +201,9 @@ def build(readme, dump):
     keys, problems = keys_of(dump)
     groups = {}
     for k in keys:
-        groups.setdefault(k["key"].split(".")[0], []).append(k)
-    out, claimed, block, defaults = [], {}, None, 0
+        if not k["module"]:
+            groups.setdefault(k["key"].split(".")[0], []).append(k)
+    out, claimed, block, defaults, modules = [], {}, None, 0, 0
     for n, line in enumerate(readme.split("\n"), 1):
         m = BEGIN.match(line)
         if block is not None:
@@ -217,6 +223,16 @@ def build(readme, dump):
             defaults += 1
             block = defaults_json(dump, keys)
             continue
+        if words == ["modules"]:
+            modules += 1
+            block = []
+            for name in dump["modules"]:
+                mine = [k for k in keys if k["module"] == name]
+                if mine:
+                    block += ([""] if block else []) + [f"#### {name}", ""]
+                    for k in mine:
+                        block += bullet(k["key"], k["doc"])
+            continue
         block = []
         for w in words:
             if w in claimed:
@@ -235,6 +251,8 @@ def build(readme, dump):
                             "where they belong")
     if defaults != 1:
         problems.append(f"README.md needs one <!-- keys: defaults --> block, not {defaults}")
+    if modules != 1:
+        problems.append(f"README.md needs one <!-- keys: modules --> block, not {modules}")
     return "\n".join(out), problems
 
 

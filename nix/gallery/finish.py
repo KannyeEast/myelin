@@ -122,6 +122,15 @@ lines += [
 easings = {6: "OutCubic", 7: "InOutCubic", 10: "OutQuart", 11: "InOutQuart", 14: "OutQuint", 0: "Linear"}
 lines += [f"| `{k}` | `{v}`" + (f" ({easings.get(v, '?')})" if k.endswith("Easing") else "") + " |" for k, v in t.items()]
 s = tokens["settings"]
+
+
+def value_at(tree, key):
+    """The value at a key path like "island.hover.open", or None"""
+    for w in key.split("."):
+        tree = tree.get(w) if isinstance(tree, dict) else None
+    return tree
+
+
 layout = {
     "bar.left / center / right": " / ".join(json.dumps(s["bar"][z]) for z in ("left", "center", "right")),
     "bar.synth": s["bar"]["synth"],
@@ -131,7 +140,7 @@ layout = {
     "theme.source, theme.mode, theme.labels": json.dumps([s["theme"][k] for k in ("source", "mode", "labels")]),
     "island.opacity, island.radius, island.scale, island.separator, island.shadow": json.dumps([s["island"][k] for k in ("opacity", "radius", "scale", "separator", "shadow")]),
     "island.states": s["island"]["states"],
-    "vpn.enable, server.enable": json.dumps([s["vpn"]["enable"], s["server"]["enable"]]),
+    "the modules' <name>.enable": json.dumps({k: value_at(s, k) for k in tokens["moduleEnables"]}),
     "notifications.history.group": s["notifications"]["history"]["group"],
     "launcher.calculator, launcher.run, launcher.tab": json.dumps([s["launcher"]["calculator"], s["launcher"]["run"], s["launcher"]["tab"]]),
     "clipboard.onPick, clipboard.watch": json.dumps([s["clipboard"]["onPick"], s["clipboard"]["watch"]]),

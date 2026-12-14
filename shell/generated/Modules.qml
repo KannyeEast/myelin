@@ -7,9 +7,14 @@ import QtQuick
 import Quickshell
 
 import qs.registry
+import qs.modules.server as M_server
+import qs.modules.vpn as M_vpn
 
 // Every module's manifest, in folder order (the order means nothing: the
 // dock, the bar and the peeks have their own)
 Singleton {
-    readonly property list<ModuleSpec> all: []
+    readonly property list<ModuleSpec> all: [
+        M_server.Module {},
+        M_vpn.Module {}
+    ]
 }

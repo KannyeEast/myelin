@@ -1,9 +1,9 @@
 # Builds the gallery's shell config (nix/gallery.nix) from the package's
 # shell: the gallery shell.qml in place of the real one, the fixture services
-# (nix/gallery/services/) in place of the backend-facing ones, and the few
-# edits the fixtures need in shipped files. Every edit is counted: a source
-# change that moves its anchor fails the build instead of rendering stale
-# code.
+# (nix/gallery/services/, and each module's in its gallery/ folder) in place
+# of the backend-facing ones, and the few edits the fixtures need in shipped
+# files. Every edit is counted: a source change that moves its anchor fails
+# the build instead of rendering stale code.
 #
 # Usage: patch.py [--offscreen] <package shell dir> <out> <nix/gallery dir> <images dir>
 #
@@ -42,6 +42,21 @@ for f in fixtures:
     assert f == "Fixture.qml" or os.path.exists(target), f"services/{f}: no such service in the shell"
     shutil.copy(os.path.join(gallery, "services", f), target)
     os.chmod(target, 0o644)
+
+# ... and a module's fixtures (modules/<name>/gallery/X.qml) its files of the
+# same name; then its gallery/ folder goes (the gallery's data gets its own
+# folder, gallery/ at the top, below)
+modules = os.path.join(out, "modules")
+for m in sorted(os.listdir(modules)) if os.path.isdir(modules) else []:
+    folder = os.path.join(modules, m, "gallery")
+    if not os.path.isdir(folder):
+        continue
+    for f in sorted(os.listdir(folder)):
+        assert f.endswith(".qml"), f"modules/{m}/gallery/{f}: a module's gallery/ holds only fixtures (.qml)"
+        target = os.path.join(modules, m, f)
+        assert os.path.exists(target), f"modules/{m}/gallery/{f}: no such file in the module"
+        shutil.copy(os.path.join(folder, f), target)
+    shutil.rmtree(folder)
 
 # Backends only the replaced services used
 for f in ["Niri.qml", "HyprlandIpc.qml", "NotificationStore.qml"]:

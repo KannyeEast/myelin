@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import qs.island
 import qs.controls
 import qs.patterns
-import qs.services
 import qs.theme
 import qs.widgets
 

@@ -3,7 +3,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Gallery fixture for services/Server.qml (itself a mock): the world's server.
+import qs.services
+
+// Gallery fixture for modules/server/Server.qml (itself a mock): the world's
+// server (Fixture, in qs.services).
 Singleton {
     readonly property var data: Fixture.world.server ?? {}
 

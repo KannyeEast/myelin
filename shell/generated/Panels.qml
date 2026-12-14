@@ -3,6 +3,9 @@
 // python3 nix/modules/gen.py shell).
 import QtQuick
 
+import qs.modules.server as M_server
+import qs.modules.vpn as M_vpn
+
 // Every module panel's view, by its registry id (PanelSpec.name), in
 // IslandBody's panel frame next to the core's views. Not a singleton:
 // Settings imports this folder, and Qt compiles every singleton of a
@@ -14,4 +17,16 @@ Item {
     property Item current: null
 
     anchors.fill: parent
+
+    M_server.ServerView {
+        id: v0
+        viewId: "server"
+        active: root.current === v0
+    }
+
+    M_vpn.VpnView {
+        id: v1
+        viewId: "vpn"
+        active: root.current === v1
+    }
 }

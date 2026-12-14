@@ -118,8 +118,6 @@ Singleton {
         ] : Views.sections
     readonly property var tray: values.tray
     readonly property var battery: values.battery
-    readonly property var vpn: values.vpn
-    readonly property var server: values.server
     readonly property var notifications: values.notifications
     readonly property var launcher: values.launcher
     readonly property var clipboard: values.clipboard
@@ -246,7 +244,7 @@ Singleton {
         return valueIn(defaults, key);
     }
 
-    // The value of `values` at a key path like "vpn.enable"
+    // The value of `values` at a key path like "island.hover.open"
     function valueAt(key: string): var {
         return valueIn(values, key);
     }

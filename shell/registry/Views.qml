@@ -26,8 +26,8 @@ Singleton {
     // view that is in no default section (a user can still put it in
     // dock.sections); order: its place in its group, lowest first; enable:
     // what turns the view on. "island.states" means it is on while that
-    // setting lists its id; "" means always on; any other text is the key
-    // path of a boolean setting (vpn.enable).
+    // setting lists its id; "" means always on. (A module's panel has its
+    // module's boolean key there, <module>.enable: `build`.)
     // Plain JS arrays (var), not list<string>: Settings uses them as defaults,
     // and its type check wants arrays.
     readonly property var core: [
@@ -54,22 +54,6 @@ Singleton {
             group: "connect",
             order: 10,
             enable: "island.states"
-        },
-        {
-            id: "vpn",
-            title: "VPN",
-            icon: "shield",
-            group: "connect",
-            order: 20,
-            enable: "vpn.enable"
-        },
-        {
-            id: "server",
-            title: "Server",
-            icon: "server",
-            group: "connect",
-            order: 30,
-            enable: "server.enable"
         },
         {
             id: "sound",

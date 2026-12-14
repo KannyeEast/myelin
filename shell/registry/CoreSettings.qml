@@ -576,16 +576,17 @@ Singleton {
             label: "Sections"
             doc: "the dock's icons in sections, in order, with a divider between two sections: a list of "
                 + "`{ \"name\": \"...\", \"items\": [...] }`. A name is a label only (never shown); items "
-                + "are view names (every view of `shell/registry/Views.qml`: `launcher`, `clipboard`, "
-                + "`network`, `vpn`, `server`, `sound`, `media`, `wallpaper`, `notifications`, `power`, "
-                + "`tray`), each in one section at most. A state that is off has no icon whatever this "
-                + "says, and a section left without icons drops with its divider. Empty (the default): the "
-                + "registry's groups, find (`launcher`, `clipboard`), connect (`network`, `vpn`, `server`), "
-                + "listen (`sound`, `media`), look (`wallpaper`), system (`notifications`, `power`). An "
-                + "unknown name is left out; an unknown key or a name listed twice drops the list to the "
-                + "layers below. The design writes the sections as the `dock` object itself (`\"dock\": { "
-                + "\"find\": [...] }`); here they are a list under `dock.sections`, because a list keeps "
-                + "its order through the settings layers and Nix, and `dock` keeps room for other keys.\n"
+                + "are view names (`island views` lists them: the core's `launcher`, `clipboard`, "
+                + "`network`, `sound`, `media`, `wallpaper`, `notifications`, `power`, `tray`, and the "
+                + "modules' panels), each in one section at most. A state that is off has no icon whatever "
+                + "this says, and a section left without icons drops with its divider. Empty (the "
+                + "default): the registry's groups, find (`launcher`, `clipboard`), connect (`network`), "
+                + "listen (`sound`, `media`), look (`wallpaper`), system (`notifications`, `power`), a "
+                + "module's panel in its own group at its `order`. An unknown name is left out; an unknown "
+                + "key or a name listed twice drops the list to the layers below. The design writes the "
+                + "sections as the `dock` object itself (`\"dock\": { \"find\": [...] }`); here they are a "
+                + "list under `dock.sections`, because a list keeps its order through the settings layers "
+                + "and Nix, and `dock` keeps room for other keys.\n"
                 + "```json\n"
                 + "\"dock\": { \"sections\": [\n"
                 + "  { \"name\": \"find\", \"items\": [\"launcher\", \"clipboard\"] },\n"
@@ -633,20 +634,6 @@ Singleton {
             max: 1
             label: "Low battery"
             doc: "below this charge (0 to 1) on battery, the bar's battery turns red."
-        },
-        Key {
-            key: "vpn.enable"
-            value: false
-            label: "VPN"
-            doc: "the VPN state and its dock icon. Off by default: it shows sample data until its module is "
-                + "built."
-        },
-        Key {
-            key: "server.enable"
-            value: false
-            label: "Server"
-            doc: "the Server state and its dock icon. Off by default: it shows sample data until its module "
-                + "is built."
         },
         Key {
             key: "notifications.popups"

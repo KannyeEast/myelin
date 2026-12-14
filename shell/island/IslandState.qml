@@ -128,8 +128,8 @@ Singleton {
 
     // A state that can open: rest, peek and the bar always; a view when its
     // registry entry's setting turns it on (island.states lists it, or its
-    // boolean setting, e.g. vpn.enable, is true), or always when the entry
-    // names no setting (the tray list)
+    // boolean setting, a module's <module>.enable, is true), or always when
+    // the entry names no setting (the tray list)
     function enabled(m: string): bool {
         if (Views.fixed.includes(m))
             return true;

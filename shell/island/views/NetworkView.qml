@@ -11,8 +11,8 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// Network: wired state, Wi-Fi and Bluetooth with their lists (VPN and Server
-// have their own dock icons). One list is open at a time and scrolls within
+// Network: wired state, Wi-Fi and Bluetooth with their lists (radios only:
+// other connections are modules with their own panels). One list is open at a time and scrolls within
 // what is left of the panel's height, so the panel always fits the surface.
 // A Bluetooth pairing request opens the Bluetooth part and shows its prompt
 // under the list. Joining a new Enterprise or hidden network opens a form in

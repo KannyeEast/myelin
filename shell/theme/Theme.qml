@@ -170,7 +170,7 @@ Singleton {
     readonly property int fontSize: px(unit)
     readonly property int smallFontSize: px(unit - 1)
     readonly property int tinyFontSize: px(unit - 2)
-    // A title over a line of detail (the media panel's track, VPN, Server)
+    // A title over a line of detail (the media panel's track, a panel's status)
     readonly property int titleFontSize: px(unit + 1)
     // A count on a dock icon's badge
     readonly property int badgeFontSize: px(7)
@@ -420,7 +420,8 @@ Singleton {
     // rowIconSize
     readonly property int notificationIconSize: px(28)
     readonly property int groupIconSize: px(18)
-    // A status dot (Server's services); the smaller one (VPN servers)
+    // A status dot (a row's state, e.g. a service's); the smaller one (a list's
+    // current item)
     readonly property int statusDot: px(7)
     readonly property int statusDotSmall: px(6)
     // Pictures: album art; a thumbnail in a row's lead slot (a clipboard

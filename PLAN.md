@@ -64,6 +64,11 @@ decided.
   module imports another only when its manifest `needs` it, and a manifest imports only QtQuick,
   Quickshell and `qs.registry`, so the settings check loads it without the module's services
   (`modules-valid`). Modules are built and shipped with the shell; nothing is loaded from outside it.
+  A module's gallery fixtures live in its `gallery/` folder, shipped too but loaded only in the gallery's
+  copy (where they replace the module's files of the same name); gen.py and the lint leave them out. The
+  flake checks `modules-none` and `modules-probe` boot the package's shell offscreen without any module
+  and with a probe module added, and check its IPC answers and its log. The first modules (2026-12-14):
+  `vpn` and `server`, moved out of the core with their behaviour unchanged.
 - **Native code only where Quickshell has no API (owner, 2026-12-11): `plugin/`**, C++, public QtDBus/QtQml
   API only, built by the top-level CMake (on Nix apart, `nix/plugin.nix`); the launcher puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
   user: `Myelin.Bluez`, the Bluetooth pairing agent (`services/Bluez.qml`): BlueZ asks an agent over D-Bus and
@@ -104,7 +109,9 @@ decided.
   declares the key itself); a module key that breaks this is left out with a warning (the Nix check
   fails). A list of ids (an `among` rule: views, the views `island.states` turns on, bar parts) leaves out
   a name none has, one warning per name, and keeps the rest: removing a module never resets a user's
-  bar, dock or states, and never fails the Nix check. Old keys name the key that replaced them
+  bar, dock or states, and never fails the Nix check. Its own keys left in a file are unknown keys,
+  like a typo (a warning, and the Nix check fails): removing a module means removing its keys too.
+  Old keys name the key that replaced them
   (`replacedBy`): while one is set its value (through `map`) is written over that key, with a warning
   from `apply()` only; one that stands for only a part of it (a peek kind's duration) has `resolve`
   and is read through `Settings.resolved()` instead. A key renamed (to the design's name) keeps its
@@ -121,8 +128,9 @@ decided.
   the unit), the home-manager module (`homeModules.default`) the user's file (its activation calls the
   reload).
 - **Optional modules, off by default:** VPN (NetworkManager or a configurable CLI) and Server (any Prometheus
-  URL plus queries). Built after the core; until then their mock views and dock icons show only
-  with `vpn.enable` / `server.enable` (off: since 2026-12-11 they are gone with an empty settings file).
+  URL plus queries), the modules `shell/modules/vpn` and `shell/modules/server`. Their backends are built
+  after the core; until then their services are mocks (sample data), and their views and dock icons show
+  only with `vpn.enable` / `server.enable` (off: since 2026-12-11 they are gone with an empty settings file).
 - **Configurability, round 1 (2026-12-11):** the bar's zones and parts (`bar.left/center/right`), the synth
   (`bar.synth`, off: no cava), the clock's formats (`clock.*`), which states exist (`island.states`), the dock's
   icons and order (`dock.items`), hidden tray items (`tray.hide`), hover opening and its delays
@@ -267,7 +275,7 @@ decided.
   (divides) folded in.
 - Opened by: a compositor keybind → quickshell IPC (`island open <state>`, `island toggle`), a dock icon (every
   state that is on has one), hovering the top edge (the bar; `island.hover.open`), events (a peek). A state
-  that is off (`island.states`, `vpn.enable`, `server.enable`) opens by none of them and closes when turned off. The bar's free space takes no clicks, only its
+  that is off (`island.states`, a module's `<module>.enable`) opens by none of them and closes when turned off. The bar's free space takes no clicks, only its
   parts: a workspace dot focuses its workspace and the wheel over the dots' zone steps to the previous or
   next one (120 per notch, 150 ms apart), the keyboard layout's name switches to the next layout on a click
   and to the next or previous one on the wheel (the same notches), tray icons take their own clicks and
@@ -436,7 +444,7 @@ decided.
    the bar open, `bar.synth`, full motion. No media
    title under the clock (owner: distracting); it is in the media state. Under the bar hangs a compact dock
    with an icon per state in sections with dividers (launcher, clipboard | network, VPN, server | sound, media
-   | wallpaper | notifications, power: the views of `shell/registry/Views.qml`; `dock.sections`; VPN and
+   | wallpaper | notifications, power: the registry's views (`island views`); `dock.sections`; VPN and
    server only with `vpn.enable` / `server.enable`). Shown on hover; the keybind pins it. The centre is the
    island's only tooltip, the caption slot (design v2, `bar.caption`; `shell/island/Caption.qml`): 250 ms on a
    dock icon, a workspace dot ("Workspace 3 · 2 windows": `Compositor.windowCount`, niri from its window

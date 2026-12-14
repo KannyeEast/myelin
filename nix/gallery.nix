@@ -16,10 +16,10 @@
 # coverage.md (which scenario shows which branch of a view) and a zip.
 #
 # The gallery shell (nix/gallery/shell.qml) runs the package's views over
-# fixture services (nix/gallery/services/: same interface, data from
-# nix/gallery/world.json plus a scenario's overrides), walks
-# nix/gallery/scenarios.json, grabs each scenario at 2x (QT_SCALE_FACTOR) and
-# quits. It runs in a nested niri (a window in the running session, real
+# fixture services (nix/gallery/services/, a module's in its gallery/
+# folder: same interface, data from nix/gallery/world.json plus a
+# scenario's overrides), walks nix/gallery/scenarios.json, grabs each
+# scenario at 2x (QT_SCALE_FACTOR) and quits. It runs in a nested niri (a window in the running session, real
 # Wayland and GPU rendering) with its own XDG folders, its own session bus
 # and no system bus, so nothing of the real session is read or changed.
 # --offscreen renders without Wayland and with the software renderer, for a

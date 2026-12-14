@@ -34,6 +34,8 @@ find "$tmp/qs" -type d | while read -r dir; do
 done
 
 # Absolute paths: with relative ones qmllint misses the qmldir singletons.
-# Output is mapped back to paths in the repo.
-mapfile -t files < <(find "$tmp/qs" -name '*.qml' | sort)
+# Output is mapped back to paths in the repo. A module's gallery fixtures
+# (modules/<name>/gallery/) are left out: they need the gallery's services,
+# and the gallery's config, which has them in place, is linted too.
+mapfile -t files < <(find "$tmp/qs" -name '*.qml' -not -path "$tmp/qs/modules/*/gallery/*" | sort)
 qmllint --max-warnings 0 -I "$tmp" "${imports[@]}" "${files[@]}" 2>&1 | sed "s|$tmp/qs/|shell/|g"
