@@ -33,6 +33,7 @@ follow (the static part of the flake check modules-valid):
   mode (registry/Views.qml: `id:` literals and `fixed`) and no other panel's, and `view:
   Qt.resolvedUrl("<Name>.qml")` (a string literal) of a file beside the
   manifest;
+- a peek kind (PeekSpec) that sets `content` sets it the same way;
 - only shell/generated/ imports qs.modules.*: every other file outside
   shell/modules/ is refused, except the lines of the allowlist
   (coupled.txt beside this script: `<path in shell/> qs.modules.<name>`),
@@ -225,13 +226,32 @@ def literal_at(own, pattern):
     return None if not m else text[m.start(1) + 1 : m.end(1) - 1]
 
 
-def panel_specs(text):
-    """The PanelSpec objects of a manifest (also under the registry's
-    qualifier), each its own text, in the order written."""
+def specs(text, kind):
+    """The objects of type `kind` (PanelSpec, PeekSpec) of a manifest (also
+    under the registry's qualifier), each its own text, in the order
+    written."""
     code = strip(text)
     alias = alias_of(text, "qs.registry")
-    names = "PanelSpec" if not alias else f"(?:{re.escape(alias)}\\.)?PanelSpec"
+    names = kind if not alias else f"(?:{re.escape(alias)}\\.)?{kind}"
     return [own_text(code, text, m.end() - 1) for m in re.finditer(r"(?<![\w.])" + names + r"\s*\{", code)]
+
+
+def file_url(own, prop, what, shell, m, rel, problems):
+    """The file a spec's `prop: Qt.resolvedUrl("<Name>.qml")` names (a
+    string literal, a file beside the manifest), or None with a problem
+    (`what`: the spec, for the text); None and no problem when `prop` is not
+    set."""
+    url = literal_at(own, r"\b" + prop + r"\s*:\s*Qt\.resolvedUrl\(\s*" + QUOTED + r"\s*\)")
+    if url is None:
+        if re.search(r"\b" + prop + r"\s*:", own[0]):
+            problem(problems, rel, f'{what}: its {prop} is no Qt.resolvedUrl("<Name>.qml") of a string literal')
+    elif not re.match(r"[A-Z]\w*\.qml\Z", url):
+        problem(problems, rel, f'{what}: its {prop} "{url}" is no <Name>.qml beside the manifest (a type name)')
+    elif not os.path.isfile(os.path.join(shell, "modules", m, url)):
+        problem(problems, rel, f"{what}: its {prop} {url} doesn't exist")
+    else:
+        return url
+    return None
 
 
 def core_ids(shell):
@@ -258,7 +278,7 @@ def panels_of(shell, modules, manifests):
     core = core_ids(shell)
     for m in modules:
         rel = f"modules/{m}/Module.qml"
-        for own in panel_specs(manifests[m]):
+        for own in specs(manifests[m], "PanelSpec"):
             name = literal_at(own, r"\bname\s*:\s*" + QUOTED)
             if name is None:
                 problem(problems, rel, 'a panel has no name: "<id>" (a string literal)')
@@ -266,24 +286,30 @@ def panels_of(shell, modules, manifests):
             owners.setdefault(name, []).append(m)
             if name in core:
                 problem(problems, rel, f"panel {name}: {name} is a core view's id or a mode (registry/Views.qml)")
-            view = literal_at(own, r"\bview\s*:\s*Qt\.resolvedUrl\(\s*" + QUOTED + r"\s*\)")
-            if view is None:
-                if re.search(r"\bview\s*:", own[0]):
-                    problem(problems, rel, f'panel {name}: its view is no Qt.resolvedUrl("<Name>.qml") of a string literal')
-                else:
-                    problem(problems, rel, f'panel {name} has no view: Qt.resolvedUrl("<Name>.qml")')
-            elif not re.match(r"[A-Z]\w*\.qml\Z", view):
-                problem(problems, rel, f'panel {name}: its view "{view}" is no <Name>.qml beside the manifest (a type name)')
-            elif not os.path.isfile(os.path.join(shell, "modules", m, view)):
-                problem(problems, rel, f"panel {name}: its view {view} doesn't exist")
-            else:
+            view = file_url(own, "view", f"panel {name}", shell, m, rel, problems)
+            if view is not None:
                 panels.append((m, name, view[:-4]))
+            elif not re.search(r"\bview\s*:", own[0]):
+                problem(problems, rel, f'panel {name} has no view: Qt.resolvedUrl("<Name>.qml")')
     for name, where in sorted(owners.items()):
         if len(set(where)) > 1:
             problem(problems, "modules", f"panel {name} is in more than one module: {', '.join(sorted(set(where)))}")
         elif len(where) > 1:
             problem(problems, f"modules/{where[0]}/Module.qml", f"panel {name} is declared more than once")
     return panels, problems
+
+
+def peeks_of(shell, modules, manifests):
+    """The problems of the modules' peek kinds (PeekSpec): a `content`, where
+    one is set, is Qt.resolvedUrl("<Name>.qml") of a file beside the
+    manifest."""
+    problems = []
+    for m in modules:
+        rel = f"modules/{m}/Module.qml"
+        for own in specs(manifests[m], "PeekSpec"):
+            kind = literal_at(own, r"\bkind\s*:\s*" + QUOTED)
+            file_url(own, "content", f"peek {kind if kind is not None else '(no kind)'}", shell, m, rel, problems)
+    return problems
 
 
 def mains_of(shell, modules):
@@ -499,6 +525,7 @@ def scan(shell, deps_path, allow_path):
 
     panels, panel_problems = panels_of(shell, modules, manifests)
     problems += panel_problems
+    problems += peeks_of(shell, modules, manifests)
     mains, main_problems = mains_of(shell, modules)
     problems += main_problems
     problems += ipc_problems(shell)

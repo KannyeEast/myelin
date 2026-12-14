@@ -17,7 +17,7 @@ import qs.theme
 // hover-opened bar closes shortly after the pointer leaves. A peek is neither:
 // a compact view of one event that closes after a few seconds (a notification
 // without a timeout, e.g. a critical one, stays until clicked or dismissed,
-// a pairing request until answered).
+// a peek source's request until answered).
 // Which event peeks, and when, is Peeks.qml's choice; this only shows it.
 Singleton {
     id: root
@@ -59,15 +59,16 @@ Singleton {
     // "output" { name, headphones } (the default output switched), "layout"
     // { name } (the keyboard layout switched), "notification" { entry } (a
     // NotificationEntry, live while it shows), "summary" {} (the
-    // notifications waiting, collapsed into one: Peeks), "pairing" {} (the
-    // open Bluetooth pairing request, live from Bluez)
+    // notifications waiting, collapsed into one: Peeks), and the kinds of
+    // the registry (registry/PeekKinds.qml) with what their source gives
     property string peekKind: ""
     property var peekData: ({})
     // The level peeks (a repeat key updates one in place) and the wide ones
-    // (two lines); a peek of the same width as the one showing swaps its
-    // content in place, another one morphs the shape
+    // (two lines: the notifications' and the registry's wide kinds); a peek
+    // of the same width as the one showing swaps its content in place,
+    // another one morphs the shape
     readonly property var levelPeeks: ["volume", "brightness", "keyboard"]
-    readonly property var widePeeks: ["notification", "summary", "pairing"]
+    readonly property var widePeeks: ["notification", "summary"].concat(PeekKinds.all.filter(p => p.shape === "wide").map(p => p.kind))
     // Which of IslandBody's two peek views shows the peek (0 or 1): a peek
     // taking another's place goes to the other one, so the old content
     // fades out while the new one comes in
@@ -85,7 +86,7 @@ Singleton {
     // "timeout", "clicked" (its action ran, or a click opened its state:
     // openPeekTarget), "dismissed" (right-click, close, Escape, the IPC's
     // dismissPeek), "replaced" (another peek took its place) or "opened" (a
-    // state opened over it: open, toggle, IPC, a pairing request). Left:
+    // state opened over it: open, toggle, IPC, a peek source). Left:
     // what its timer had to run, the whole time while the pointer held it,
     // 0 for one without a time.
     // Sent before the mode changes, from endPeek() only.
@@ -100,19 +101,21 @@ Singleton {
     property bool trayMenuOpen: false
 
     // The state a click on a peek opens (a notification's rules may name
-    // another: Notifications.clickTarget); "": none, the click ends the
-    // peek. Peek kinds are no views; the targets are checked against the
-    // registry at start.
-    readonly property var peekTargets: ({
-            volume: "sound",
-            brightness: "sound",
-            keyboard: "sound",
-            output: "sound",
-            layout: "",
-            notification: "notifications",
-            summary: "notifications",
-            pairing: "network"
-        })
+    // another: Notifications.clickTarget), by kind, a registry kind's from
+    // its PeekSpec; "": none, the click ends the peek. Peek kinds are no
+    // views; the targets are checked against the registry at start.
+    readonly property var peekTargets: PeekKinds.all.reduce((targets, p) => {
+        targets[p.kind] = p.opens;
+        return targets;
+    }, {
+        volume: "sound",
+        brightness: "sound",
+        keyboard: "sound",
+        output: "sound",
+        layout: "",
+        notification: "notifications",
+        summary: "notifications"
+    })
 
     // The island's output name (shell.qml sets it)
     property string output: ""

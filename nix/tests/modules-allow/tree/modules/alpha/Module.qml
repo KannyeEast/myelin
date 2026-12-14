@@ -1,5 +1,5 @@
-// A module that needs another, in single quotes, and two panels in a list
-// (the flake check modules-allow)
+// A module that needs another, in single quotes, two panels in a list and a
+// wide peek kind with its content (the flake check modules-allow)
 import qs.registry
 
 ModuleSpec {
@@ -15,4 +15,9 @@ ModuleSpec {
             view: Qt.resolvedUrl( "AlphaView.qml" )
         }
     ]
+    peeks: PeekSpec {
+        kind: "alpha"
+        shape: "wide"
+        content: Qt.resolvedUrl('AlphaPeek.qml')
+    }
 }

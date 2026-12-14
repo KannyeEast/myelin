@@ -586,9 +586,4 @@ Singleton {
     readonly property int layoutScrollGap: dockScrollGap
     // A danger button's second step waits this long for the second click
     readonly property int confirmTimeout: 2000
-    // The pairing peek's answers take clicks only once it has shown this
-    // long, so a click meant for what was there before (a notification's
-    // action button in the same place) never lands on Pair or Allow. Not a
-    // motion: island.motion and island.speed don't change it.
-    readonly property int pairingArmDelay: 500
 }

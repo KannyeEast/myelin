@@ -52,10 +52,10 @@ PanelWindow {
     }
 
     // A pinned state closes on its own once the pointer is off the island,
-    // unless something there still waits for the user: a text field, a
-    // Bluetooth pairing prompt, an open tray menu. Never with
+    // unless something there still waits for the user: a text field, a peek
+    // source's request (Peeks.holdsIsland), an open tray menu. Never with
     // island.closeDelay 0.
-    readonly property bool autoClose: Settings.islandCloseDelay > 0 && IslandState.pinned && !hover.hovered && !body.wantsKeyboard && Bluez.requestKind === "" && !IslandState.trayMenuOpen
+    readonly property bool autoClose: Settings.islandCloseDelay > 0 && IslandState.pinned && !hover.hovered && !body.wantsKeyboard && !Peeks.holdsIsland && !IslandState.trayMenuOpen
 
     // The island with its panel, plus the gap above it when it floats, so the
     // pointer can come from the top edge without leaving it

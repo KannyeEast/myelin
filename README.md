@@ -1646,11 +1646,14 @@ check `icons-current` fails while the committed files differ from a fresh genera
 ## Layout
 
 - `shell/shell.qml`: the lock screen (its first child), picks the main monitor, a wallpaper window
-  and an idle dim per monitor, IPC handler, feeds events (keys, status changes, the pairing
-  request, the notification queue) to `Peeks`
+  and an idle dim per monitor, IPC handler, feeds events (keys, status changes, the notification
+  queue) to `Peeks`, the pairing peek's source
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, the peek showing), `Peeks`
-  (which event peeks and when: priorities, the fullscreen and while-open rules), `PairAnswers`
-  (a pairing request's buttons, shared by the network view and the pairing peek), `Island`
+  (which event peeks and when: priorities, the fullscreen and while-open rules), `PeekSource`
+  (a source of peeks waiting for their turn) and `PeekContent` (a wide peek kind's content),
+  `PairingSource`, `PairingPeek`, `PairKinds.js` and `PairAnswers` (the Bluetooth pairing request
+  as a peek source, its peek's content, its kinds, and its buttons, shared by the network view and
+  the pairing peek), `Island`
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing island, Escape),
   `IslandShape` (its outline: edge sheet or floating bar, the dock's lip, the panel's frame
   and tab, the separator, the shadow), `Dock` and `DockItem` (the icons under the bar), `Caption`
@@ -1660,7 +1663,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `SideStrip` is the passive notch on the other monitors
 - `shell/registry/`: `Views`, the list of the island's views, the core's and the modules' panels
   (ids, titles, dock icons, groups, order, the setting that turns each on) that IslandState, the
-  dock, the IPC and the settings rules read;
+  dock, the IPC and the settings rules read; `PeekKinds`, the peek kinds declared as a `PeekSpec`
+  (the core's and the modules');
   `CoreSettings`, the core's settings keys (each a `Key`: default, rule, description, old-key
   link); the types a module's manifest is made of (`ModuleSpec`, `Key`, `Renamed`, `PanelSpec`,
   `BarPartSpec`, `PeekSpec`)
@@ -1751,6 +1755,13 @@ on: its `enable` `""` keeps it always on), and the view in `IslandBody`'s panel 
 `dock.sections`, `dock.items`) take either from the registry: its `group` is its section in the
 default dock (one of `groups`, or `""` for none), `order` its place there. An icon that shows the
 state is the view's `dockLive`; a view whose icon should go for a while sets `docked` false.
+
+Adding a peek that waits for its turn (a request open until it is answered): a `PeekSpec` (`kind`,
+`shape: "wide"`, `rank`, `opens`, `fullscreen`, `content: Qt.resolvedUrl("XPeek.qml")`, a file
+beside the manifest that extends `PeekContent`) in a module's manifest (the core's are in
+`shell/registry/PeekKinds.qml`), and a `PeekSource` subtype for its kinds (`bestRank`, `next()`,
+`holdsIsland`, `onEnded`) where it should live, in the module's `Main.qml`: it registers itself
+with `Peeks` while it exists. `island/PairingSource.qml` and `island/PairingPeek.qml` are one.
 
 ## License
 

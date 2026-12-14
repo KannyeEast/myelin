@@ -233,7 +233,7 @@
             '';
         # The modules follow their rules (nix/modules/gen.py: folder names,
         # light manifests, imports between modules and layers, deps, panels,
-        # Main.qml, IPC targets)
+        # peek contents, Main.qml, IPC targets)
         modules-valid = checkModules pkgs "myelin-modules-valid" ./shell;
         # ... and a tree that breaks each rule fails, naming every problem:
         # shell/ with nix/tests/modules-bad/ laid over it
@@ -270,6 +270,9 @@
             ''modules: modules/probe/Module.qml: panel shared: its view is no Qt.resolvedUrl("<Name>.qml") of a string literal''
             ''modules: modules/probe/Module.qml: panel pathy: its view "../x.qml" is no <Name>.qml beside the manifest (a type name)''
             ''modules: modules/probe/Module.qml: a panel has no name: "<id>" (a string literal)''
+            "modules: modules/probe/Module.qml: peek ghost: its content GhostPeek.qml doesn't exist"
+            ''modules: modules/probe/Module.qml: peek (no kind): its content is no Qt.resolvedUrl("<Name>.qml") of a string literal''
+            ''modules: modules/probe/Module.qml: peek pathy: its content "../island/PairingPeek.qml" is no <Name>.qml beside the manifest (a type name)''
             "modules: modules: panel shared is in more than one module: probe, probe3"
             "modules: modules/probe3/Module.qml: panel bar: bar is a core view's id or a mode (registry/Views.qml)"
             "modules: modules/probe3/Module.qml: panel twice is declared more than once"

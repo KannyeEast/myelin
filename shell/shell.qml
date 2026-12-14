@@ -218,9 +218,9 @@ ShellRoot {
         }
     }
 
-    // The pairing request and notifications peek whenever Peeks lets one:
-    // the queue changed, the island is back at rest, a fullscreen window
-    // went away
+    // The peek sources' peeks and notifications peek whenever Peeks lets
+    // one: the queue changed, the island is back at rest, a fullscreen
+    // window went away
     function peekNext(): void {
         Peeks.pick();
     }
@@ -273,8 +273,8 @@ ShellRoot {
     Connections {
         target: IslandState
 
-        // The pointer left the peek: a pairing request held back meanwhile
-        // may take its place now
+        // The pointer left the peek: a source's peek held back meanwhile may
+        // take its place now
         function onPeekHeldChanged(): void {
             if (!IslandState.peekHeld)
                 Qt.callLater(root.peekNext);
@@ -294,28 +294,21 @@ ShellRoot {
         // A notification peek pushed away by another peek or an opened state
         // comes back later with the time it had left (Notifications.peekDone);
         // the summary's notifications leave the queue or keep waiting
-        // (Peeks.summaryDone); the pairing peek may come back (Peeks.pairingEnded)
+        // (Peeks.summaryDone); a source's peek ends through its source
+        // (PeekSource.ended)
         function onPeekEnded(kind: string, data: var, reason: string, remaining: int): void {
             if (kind === "notification")
                 Notifications.peekDone(data.entry ?? null, reason, remaining);
             else if (kind === "summary")
                 Peeks.summaryDone(reason, remaining);
-            else if (kind === "pairing")
-                Peeks.pairingEnded(reason);
         }
     }
 
-    // A pairing request (often from the device's side) shows up where it can
-    // be answered: with the island closed a pairing peek with its answers,
-    // else (and for a code to type) the network view on its Bluetooth part
-    // (Peeks.request)
-    Connections {
-        target: Bluez
-
-        function onRequestKindChanged(): void {
-            Peeks.request();
-        }
-    }
+    // A Bluetooth pairing request (often from the device's side) shows up
+    // where it can be answered: with the island closed a pairing peek with
+    // its answers, else (and for a code to type) the network view on its
+    // Bluetooth part (island/PairingSource.qml)
+    PairingSource {}
 
     // myelin ipc call media toggle
     // Acts on the media view's current player (Media.player, the chooser's

@@ -5,6 +5,8 @@ import qs.controls
 import qs.services
 import qs.theme
 
+import "PairKinds.js" as PairKinds
+
 // The answers to the open Bluetooth pairing request (Bluez), as the network
 // view's prompt and the pairing peek show them: Reject / Pair for a code to
 // confirm, Reject / Allow for a device pairing from its side or asking for a
@@ -17,8 +19,8 @@ RowLayout {
     property string typed: ""
 
     readonly property string request: Bluez.requestKind
-    readonly property bool entry: Peeks.entryKinds.includes(request)
-    readonly property bool display: Peeks.displayKinds.includes(request)
+    readonly property bool entry: PairKinds.entry.includes(request)
+    readonly property bool display: PairKinds.display.includes(request)
 
     // Only as wide as its buttons (a nested layout would fill the row)
     Layout.fillWidth: false

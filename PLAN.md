@@ -289,7 +289,7 @@ decided.
   bar or a peek as the bar, and closes anything pinned.
 - **Auto-close.** A pinned state closes `island.closeDelay` (setting, 3 s) after the pointer is off the
   island, unless a text field is open (launcher, clipboard search, Wi-Fi password and join form, pairing code),
-  a Bluetooth pairing prompt waits, or a tray menu is open. Opened by keybind with the pointer elsewhere, the
+  a Bluetooth pairing prompt waits (a peek source's `holdsIsland`), or a tray menu is open. Opened by keybind with the pointer elsewhere, the
   time runs from the start; switching to another state restarts it; the pointer on the island stops it.
   `island.closeDelay: 0` is the design's rule: a pinned state never closes on leave (Escape, a click
   outside or its action done close it).
@@ -343,9 +343,10 @@ decided.
   buttons grab the press, so the peek's own click never fires under them). Passing over takes no focus and
   never changes the size. Status peeks (`Peeks.statusPeeks`: output, layout) are level-sized: `LevelRow`
   with `text` in place of the slider and `valueText` ("WH-1000XM4" / "now playing here", "Keyboard layout" /
-  the layout's name). The pairing peek is wide: the Bluetooth glyph, title and code read live from `Bluez`
-  (empty once the request ended, while it fades out), the code spaced in threes with the digits typed on the
-  device in `Theme.accentInk` (styled text), `PairAnswers` in the right slot.
+  the layout's name). The pairing peek is wide (its content `PairingPeek`, see "Peek sources"): the
+  Bluetooth glyph, title and code read live from `Bluez` (empty once the request ended, while it fades out),
+  the code spaced in threes with the digits typed on the device in `Theme.accentInk` (styled text),
+  `PairAnswers` in the right slot.
 - **Peek swap.** `IslandBody` has two `PeekView`s; `IslandState.peekSlot` names the one in use, and a view
   follows `peekKind`/`peekData` only while its slot is in use (it keeps its content while it fades out). A
   peek over a peek: a repeat of the same level key updates in place; any other goes to the other view,
@@ -360,35 +361,55 @@ decided.
   IPC) and clicked unqueue them (history only; a click opens notifications, whose `markSeen` empties
   the queue). A critical pushes it aside; with nothing left to stand for it ends.
 - **Which peek, when: one selector.** `island/Peeks.qml` holds the rules; IslandState shows a peek and
-  times it, `Notifications` keeps the queue (with Do not disturb, mutes, stack tags, `queueMax`), shell.qml
-  feeds the events in. Priority: a key (volume, brightness, keyboard light) shows at once over any peek and
-  never waits (dropped when it can't show); then critical, normal, low notifications, each in arrival order.
+  times it, `Notifications` keeps the queue (with Do not disturb, mutes, stack tags, `queueMax`), the peek
+  sources keep theirs, shell.qml feeds the events in. Priority: a key (volume, brightness, keyboard light)
+  shows at once over any peek and never waits (dropped when it can't show); then critical, normal, low
+  notifications, each in arrival order.
   A higher one pushes the one showing aside: `IslandState.endPeek` measures the time it had left (the whole
   time while the pointer held it, at least 1 s) and `peekEnded` carries it; `Notifications.peekDone` puts
   the entry back at the queue's front with it (`NotificationEntry.remaining`, not saved), and its next peek
   shows that long. The design ranks a critical notification above a key; a key the user just pressed still
-  shows over it; the critical one comes back after. Ranks (`Peeks.priorities`): level 0, pairing 1, critical
-  2, status 3, normal 4, low 5. A status change (`Peeks.status`) never waits: it shows at rest or over a
-  level, status, normal or low peek (a notification goes back to the queue), else it is dropped.
-- **Pairing peek.** The live Bluez request is one more source of `Peeks.pick`: requests
-  (every kind but `Peeks.entryKinds` passkey/pin; `Peeks.displayKinds` displayPasskey/displayPin only show a
-  code) peek with the island at rest or over any notification or status peek (a critical one too: it goes
-  back to the queue and comes back after), after a level peek ends, and never over a peek the pointer holds
-  (`IslandState.peekHeld`; shell.qml picks again when it turns false); nothing else picks while one waits.
-  Arming: `PairAnswers` in the peek is disabled (and the peek's own click ignored) until the view has been
-  fully in for `Theme.pairingArmDelay` (500 ms) with the same request kind and device (`PeekView.armedFor`),
-  so a click aimed at a notification's action buttons, which sit in the same right slot of a same-size
-  swap, never lands on Pair or Allow (Allow on authorize also trusts the device). Time: 0 (until
-  answered), the display kinds `Peeks.pairingCap` (60 s: nothing to answer, BlueZ never ends them). Always, whatever DnD and
-  `peek.fullscreen` say. shell.qml's `Bluez.onRequestKindChanged` calls `Peeks.request()`: "" ends the
-  peek; a kind answered on the peek with the island at rest or peeking picks; passkey/pin (typing needs the keyboard) and
-  any request with the bar or a panel open open the network view as before. `Peeks.pairingEnded`: a timeout
-  (the cap) or a dismiss (scroll up, middle or right click, IPC) ends it for that request
-  (`pairingDone`, reset by the next request change); pushed aside, opened over or clicked (opens network) it
-  comes back once the island is at rest while the request is open. The buttons (`island/PairAnswers.qml`,
-  also the network view's) call `Bluez.accept/reject/submit`; the agent clears the request at once, which
-  ends the peek. Event wiring stays in shell.qml (the gallery's shell sets fixture requests without a
-  listener in qs.island).
+  shows over it; the critical one comes back after. Ranks (`Peeks.priorities`, which a `PeekSpec.rank`
+  names): level 0, prompt 1 (a request waiting for an answer), critical 2, status 3, normal 4, low 5. A
+  status change (`Peeks.status`) never waits: it shows at rest or over a level, status, normal or low peek
+  (a notification goes back to the queue), else it is dropped.
+- **Peek sources.** A peek that waits outside the notification queue comes from a source
+  (`island/PeekSource.qml`, not a singleton): it registers itself with `Peeks.sources` while it exists
+  (a new list on every change) and takes its peek with it when it goes (`Peeks.removeSource`: "dismissed").
+  It gives `kinds`, `bestRank` (the rank of its peek waiting, -1 none), `next()` (`{kind, data, duration,
+  first}` for `IslandState.peek`), `holdsIsland` (a pinned island doesn't close on its own meanwhile:
+  `Peeks.holdsIsland`) and handles `ended` (its kinds' `IslandState.peekEnded`). `Peeks.pick` asks the
+  sources first: the lowest `bestRank` below the best waiting notification's rank, whose kind may show over
+  a fullscreen window (`PeekSpec.fullscreen`; `"always"`: whatever `peek.fullscreen` says), shows at rest
+  or over a peek ranked below it, never over a peek the pointer holds (`IslandState.peekHeld`; shell.qml
+  picks again when it turns false); nothing else picks while one waits. Do not disturb doesn't hold it
+  back. Its kinds are `PeekSpec`s in `registry/PeekKinds.qml` (the core's, then the modules'
+  `ModuleSpec.peeks`): `IslandState.widePeeks` and `peekTargets` take the wide kinds and `opens` from
+  there (the level and status kinds and the notifications' stay listed in IslandState and Peeks). A wide
+  kind's `content` (a `PeekContent`: `title`, `line`, `richLine`, `tabular`, `leadApp`, `present`,
+  `takesClicks`, `armKey`, `armDelay`) is loaded by `PeekView` into its right slot (a synchronous Loader
+  cast `as PeekContent`, visible while `present`); the frame draws the lead and the two lines from it and
+  keeps the arming: content that `takesClicks` is disabled (and the peek's own click ignored) until the
+  view has been fully in for its `armDelay` with the same `armKey` (`PeekView.armedFor`), so a click aimed
+  at a notification's action buttons, which sit in the same right slot of a same-size swap, never lands on
+  its controls. gen.py checks that a manifest's `content` is `Qt.resolvedUrl("<Name>.qml")` of a file
+  beside it.
+- **Pairing peek.** `island/PairingSource.qml` (one in shell.qml; the gallery's shell has none, so its
+  fixture requests peek only by its steps) is the live Bluez request as the source of kind `pairing`
+  (rank prompt, opens network, fullscreen `"always"`): requests (every kind but `PairKinds.entry`
+  passkey/pin; `PairKinds.display` displayPasskey/displayPin only show a code; `island/PairKinds.js`) peek
+  with the island at rest or over any notification or status peek (a critical one too: it goes back to
+  the queue and comes back after), after a level peek ends. Its content, `island/PairingPeek.qml`, arms on
+  the request kind and device after 500 ms (Allow on authorize also trusts the device). Time: 0 (until
+  answered), the display kinds `cap` (60 s: nothing to answer, BlueZ never ends them). Always, whatever
+  DnD and `peek.fullscreen` say. On `Bluez.onRequestKindChanged`: "" ends the peek; a kind answered on the
+  peek with the island at rest or peeking picks; passkey/pin (typing needs the keyboard) and any request
+  with the bar or a panel open open the network view as before. On `ended`: a timeout (the cap) or a
+  dismiss (scroll up, middle or right click, IPC) ends it for that request (`done`, reset by the next
+  request change); pushed aside, opened over or clicked (opens network) it comes back once the island is at
+  rest while the request is open. It holds the island while any request is open. The buttons
+  (`island/PairAnswers.qml`, also the network view's) call `Bluez.accept/reject/submit`; the agent clears
+  the request at once, which ends the peek.
 - **Output switched.** `Audio.switched(name, headphones)`: the default sink settled (`settleTime` 500 ms
   without a change) on another node than the one settled before, while that one still exists
   (`Pipewire.nodes`). Quiet whenever the node before is gone: a device that left; a Bluetooth profile switch
