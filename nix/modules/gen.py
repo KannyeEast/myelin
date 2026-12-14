@@ -353,7 +353,7 @@ def ipc_problems(shell):
         handlers = [own_text(code, text, m.end() - 1) for m in re.finditer(r"(?<![\w.])(?:[A-Za-z_]\w*\.)?IpcHandler\s*\{", code)]
         parts = rel.split(os.sep)
         if handlers and top == "modules" and not (len(parts) == 3 and parts[2] == "Main.qml"):
-            problem(problems, rel, "has an IpcHandler; in a module only Main.qml may (every other file can live while the module is off)")
+            problem(problems, rel, "has an IpcHandler; in a module only Main.qml may (its services can live while the module is off)")
         for own in handlers:
             target = literal_at(own, r"(?m)\btarget\s*:\s*" + QUOTED + r"[ \t]*(?:;|$)")
             if target is None:

@@ -279,8 +279,8 @@
             "modules: modules/probe3/Module.qml: panel bar: bar is a core view's id or a mode (registry/Views.qml)"
             "modules: modules/probe3/Module.qml: panel twice is declared more than once"
             ''modules: modules/probe/Main.qml: an IpcHandler has no target: "<name>" (a string literal)''
-            "modules: modules/probe/ProbeService.qml: has an IpcHandler; in a module only Main.qml may (every other file can live while the module is off)"
-            "modules: modules/probe3/ThreeView.qml: has an IpcHandler; in a module only Main.qml may (every other file can live while the module is off)"
+            "modules: modules/probe/ProbeService.qml: has an IpcHandler; in a module only Main.qml may (its services can live while the module is off)"
+            "modules: modules/probe3/ThreeView.qml: has an IpcHandler; in a module only Main.qml may (its services can live while the module is off)"
             "modules: modules/probe2/Main.qml: is a singleton (pragma Singleton); Main.qml is a Scope the shell creates while the module is on"
             "modules: modules/probe3/Main.qml: the root object is Item, not Scope"
             "modules: modules: IPC target island is declared more than once: modules/probe3/Main.qml, modules/probe4/Main.qml, shell.qml"
