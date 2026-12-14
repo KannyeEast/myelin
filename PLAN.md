@@ -219,7 +219,7 @@ decided.
   the lint, the gallery); the flake check `icons-current` catches drift.
 - **Five layers (design v2).** Theme (roles, sizes, motion, icons; with the primitives in
   `shell/widgets/`: Icon, Label, Hairline, Picture, Swatch; beside it `shell/lib/`, small
-  libraries that import only QtQuick, QtQml and Quickshell modules: Format, Markup, Log) -> controls (`shell/controls/`:
+  libraries that import only QtQuick, QtQml and Quickshell modules: Format, Markup, Log, Paths, StateFile) -> controls (`shell/controls/`:
   Button with a `kind`, IconButton, Segmented, Switch, Slider, Field, Tile) -> patterns
   (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect, KeyHelp) -> the island's shell ->
   views. Each layer uses only the ones above it; a variant is a property, never a second file.
@@ -648,7 +648,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   (`Launch.run(["sh", "-c", cmd], { terminal: true })`, no `$TERMINAL`).
 - Recent: the command mode's empty field lists the commands run before (`AppUsage.commands`), typed
   text shows the one command row. `launcher-history.json` (version 1, newest first, no duplicates,
-  at most `launcher.history`) is made 0700/600 by AppUsage's umask-077 process with the usage file,
+  at most `launcher.history`) is made 0700/600 with the usage file (one `Paths.prepare` call),
   read before any write, never overwritten when it isn't such a file; `launcher.history: 0` keeps
   none and empties the file, a lower value shortens it at once. A command with a leading space is
   run but leaves no trace of its text (a shell's ignorespace, carried further): not in Recent,

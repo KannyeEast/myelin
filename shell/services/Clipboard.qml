@@ -6,6 +6,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
+import qs.lib
+
 import "Clip.js" as Clip
 
 // Clipboard history: cliphist databases, filled by a watcher the shell runs
@@ -69,7 +71,7 @@ Singleton {
 
     readonly property string script: Quickshell.shellPath("services/clipboard.sh")
     readonly property string runtimeBase: Quickshell.env("XDG_RUNTIME_DIR") ?? ""
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/myelin"
+    readonly property string stateDir: Paths.state
     // Without XDG_RUNTIME_DIR (a Wayland session always has it): under the state folder
     readonly property string runDir: runtimeBase !== "" ? runtimeBase + "/myelin" : stateDir + "/run"
     readonly property string historyDb: (config.history === "persistent" ? stateDir : runDir) + "/clipboard.db"

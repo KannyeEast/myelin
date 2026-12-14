@@ -5,6 +5,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
+import qs.lib
+
 // Files of the notification server (Notifications): the history, the small
 // state file (Do not disturb, muted apps) and the image cache.
 //
@@ -26,7 +28,7 @@ Scope {
 
     property bool persist: true
 
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/myelin"
+    readonly property string stateDir: Paths.state
     readonly property string imageDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/myelin/notification-images"
     readonly property string historyPath: stateDir + "/notifications.json"
     readonly property string statePath: stateDir + "/notifications-state.json"

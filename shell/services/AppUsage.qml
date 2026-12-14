@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
+import qs.lib
 
 // How recently and often each app was launched from the launcher, for its
 // order (Apps): its frecency, launches that count half as much every
@@ -34,24 +34,23 @@ Scope {
 
     // { <id>: { score, at, lastUsed, name } }
     property var apps: ({})
-    property bool ready: false
+    readonly property bool ready: usageFile.ready
     // The file could not be read as usage: never written
-    property bool broken: false
+    readonly property bool broken: usageFile.broken
     // Launches before the file was read, in the same form
     property var pending: ({})
 
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/myelin"
-    readonly property string path: stateDir + "/launcher-usage.json"
+    readonly property string path: Paths.state + "/launcher-usage.json"
     readonly property real keepMs: 90 * 24 * 3600 * 1000
 
     // The commands run, newest first (the Recent list)
     property var commands: []
-    property bool commandsReady: false
+    readonly property bool commandsReady: historyFile.ready
     // The history file could not be read as one: never written
-    property bool commandsBroken: false
+    readonly property bool commandsBroken: historyFile.broken
     // Run before the history file was read, newest first
     property var pendingCommands: []
-    readonly property string historyPath: stateDir + "/launcher-history.json"
+    readonly property string historyPath: Paths.state + "/launcher-history.json"
     readonly property int historyMax: Settings.launcher.history
 
     // An app's frecency at `now`: its score halved every launcher.frecency
@@ -78,7 +77,7 @@ Scope {
             return;
         }
         apps = add(apps, id, launch);
-        saveTimer.restart();
+        usageFile.save();
     }
 
     // A copy of `table` with the newer usage `more` (a launch, or launches
@@ -101,9 +100,9 @@ Scope {
         return out;
     }
 
-    function save(): void {
-        if (!ready || broken)
-            return;
+    // The usage file's text, apps that are gone and weren't launched for
+    // 90 days dropped (from `apps` too)
+    function serialize(): string {
         const keep = {};
         const cutoff = Date.now() - keepMs;
         for (const id of Object.keys(apps)) {
@@ -111,10 +110,10 @@ Scope {
                 keep[id] = apps[id];
         }
         apps = keep;
-        file.setText(JSON.stringify({
+        return JSON.stringify({
             version: 2,
             apps: keep
-        }));
+        });
     }
 
     // The file's text as usage: {} for an empty file, null when it can't be
@@ -153,7 +152,6 @@ Scope {
 
     function loaded(data: var): void {
         if (data === null) {
-            broken = true;
             console.warn("launcher:", path, "is not a usage file; counting in memory only, the file stays as it is");
             data = {};
         }
@@ -163,15 +161,14 @@ Scope {
         apps = merged;
         const waiting = Object.keys(pending).length > 0;
         pending = {};
-        ready = true;
         if (waiting)
-            saveTimer.restart();
+            usageFile.save();
     }
 
     // A command run from the command mode (the text as typed): kept first
     // in the Recent list, an earlier copy dropped. Not with a leading space.
-    // With launcher.history 0 the list stays empty, and FileView skips
-    // writing text the file already got, so nothing is written.
+    // With launcher.history 0 the list stays empty: the file gets the empty
+    // list once, and FileView skips writing text it already holds.
     function remember(text: string): void {
         const cmd = text.trim();
         if (cmd === "" || text.startsWith(" "))
@@ -181,7 +178,7 @@ Scope {
             return;
         }
         commands = withFirst(commands, cmd).slice(0, historyMax);
-        historySaveTimer.restart();
+        historyFile.save();
     }
 
     function withFirst(list: var, cmd: string): var {
@@ -206,7 +203,6 @@ Scope {
 
     function historyLoaded(list: var): void {
         if (list === null) {
-            commandsBroken = true;
             console.warn("launcher:", historyPath, "is not a command history; Recent is kept in memory only, the file stays as it is");
             list = [];
         }
@@ -217,73 +213,47 @@ Scope {
         const changed = kept.length !== list.length || kept.some((c, i) => c !== list[i]);
         commands = kept;
         pendingCommands = [];
-        commandsReady = true;
         if (changed)
-            historySaveTimer.restart();
+            historyFile.save();
     }
 
-    function saveHistory(): void {
-        if (!commandsReady || commandsBroken)
-            return;
-        historyFile.setText(JSON.stringify({
+    function serializeHistory(): string {
+        return JSON.stringify({
             version: 1,
             commands: commands
-        }));
+        });
     }
 
     // launcher.history lowered (or 0): the list and the file shortened now
     onHistoryMaxChanged: {
         if (commandsReady && commands.length > historyMax) {
             commands = commands.slice(0, historyMax);
-            historySaveTimer.restart();
+            historyFile.save();
         }
     }
 
-    // The folder 0700 and empty files 600 where missing, before FileView
-    // reads them (it would create both with the umask's modes on the first
-    // write)
-    Process {
-        running: true
-        command: ["sh", "-c", 'umask 077; mkdir -p "$1" || exit 1; for f in "$2" "$3"; do [ -e "$f" ] || : > "$f" || exit 1; done', "sh", root.stateDir, root.path, root.historyPath]
-        onExited: code => {
-            if (code !== 0)
-                console.warn("launcher: could not create", root.path, "or", root.historyPath);
-            file.path = root.path;
-            historyFile.path = root.historyPath;
-        }
+    // The folder 0700 and empty files 600 where missing, before either
+    // file is read
+    Component.onCompleted: Paths.prepare(Paths.state, [root.path, root.historyPath], code => {
+        if (code !== 0)
+            console.warn("launcher: could not create", root.path, "or", root.historyPath);
+        usageFile.path = root.path;
+        historyFile.path = root.historyPath;
+    })
+
+    StateFile {
+        id: usageFile
+
+        parse: text => root.parse(text)
+        serialize: () => root.serialize()
+        loaded: value => root.loaded(value)
     }
 
-    FileView {
-        id: file
-
-        // Only this shell writes it
-        watchChanges: false
-        printErrors: false
-        onLoaded: root.loaded(root.parse(text()))
-        onLoadFailed: root.loaded({})
-    }
-
-    FileView {
+    StateFile {
         id: historyFile
 
-        watchChanges: false
-        printErrors: false
-        onLoaded: root.historyLoaded(root.parseHistory(text()))
-        onLoadFailed: root.historyLoaded([])
-    }
-
-    // Saves on the next turn of the event loop
-    Timer {
-        id: saveTimer
-
-        interval: 0
-        onTriggered: root.save()
-    }
-
-    Timer {
-        id: historySaveTimer
-
-        interval: 0
-        onTriggered: root.saveHistory()
+        parse: text => root.parseHistory(text)
+        serialize: () => root.serializeHistory()
+        loaded: value => root.historyLoaded(value)
     }
 }

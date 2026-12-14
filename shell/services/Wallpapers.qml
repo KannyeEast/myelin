@@ -64,7 +64,7 @@ Singleton {
     // that is done, so the desktop doesn't flash back to the old image
     property bool previewHeld: false
 
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/myelin"
+    readonly property string stateDir: Paths.state
     readonly property string statePath: stateDir + "/wallpaper.json"
     readonly property string runtimeBase: Quickshell.env("XDG_RUNTIME_DIR") ?? ""
     // Without XDG_RUNTIME_DIR (a Wayland session always has it): under the state folder
