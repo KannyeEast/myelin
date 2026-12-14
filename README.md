@@ -5,9 +5,25 @@ A desktop shell for niri and Hyprland in the style of Apple's Dynamic Island, bu
 
 ## Install
 
-On Nix: the flake, its package and its NixOS module (see Run). Elsewhere, build it from source
-with CMake; the paths are written into the launcher and the unit when configuring, so set the
-prefix there (not with `cmake --install --prefix`):
+Every package needs the distro's own Quickshell, recent enough (see Dependencies: the version
+and the distros that have it), built against the distro's Qt; myelin brings no Quickshell of its
+own.
+
+- Nix: the flake, its package and its NixOS module (see Run).
+- Arch: from the AUR, `myelin` (the latest release) or `myelin-git` (the latest commit), e.g.
+  `paru -S myelin`. Their files are in `packaging/aur/`.
+- Debian and Ubuntu: a package built on the Open Build Service from `packaging/obs/` (the
+  `debian/` folder, `myelin.dsc` and the `_service` that downloads the release); its repositories
+  are not published yet. It installs only where the distro has Quickshell in the version
+  Dependencies names.
+- Fedora and openSUSE: no package yet (neither has a recent enough Quickshell); build from source.
+
+The packages' dependency lists, versions and sources come from `packaging/deps.json` and the
+`VERSION` file (`packaging/distro.py` writes them; `packaging/README.md` says how to make a
+release).
+
+From source, with CMake; the paths are written into the launcher and the unit when configuring,
+so set the prefix there (not with `cmake --install --prefix`):
 
 ```sh
 cmake -B build -DCMAKE_INSTALL_PREFIX=/usr -DMYELIN_FONTS_DIR=/path/to/adwaita-fonts
@@ -16,21 +32,22 @@ sudo cmake --install build                 # or DESTDIR=... for a package
 systemctl --user enable --now myelin       # or start it from the compositor (see Run)
 ```
 
-To build: CMake 3.21 or later, a C++20 compiler, the development files of Qt 6 (Core, DBus, Qml;
-the Qt your Quickshell is built against), python3 and xkeyboard-config (its `rules/evdev.xml`,
-found through pkg-config, else in `/usr/share/X11/xkb/rules`; `-DXKB_RULES_DIR=` names another
-folder). To run: Quickshell 0.3.x and the packages in Dependencies (their names on Arch, Debian and
-Ubuntu, Fedora); the shell finds its tools on `PATH`. `cmake -LH build` lists the other settings
-(`QUICKSHELL`, the quickshell the launcher runs; `INSTALL_QML_PREFIX`, the plugin's folder).
+To build: a C++20 compiler and the packages of Dependencies' build table (xkeyboard-config's
+`rules/evdev.xml` is found through pkg-config, else in `/usr/share/X11/xkb/rules`;
+`-DXKB_RULES_DIR=` names another folder). To run: the packages in Dependencies (their names on
+Arch, Debian and Ubuntu, Fedora); the shell finds its tools on `PATH`. `cmake -LH build` lists the
+other settings (`QUICKSHELL`, the quickshell the launcher runs; `INSTALL_QML_PREFIX`, the plugin's
+folder).
 
 It installs `bin/myelin` (the launcher: it sets `QS_CONFIG_PATH`, `FONTCONFIG_FILE` and
 `QML_IMPORT_PATH` and runs quickshell), the shell in `share/myelin`, the native QML modules in Qt's
 own QML folder under the prefix (for `/usr` the system's, e.g. `/usr/lib/qt6/qml`) and the systemd
 user unit `lib/systemd/user/myelin.service`. `MYELIN_FONTS_DIR` is a folder with the Adwaita Sans
 and Mono font files, e.g. the
-[adwaita-fonts](https://gitlab.gnome.org/GNOME/adwaita-fonts) release unpacked: they are copied to
-`share/myelin/fonts` with their licence, for the shell only (see fonts); without it the shell uses
-the system's Adwaita fonts, when installed. The lock screen checks passwords through the PAM
+[adwaita-fonts](https://gitlab.gnome.org/GNOME/adwaita-fonts) release unpacked (the one
+Dependencies' table names): they are copied to `share/myelin/fonts`, for the shell only (see
+fonts); without it the shell uses the system's Adwaita fonts, when installed. The licences go to
+`share/licenses/myelin`. The lock screen checks passwords through the PAM
 service `myelin` in `/etc/pam.d`, else through the one the shell brings (`pam_unix`, see Lock).
 
 The unit starts with `graphical-session.target`, which a niri session (`niri-session`) starts;
@@ -246,13 +263,18 @@ data, nothing happens on the system); the others are real.
 ## Dependencies
 
 What myelin runs or loads, from `packaging/deps.json` (`nix run .#update-deps` rewrites this
-section). The Nix package and the NixOS module bring all of it except the system's own tools.
+section). The Nix package and the NixOS module bring all of it except the system's own tools;
+the AUR and Debian packages depend on the required packages and recommend the optional ones.
 At start the shell looks up the commands it runs and logs one warning per package with a
 command missing, naming what goes without it.
 
 | Package | For | Without it | Arch | Debian, Ubuntu | Fedora |
 |---|---|---|---|---|---|
-| quickshell, required | runs the shell (Quickshell 0.3.2, built against the same Qt as myelin's plugin) | nothing runs | `quickshell` | `quickshell` | `quickshell` |
+| quickshell 0.3.2 or later, required | runs the shell (built against the same Qt as myelin's plugin) | nothing runs | `quickshell` | `quickshell` | `quickshell` |
+| qtquick-layouts (`QtQuick.Layouts`), required | the island's rows, columns and grids | the shell doesn't start | `qt6-declarative` | `qml6-module-qtquick-layouts` | `qt6-qtdeclarative` |
+| qtquick-shapes (`QtQuick.Shapes`), required | the island's outline and the icons | the shell doesn't start | `qt6-declarative` | `qml6-module-qtquick-shapes` | `qt6-qtdeclarative` |
+| qtquick-effects (`QtQuick.Effects`), required | the island's shadow and the tray icons' tint | the shell doesn't start | `qt6-declarative` | `qml6-module-qtquick-effects` | `qt6-qtdeclarative` |
+| qt-labs-folderlistmodel (`Qt.labs.folderlistmodel`), required | listing the wallpaper folder | the shell doesn't start | `qt6-declarative` | `qml6-module-qt-labs-folderlistmodel` | `qt6-qtdeclarative` |
 | cava (`cava`), optional | the bar's synth (its audio spectrum) | the bar's synth stays hidden | `cava` | `cava` | `cava` |
 | qalc (`qalc`), optional | the launcher's calculator | the launcher calculates nothing | `libqalculate` | `qalc` | `qalculate` |
 | cliphist (`cliphist`), optional | the clipboard history | the clipboard history keeps nothing | `cliphist` | `cliphist` | `cliphist` |
@@ -264,7 +286,7 @@ command missing, naming what goes without it.
 | dconf (`dconf`), optional | GNOME's style and accent colour (theme.source "gnome") | the GNOME colours stay dark with the blue accent | `dconf` | `dconf-cli` | `dconf` |
 | qtimageformats, optional | webp and tiff wallpapers | webp and tiff wallpapers don't load | `qt6-imageformats` | `qt6-image-formats-plugins` | `qt6-qtimageformats` |
 | kimageformats, optional | avif, jxl and heif wallpapers | avif, jxl and heif wallpapers don't load | `kimageformats` | `kimageformat6-plugins` | `kf6-kimageformats` |
-| adwaita-fonts, required, bundled | the island's default fonts (Adwaita Sans and Adwaita Mono), for the shell only | the island's text falls back to another font | `adwaita-fonts` | `fonts-adwaita-sans` | `adwaita-sans-fonts`, `adwaita-mono-fonts` |
+| adwaita-fonts, required, bundled (50.0) | the island's default fonts (Adwaita Sans and Adwaita Mono), for the shell only | the island's text falls back to another font | `adwaita-fonts` | `fonts-adwaita-sans` | `adwaita-sans-fonts`, `adwaita-mono-fonts` |
 | libnotify (`notify-send`), optional | notify-send, for scripts and the user (the shell is the notification daemon; it never runs it) | no notify-send | `libnotify` | `libnotify-bin` | `libnotify` |
 | xdg-terminal-exec (`xdg-terminal-exec`), optional | the launcher's apps that run in a terminal (launcher.terminal's default) | the launcher can't start apps that need a terminal | `xdg-terminal-exec` | `xdg-terminal-exec` | `xdg-terminal-exec` |
 | xdg-utils (`xdg-open`), optional | links in notifications | links in notifications open nothing | `xdg-utils` | `xdg-utils` | `xdg-utils` |
@@ -272,12 +294,24 @@ command missing, naming what goes without it.
 | networkmanager (`nmcli`), optional, the system's | the network panel's Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli) | no WPA-Enterprise or hidden networks to join | `networkmanager` | `network-manager` | `NetworkManager` |
 | systemd (`systemctl`, `busctl`, `systemd-run`, `systemd-cat`), required, the system's | suspend and power off, brightness through logind, power profiles, and apps started in their own scope | no suspend or power off, no built-in display brightness, and apps end with the shell | `systemd` | `systemd` | `systemd` |
 
-- quickshell: Debian: 0.3.2 only in forky/sid (trixie-backports has 0.3.0); Ubuntu: from 26.10 on; Fedora 44/45 ship an older 0.2.1 snapshot.
+- quickshell: Recent enough in Arch and in Debian forky and sid; too old or missing elsewhere so far: Debian 13 (trixie-backports has 0.3.0), Ubuntu 26.10 (0.3.0), Ubuntu 26.04 LTS and Linux Mint (none), Fedora 44 and 45 (a 0.2.1 snapshot), openSUSE (none). No upper bound: a newer Quickshell is expected to work.
 - cliphist: Debian 13 has 0.5.0 and Ubuntu 24.04 0.4.0 (myelin is tested with 0.7.0).
 - ddcutil: Needs read and write access to /dev/i2c-* (the i2c-dev kernel module; on NixOS hardware.i2c.enable, which the NixOS module turns on).
 - kimageformats: Ubuntu 24.04 has only the Qt 5 build (kimageformat-plugins); the Qt 6 one from 26.04 on.
 - adwaita-fonts: Debian and Ubuntu package only Adwaita Sans (Debian from forky on, Ubuntu from 26.04 on).
 - xdg-terminal-exec: Ubuntu 24.04 has a 2023 snapshot.
+
+To build, besides a C++20 compiler (the AUR and Debian packages bring these):
+
+| Package | For | Arch | Debian, Ubuntu | Fedora |
+|---|---|---|---|---|
+| cmake | configures, builds and installs myelin (the version CMakeLists.txt asks for) | `cmake` | `cmake` | `cmake` |
+| ninja | the build tool the packages use | `ninja` | `ninja-build` | `ninja-build` |
+| python3 | writes the shell's generated files when building | `python` | `python3` | `python3` |
+| pkg-config | finds xkeyboard-config's folder | `pkgconf` | `pkgconf` | `pkgconf-pkg-config` |
+| xkeyboard-config | the keyboard layouts' short names (its rules/evdev.xml) | `xkeyboard-config` | `xkb-data` | `xkeyboard-config-devel` |
+| qtbase | the native QML modules (Qt Core and D-Bus; the Qt your Quickshell is built against) | `qt6-base` | `qt6-base-dev` | `qt6-qtbase-devel` |
+| qtdeclarative | the native QML modules (Qt Qml; the Qt your Quickshell is built against) | `qt6-declarative` | `qt6-declarative-dev` | `qt6-qtdeclarative-devel` |
 
 <!-- deps: end -->
 
@@ -1488,6 +1522,7 @@ nix run .#gallery                          # every state as PNGs for the design 
 nix run .#update-icons                     # regenerate shell/theme/Icons.qml (see Icons)
 nix run .#update-modules                   # regenerate shell/generated/Modules.qml, Panels.qml, Mains.qml (see Layout)
 nix run .#update-deps                      # regenerate what derives from packaging/deps.json
+nix run .#update-packaging                 # regenerate the AUR and Debian packages' lists (see Layout)
 nix run .#update-settings-docs             # regenerate the settings key reference (see Settings)
 ```
 
@@ -1620,7 +1655,15 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `nix/modules/coupled.txt`, and `nix/tests/modules-bad/`, a tree that breaks each rule), and
   `Deps.qml`, the commands checked at start (`packaging/deps.py`)
 - `packaging/deps.json`: the dependency table (see Dependencies), read by `nix/deps.nix` for the
-  package, the devShell and the NixOS module
+  package, the devShell and the NixOS module, with the packages' description, source URLs and the
+  bundled fonts' release; `VERSION`: the version, read by CMake, Nix and the packages
+- `packaging/aur/` (`myelin`, `myelin-git`) and `packaging/obs/` (the Debian package for the Open
+  Build Service: `debian/`, `myelin.dsc`, `_service`): their dependency lists, versions, sources
+  and licence texts are written by `packaging/distro.py` from the table and `VERSION`, each
+  `.SRCINFO` by `makepkg --printsrcinfo` (both `nix run .#update-packaging`); the flake checks
+  `packaging-current` and `aur-srcinfo-current` fail when a committed file differs, `aur-shellcheck`
+  lints the PKGBUILDs and `debian-lint` (`nix/debian-lint.py`) reads the Debian files with dpkg and
+  python-debian; `packaging/README.md` is the release checklist
 - `CMakeLists.txt`: the install (see Install), with `packaging/myelin.in` (the launcher `myelin`),
   `packaging/myelin.service.in` (the systemd user unit), `packaging/fonts.conf.in` (the shell's
   fontconfig file) and `packaging/fonts/OFL.txt` (the bundled fonts' licence); `nix/package.nix`

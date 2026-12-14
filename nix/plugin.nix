@@ -11,7 +11,7 @@
 # Built against the same Qt as nixpkgs' quickshell, which loads them.
 stdenv.mkDerivation {
   pname = "myelin-plugin";
-  version = "0.1.0";
+  version = lib.fileContents ../VERSION;
 
   src = ../plugin;
 

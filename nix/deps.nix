@@ -1,6 +1,9 @@
 # The dependency table (packaging/deps.json) as nixpkgs packages, for the
 # package, the devShell and the NixOS module. Each entry's packages.nix is an
-# attribute path in pkgs; the lists keep the table's order.
+# attribute path in pkgs; the lists keep the table's order. The kinds left
+# out need nothing here: qml-module entries come with quickshell's Qt, and
+# the build entries are the inputs nix/package.nix and nix/plugin.nix take
+# (the flake check packaging-current only checks their attribute paths).
 pkgs:
 
 let

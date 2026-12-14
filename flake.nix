@@ -81,6 +81,19 @@
         # `nix run .#update-deps` in the repo: rewrites what derives from
         # packaging/deps.json (shell/generated/Deps.qml, README's Dependencies)
         update-deps = inRepo pkgs "myelin-update-deps" "python3 packaging/deps.py";
+        # `nix run .#update-packaging` in the repo (as a user, not root):
+        # rewrites the AUR and Debian packages' generated parts from
+        # packaging/deps.json and VERSION (packaging/distro.py; its arguments,
+        # e.g. --sha256 at a release, pass through), then each PKGBUILD's
+        # .SRCINFO (makepkg --printsrcinfo)
+        update-packaging = inRepo pkgs "myelin-update-packaging" ''
+          python3 packaging/distro.py "$@"
+          for dir in packaging/aur/*/; do
+            (cd "$dir" && MAKEPKG_CONF=${pkgs.pacman}/etc/makepkg.conf ${pkgs.pacman}/bin/makepkg --printsrcinfo > .SRCINFO.new)
+            mv "$dir.SRCINFO.new" "$dir.SRCINFO"
+            echo "Wrote $dir.SRCINFO."
+          done
+        '';
         # `nix run .#update-settings-docs` in the repo: rewrites README's settings
         # key reference from the keys (nix/settings-check/docs.py, run by this
         # flake's quickshell)
@@ -289,6 +302,92 @@
             --qml ${./shell/generated/Deps.qml} --readme ${./README.md}
           touch $out
         '';
+        # The AUR and Debian packages' generated parts are what
+        # packaging/distro.py writes from packaging/deps.json and VERSION
+        # (and the shell's QML imports are the table's qml-module entries);
+        # every entry's packages.nix is a package of this nixpkgs; the fonts
+        # the other packages bundle are the release nixpkgs' adwaita-fonts is
+        packaging-current =
+          let
+            table = (builtins.fromJSON (builtins.readFile ./packaging/deps.json)).deps;
+            noAttr = builtins.filter (
+              d: !pkgs.lib.hasAttrByPath (pkgs.lib.splitString "." d.packages.nix) pkgs
+            ) table;
+            bundle = (builtins.head (builtins.filter (d: d.bundled or false) table)).bundle;
+            nixFonts = builtins.head (deps pkgs).fonts;
+            bundleHash = builtins.convertHash {
+              hash = bundle.sha256;
+              hashAlgo = "sha256";
+              toHashFormat = "sri";
+            };
+            src = pkgs.lib.fileset.toSource {
+              root = ./.;
+              fileset = pkgs.lib.fileset.unions [
+                ./VERSION
+                ./packaging
+                ./shell
+              ];
+            };
+          in
+          pkgs.runCommand "myelin-packaging-current" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+            ${pkgs.lib.concatMapStrings (d: ''
+              echo "packaging/deps.json: ${d.id}: packages.nix ${d.packages.nix} is no package of nixpkgs" >&2
+            '') noAttr}
+            ${pkgs.lib.optionalString
+              (nixFonts.version != bundle.version || nixFonts.src.outputHash != bundleHash)
+              ''
+                echo "packaging/deps.json: the fonts' bundle (${bundle.version}) is not nixpkgs' ${nixFonts.name} (${nixFonts.src.outputHash}): update version, url and sha256" >&2
+                exit 1
+              ''
+            }
+            ${pkgs.lib.optionalString (noAttr != [ ]) "exit 1"}
+            python3 ${src}/packaging/distro.py --check --root ${src}
+            touch $out
+          '';
+        # The committed .SRCINFO files are what makepkg --printsrcinfo makes
+        # of their PKGBUILDs
+        aur-srcinfo-current =
+          pkgs.runCommand "myelin-aur-srcinfo-current" { nativeBuildInputs = [ pkgs.pacman ]; }
+            ''
+              stale=0
+              for dir in ${./packaging/aur}/*/; do
+                name=$(basename "$dir")
+                mkdir "$name"
+                cp "$dir/PKGBUILD" "$name/"
+                (cd "$name" && MAKEPKG_CONF=${pkgs.pacman}/etc/makepkg.conf makepkg --printsrcinfo > .SRCINFO)
+                if ! diff -u "$dir/.SRCINFO" "$name/.SRCINFO"; then
+                  echo "packaging/aur/$name/.SRCINFO is stale: run nix run .#update-packaging" >&2
+                  stale=1
+                fi
+              done
+              [ "$stale" = 0 ]
+              touch $out
+            '';
+        # The PKGBUILDs as bash (the variables makepkg reads or sets are
+        # neither unused nor unset)
+        aur-shellcheck =
+          pkgs.runCommand "myelin-aur-shellcheck" { nativeBuildInputs = [ pkgs.shellcheck ]; }
+            ''
+              shellcheck -s bash -e SC2034,SC2154 ${./packaging/aur}/*/PKGBUILD
+              touch $out
+            '';
+        # The Debian files parse (dpkg-parsechangelog, python-debian's control
+        # and copyright parsers), dpkg-source builds a source package of them
+        # with the fields packaging/obs/myelin.dsc has, and debian/rules finds
+        # the fonts tarball where the build service puts it
+        debian-lint =
+          pkgs.runCommand "myelin-debian-lint"
+            {
+              nativeBuildInputs = [
+                pkgs.dpkg
+                pkgs.gnumake
+                (pkgs.python3.withPackages (p: [ p.python-debian ]))
+              ];
+            }
+            ''
+              python3 ${./nix/debian-lint.py} ${./packaging/obs}
+              touch $out
+            '';
         # README's settings key reference (every key's description and default)
         # is what nix/settings-check/docs.py writes from the keys
         settings-docs-current =

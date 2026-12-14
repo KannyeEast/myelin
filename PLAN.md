@@ -19,9 +19,10 @@ decided.
   system come from the system. Each is listed once, in the dependency table `packaging/deps.json` (its
   commands, the feature, required or optional, what goes without it, where it comes from: `source`
   `package`, `session` or `system`, its package on Nix, Arch, Debian and Ubuntu, Fedora); the Nix
-  package, the NixOS module, the devShell, README's Dependencies and the shell's start-up check
-  (`services/Tools.qml`: one warning per entry with a command missing, naming the feature; features ask
-  it whether a command is there) all read it. Nix is one distribution among others.
+  package, the NixOS module, the devShell, README's Dependencies, the AUR and Debian packages' lists
+  (`packaging/distro.py`) and the shell's start-up check (`services/Tools.qml`: one warning per entry
+  with a command missing, naming the feature; features ask it whether a command is there) all read it.
+  Nix is one distribution among others.
 - One floating panel, the island, on the main output (a setting, else the largest monitor). At rest it is a
   small notch at the top edge that reserves no space. When used it hovers over windows.
 - Everything comes from the island: launcher, menus, notifications, media, … The same panel morphs into
@@ -85,7 +86,12 @@ decided.
   plugin built apart (`nix/plugin.nix`) and nixpkgs' quickshell, tools, Qt plugins and fonts named in
   place. Packages depend on the distro's Quickshell and Qt; a distro without them is out of reach (no
   bundled Quickshell). Off NixOS no D-Bus activation file for the notification name is installed (it
-  would compete with mako's or dunst's); the NixOS module keeps its own.
+  would compete with mako's or dunst's); the NixOS module keeps its own. Channels besides Nix: the AUR
+  (`myelin` from the release tarball, `myelin-git`) and a Debian package for the Open Build Service
+  (`packaging/obs/`: a plain `debian/` folder, `myelin.dsc` and a `_service` that downloads the
+  release and the fonts); an RPM spec waits until Fedora or openSUSE ship a recent enough Quickshell.
+  Their dependency lists come from the table (the Quickshell floor is the table's `min`, no upper bound),
+  the version from `VERSION`; they bundle the adwaita-fonts release nixpkgs has (a flake check compares).
 - **Settings: one schema, JSON.** Layers, later wins: built-in defaults < the system files
   (`$XDG_CONFIG_DIRS/myelin/settings.json`, else `/etc/xdg/myelin/settings.json`) < the user's file
   (`~/.config/myelin/settings.json`) < the settings page's changes in `~/.local/state/myelin/`. Objects merge,

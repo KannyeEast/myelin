@@ -1,8 +1,20 @@
 {
   "about": [
-    "What myelin needs at run time, one entry per package; every list of tools derives from it: the Nix package's PATH, Qt plugins and fonts (nix/deps.nix), the NixOS module's and the devShell's packages, the shell's start-up check (services/Tools.qml, through generated/Deps.qml) and README's Dependencies section (packaging/deps.py writes both; nix run .#update-deps).",
-    "id: the entry's name (modules list theirs in ModuleSpec.deps). kind: runtime (what runs the shell), tool (commands), qt-plugin, font. need: required or optional. source: package (comes with myelin: the Nix package puts its commands on the shell's PATH), session (installed for the user and the programs the shell starts: the NixOS module installs it), system (the running system's own; nothing bundles it). cmds: the commands the shell runs (checked at start unless check is false). feature: what uses it. without: what happens without it. packages: the package's name per distro (debian: Debian 13 and Ubuntu; null: not packaged there; a list: all of them). bundled: the package ships it. notes: gaps between distro releases."
+    "What myelin needs to build and run, one entry per package, and what its packages say about it; every list of packages derives from it: the Nix package's PATH, Qt plugins and fonts (nix/deps.nix), the NixOS module's and the devShell's packages, the shell's start-up check (services/Tools.qml, through generated/Deps.qml) and README's Dependencies section (packaging/deps.py writes both; nix run .#update-deps), and the AUR and Debian packages (packaging/distro.py writes their package lists; nix run .#update-packaging).",
+    "package: the packages' name, summary, description, homepage (the public repository), tarball (a release's source; {homepage} and {version} filled in, the version from the VERSION file), vcs (the repository the -git package builds), license (SPDX, the files the packages ship), copyright and maintainer.",
+    "deps: id: the entry's name (modules list theirs in ModuleSpec.deps). kind: runtime (what runs the shell), tool (commands), qt-plugin, qml-module (QML modules the shell imports beyond QtQuick and Quickshell's own), font, build (what building needs; link: the native QML modules link it, so the installed package needs it too where the distro doesn't find that itself). need: required or optional. source (not for build): package (comes with myelin: the Nix package puts its commands on the shell's PATH), session (installed for the user and the programs the shell starts: the NixOS module installs it), system (the running system's own; nothing bundles it). cmds: the commands the shell runs (checked at start unless check is false). modules: a qml-module's QML import names. min: the lowest version that works. feature: what uses it. without: what happens without it. packages: the package's name per distro (debian: Debian 13 and Ubuntu; null: not packaged there; a list: all of them). bundled: the package ships it; bundle: the release that the packages other than Nix's bundle (version, url with {version} and {major} filled in, sha256), the one nixpkgs has. notes: gaps between distro releases."
   ],
+  "package": {
+    "name": "myelin",
+    "summary": "Dynamic-Island-style desktop shell for niri and Hyprland",
+    "description": "A desktop shell built with Quickshell: one island at the top of the screen that is the bar, the notifications, the launcher, the clipboard history, the panels for sound, network, Bluetooth, display and power, and the lock screen.",
+    "homepage": "https://github.com/KannyeEast/myelin",
+    "tarball": "{homepage}/archive/v{version}.tar.gz",
+    "vcs": "{homepage}.git",
+    "license": "GPL-3.0-only AND ISC AND MIT AND OFL-1.1",
+    "copyright": "2026 KannyeEast",
+    "maintainer": "KannyeEast <maintainer@example.invalid>"
+  },
   "deps": [
     {
       "id": "quickshell",
@@ -11,10 +23,51 @@
       "source": "package",
       "cmds": ["quickshell"],
       "check": false,
-      "feature": "runs the shell (Quickshell 0.3.2, built against the same Qt as myelin's plugin)",
+      "min": "0.3.2",
+      "feature": "runs the shell (built against the same Qt as myelin's plugin)",
       "without": "nothing runs",
       "packages": { "nix": "quickshell", "arch": "quickshell", "debian": "quickshell", "fedora": "quickshell" },
-      "notes": "Debian: 0.3.2 only in forky/sid (trixie-backports has 0.3.0); Ubuntu: from 26.10 on; Fedora 44/45 ship an older 0.2.1 snapshot."
+      "notes": "Recent enough in Arch and in Debian forky and sid; too old or missing elsewhere so far: Debian 13 (trixie-backports has 0.3.0), Ubuntu 26.10 (0.3.0), Ubuntu 26.04 LTS and Linux Mint (none), Fedora 44 and 45 (a 0.2.1 snapshot), openSUSE (none). No upper bound: a newer Quickshell is expected to work."
+    },
+    {
+      "id": "qtquick-layouts",
+      "kind": "qml-module",
+      "need": "required",
+      "source": "package",
+      "modules": ["QtQuick.Layouts"],
+      "feature": "the island's rows, columns and grids",
+      "without": "the shell doesn't start",
+      "packages": { "nix": "kdePackages.qtdeclarative", "arch": "qt6-declarative", "debian": "qml6-module-qtquick-layouts", "fedora": "qt6-qtdeclarative" }
+    },
+    {
+      "id": "qtquick-shapes",
+      "kind": "qml-module",
+      "need": "required",
+      "source": "package",
+      "modules": ["QtQuick.Shapes"],
+      "feature": "the island's outline and the icons",
+      "without": "the shell doesn't start",
+      "packages": { "nix": "kdePackages.qtdeclarative", "arch": "qt6-declarative", "debian": "qml6-module-qtquick-shapes", "fedora": "qt6-qtdeclarative" }
+    },
+    {
+      "id": "qtquick-effects",
+      "kind": "qml-module",
+      "need": "required",
+      "source": "package",
+      "modules": ["QtQuick.Effects"],
+      "feature": "the island's shadow and the tray icons' tint",
+      "without": "the shell doesn't start",
+      "packages": { "nix": "kdePackages.qtdeclarative", "arch": "qt6-declarative", "debian": "qml6-module-qtquick-effects", "fedora": "qt6-qtdeclarative" }
+    },
+    {
+      "id": "qt-labs-folderlistmodel",
+      "kind": "qml-module",
+      "need": "required",
+      "source": "package",
+      "modules": ["Qt.labs.folderlistmodel"],
+      "feature": "listing the wallpaper folder",
+      "without": "the shell doesn't start",
+      "packages": { "nix": "kdePackages.qtdeclarative", "arch": "qt6-declarative", "debian": "qml6-module-qt-labs-folderlistmodel", "fedora": "qt6-qtdeclarative" }
     },
     {
       "id": "cava",
@@ -133,6 +186,11 @@
       "need": "required",
       "source": "package",
       "bundled": true,
+      "bundle": {
+        "version": "50.0",
+        "url": "https://download.gnome.org/sources/adwaita-fonts/{major}/adwaita-fonts-{version}.tar.xz",
+        "sha256": "4c927fbfeec1c503801ba510c2c94e0054c82c522cf7ba0d3be5d4d41fcf5c86"
+      },
       "feature": "the island's default fonts (Adwaita Sans and Adwaita Mono), for the shell only",
       "without": "the island's text falls back to another font",
       "packages": { "nix": "adwaita-fonts", "arch": "adwaita-fonts", "debian": "fonts-adwaita-sans", "fedora": ["adwaita-sans-fonts", "adwaita-mono-fonts"] },
@@ -199,6 +257,64 @@
       "feature": "suspend and power off, brightness through logind, power profiles, and apps started in their own scope",
       "without": "no suspend or power off, no built-in display brightness, and apps end with the shell",
       "packages": { "nix": "systemd", "arch": "systemd", "debian": "systemd", "fedora": "systemd" }
+    },
+    {
+      "id": "cmake",
+      "kind": "build",
+      "need": "required",
+      "feature": "configures, builds and installs myelin (the version CMakeLists.txt asks for)",
+      "without": "nothing builds",
+      "packages": { "nix": "cmake", "arch": "cmake", "debian": "cmake", "fedora": "cmake" }
+    },
+    {
+      "id": "ninja",
+      "kind": "build",
+      "need": "required",
+      "feature": "the build tool the packages use",
+      "without": "the packages don't build (CMake's other generators still do)",
+      "packages": { "nix": "ninja", "arch": "ninja", "debian": "ninja-build", "fedora": "ninja-build" }
+    },
+    {
+      "id": "python3",
+      "kind": "build",
+      "need": "required",
+      "feature": "writes the shell's generated files when building",
+      "without": "nothing builds",
+      "packages": { "nix": "python3", "arch": "python", "debian": "python3", "fedora": "python3" }
+    },
+    {
+      "id": "pkg-config",
+      "kind": "build",
+      "need": "required",
+      "feature": "finds xkeyboard-config's folder",
+      "without": "the build looks in /usr/share/X11/xkb/rules (XKB_RULES_DIR names another folder)",
+      "packages": { "nix": "pkg-config", "arch": "pkgconf", "debian": "pkgconf", "fedora": "pkgconf-pkg-config" }
+    },
+    {
+      "id": "xkeyboard-config",
+      "kind": "build",
+      "need": "required",
+      "feature": "the keyboard layouts' short names (its rules/evdev.xml)",
+      "without": "nothing builds",
+      "packages": { "nix": "xkeyboard-config", "arch": "xkeyboard-config", "debian": "xkb-data", "fedora": "xkeyboard-config-devel" }
+    },
+    {
+      "id": "qtbase",
+      "kind": "build",
+      "need": "required",
+      "link": true,
+      "feature": "the native QML modules (Qt Core and D-Bus; the Qt your Quickshell is built against)",
+      "without": "nothing builds",
+      "packages": { "nix": "qt6.qtbase", "arch": "qt6-base", "debian": "qt6-base-dev", "fedora": "qt6-qtbase-devel" }
+    },
+    {
+      "id": "qtdeclarative",
+      "kind": "build",
+      "need": "required",
+      "link": true,
+      "feature": "the native QML modules (Qt Qml; the Qt your Quickshell is built against)",
+      "without": "nothing builds",
+      "packages": { "nix": "qt6.qtdeclarative", "arch": "qt6-declarative", "debian": "qt6-declarative-dev", "fedora": "qt6-qtdeclarative-devel" }
     }
   ]
 }

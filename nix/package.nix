@@ -13,6 +13,9 @@
 let
   # The dependency table (packaging/deps.json) as packages
   deps = import ./deps.nix pkgs;
+  # The package's summary and homepage, as the other distros' packages
+  # have them (packaging/deps.json)
+  about = (lib.importJSON ../packaging/deps.json).package;
 in
 
 # The install every distro gets (the top-level CMakeLists.txt), with the
@@ -27,7 +30,7 @@ in
 # system's.
 stdenvNoCC.mkDerivation {
   pname = "myelin";
-  version = "0.1.0";
+  version = lib.fileContents ../VERSION;
 
   # What the build reads, so an edit elsewhere (README, tests) rebuilds
   # nothing
@@ -35,10 +38,16 @@ stdenvNoCC.mkDerivation {
     root = ../.;
     fileset = lib.fileset.unions [
       ../CMakeLists.txt
+      ../VERSION
       ../LICENSE
       ../shell
       ../plugin
-      ../packaging
+      ../packaging/deps.json
+      ../packaging/deps.py
+      ../packaging/myelin.in
+      ../packaging/myelin.service.in
+      ../packaging/fonts.conf.in
+      ../packaging/fonts
       ./modules/gen.py
       ./modules/coupled.txt
       ./xkb-layouts.py
@@ -69,7 +78,8 @@ stdenvNoCC.mkDerivation {
   ];
 
   meta = {
-    description = "Dynamic-Island-style desktop shell for niri and Hyprland";
+    description = about.summary;
+    homepage = about.homepage;
     # The shell's code; the Lucide icons in theme/Icons.qml (ISC, the ones
     # from Feather MIT: theme/LUCIDE-LICENSE)
     license = with lib.licenses; [

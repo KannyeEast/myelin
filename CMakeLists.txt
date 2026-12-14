@@ -1,17 +1,21 @@
 cmake_minimum_required(VERSION 3.21)
-project(myelin VERSION 0.1.0 LANGUAGES NONE)
+# The release version: the one VERSION file every package reads
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" myelin_version LIMIT_COUNT 1)
+project(myelin VERSION ${myelin_version} LANGUAGES NONE)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS VERSION)
 
 # myelin's install, for every distro and Nix (nix/package.nix builds through
 # it too):
 #   bin/myelin                    the launcher (packaging/myelin.in)
 #   share/myelin/                 the shell (QS_CONFIG_PATH), with its
 #                                 generated files and fonts.conf
-#   share/myelin/fonts/           the bundled fonts with their licence, when
+#   share/myelin/fonts/           the bundled fonts, when
 #                                 MYELIN_FONTS_DIR names them (and
 #                                 MYELIN_FONTS_COPY is on)
 #   <Qt's QML folder>/Myelin/...  the native QML modules (plugin/)
 #   lib/systemd/user/myelin.service
-#   share/licenses/myelin/LICENSE
+#   share/licenses/myelin/        LICENSE, the icons' LUCIDE-LICENSE and,
+#                                 with the fonts copied, their OFL.txt
 # Every path written into an installed file is absolute and fixed here, at
 # configure time: set CMAKE_INSTALL_PREFIX when configuring.
 
@@ -114,7 +118,8 @@ if(MYELIN_FONTS_DIR)
         if(NOT font_files)
             message(FATAL_ERROR "MYELIN_FONTS_DIR (${MYELIN_FONTS_DIR}) has no .ttf, .otf or .ttc files")
         endif()
-        install(FILES ${font_files} packaging/fonts/OFL.txt DESTINATION "${CMAKE_INSTALL_DATADIR}/myelin/fonts")
+        install(FILES ${font_files} DESTINATION "${CMAKE_INSTALL_DATADIR}/myelin/fonts")
+        install(FILES packaging/fonts/OFL.txt DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/myelin")
         set(font_dirs "${MYELIN_SHELL_DIR}/fonts")
     else()
         set(font_dirs "${MYELIN_FONTS_DIR}")
@@ -133,4 +138,4 @@ install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/myelin" DESTINATION "${CMAKE_INSTA
 configure_file(packaging/myelin.service.in myelin.service @ONLY)
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/myelin.service" DESTINATION "${MYELIN_SYSTEMD_USER_UNIT_DIR}")
 
-install(FILES LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/myelin")
+install(FILES LICENSE shell/theme/LUCIDE-LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/myelin")
