@@ -73,6 +73,11 @@ set(MYELIN_LAUNCHER "${CMAKE_INSTALL_FULL_BINDIR}/myelin")
 set(stage "${CMAKE_CURRENT_BINARY_DIR}/shell")
 set(deps_json "${CMAKE_CURRENT_SOURCE_DIR}/packaging/deps.json")
 file(GLOB_RECURSE shell_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shell/*")
+# The file list itself, rewritten only when it changes (a file added, removed
+# or renamed: CONFIGURE_DEPENDS re-runs the configure), so such a change
+# restages too, not only a newer file. The stage starts from an empty folder.
+list(JOIN shell_files "\n" shell_list)
+file(CONFIGURE OUTPUT "${stage}-files.txt" CONTENT "${shell_list}\n" @ONLY)
 add_custom_command(
     OUTPUT "${stage}.stamp"
     COMMAND "${CMAKE_COMMAND}" -E rm -rf "${stage}"
@@ -83,7 +88,7 @@ add_custom_command(
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/nix/xkb-layouts.py"
         "${stage}/services/xkb-layouts.json" ${xkb_rules}
     COMMAND "${CMAKE_COMMAND}" -E touch "${stage}.stamp"
-    DEPENDS ${shell_files} "${deps_json}" ${xkb_rules}
+    DEPENDS ${shell_files} "${stage}-files.txt" "${deps_json}" ${xkb_rules}
         "${CMAKE_CURRENT_SOURCE_DIR}/nix/modules/gen.py" "${CMAKE_CURRENT_SOURCE_DIR}/nix/modules/coupled.txt"
         "${CMAKE_CURRENT_SOURCE_DIR}/packaging/deps.py" "${CMAKE_CURRENT_SOURCE_DIR}/nix/xkb-layouts.py"
     COMMENT "Staging the shell with its generated files"

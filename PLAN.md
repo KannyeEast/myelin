@@ -128,9 +128,10 @@ decided.
   style with GNOME's accent; `"palette"`: the palette and the classic shadow) and `theme.mode`. The
   earlier look stays as option values (README, "the classic look").
 - **Colours from GNOME, live (owner, 2026-12-13).** `services/GnomeTheme.qml` reads
-  `org.gnome.desktop.interface` `color-scheme` and `accent-color` with the `dconf` tool (shipped on
-  the package's `PATH`): `dconf read` when the source turns on, `dconf watch` while it is on. Not
-  gsettings (it needs the schemas and GIO's dconf module on the wrapper) and not the
+  `org.gnome.desktop.interface` `color-scheme` and `accent-color` with the `dconf` tool (on the
+  shell's `PATH`: on Nix the launcher's, elsewhere the system's): `dconf read` when the source turns on,
+  `dconf watch` while it is on. Not gsettings (it needs the schemas and GIO's dconf module where the
+  shell runs) and not the
   xdg-desktop-portal Settings interface (it needs a running portal): dconf reads the user's database
   itself and needs no GNOME session. Unset `color-scheme` is dark (a box that never ran GNOME),
   `"default"` and `"prefer-light"` light (GNOME's meaning), `theme.mode` overrides; an unset or
