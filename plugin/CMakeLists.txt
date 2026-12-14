@@ -10,11 +10,12 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS Core DBus Qml)
 qt_standard_project_setup(REQUIRES 6.5)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-include(GNUInstallDirs)
 
-# Where the modules land under the prefix; nix/package.nix puts this
-# directory on QML_IMPORT_PATH.
-set(INSTALL_QML_PREFIX "${CMAKE_INSTALL_LIBDIR}/qt-6/qml" CACHE STRING "QML import directory, relative to the prefix")
+# Where the modules land under the prefix: by default Qt's own QML folder
+# (relative to Qt's prefix, so the system's when both prefixes are the same,
+# e.g. lib/qt6/qml, lib/<triplet>/qt6/qml, lib64/qt6/qml). The launcher
+# (packaging/myelin.in) puts it on QML_IMPORT_PATH.
+set(INSTALL_QML_PREFIX "${QT6_INSTALL_QML}" CACHE STRING "QML import directory, relative to the prefix")
 
 # Each module's code lives in its plugin itself (PLUGIN_TARGET is the
 # target): one shared object, no second library of ours to find through an

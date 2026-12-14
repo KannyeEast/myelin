@@ -13,8 +13,9 @@ decided.
 - Behaviour is a setting too. Where the owner picks between ways something can work (how long a peek shows,
   queue or replace, how long history keeps things, Do-not-disturb), the pick is the default and the other
   ways stay selectable through settings.
-- Every tool a feature uses comes with myelin: tools the shell runs itself are on the package's `PATH`,
-  tools a launched program runs are installed by the NixOS module. Only tools that must match the running
+- Every tool a feature uses comes with myelin: tools the shell runs itself are on its launcher's `PATH`
+  (on Nix the package's own, elsewhere the distro package's dependencies), tools a launched program runs
+  are installed system-wide (by the NixOS module, or as a distro package's dependencies). Only tools that must match the running
   system come from the system. Each is listed once, in the dependency table `packaging/deps.json` (its
   commands, the feature, required or optional, what goes without it, where it comes from: `source`
   `package`, `session` or `system`, its package on Nix, Arch, Debian and Ubuntu, Fedora); the Nix
@@ -63,13 +64,28 @@ decided.
   Quickshell and `qs.registry`, so the settings check loads it without the module's services
   (`modules-valid`). Modules are built and shipped with the shell; nothing is loaded from outside it.
 - **Native code only where Quickshell has no API (owner, 2026-12-11): `plugin/`**, C++, public QtDBus/QtQml
-  API only, built by `nix/plugin.nix`; the package puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
+  API only, built by the top-level CMake (on Nix apart, `nix/plugin.nix`); the launcher puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
   user: `Myelin.Bluez`, the Bluetooth pairing agent (`services/Bluez.qml`): BlueZ asks an agent over D-Bus and
   waits for its answer; QML and Quickshell can't export such an object, and the agent must sit on the same
   system-bus connection as Quickshell.Bluetooth (BlueZ hands a pairing to the agent of the bus name that
   started it). `Myelin.Logind`, the logind session (`services/Lock.qml`): its Lock and Unlock signals,
   PrepareForSleep, LockedHint and a sleep delay lock (a file descriptor held over D-Bus); Quickshell 0.3.2 has
   no D-Bus API for these. Everything else stays QML.
+- **Packaging (owner, 2026-12-13): one generic install, Nix builds through it.** The top-level
+  `CMakeLists.txt` installs the shell to `share/myelin` (its generated files written afresh in the build
+  folder, never in the source tree), the plugin to Qt's own QML folder (`QT6_INSTALL_QML` under the
+  prefix), `share/myelin/fonts.conf` (with the Adwaita fonts copied to `share/myelin/fonts` when
+  `MYELIN_FONTS_DIR` names them), the launcher `bin/myelin` and the systemd user unit. The launcher is one
+  POSIX sh template, `packaging/myelin.in`, for every install: it saves `MYELIN_ORIG_*`, sets
+  `QS_CONFIG_PATH` and `FONTCONFIG_FILE`, prefixes `PATH` and `QT_PLUGIN_PATH` with what the install
+  brings (nothing off Nix: the distro's packages) and `QML_IMPORT_PATH` with the plugin folder (always,
+  one code path), each entry moved to the front like makeWrapper's `--prefix`, and execs quickshell.
+  Paths are absolute and fixed when configuring (`CMAKE_INSTALL_FULL_*`, the prefix from
+  `CMAKE_INSTALL_PREFIX`, not `cmake --install --prefix`). `nix/package.nix` is that install with the
+  plugin built apart (`nix/plugin.nix`) and nixpkgs' quickshell, tools, Qt plugins and fonts named in
+  place. Packages depend on the distro's Quickshell and Qt; a distro without them is out of reach (no
+  bundled Quickshell). Off NixOS no D-Bus activation file for the notification name is installed (it
+  would compete with mako's or dunst's); the NixOS module keeps its own.
 - **Settings: one schema, JSON.** Layers, later wins: built-in defaults < the system files
   (`$XDG_CONFIG_DIRS/myelin/settings.json`, else `/etc/xdg/myelin/settings.json`) < the user's file
   (`~/.config/myelin/settings.json`) < the settings page's changes in `~/.local/state/myelin/`. Objects merge,
@@ -127,9 +143,9 @@ decided.
 - **Fonts:** the island's text uses `fonts.ui` (Adwaita Sans); `fonts.mono` (Adwaita Mono) only code,
   commands and keys (the launcher's command and calculator rows, key hints). Numbers that change
   (the clock, percentages, counts, times) have tabular digits (`Label.tabular`), so they don't jitter.
-  The package brings adwaita-fonts for the shell only: its wrapper sets `FONTCONFIG_FILE` to a
-  fonts.conf of its own that includes `/etc/fonts/fonts.conf` (the user's fonts and settings) and
-  adds the fonts' folder; launched apps get the session's value back. Not a QML FontLoader (it
+  The install brings adwaita-fonts for the shell only: its launcher sets `FONTCONFIG_FILE` to a
+  fonts.conf of its own (`share/myelin/fonts.conf`) that includes `/etc/fonts/fonts.conf` (the user's
+  fonts and settings) and adds the fonts' folder; launched apps get the session's value back. Not a QML FontLoader (it
   registers only a file's first face, so the variable Adwaita Sans' bold would be faked) and not
   nixpkgs' makeFontsConf (it leaves out `/etc/fonts`, the user's fonts).
 - Sizes and motion come from the design draft and live in `shell/theme/Theme.qml`.
@@ -559,9 +575,10 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   child. Quickshell's `execDetached` has no XDG activation token in 0.3.2, so a compositor may not focus
   the new window on its own. Terminal apps run in `launcher.terminal` (default `xdg-terminal-exec`, which
   the NixOS module installs); actions follow their app's Terminal key.
-- Environment: the package's wrapper and Quickshell's prefix (not set) Qt plugin and QML paths,
-  `XDG_DATA_DIRS` and `PATH`; unsetting them would also wipe the session's own values (qt6ct, icon
-  themes). The wrapper also sets `FONTCONFIG_FILE` (the shell's own fonts, see "Fonts"). So the wrapper's first line saves them as `MYELIN_ORIG_<name>` (only where set, so unset and
+- Environment: the launcher (`myelin`) and a wrapped Quickshell (nixpkgs') prefix (not set) Qt plugin and QML
+  paths, `XDG_DATA_DIRS` and `PATH`; unsetting them would also wipe the session's own values (qt6ct, icon
+  themes). The launcher also sets `FONTCONFIG_FILE` (the shell's own fonts, see "Fonts"). So the launcher first
+  saves them as `MYELIN_ORIG_<name>` (only where set, so unset and
   empty stay apart; `MYELIN_ORIG=1` marks the snapshot), and a launch restores each (unset where it was
   unset) and drops the `MYELIN_ORIG*` variables and `QS_CONFIG_PATH`. A run from source has no snapshot
   and leaves them as they are.
@@ -624,7 +641,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   `xdg-open` from notifications) starts a short-lived `sh` watcher outside the scope instead of
   `execDetached`: it runs the systemd-run command line in the background (`env
   --default-signal=INT,QUIT`, as a background job of `sh -c` ignores them), checks it with `kill -0`
-  every 100 ms for 2 s (`env` and `sleep` are coreutils' from the wrapper's PATH, resolved once at
+  every 100 ms for 2 s (`env` and `sleep` are coreutils' from the launcher's PATH, resolved once at
   start and passed in by path: the launched program's PATH could hold an `env` without the flag), takes its status with `wait` if it ended, else exits 0. systemd-run --scope
   execs the program, so the status is the program's. A status other than 0 emits `Launch.failed`;
   shell.qml turns it into `Notifications.post` (a low entry made like restored ones, no D-Bus round

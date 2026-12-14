@@ -16,12 +16,12 @@ import Quickshell.Io
 // child (with a warning).
 //
 // The launched program gets the environment the shell was started with, minus
-// what the package's wrapper added for the shell itself: nix/package.nix saves
-// QT_PLUGIN_PATH, NIXPKGS_QT6_QML_IMPORT_PATH, QML_IMPORT_PATH, XDG_DATA_DIRS,
-// PATH and FONTCONFIG_FILE as MYELIN_ORIG_<name> (and MYELIN_ORIG=1) before
-// its own and Quickshell's wrapper prefix or set them; each is put back here,
-// or unset where it was unset. Without those (a run from source) the variables stay as they
-// are. QS_CONFIG_PATH, which selects the shell's own config, is always
+// what the launcher added for the shell itself: `myelin` (packaging/myelin.in)
+// saves QT_PLUGIN_PATH, NIXPKGS_QT6_QML_IMPORT_PATH, QML_IMPORT_PATH,
+// XDG_DATA_DIRS, PATH and FONTCONFIG_FILE as MYELIN_ORIG_<name> (and
+// MYELIN_ORIG=1) before it and a wrapped quickshell (nixpkgs') prefix or set
+// them; each is put back here, or unset where it was unset. Without those (a
+// run from source) the variables stay as they are. QS_CONFIG_PATH, which selects the shell's own config, is always
 // removed: a Quickshell app started from here would load myelin instead.
 //
 // A launch with `watch` (the launcher's apps and commands; not links from
@@ -33,7 +33,7 @@ import Quickshell.Io
 // other than 0 emits `failed`. With systemd-run's --scope the background
 // process is the program itself (systemd-run execs it), so its status is the
 // program's. The watcher's `env` (with --default-signal) and `sleep` are
-// coreutils' from the package's wrapper PATH, found once at start (Tools),
+// coreutils' from the shell's PATH (the launcher's), found once at start (Tools),
 // not whatever the launched program's PATH holds. A typed command's
 // output goes to the journal (`systemd-cat -t myelin-run`, when it is on PATH
 // and the command doesn't run in a terminal).
@@ -42,8 +42,9 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // The variables nix/package.nix saves before its wrappers prefix or set
-    // them (FONTCONFIG_FILE: the shell's own fonts.conf with its fonts)
+    // The variables the launcher saves before it and a wrapped quickshell
+    // prefix or set them (FONTCONFIG_FILE: the shell's own fonts.conf with its
+    // fonts)
     readonly property list<string> wrapped: ["QT_PLUGIN_PATH", "NIXPKGS_QT6_QML_IMPORT_PATH", "QML_IMPORT_PATH", "XDG_DATA_DIRS", "PATH", "FONTCONFIG_FILE"]
 
     // Tools on PATH, from Tools' look-up at start. Until it ran the launch

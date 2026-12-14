@@ -3,6 +3,42 @@
 A desktop shell for niri and Hyprland in the style of Apple's Dynamic Island, built with
 [quickshell](https://quickshell.org). See `PLAN.md` for the idea and the states.
 
+## Install
+
+On Nix: the flake, its package and its NixOS module (see Run). Elsewhere, build it from source
+with CMake; the paths are written into the launcher and the unit when configuring, so set the
+prefix there (not with `cmake --install --prefix`):
+
+```sh
+cmake -B build -DCMAKE_INSTALL_PREFIX=/usr -DMYELIN_FONTS_DIR=/path/to/adwaita-fonts
+cmake --build build
+sudo cmake --install build                 # or DESTDIR=... for a package
+systemctl --user enable --now myelin       # or start it from the compositor (see Run)
+```
+
+To build: CMake 3.21 or later, a C++20 compiler, the development files of Qt 6 (Core, DBus, Qml;
+the Qt your Quickshell is built against), python3 and xkeyboard-config (its `rules/evdev.xml`,
+found through pkg-config, else in `/usr/share/X11/xkb/rules`; `-DXKB_RULES_DIR=` names another
+folder). To run: Quickshell 0.3.x and the packages in Dependencies (their names on Arch, Debian and
+Ubuntu, Fedora); the shell finds its tools on `PATH`. `cmake -LH build` lists the other settings
+(`QUICKSHELL`, the quickshell the launcher runs; `INSTALL_QML_PREFIX`, the plugin's folder).
+
+It installs `bin/myelin` (the launcher: it sets `QS_CONFIG_PATH`, `FONTCONFIG_FILE` and
+`QML_IMPORT_PATH` and runs quickshell), the shell in `share/myelin`, the native QML modules in Qt's
+own QML folder under the prefix (for `/usr` the system's, e.g. `/usr/lib/qt6/qml`) and the systemd
+user unit `lib/systemd/user/myelin.service`. `MYELIN_FONTS_DIR` is a folder with the Adwaita Sans
+and Mono font files, e.g. the
+[adwaita-fonts](https://gitlab.gnome.org/GNOME/adwaita-fonts) release unpacked: they are copied to
+`share/myelin/fonts` with their licence, for the shell only (see fonts); without it the shell uses
+the system's Adwaita fonts, when installed. The lock screen checks passwords through the PAM
+service `myelin` in `/etc/pam.d`, else through the one the shell brings (`pam_unix`, see Lock).
+
+The unit starts with `graphical-session.target`, which a niri session (`niri-session`) starts;
+Hyprland needs [uwsm](https://github.com/Vladimir-csp/uwsm) or another systemd session setup
+for it. The install brings no D-Bus activation file for `org.freedesktop.Notifications`: myelin
+holds the name while it runs. Remove other notification daemons (mako, dunst, swaync); their
+activation files would start them when a notification comes before myelin is up.
+
 ## Run
 
 ```sh
@@ -510,7 +546,7 @@ notifications aren't watched.
 Every launch runs in a systemd scope of its own under `app.slice` (`systemd-run --user
 --scope`, unit `app-myelin-<desktop id>-<random>.scope`), so apps outlive a restart or crash of
 the shell; links from notifications start the same way. The app gets the environment the shell
-was started with, without what the package's wrapper adds for the shell itself (Qt plugin and
+was started with, without what the `myelin` launcher adds for the shell itself (Qt plugin and
 QML paths, `XDG_DATA_DIRS`, `PATH`, `FONTCONFIG_FILE`, `QS_CONFIG_PATH`). Without `systemd-run` apps start as the
 shell's children and end with it (a warning in the log). The log lists every launch's command
 line.
@@ -1057,9 +1093,11 @@ instead. Colours (these and `wallpaper.color`) take anything Qt reads as a colou
   lock screen and the side notches keep their own sizes.
 <!-- keys: end -->
 
-Adwaita Sans and Adwaita Mono come with myelin: the package's wrapper sets `FONTCONFIG_FILE` to a
-fontconfig file of its own that includes the system's (`/etc/fonts/fonts.conf`, with the user's
-fonts and settings) and adds them, so they are there for the shell only. A session that sets its
+Adwaita Sans and Adwaita Mono come with myelin: the `myelin` launcher sets `FONTCONFIG_FILE` to a
+fontconfig file of its own (`share/myelin/fonts.conf`) that includes the system's
+(`/etc/fonts/fonts.conf`, with the user's fonts and settings) and adds them, so they are there for
+the shell only (an install from source without `MYELIN_FONTS_DIR` bundles none: the system's
+Adwaita fonts are used, see Install). A session that sets its
 own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it back.
 
 #### theme
@@ -1582,11 +1620,15 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `Deps.qml`, the commands checked at start (`packaging/deps.py`)
 - `packaging/deps.json`: the dependency table (see Dependencies), read by `nix/deps.nix` for the
   package, the devShell and the NixOS module
+- `CMakeLists.txt`: the install (see Install), with `packaging/myelin.in` (the launcher `myelin`),
+  `packaging/myelin.service.in` (the systemd user unit), `packaging/fonts.conf.in` (the shell's
+  fontconfig file) and `packaging/fonts/OFL.txt` (the bundled fonts' licence); `nix/package.nix`
+  builds the Nix package through it
 - `shell/services/`: backends as singletons with small interfaces; a real backend replaces
   a mock by keeping the file's interface. `Compositor` is the compositor layer (workspaces,
   window counts, keyboard layout, focused output, fullscreen), with the backends `Niri` and
   `HyprlandIpc`; `Xkb` gives a keyboard layout's short name (from `xkb-layouts.json`, which the
-  package builds from xkeyboard-config with `nix/xkb-layouts.py`; run from the repo, the first two
+  build writes from xkeyboard-config with `nix/xkb-layouts.py`; run from the repo, the first two
   letters); `Spectrum` runs cava (with `cava.conf`) for the synth;
   `Bluez` is Bluetooth (the name `Bluetooth` is Quickshell's singleton); `Apps` is the launcher's
   search and ranking (with `Match.js`, the matching, and `AppUsage`, the frecency and command history files), `Launch` starts apps and commands in
@@ -1608,9 +1650,10 @@ check `icons-current` fails while the committed files differ from a fresh genera
   are made of (see "Controls and patterns"); `shell/widgets/`: other shared pieces (icon, label,
   tray item, synth, seek bar)
 - `nix/icons.nix`, `nix/icons/`: `nix run .#update-icons` (the Lucide version, `names.txt`, `gen.py`)
-- `plugin/`: the native QML modules (C++), built by `nix/plugin.nix`: `Myelin.Bluez`, the
-  Bluetooth pairing agent, used only by `shell/services/Bluez.qml`; `Myelin.Logind`, the logind
-  session (lock and unlock requests, sleep, LockedHint), used only by `shell/services/Lock.qml`
+- `plugin/`: the native QML modules (C++), built by the top-level CMake (on Nix apart, by
+  `nix/plugin.nix`): `Myelin.Bluez`, the Bluetooth pairing agent, used only by
+  `shell/services/Bluez.qml`; `Myelin.Logind`, the logind session (lock and unlock requests, sleep,
+  LockedHint), used only by `shell/services/Lock.qml`
 - `nix/locktest.nix`, `nix/locktest/`: `nix run .#locktest`
 - `nix/gallery.nix`, `nix/gallery/`: `nix run .#gallery` (gallery shell, fixture services,
   world and scenarios, coverage table, image generator, `patch.py` with every edit the gallery

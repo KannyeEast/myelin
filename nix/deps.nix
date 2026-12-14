@@ -9,7 +9,7 @@ let
   pick = keep: map pkg (builtins.filter keep table);
 in
 {
-  # Commands the shell runs that come with it: on its wrapper's PATH
+  # Commands the shell runs that come with it: on its launcher's PATH
   path = pick (d: d.kind == "tool" && d.source == "package");
   # Qt plugins (their lib/qt-6/plugins on QT_PLUGIN_PATH)
   qtPlugins = pick (d: d.kind == "qt-plugin");

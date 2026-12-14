@@ -19,15 +19,16 @@
         pkgs: myelin: settings:
         import ./nix/settings-check.nix { inherit pkgs myelin settings; };
       # The package with more module folders laid into shell/modules/ (a
-      # folder of nix/tests/), its module list generated with them
+      # folder of nix/tests/) before the build, its module list generated
+      # with them
       withModules =
         pkgs: modules:
         self.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
           pname = "myelin-test-modules";
-          preInstall = (old.preInstall or "") + ''
-            mkdir -p modules
-            cp -r ${modules}/. modules/
-            chmod -R u+w modules
+          postPatch = (old.postPatch or "") + ''
+            mkdir -p shell/modules
+            cp -r ${modules}/. shell/modules/
+            chmod -R u+w shell/modules
           '';
         });
       # The native QML modules (plugin/: pairing agent, logind), and the import
@@ -93,7 +94,7 @@
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
           # The shell's tools from the dependency table (packaging/deps.json),
-          # as the package's wrapper has them
+          # as the package's launcher has them
           packages = [
             pkgs.quickshell
             pkgs.kdePackages.qtdeclarative # qmllint, qmlls, qmlformat
@@ -104,10 +105,10 @@
           # nix/qmllint.sh shell $QML_DIRS
           QML_DIRS = "${pkgs.quickshell}/lib/qt-6/qml ${pkgs.kdePackages.qtdeclarative}/lib/qt-6/qml ${pluginQml pkgs}";
           # `quickshell -p shell` finds Myelin.Bluez and Myelin.Logind (the
-          # package's wrapper sets the same)
+          # package's launcher sets the same)
           QML_IMPORT_PATH = pluginQml pkgs;
           # The wallpaper's image formats (webp, tiff, avif, jxl, heif), as in
-          # the package's wrapper; quickshell's own wrapper prefixes its dirs
+          # the package's launcher; quickshell's own wrapper prefixes its dirs
           QT_PLUGIN_PATH =
             pkgs.lib.concatMapStringsSep ":" (p: "${p}/lib/qt-6/plugins")
               (deps pkgs).qtPlugins;

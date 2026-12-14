@@ -1,5 +1,5 @@
-# The short names of keyboard layouts, for services/Xkb.qml: run by
-# nix/package.nix at build time over xkeyboard-config's rules files.
+# The short names of keyboard layouts, for services/Xkb.qml: run by the
+# build (CMakeLists.txt) over xkeyboard-config's rules files.
 #
 #   python3 xkb-layouts.py <out.json> <evdev.xml> [<evdev.extras.xml> ...]
 #
