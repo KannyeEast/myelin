@@ -8,8 +8,10 @@ import qs.widgets
 
 // A level: an icon, a slider and the value ("62%", or "Muted"), with an
 // optional title (and a dimmer subtitle) above. With `toggles` the icon is
-// a button that emits `toggled` (mute); else a plain icon. `animated`: a new
-// value moves the slider's fill over a moment (a level peek's repeat keys).
+// a button that emits `toggled` (mute); else a plain icon. `to` and `tick`
+// go to the slider (a level that can pass 100 %, its mark at 100 %).
+// `animated`: a new value moves the slider's fill over a moment (a level
+// peek's repeat keys).
 // With `text` a line of text takes the slider's place, valueText then says
 // what goes with it (a status peek: "WH-1000XM4", "now playing here").
 ColumnLayout {
@@ -22,6 +24,8 @@ ColumnLayout {
     property bool toggles: false
     property string toggleName: ""
     property real value: 0
+    property real to: 1
+    property bool tick: false
     property bool muted: false
     property bool animated: false
     property string valueText: muted ? "Muted" : Format.percent(value)
@@ -98,6 +102,8 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: root.text === ""
             value: root.value
+            to: root.to
+            tick: root.tick
             muted: root.muted
             animated: root.animated
             onMoved: value => root.moved(value)

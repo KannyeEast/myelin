@@ -232,14 +232,15 @@ decided.
   `shell/widgets/`: Icon, Label, Hairline, Picture, Swatch; beside it `shell/lib/`, small
   libraries that import only QtQuick, QtQml and Quickshell modules: Format, Markup, Log, Paths, StateFile, Job,
   Supervised) -> controls (`shell/controls/`:
-  Button with a `kind`, IconButton, Segmented, Switch, Slider, Field, Tile) -> patterns
+  Button with a `kind`, IconButton, Segmented, Chip, Switch, Slider, Field, Tile) -> patterns
   (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect, KeyHelp) -> the island's shell ->
   views. Each layer uses only the ones above it; a variant is a property, never a second file.
   Views compose and set no colours, sizes or animations of their own (every size is a Theme
   token). Controls grab their own press (TapHandler WithinBounds), so rows
   don't check where a click landed. KeyHelp lists a panel's keys (F1, `?`) from one list the panel
-  declares, which also follows the settings that change the keys; keyboard focus on controls
-  comes later.
+  declares, which also follows the settings that change the keys. Keyboard focus shows as the accent
+  ring (`FocusRing`) only when it came from the keys; Slider (Left and Right) and Chip (Enter, Space) take
+  it; a view gives it to them.
 - **One view registry (design).** `shell/registry/Views.qml` lists the island's views (id, title,
   dock icon, group, the setting that turns each on); IslandState's modes and on/off checks, the dock's
   icons, the IPC (`island open`, `island views`) and the defaults and rules of `island.states`,
@@ -350,7 +351,7 @@ decided.
   control, value) shown but disabled, so a click reaches the peek; a repeat key moves the fill over
   `Theme.quickDuration` (`Track.animated`, only once the view is fully in). Wide peeks (notification,
   summary): lead (`NotificationIcon`: picture with rounded corners, else the theme icon, else a glyph by
-  app name: battery, Bluetooth, bell), two lines, right slot (progress `Track`, `+n` `Chip` = the queue's
+  app name: battery, Bluetooth, bell), two lines, right slot (progress `Track`, `+n` `Pill` = the queue's
   length, or under the pointer the first two actions as `Button`s, default primary, empty label "Open";
   buttons grab the press, so the peek's own click never fires under them). Passing over takes no focus and
   never changes the size. Status peeks (`PeekSpec.shape` "status": output, layout) are level-sized:
@@ -721,7 +722,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   trip; no Launch <-> Notifications cycle): "Blender · couldn't start", "htop -d 5 · exited 1". A
   command's output goes to the journal through `systemd-cat -t myelin-run` when that is on PATH and
   it doesn't run in a terminal.
-- Actions: the app's name is a back chip in the field (Field `chip`, the `Chip` widget with an icon); the
+- Actions: the app's name is a back chip in the field (Field `chip`, the `Pill` widget with an icon); the
   text filters the actions (`Apps.actionsMatching`); the results' query and selected app are kept and put
   back on the way out.
 - Modes (owner 2026-12-11): the field has a mode of its own (apps, calculator, command), shown by its

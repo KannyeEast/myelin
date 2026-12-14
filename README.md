@@ -1644,7 +1644,7 @@ types `Job`, a one-shot command, and `Supervised`, a long-running one restarted 
 backoff; they import only QtQuick, QtQml and Quickshell modules, a rule
 `nix/modules/gen.py` checks; Settings and the registry don't use them, since the settings check
 loads those two without `lib/`), `shell/controls/` (module `qs.controls`:
-`Button` with `kind` primary / secondary / danger, `IconButton`, `Segmented`, `Switch`,
+`Button` with `kind` primary / secondary / danger, `IconButton`, `Segmented`, `Chip`, `Switch`,
 `Slider`, `Field`, `Tile`), `shell/patterns/` (`qs.patterns`: `ItemRow` with its slots lead,
 title, subtitle, tag, trailing and actions, `LevelRow`, `Section`, `EmptyState`,
 `ScrollFade`, `HoverSelect`, `KeyHelp`: a panel's keys, one line each, from one list the panel

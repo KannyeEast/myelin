@@ -274,9 +274,9 @@ Singleton {
     readonly property int traySpacing: barRightSpacing
     // The dot under a tray icon (or the +n chip) that asks for attention
     readonly property int attentionDot: 2 * px(2)
-    // The +n chip: its height and the room either side of its text
-    readonly property int chipHeight: px(18)
-    readonly property int chipPadding: px(6)
+    // A Pill (the +n chip): its height and the room either side of its text
+    readonly property int pillHeight: px(18)
+    readonly property int pillPadding: px(6)
     // The line between a status part (the battery) and its neighbours
     readonly property int statusDividerHeight: px(14)
     // How far around a small target (a tray icon, the layout name, a
@@ -469,9 +469,11 @@ Singleton {
     readonly property int switchHeight: px(18)
     // The knob keeps the same whole-pixel gap at the ends and top and bottom
     readonly property int switchKnob: switchHeight - 2 * px(2)
-    // A slider (its whole height is the drag target)
+    // A slider (its whole height is the drag target); its mark at 100 %
     readonly property int sliderWidth: px(120)
     readonly property int sliderHeight: px(30)
+    readonly property int sliderTickWidth: 1
+    readonly property int sliderTickHeight: px(10)
     // A seek bar's height (its pointer target)
     readonly property int seekHeight: px(14)
     // Slider, seek and progress tracks; a track that can't be moved
@@ -486,6 +488,14 @@ Singleton {
     // Album art, wallpaper thumbnails
     readonly property int pictureRadius: px(10 * radiusScale)
     readonly property int iconButtonSize: px(22)
+    // A chip (a value that opens a choice): its height, the room either
+    // side, the gap between its icon, text and chevron
+    readonly property int chipHeight: px(26)
+    readonly property int chipPadding: px(10)
+    readonly property int chipGap: px(6)
+    // A control's keyboard focus: the ring's width and its gap to the edge
+    readonly property int focusRingWidth: px(2)
+    readonly property int focusRingGap: px(2)
     // A disabled control
     readonly property real disabledOpacity: 0.4
     // Tallest a panel can be, its padding included: 55 % of the output's height

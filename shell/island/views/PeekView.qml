@@ -300,7 +300,7 @@ IslandView {
             value: (root.entry?.progress ?? 0) / 100
         }
 
-        Chip {
+        Pill {
             visible: root.actions.length === 0 && root.kind === "notification" && Notifications.queue.length > 0
             text: "+" + Notifications.queue.length
         }

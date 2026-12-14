@@ -14,8 +14,8 @@ Rectangle {
     property bool lit: false
 
     // With an icon: a small gap, the icon, the text and the padding
-    implicitWidth: Math.ceil(label.implicitWidth) + Theme.chipPadding + (icon !== "" ? Theme.gapSmall + glyph.width + Theme.gapTight : Theme.chipPadding)
-    implicitHeight: Theme.chipHeight
+    implicitWidth: Math.ceil(label.implicitWidth) + Theme.pillPadding + (icon !== "" ? Theme.gapSmall + glyph.width + Theme.gapTight : Theme.pillPadding)
+    implicitHeight: Theme.pillHeight
     radius: height / 2
     color: lit ? Theme.fill : Theme.fillSubtle
 

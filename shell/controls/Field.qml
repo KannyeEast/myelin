@@ -151,7 +151,7 @@ FocusScope {
         anchors.rightMargin: root.underline ? Theme.gapTight : root.boxed ? Theme.gapTight : 0
         spacing: Theme.rowPadding
 
-        Chip {
+        Pill {
             visible: root.chip !== ""
             text: root.chip
             icon: Icons.chevronLeft

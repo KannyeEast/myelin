@@ -54,7 +54,7 @@ IslandView {
     // The widest the +n chip gets: its text with as many digits as the tray
     // has items (tabular digits: every count with that many digits is as
     // wide)
-    readonly property real chipReserve: Math.ceil(chipMetrics.advanceWidth) + 2 * Theme.chipPadding
+    readonly property real chipReserve: Math.ceil(chipMetrics.advanceWidth) + 2 * Theme.pillPadding
 
     Binding {
         target: Tray
@@ -634,7 +634,7 @@ IslandView {
 
             // The others: opens the tray list; an accent dot under it while
             // one of them asks for attention
-            Chip {
+            Pill {
                 id: chip
 
                 readonly property int more: icons.count - tray.count
