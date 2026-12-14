@@ -6,6 +6,7 @@ import QtQuick
 import qs.modules.media as M_media
 import qs.modules.network as M_network
 import qs.modules.server as M_server
+import qs.modules.sound as M_sound
 import qs.modules.vpn as M_vpn
 import qs.modules.wallpaper as M_wallpaper
 
@@ -39,15 +40,21 @@ Item {
         active: root.current === v2
     }
 
-    M_vpn.VpnView {
+    M_sound.SoundView {
         id: v3
-        viewId: "vpn"
+        viewId: "sound"
         active: root.current === v3
     }
 
-    M_wallpaper.WallpaperView {
+    M_vpn.VpnView {
         id: v4
-        viewId: "wallpaper"
+        viewId: "vpn"
         active: root.current === v4
+    }
+
+    M_wallpaper.WallpaperView {
+        id: v5
+        viewId: "wallpaper"
+        active: root.current === v5
     }
 }

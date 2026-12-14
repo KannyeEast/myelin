@@ -7,9 +7,11 @@ import QtQuick
 import Quickshell
 
 import qs.registry
+import qs.modules.display as M_display
 import qs.modules.media as M_media
 import qs.modules.network as M_network
 import qs.modules.server as M_server
+import qs.modules.sound as M_sound
 import qs.modules.vpn as M_vpn
 import qs.modules.wallpaper as M_wallpaper
 
@@ -17,9 +19,11 @@ import qs.modules.wallpaper as M_wallpaper
 // dock, the bar and the peeks have their own)
 Singleton {
     readonly property list<ModuleSpec> all: [
+        M_display.Module {},
         M_media.Module {},
         M_network.Module {},
         M_server.Module {},
+        M_sound.Module {},
         M_vpn.Module {},
         M_wallpaper.Module {}
     ]

@@ -5,15 +5,17 @@ import QtQuick.Layouts
 import Quickshell
 
 import qs.island
+import qs.modules.display
 import qs.patterns
 import qs.services
 import qs.theme
 
-// Sound: volume with mute, a brightness slider per display (Brightness: the
-// built-in panel, DDC monitors) and one for the keyboard light; under them
-// the outputs to pick from (with more than one) and the apps playing audio,
-// each with its own volume and mute. The two lists scroll within what is
-// left of the panel's height, so the panel always fits the surface.
+// Sound: volume with mute, a brightness slider per display (the display
+// module's Brightness, while that module is on: the built-in panel, DDC
+// monitors) and one for the keyboard light; under them the outputs to pick
+// from (with more than one) and the apps playing audio, each with its own
+// volume and mute. The two lists scroll within what is left of the panel's
+// height, so the panel always fits the surface.
 PanelView {
     id: root
 
@@ -24,9 +26,14 @@ PanelView {
 
     readonly property bool showSinks: Audio.sinks.length > 1
     readonly property bool showApps: Audio.readyStreams.length > 0
+    // The displays and the keyboard light, none while the display module is
+    // off: every use of Brightness here asks moduleOn first, so the singleton
+    // is never created while that module is off
+    readonly property var displays: Settings.moduleOn("display") ? Brightness.displays : []
+    readonly property var keyboardLight: Settings.moduleOn("display") ? Brightness.keyboard : null
     // Not `brightness.visible`: that reads false while the view itself is
     // hidden (opacity 0 before its fade-in), though the column still counts it
-    readonly property bool showBrightness: Brightness.displays.length > 0 || Brightness.keyboard !== null
+    readonly property bool showBrightness: displays.length > 0 || keyboardLight !== null
     // Height for the lists: the panel's maximum less the sliders above them
     // and one gap each
     readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - volumeRow.implicitHeight - (showBrightness ? brightness.implicitHeight + spacing : 0) - spacing
@@ -40,9 +47,15 @@ PanelView {
 
     // DDC monitors are read again when the view opens (they aren't polled)
     Binding {
-        target: Brightness
+        target: Settings.moduleOn("display") ? Brightness : null
         property: "viewing"
         value: root.active
+    }
+
+    // A brightness slider moved
+    function setBrightness(device: var, level: real): void {
+        if (Settings.moduleOn("display"))
+            Brightness.setLevel(device, level);
     }
 
     LevelRow {
@@ -71,7 +84,7 @@ PanelView {
 
         Repeater {
             model: ScriptModel {
-                values: Brightness.displays
+                values: root.displays
             }
 
             LevelRow {
@@ -79,19 +92,19 @@ PanelView {
 
                 required property var modelData
 
-                title: Brightness.displays.length > 1 ? "Brightness · " + display.modelData.label : "Brightness"
+                title: root.displays.length > 1 ? "Brightness · " + display.modelData.label : "Brightness"
                 icon: Icons.sun
                 value: display.modelData.level
-                onMoved: value => Brightness.setLevel(display.modelData, value)
+                onMoved: value => root.setBrightness(display.modelData, value)
             }
         }
 
         LevelRow {
-            visible: Brightness.keyboard !== null
+            visible: root.keyboardLight !== null
             title: "Keyboard light"
             icon: Icons.keyboard
-            value: Brightness.keyboard?.level ?? 0
-            onMoved: value => Brightness.setLevel(Brightness.keyboard, value)
+            value: root.keyboardLight?.level ?? 0
+            onMoved: value => root.setBrightness(root.keyboardLight, value)
         }
     }
 

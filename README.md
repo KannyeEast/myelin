@@ -168,7 +168,7 @@ notification stays in the history, see Peeks).
 `myelin ipc call media <fn>` controls the media view's current player: `toggle`, `next`,
 `previous`. The target exists only while the media module is on (`media.enable`).
 `myelin ipc call brightness <fn>`: `up`, `down`, `set <percent>`, `kbdUp`, `kbdDown`, `get`; see
-Brightness.
+Brightness. The target exists only while the display module is on (`display.enable`).
 `myelin ipc call wallpaper <fn>`: `set <path>`, `next`, `previous`, `random`, `get` (the image's
 path), `setOutput <path> <output>` (only with `wallpaper.perOutput`); see Wallpaper. The target
 exists only while the wallpaper module is on (`wallpaper.enable`).
@@ -183,9 +183,9 @@ its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not distu
 else the newest in the history.
 
 States for `open`: `bar` and the views listed in `shell/registry/Views.qml` and the modules'
-panels (`island views` prints them): `launcher`, `clipboard`, `sound`,
-`notifications`, `power`, `tray` (the tray items the bar has no room for; always on), and the
-modules' panels (`network`, `media`, `wallpaper`, ...); `rest` closes. `mode` may also answer `peek`: the compact
+panels (`island views` prints them, also those that are off): `launcher`, `clipboard`, `network`,
+`sound`, `media`, `wallpaper`, `notifications`, `power`, `tray` (the tray items the bar has no room
+for; always on) and the others; `rest` closes. `mode` may also answer `peek`: the compact
 view of one event (a volume or brightness key, a status change, a notification, a Bluetooth
 pairing request) that closes on its own (a notification without a timeout stays until clicked or
 dismissed, a pairing request until answered); `open peek` is refused. A state that is off
@@ -217,7 +217,9 @@ swaps it at once, and the clock returns 400 ms after the pointer left. The bar k
 The sound view has the volume of the default output with a mute button, a brightness slider per
 display and one for the keyboard light (see Brightness), a list of
 the outputs to switch the default to (with more than one) and the apps playing audio, one row
-per app (a browser's tabs share one) with its own volume and mute. The media view shows the track with elapsed and total time; a click or
+per app (a browser's tabs share one) with its own volume and mute. The view, its dock icon and the
+volume and output peeks are the sound module (`sound.enable`); a settings file of an earlier
+version whose `island.states` leaves out `sound` turns all of them off, the peeks too. The media view shows the track with elapsed and total time; a click or
 drag on its bar seeks, when the player allows it. With more than one player, a list picks the one
 the view and `myelin ipc call media` control; it stays picked until that player goes away. Media
 keys stay compositor binds: `playerctl play-pause` keeps playerctl's own choice of player,
@@ -779,7 +781,9 @@ layout {
 The sound view has a brightness slider per display (the laptop's panel and every external monitor
 that answers DDC/CI; with more than one, each named) and one for the keyboard light, when there is
 one. The brightness keys call myelin, which sets the level and peeks it (replacing `brightnessctl`
-binds). niri:
+binds). All of it is the display module (`display.enable`): with it off the sound view has no
+brightness sliders and the `brightness` IPC target is gone; with the sound module off the keys
+still peek, and a click on that peek only ends it. niri:
 
 ```kdl
 binds {
@@ -996,7 +1000,7 @@ The defaults:
   },
   "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
   "island": {
-    "states": ["launcher", "clipboard", "sound", "notifications", "power"],
+    "states": ["launcher", "clipboard", "media", "wallpaper", "notifications", "power"],
     "hover": { "open": true, "openDelay": 120, "closeDelay": 350 }, "closeDelay": 3000,
     "restoreFocus": true, "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
     "scale": 1.15, "motion": "full", "speed": 1, "fullscreen": { "hide": true }
@@ -1041,8 +1045,11 @@ The defaults:
     ],
     "pasteDelay": 100, "honorClear": true
   },
-  "display": { "step": 5, "ddc": true },
-  "brightness": { "keys": "all", "curve": "exponential", "exponent": 4, "min": 1, "poll": 1000 },
+  "wallpaper": {
+    "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
+    "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
+    "perOutput": false
+  },
   "lock": {
     "background": "color", "clock": true, "beforeSleep": true, "logindUnlock": true,
     "pam": { "directory": "", "service": "myelin" }
@@ -1051,13 +1058,10 @@ The defaults:
     "lock": 900, "monitorsOff": 1200, "dim": 0, "dimOpacity": 0.6, "suspend": 0,
     "inhibitWhenPlaying": false
   },
-  "media": { "enable": true }, "network": { "enable": true }, "bluetooth": { "agent": true },
-  "server": { "enable": false }, "vpn": { "enable": false },
-  "wallpaper": {
-    "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
-    "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
-    "perOutput": false
-  }
+  "display": { "enable": true, "step": 5, "ddc": true },
+  "brightness": { "keys": "all", "curve": "exponential", "exponent": 4, "min": 1, "poll": 1000 },
+  "network": { "enable": true }, "bluetooth": { "agent": true }, "server": { "enable": false },
+  "sound": { "enable": true }, "vpn": { "enable": false }
 }
 ```
 <!-- keys: end -->
@@ -1291,15 +1295,15 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 <!-- keys: dock -->
 - `dock.sections`: the dock's icons in sections, in order, with a divider between two sections: a
   list of `{ "name": "...", "items": [...] }`. A name is a label only (never shown); items are view
-  names (`island views` lists them: the core's `launcher`, `clipboard`, `sound`, `notifications`,
-  `power`, `tray`, and the modules' panels), each in one section at most. A state that is off has no
-  icon whatever this says, and a section left without icons drops with its divider. Empty (the
-  default): the registry's groups, find (`launcher`, `clipboard`), listen (`sound`, `media`), system
-  (`notifications`, `power`), a module's panel in its own group at its `order` (connect: `network`,
-  `vpn`, `server`; look: `wallpaper`). An unknown name is left out; an unknown key or a name listed
-  twice drops the list to the layers below. The design writes the sections as the `dock` object
-  itself (`"dock": { "find": [...] }`); here they are a list under `dock.sections`, because a list
-  keeps its order through the settings layers and Nix, and `dock` keeps room for other keys.
+  names (`island views` lists them, the core's views and the modules' panels), each in one section
+  at most. A state that is off has no icon whatever this says, and a section left without icons
+  drops with its divider. Empty (the default): the registry's groups, each view in its own at its
+  `order`: find (`launcher`, `clipboard`), connect (`network`, `vpn`, `server`), listen (`sound`,
+  `media`), look (`wallpaper`), system (`notifications`, `power`). An unknown name is left out; an
+  unknown key or a name listed twice drops the list to the layers below. The design writes the
+  sections as the `dock` object itself (`"dock": { "find": [...] }`); here they are a list under
+  `dock.sections`, because a list keeps its order through the settings layers and Nix, and `dock`
+  keeps room for other keys.
   ```json
   "dock": { "sections": [
     { "name": "find", "items": ["launcher", "clipboard"] },
@@ -1435,26 +1439,6 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `clipboard.honorClear`: a program clearing the clipboard removes its copy from the history.
 <!-- keys: end -->
 
-#### display, brightness
-
-<!-- keys: display brightness -->
-- `display.step`: percent per key press (1 to 50).
-- `display.ddc`: external monitors over DDC/CI (ddcutil).
-- `brightness.keys`: what the brightness keys change: `"all"` displays or the one on the `"focused"`
-  output (all when that output has none).
-- `brightness.curve`: the laptop panel's levels: `"exponential"` (like `brightnessctl -e`) or
-  `"linear"`; external monitors and the keyboard light are always linear.
-- `brightness.exponent`: the exponential curve's exponent (1 to 10; brightnessctl's `-e` is 4).
-- `brightness.min`: the lowest raw value the panel is set to (a whole number, 0 or more; 0 allows
-  off).
-- `brightness.step`: the old name of `display.step`, still read: while it is set (away from its
-  default), it wins over `display.step`, with a warning in the log.
-- `brightness.ddc`: the old name of `display.ddc`, still read: while it is set (away from its
-  default), it wins over `display.ddc`, with a warning in the log.
-- `brightness.poll`: ms between reads of the panel's and the keyboard light's files, for changes
-  their watch misses (0 to 60000; 0: off; below 200 counts as 200).
-<!-- keys: end -->
-
 #### lock
 
 <!-- keys: lock -->
@@ -1484,10 +1468,26 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 The modules' keys, by module:
 
 <!-- keys: modules -->
-#### media
+#### display
 
-- `media.enable`: MPRIS: the Media panel and its dock icon, the `media` IPC target, and a playing
-  player holding the idle stages off (`idle.inhibitWhenPlaying`). `false` turns them off.
+- `display.enable`: the display module: brightness of the laptop's panel, external monitors (DDC/CI)
+  and the keyboard light, the brightness keys (`myelin ipc call brightness`) and their peeks, and
+  the brightness sliders in the sound panel. `false` turns it off.
+- `display.step`: percent per key press (1 to 50).
+- `display.ddc`: external monitors over DDC/CI (ddcutil).
+- `brightness.keys`: what the brightness keys change: `"all"` displays or the one on the `"focused"`
+  output (all when that output has none).
+- `brightness.curve`: the laptop panel's levels: `"exponential"` (like `brightnessctl -e`) or
+  `"linear"`; external monitors and the keyboard light are always linear.
+- `brightness.exponent`: the exponential curve's exponent (1 to 10; brightnessctl's `-e` is 4).
+- `brightness.min`: the lowest raw value the panel is set to (a whole number, 0 or more; 0 allows
+  off).
+- `brightness.step`: the old name of `display.step`, still read: while it is set (away from its
+  default), it wins over `display.step`, with a warning in the log.
+- `brightness.ddc`: the old name of `display.ddc`, still read: while it is set (away from its
+  default), it wins over `display.ddc`, with a warning in the log.
+- `brightness.poll`: ms between reads of the panel's and the keyboard light's files, for changes
+  their watch misses (0 to 60000; 0: off; below 200 counts as 200).
 
 #### network
 
@@ -1501,6 +1501,11 @@ The modules' keys, by module:
 
 - `server.enable`: the Server state and its dock icon. Off by default: it shows sample data until
   its backend is built.
+
+#### sound
+
+- `sound.enable`: the sound module (PipeWire): the sound panel and its dock icon, the volume and
+  output peeks. `false` turns it off, the brightness sliders with its panel.
 
 #### vpn
 
@@ -1656,8 +1661,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
 ## Layout
 
 - `shell/shell.qml`: the lock screen (its first child), picks the main monitor, an idle dim per
-  monitor, IPC handler, feeds events (keys, status changes, the notification
-  queue) to `Peeks`, the modules' runtimes (`generated/Mains.qml`)
+  monitor, IPC handler, feeds the core's events (the keyboard layout, the notification queue) to
+  `Peeks`, the modules' runtimes (`generated/Mains.qml`)
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, the peek showing), `Peeks`
   (which event peeks and when: priorities, the fullscreen and while-open rules), `PeekSource`
   (a source of peeks waiting for their turn) and `PeekContent` (a wide peek kind's content), `Island`
@@ -1680,10 +1685,12 @@ check `icons-current` fails while the committed files differ from a fresh genera
   named so because `Bluetooth` is Quickshell's singleton; `NetworkView`; `PairingSource`,
   `PairingPeek`, `PairKinds.js` and `PairAnswers`: the Bluetooth pairing request as a peek source,
   its peek's content, its kinds, and its buttons, shared by the network view and the pairing peek),
-  `media` (`Media`, the current MPRIS player; `MediaView`; `MediaProvider`, Bus's media provider),
-  `wallpaper` (`Wallpapers`, the wallpaper folder and the picks; `WallpaperWindow`, the wallpaper
-  surface of one monitor, not part of the island; `WallpaperView`, the picker; `WallpaperProvider`,
-  the wallpaper for `Bus`), `vpn` and `server`;
+  `display` (`Brightness`: the panel's backlight, the keyboard light, both through logind, and
+  external monitors, ddcutil; no panel), `sound` (`Audio`, PipeWire; `SoundView`, which shows
+  display's sliders too), `media` (`Media`, the current MPRIS player; `MediaView`; `MediaProvider`,
+  Bus's media provider), `wallpaper` (`Wallpapers`, the wallpaper folder and the picks;
+  `WallpaperWindow`, the wallpaper surface of one monitor, not part of the island; `WallpaperView`,
+  the picker; `WallpaperProvider`, the wallpaper for `Bus`), `vpn` and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, and `Mains.qml`, every module's `Main.qml`
   (all three by `nix/modules/gen.py`, which also checks the modules' rules; its allowlist
@@ -1716,8 +1723,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   notification) and `NotificationStore` (its files and image cache); `Clipboard` is the
   clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call);
   `Tools` looks up the commands of
-  the dependency table once at start; `Brightness` is the panel's
-  backlight, the keyboard light (both through logind) and external monitors (ddcutil); `Lock`
+  the dependency table once at start; `Lock`
   is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages; `GnomeTheme` reads
   GNOME's style and accent colour with dconf; `Bus` is what one part gives another without
   naming it: a provider (a `WallpaperSource` or `MediaSource`: the wallpaper module's

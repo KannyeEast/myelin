@@ -3,8 +3,11 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Gallery fixture for services/Brightness.qml: the world's displays and
-// keyboard light as plain objects { label, level, max }; nothing is written.
+import qs.services
+
+// Gallery fixture for modules/display/Brightness.qml: the world's displays
+// and keyboard light (Fixture, in qs.services) as plain objects { label,
+// level, max }; nothing is written.
 //
 // world.brightness: { displays: [{ label, level }], keyboard: { level } | null }
 Singleton {

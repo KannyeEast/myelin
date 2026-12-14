@@ -4,8 +4,10 @@
 import Quickshell
 
 import qs.services
+import qs.modules.display as M_display
 import qs.modules.media as M_media
 import qs.modules.network as M_network
+import qs.modules.sound as M_sound
 import qs.modules.wallpaper as M_wallpaper
 
 // Every module's runtime Scope (its Main.qml: IPC handlers, Connections,
@@ -13,6 +15,12 @@ import qs.modules.wallpaper as M_wallpaper
 // when it turns false. Not a singleton: Settings imports this folder, and
 // Qt compiles every singleton of a folder it imports.
 Scope {
+    LazyLoader {
+        active: Settings.moduleOn("display")
+
+        M_display.Main {}
+    }
+
     LazyLoader {
         active: Settings.moduleOn("media")
 
@@ -23,6 +31,12 @@ Scope {
         active: Settings.moduleOn("network")
 
         M_network.Main {}
+    }
+
+    LazyLoader {
+        active: Settings.moduleOn("sound")
+
+        M_sound.Main {}
     }
 
     LazyLoader {

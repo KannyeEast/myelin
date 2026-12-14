@@ -3,8 +3,11 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Gallery fixture for services/Audio.qml: the world's outputs and app
-// streams as plain objects (no PipeWire); setters do nothing.
+import qs.services
+
+// Gallery fixture for modules/sound/Audio.qml: the world's outputs and app
+// streams (Fixture, in qs.services) as plain objects (no PipeWire); setters
+// do nothing.
 //
 // world.audio: { volume, muted, ready, sink (index into sinks), sinks: [{
 // name, description }], streams: [{ app, media, volume, muted }] }

@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 
 import qs.lib
+import qs.services
 
 // Brightness of the displays and of the keyboard light.
 //
@@ -54,10 +55,17 @@ import qs.lib
 // Rescans: at start, 2 s after the monitors change (and once more 10 s
 // later while a monitor still has no display: a monitor answers DDC a
 // while after it is plugged in), and when display.ddc changes.
+//
+// All of it only while the display module is on (`live`). The sound view
+// and the module's Main.qml touch this singleton only then; still there
+// after the module turned off, it scans, detects and polls nothing and
+// drops its DDC monitors, and turned on again it rescans.
 Singleton {
     id: root
 
     readonly property var config: Settings.brightness
+    // The display module is on (display.enable)
+    readonly property bool live: Settings.moduleOn("display")
 
     // Test-only: the sysfs root, for a fake tree in the offscreen tests
     readonly property string sysfs: Quickshell.env("MYELIN_SYSFS") || "/sys"
@@ -394,6 +402,10 @@ Singleton {
     }
 
     function rescan(): void {
+        if (!live) {
+            dropDdc();
+            return;
+        }
         if (scan.running)
             scan.again = true;
         else
@@ -402,7 +414,7 @@ Singleton {
     }
 
     function rescanDdc(): void {
-        if (!Settings.display.ddc) {
+        if (!live || !Settings.display.ddc) {
             dropDdc();
             return;
         }
@@ -534,7 +546,7 @@ Singleton {
         if (/not readable and writable|i2c_dev must be loaded|No \/dev\/i2c devices exist/.test(out + "\n" + err))
             warnOnce("i2c", "ddcutil can't reach the monitors (no access to /dev/i2c-*); on NixOS set hardware.i2c.enable = true (the myelin module does), switch and restart myelin (or reboot). External monitors have no slider meanwhile.");
         // Turned off while it ran
-        if (!Settings.display.ddc) {
+        if (!live || !Settings.display.ddc) {
             dropDdc();
             return;
         }
@@ -579,7 +591,7 @@ Singleton {
     // monitors are then read one after another, not all at once.
     onViewingChanged: {
         ddcStep.stop();
-        if (viewing)
+        if (viewing && live)
             viewRefresh.restart();
         else
             viewRefresh.stop();
@@ -623,6 +635,16 @@ Singleton {
     onDdcOnChanged: if (started)
         Qt.callLater(rescanDdc)
 
+    // The display module turned on or off (after the first scan)
+    onLiveChanged: {
+        if (!live) {
+            viewRefresh.stop();
+            ddcStep.stop();
+        }
+        if (started)
+            Qt.callLater(rescan);
+    }
+
     // The first scan ran. It waits a turn: created from another binding
     // (the sound view's), this singleton's own bindings (config) may not
     // hold their values yet in onCompleted.
@@ -661,7 +683,7 @@ Singleton {
     Timer {
         interval: Math.max(200, root.config.poll)
         repeat: true
-        running: root.config.poll > 0 && root.sysDevices.length > 0
+        running: root.live && root.config.poll > 0 && root.sysDevices.length > 0
         onTriggered: {
             for (const d of root.sysDevices)
                 root.readSysfs(d);

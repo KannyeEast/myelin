@@ -137,25 +137,6 @@ ShellRoot {
         value: root.mainScreen ? root.mainScreen.name : ""
     }
 
-    // Events peek through Peeks (the rules: island/Peeks.qml): only over the
-    // rest notch or a peek, so never while the sound state is open.
-    Connections {
-        target: Audio
-
-        function onAdjusted(volume: real, muted: bool): void {
-            Peeks.level("volume", {
-                level: volume,
-                muted: muted
-            });
-        }
-        function onSwitched(name: string, headphones: bool): void {
-            Peeks.status("output", {
-                name: name,
-                headphones: headphones
-            });
-        }
-    }
-
     // The keyboard layout switched (a key, not the compositor reconnecting):
     // a status peek, with more than one layout
     Connections {
@@ -166,43 +147,6 @@ ShellRoot {
                 Peeks.status("layout", {
                     name: Compositor.layoutName
                 });
-        }
-    }
-
-    // A brightness or keyboard light key peeks with the level it asked for.
-    // Changes made elsewhere (another tool, a firmware hotkey) move the
-    // sliders but don't peek.
-    function peekBrightness(kind: string, device: var): void {
-        if (device !== null)
-            Peeks.level(kind, {
-                level: Brightness.levelOf(device, device.target)
-            });
-    }
-
-    // myelin ipc call brightness up
-    // For the brightness keys: up, down and set <percent> change the
-    // displays brightness.keys names (all, or the one on the focused output);
-    // kbdUp and kbdDown the keyboard light. get lists the levels.
-    IpcHandler {
-        target: "brightness"
-
-        function up(): void {
-            root.peekBrightness("brightness", Brightness.step(1, Compositor.focusedOutput));
-        }
-        function down(): void {
-            root.peekBrightness("brightness", Brightness.step(-1, Compositor.focusedOutput));
-        }
-        function set(percent: int): void {
-            root.peekBrightness("brightness", Brightness.setPercent(percent, Compositor.focusedOutput));
-        }
-        function kbdUp(): void {
-            root.peekBrightness("keyboard", Brightness.stepKeyboard(1));
-        }
-        function kbdDown(): void {
-            root.peekBrightness("keyboard", Brightness.stepKeyboard(-1));
-        }
-        function get(): string {
-            return Brightness.describe();
         }
     }
 

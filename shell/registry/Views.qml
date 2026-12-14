@@ -48,14 +48,6 @@ Singleton {
             enable: "island.states"
         },
         {
-            id: "sound",
-            title: "Sound",
-            icon: "volume2",
-            group: "listen",
-            order: 10,
-            enable: "island.states"
-        },
-        {
             id: "notifications",
             title: "Notifications",
             icon: "bell",

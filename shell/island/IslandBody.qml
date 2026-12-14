@@ -273,11 +273,6 @@ FocusScope {
                 viewId: "launcher"
                 active: root.panel === launcher
             }
-            SoundView {
-                id: sound
-                viewId: "sound"
-                active: root.panel === sound
-            }
             NotificationsView {
                 id: notifications
                 viewId: "notifications"

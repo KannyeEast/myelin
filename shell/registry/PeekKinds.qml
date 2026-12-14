@@ -18,56 +18,6 @@ Singleton {
     id: root
 
     readonly property list<PeekSpec> core: [
-        // A volume key: { level, muted }
-        PeekSpec {
-            kind: "volume"
-            shape: "level"
-            rank: "level"
-            opens: "sound"
-            fullscreen: "level"
-            present: d => ({
-                    icon: d.muted === true ? "volumeX" : "volume2",
-                    value: d.level,
-                    muted: d.muted === true
-                })
-        },
-        // A brightness key: { level }
-        PeekSpec {
-            kind: "brightness"
-            shape: "level"
-            rank: "level"
-            opens: "sound"
-            fullscreen: "level"
-            present: d => ({
-                    icon: "sun",
-                    value: d.level
-                })
-        },
-        // A keyboard light key: { level }
-        PeekSpec {
-            kind: "keyboard"
-            shape: "level"
-            rank: "level"
-            opens: "sound"
-            fullscreen: "level"
-            present: d => ({
-                    icon: "keyboard",
-                    value: d.level
-                })
-        },
-        // The default output switched to another device: { name, headphones }
-        PeekSpec {
-            kind: "output"
-            shape: "status"
-            rank: "status"
-            opens: "sound"
-            fullscreen: "status"
-            present: d => ({
-                    icon: d.headphones ? "headphones" : "volume2",
-                    text: d.name ?? "",
-                    value: "now playing here"
-                })
-        },
         // The keyboard layout switched: { name }
         PeekSpec {
             kind: "layout"

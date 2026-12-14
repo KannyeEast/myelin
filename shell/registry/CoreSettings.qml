@@ -575,13 +575,12 @@ Singleton {
             label: "Sections"
             doc: "the dock's icons in sections, in order, with a divider between two sections: a list of "
                 + "`{ \"name\": \"...\", \"items\": [...] }`. A name is a label only (never shown); items "
-                + "are view names (`island views` lists them: the core's `launcher`, `clipboard`, "
-                + "`sound`, `notifications`, `power`, `tray`, and the modules' panels), each in one "
-                + "section at most. A state that is off has no icon whatever this "
-                + "says, and a section left without icons drops with its divider. Empty (the default): the "
-                + "registry's groups, find (`launcher`, `clipboard`), listen (`sound`, `media`), "
-                + "system (`notifications`, `power`), a module's panel in its own group at "
-                + "its `order` (connect: `network`, `vpn`, `server`; look: `wallpaper`). An unknown name is left out; an unknown "
+                + "are view names (`island views` lists them, the core's views and the modules' panels), "
+                + "each in one section at most. A state that is off has no icon whatever this says, and a "
+                + "section left without icons drops with its divider. Empty (the default): the "
+                + "registry's groups, each view in its own at its `order`: find (`launcher`, "
+                + "`clipboard`), connect (`network`, `vpn`, `server`), listen (`sound`, `media`), look "
+                + "(`wallpaper`), system (`notifications`, `power`). An unknown name is left out; an unknown "
                 + "key or a name listed twice drops the list to the layers below. The design writes the "
                 + "sections as the `dock` object itself (`\"dock\": { \"find\": [...] }`); here they are a "
                 + "list under `dock.sections`, because a list keeps its order through the settings layers "
@@ -1006,79 +1005,6 @@ Singleton {
             value: true
             label: "Honour a clear"
             doc: "a program clearing the clipboard removes its copy from the history."
-        },
-        Key {
-            id: displayStep
-
-            key: "display.step"
-            value: 5
-            min: 1
-            max: 50
-            integer: true
-            unit: "%"
-            label: "Step"
-            doc: "percent per key press (1 to 50)."
-        },
-        Key {
-            id: displayDdc
-
-            key: "display.ddc"
-            value: true
-            label: "External monitors"
-            doc: "external monitors over DDC/CI (ddcutil)."
-        },
-        Key {
-            key: "brightness.keys"
-            value: "all"
-            oneOf: ["all", "focused"]
-            label: "Keys change"
-            doc: "what the brightness keys change: `\"all\"` displays or the one on the `\"focused\"` "
-                + "output (all when that output has none)."
-        },
-        Key {
-            key: "brightness.curve"
-            value: "exponential"
-            oneOf: ["exponential", "linear"]
-            label: "Curve"
-            doc: "the laptop panel's levels: `\"exponential\"` (like `brightnessctl -e`) or `\"linear\"`; "
-                + "external monitors and the keyboard light are always linear."
-        },
-        Key {
-            key: "brightness.exponent"
-            value: 4
-            min: 1
-            max: 10
-            label: "Exponent"
-            doc: "the exponential curve's exponent (1 to 10; brightnessctl's `-e` is 4)."
-        },
-        Key {
-            key: "brightness.min"
-            value: 1
-            min: 0
-            integer: true
-            label: "Lowest level"
-            doc: "the lowest raw value the panel is set to (a whole number, 0 or more; 0 allows off)."
-        },
-        Renamed {
-            key: "brightness.step"
-            to: displayStep
-        },
-        Renamed {
-            key: "brightness.ddc"
-            to: displayDdc
-        },
-        // 1 to 199 count as 200 (Brightness.qml)
-        Key {
-            key: "brightness.poll"
-            value: 1000
-            min: 0
-            max: 60000
-            integer: true
-            unit: "ms"
-            label: "Read every"
-            doc: "ms between reads of the panel's and the keyboard light's files, for changes their watch "
-                + "misses (0 to 60000; 0: off; below 200 counts as 200)."
-            advanced: true
         },
         Key {
             key: "lock.background"

@@ -42,7 +42,7 @@ decided.
   window's title comes from `ToplevelManager.activeToplevel` (Quickshell.Wayland), which needs no backend.
   Everything else uses Wayland protocols both support (layer-shell, ext-session-lock, ext-idle-notify).
 - **Clean seams.** Each backend is its own component with a small, fixed interface the island uses, e.g.
-  `services/Audio.qml`. Swapping a backend = replacing that one file.
+  `modules/sound/Audio.qml`. Swapping a backend = replacing that one file.
 - **Modules (owner, 2026-12-13).** A feature (its panel, services, settings, bar parts, peeks, IPC and
   tools) is one folder, `shell/modules/<name>/`, whose manifest `Module.qml` (a `ModuleSpec`, typed in
   `shell/registry/`) declares what it brings; adding or deleting the folder adds or removes the feature.
@@ -371,7 +371,7 @@ decided.
   the queue). A critical pushes it aside; with nothing left to stand for it ends.
 - **Which peek, when: one selector.** `island/Peeks.qml` holds the rules; IslandState shows a peek and
   times it, `Notifications` keeps the queue (with Do not disturb, mutes, stack tags, `queueMax`), the peek
-  sources keep theirs, shell.qml feeds the events in. Priority: a key (volume, brightness, keyboard light)
+  sources keep theirs, shell.qml and the modules' `Main.qml` feed the events in. Priority: a key (volume, brightness, keyboard light)
   shows at once over any peek and never waits (dropped when it can't show); then critical, normal, low
   notifications, each in arrival order.
   A higher one pushes the one showing aside: `IslandState.endPeek` measures the time it had left (the whole
@@ -393,7 +393,7 @@ decided.
   or over a peek ranked below it, never over a peek the pointer holds (`IslandState.peekHeld`; shell.qml
   picks again when it turns false); nothing else picks while one waits. Do not disturb doesn't hold it
   back. Its kinds are `PeekSpec`s, the modules' `ModuleSpec.peeks` (`registry/PeekKinds.qml` lists
-  them after its `core` ones: volume, brightness, keyboard, output, layout): `IslandState.levelPeeks`,
+  them after its `core` ones, today only layout): `IslandState.levelPeeks`,
   `widePeeks` and `peekTargets` take the level and wide kinds and `opens` from there, `Peeks` a kind's
   rank and its fullscreen class (`Peeks.level`/`status` too; a level kind without an old
   `island.peek.<kind>` key holds `peek.hold.level`); only the notifications' kinds stay named in
@@ -856,7 +856,8 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 
 ## Brightness
 
-- Built: `services/Brightness.qml`. Displays: one backlight from `/sys/class/backlight` (type firmware
+- Built: `modules/display/Brightness.qml` (the display module; its brightness sliders are in the sound
+  module's view, which `needs` it and reads it only while `display.enable` is on). Displays: one backlight from `/sys/class/backlight` (type firmware
   before platform before raw, max 0 and the ddcci driver's `ddcci*` skipped; its output is the first
   monitor named eDP*, LVDS* or DSI*) and every monitor `ddcutil detect --terse` lists as "Display N"
   (invalid, busy, phantom blocks skipped; output from the DRM connector minus `cardN-`). The keyboard
@@ -882,8 +883,8 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   (brightnessctl raises it to an even power, so "down" near 0 can go up), and doubles instead of
   floats (±1 raw on maxima above ~10000). Only the backlight uses the curve.
 - Rescans: 2 s after `Quickshell.screens` changes, once more 10 s later while a monitor has no
-  display, and when `display.ddc` changes. IPC `brightness` lives in shell.qml, which turns what
-  the service returns into the peek; the service never imports the island.
+  display, and when `display.ddc` changes. IPC `brightness` lives in the module's `Main.qml`,
+  which turns what the service returns into the peek; the service never imports the island.
 
 ## Lock and idle
 
