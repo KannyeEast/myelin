@@ -67,11 +67,14 @@ decided.
   A module's gallery fixtures live in its `gallery/` folder, shipped too but loaded only in the gallery's
   copy (where they replace the module's files of the same name); gen.py and the lint leave them out. The
   flake checks `modules-none` and `modules-probe` boot the package's shell offscreen without any module
-  and with a probe module added, and check its IPC answers and its log. The first modules (2026-12-14):
-  `vpn` and `server`, moved out of the core with their behaviour unchanged.
+  and with a probe module added, and `modules-states*` with a stand-in for a state of `island.states`' first
+  version that is a module now and settings files of that version; each checks the IPC answers and the
+  log. The first modules (2026-12-14): `vpn` and
+  `server`, then `network` (Wi-Fi, Bluetooth, the pairing agent and its peek), moved out of the core with
+  their behaviour unchanged.
 - **Native code only where Quickshell has no API (owner, 2026-12-11): `plugin/`**, C++, public QtDBus/QtQml
   API only, built by the top-level CMake (on Nix apart, `nix/plugin.nix`); the launcher puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
-  user: `Myelin.Bluez`, the Bluetooth pairing agent (`services/Bluez.qml`): BlueZ asks an agent over D-Bus and
+  user: `Myelin.Bluez`, the Bluetooth pairing agent (`modules/network/Bluez.qml`): BlueZ asks an agent over D-Bus and
   waits for its answer; QML and Quickshell can't export such an object, and the agent must sit on the same
   system-bus connection as Quickshell.Bluetooth (BlueZ hands a pairing to the agent of the bus name that
   started it). `Myelin.Logind`, the logind session (`services/Lock.qml`): its Lock and Unlock signals,
@@ -107,7 +110,10 @@ decided.
   rule, old-key link and docs of one key together, joined by `Settings.schema`: a module owns the
   first words it names (`prefixes`) and `bar.<its bar part>.*`, never a core key's or another module's, and gets `<name>.enable` derived (on unless it
   declares the key itself); a module key that breaks this is left out with a warning (the Nix check
-  fails). A list of ids (an `among` rule: views, the views `island.states` turns on, bar parts) leaves out
+  fails). A state of `island.states`' first version that is a module now (the frozen list
+  `CoreSettings.statesV1`) is off too while a file's `island.states` leaves it out, unless a file sets its
+  `<name>.enable` (`Settings.statesOff`: present in a file, not away from its default, wins; it only ever
+  turns a module off). A list of ids (an `among` rule: views, the names `island.states` takes, bar parts) leaves out
   a name none has, one warning per name, and keeps the rest: removing a module never resets a user's
   bar, dock or states, and never fails the Nix check. Its own keys left in a file are unknown keys,
   like a typo (a warning, and the Nix check fails): removing a module means removing its keys too.
@@ -383,8 +389,8 @@ decided.
   a fullscreen window (`PeekSpec.fullscreen`; `"always"`: whatever `peek.fullscreen` says), shows at rest
   or over a peek ranked below it, never over a peek the pointer holds (`IslandState.peekHeld`; shell.qml
   picks again when it turns false); nothing else picks while one waits. Do not disturb doesn't hold it
-  back. Its kinds are `PeekSpec`s in `registry/PeekKinds.qml` (the core's, then the modules'
-  `ModuleSpec.peeks`): `IslandState.widePeeks` and `peekTargets` take the wide kinds and `opens` from
+  back. Its kinds are `PeekSpec`s, the modules' `ModuleSpec.peeks` (`registry/PeekKinds.qml` lists
+  them): `IslandState.widePeeks` and `peekTargets` take the wide kinds and `opens` from
   there (the level and status kinds and the notifications' stay listed in IslandState and Peeks). A wide
   kind's `content` (a `PeekContent`: `title`, `line`, `richLine`, `tabular`, `leadApp`, `present`,
   `takesClicks`, `armKey`, `armDelay`) is loaded by `PeekView` into its right slot (a synchronous Loader
@@ -394,12 +400,12 @@ decided.
   at a notification's action buttons, which sit in the same right slot of a same-size swap, never lands on
   its controls. gen.py checks that a manifest's `content` is `Qt.resolvedUrl("<Name>.qml")` of a file
   beside it.
-- **Pairing peek.** `island/PairingSource.qml` (one in shell.qml; the gallery's shell has none, so its
-  fixture requests peek only by its steps) is the live Bluez request as the source of kind `pairing`
+- **Pairing peek.** The network module's `PairingSource.qml` (one in its `Main.qml`, while the module is
+  on; the gallery's shell has none, so its fixture requests peek only by its steps) is the live Bluez request as the source of kind `pairing`
   (rank prompt, opens network, fullscreen `"always"`): requests (every kind but `PairKinds.entry`
-  passkey/pin; `PairKinds.display` displayPasskey/displayPin only show a code; `island/PairKinds.js`) peek
+  passkey/pin; `PairKinds.display` displayPasskey/displayPin only show a code; `PairKinds.js`) peek
   with the island at rest or over any notification or status peek (a critical one too: it goes back to
-  the queue and comes back after), after a level peek ends. Its content, `island/PairingPeek.qml`, arms on
+  the queue and comes back after), after a level peek ends. Its content, `PairingPeek.qml`, arms on
   the request kind and device after 500 ms (Allow on authorize also trusts the device). Time: 0 (until
   answered), the display kinds `cap` (60 s: nothing to answer, BlueZ never ends them). Always, whatever
   DnD and `peek.fullscreen` say. On `Bluez.onRequestKindChanged`: "" ends the peek; a kind answered on the
@@ -408,7 +414,7 @@ decided.
   dismiss (scroll up, middle or right click, IPC) ends it for that request (`done`, reset by the next
   request change); pushed aside, opened over or clicked (opens network) it comes back once the island is at
   rest while the request is open. It holds the island while any request is open. The buttons
-  (`island/PairAnswers.qml`, also the network view's) call `Bluez.accept/reject/submit`; the agent clears
+  (`PairAnswers.qml`, also the network view's) call `Bluez.accept/reject/submit`; the agent clears
   the request at once, which ends the peek.
 - **Output switched.** `Audio.switched(name, headphones)`: the default sink settled (`settleTime` 500 ms
   without a change) on another node than the one settled before, while that one still exists
@@ -512,7 +518,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 
 ## Network
 
-- Part 1 (built): NetworkManager through Quickshell.Networking (`services/Network.qml`). Wired row when a wired
+- Part 1 (built): NetworkManager through Quickshell.Networking (`modules/network/Network.qml`). Wired row when a wired
   device exists; Wi-Fi on/off, a list scanned only while it is on screen, connect to saved, open and
   WPA/WPA2/WPA3-Personal networks (the key is saved with the new profile; a failed first attempt removes the
   profile it created), disconnect, forget. A saved network whose key changed asks for it again after a failed
@@ -536,11 +542,11 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   autoconnect off (and the secret it got); Forget removes it.
 - No secret agent of its own: a prompt NetworkManager raises later shows up as a failed connect. Only during a
   join is there one, nmcli's, for that one `connection up`. The shell as secret agent can come later.
-- Bluetooth through Quickshell.Bluetooth (`services/Bluez.qml`): on/off, devices, connect, search, pair, cancel
+- Bluetooth through Quickshell.Bluetooth (`modules/network/Bluez.qml`): on/off, devices, connect, search, pair, cancel
   a pairing, forget, and "Visible" (discoverable for 3 minutes, so a phone can find the machine and pair from
   its side).
-- The shell is BlueZ's pairing agent (`plugin/`, setting `bluetooth.agent`, on by default; off leaves pairing
-  to the system's own agent). Capability KeyboardDisplay, registered as the default agent, so it also gets
+- The shell is BlueZ's pairing agent (`plugin/`, setting `bluetooth.agent`, on by default, and only while the
+  network module is on: `Bluez.agentWanted`; off leaves pairing to the system's own agent). Capability KeyboardDisplay, registered as the default agent, so it also gets
   pairings the other device starts and service requests. Covers numeric comparison (phones), passkey shown for
   typing on a keyboard, passkey and legacy PIN entry, incoming pairing and service authorization. With the
   island closed a request to confirm, authorize or show peeks with its answers (see "Pairing peek"); a code

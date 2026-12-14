@@ -6,6 +6,10 @@ import Quickshell.Bluetooth
 
 import Myelin.Bluez
 
+import qs.services
+
+import "PairKinds.js" as PairKinds
+
 // BlueZ through Quickshell.Bluetooth: adapter on/off, visible, devices,
 // connect, disconnect, search, pair, forget. Quickshell has no pairing agent:
 // the shell's own (Myelin.Bluez, plugin/) answers BlueZ's questions (codes to
@@ -34,8 +38,12 @@ Singleton {
     // Discoverable: phones and the like find this machine while it is on
     readonly property bool visible: adapter ? adapter.discoverable : false
 
-    // The agent is registered with BlueZ (false without bluetoothd, or with
-    // the setting off)
+    // The shell is the pairing agent: bluetooth.agent, while the network
+    // module is on (its view and the pairing peek show the prompts; without
+    // them another agent, bluetoothctl or blueman, answers the requests)
+    readonly property bool agentWanted: Settings.isOn("bluetooth.agent") && Settings.moduleOn("network")
+    // The agent is registered with BlueZ (false without bluetoothd, or while
+    // it isn't wanted)
     readonly property bool agentActive: agent.registered
     // The open pairing request, "" for none: "confirm" (does the device show
     // requestCode?), "passkey" / "pin" (type the code, submit()),
@@ -174,14 +182,12 @@ Singleton {
             incomingDevice = d;
     }
 
-    // Registered whenever the setting is on, also before an adapter exists:
-    // it registers again by itself when bluetoothd (re)starts
+    // Registered whenever it is wanted, also before an adapter exists: it
+    // registers again by itself when bluetoothd (re)starts
     PairingAgent {
         id: agent
 
-        // Only with a place to show its prompts (the network view): without
-        // it another agent (bluetoothctl, blueman) answers the requests
-        active: Settings.bluetoothAgent && Settings.islandStates.includes("network")
+        active: root.agentWanted
         onFinished: (path, ok) => {
             const d = root.pairingDevice;
             if (d && d.dbusPath === path && !d.paired) {
@@ -203,7 +209,7 @@ Singleton {
         target: root.requestDevice
 
         function onPairedChanged(): void {
-            if (root.requestDevice.paired && root.requestKind.startsWith("display"))
+            if (root.requestDevice.paired && PairKinds.display.includes(root.requestKind))
                 agent.dismiss();
         }
     }

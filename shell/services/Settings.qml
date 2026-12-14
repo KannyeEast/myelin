@@ -30,19 +30,24 @@ import qs.registry
 // A module owns the first words of its keys (ModuleSpec.prefixes) and
 // bar.<one of its bar parts>.*: no core key and no other module has them.
 // Every module gets <name>.enable (true unless it declares that key
-// itself). A module key that breaks a rule is left out, with a warning at
-// start (`schema.problems`); so is a core key's (none should be).
+// itself; see also statesOff()). A module key that breaks a rule is left
+// out, with a warning at start (`schema.problems`); so is a core key's (none
+// should be).
 Singleton {
     id: root
 
     // What the bar's zones can hold (bar.left, bar.center, bar.right)
     readonly property list<string> barParts: ["workspaces", "clock", "layout", "tray", "battery"]
 
-    // The sets of names an `among` rule takes: every view, the views
-    // island.states turns on, the bar's parts
+    // The modules CoreSettings.statesV1 names (see statesOff())
+    readonly property var statesModules: Array.from(Modules.all).filter(m => CoreSettings.statesV1.includes(m.name))
+
+    // The sets of names an `among` rule takes: every view; the names
+    // island.states takes (the views it turns on and statesModules); the
+    // bar's parts
     readonly property var sets: ({
             views: Views.ids,
-            coreViews: Views.coreIds,
+            states: Views.coreIds.concat(statesModules.map(m => m.name)),
             barParts: Array.from(barParts)
         })
 
@@ -79,7 +84,6 @@ Singleton {
     readonly property var palette: values.palette
     readonly property var fonts: values.fonts
     readonly property var theme: values.theme
-    readonly property bool bluetoothAgent: values.bluetooth.agent
     readonly property var islandStates: values.island.states
     readonly property var hover: values.island.hover
     readonly property int islandCloseDelay: values.island.closeDelay
@@ -576,7 +580,8 @@ Singleton {
             below = "the system settings or the default";
         }
         const ignored = [];
-        values = replaceOld(mergeLayer(v, file, path, below), ignored);
+        const layers = systemPaths.map(p => systemFiles[p] ?? {}).concat([file]);
+        values = statesOff(replaceOld(mergeLayer(v, file, path, below), ignored), layers);
         if (values.dock.sections.length > 0 && values.dock.items.length > 0)
             console.warn("settings: dock.items is ignored while dock.sections is set (dock.items is the old form of the dock)");
         if (values.theme.source === "palette" && values.theme.mode !== "auto")
@@ -616,6 +621,30 @@ Singleton {
             }
             const words = o.replacedBy.split(".");
             valueIn(v, words.slice(0, -1).join("."))[words[words.length - 1]] = r.value;
+        }
+        return v;
+    }
+
+    // `v` (merged settings, changed in place) with island.states' rule for
+    // statesModules applied (the island.states Key's doc in CoreSettings):
+    // <module>.enable false where it turns one off. `layers`: the files'
+    // settings objects; a file holds a key when it holds a value the key
+    // takes (one refused with a warning counts as unset).
+    function statesOff(v: var, layers: var): var {
+        const holds = key => layers.some(l => {
+            const x = key.split(".").reduce((o, w) => kind(o) === "object" ? o[w] : undefined, l);
+            return x !== undefined && !review(key.split(".").reduceRight((o, w) => ({
+                            [w]: o
+                        }), x)).some(p => p.key === key && p.text !== undefined);
+        });
+        if (!holds("island.states"))
+            return v;
+        for (const m of statesModules) {
+            const key = m.enableKey;
+            if (v.island.states.includes(m.name) || kind(valueIn(v, key)) !== "boolean" || holds(key))
+                continue;
+            const words = key.split(".");
+            valueIn(v, words.slice(0, -1).join("."))[words[words.length - 1]] = false;
         }
         return v;
     }

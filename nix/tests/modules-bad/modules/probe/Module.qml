@@ -15,8 +15,8 @@ ModuleSpec {
         },
         // A core view's id, and a view that doesn't exist
         PanelSpec {
-            name: "network"
-            view: Qt.resolvedUrl("NetView.qml")
+            name: "sound"
+            view: Qt.resolvedUrl("SoundsView.qml")
         },
         // A view in another form, and a name another module's panel has
         PanelSpec {
@@ -46,7 +46,7 @@ ModuleSpec {
         // Content that is no file beside the manifest
         PeekSpec {
             kind: "pathy"
-            content: Qt.resolvedUrl("../island/PairingPeek.qml")
+            content: Qt.resolvedUrl("../island/PeekContent.qml")
         }
     ]
     name: "other"

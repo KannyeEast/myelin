@@ -28,7 +28,7 @@ QtObject {
     property var pattern
     property string hint
     // An array of names from a set Settings knows (Settings.sets: "views",
-    // "coreViews", "barParts"); a name outside it is left out with a warning
+    // "states", "barParts"); a name outside it is left out with a warning
     property string among
     // With among: the field of each item (an object) that holds the names
     property string field

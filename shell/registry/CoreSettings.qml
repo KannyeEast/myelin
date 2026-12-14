@@ -15,6 +15,11 @@ import Quickshell
 Singleton {
     id: root
 
+    // The states island.states named in version 1 of the settings, frozen
+    // (what it means for a module among them: the island.states Key's doc;
+    // Settings.statesOff applies it)
+    readonly property list<string> statesV1: ["launcher", "clipboard", "network", "sound", "media", "wallpaper", "notifications", "power"]
+
     readonly property list<Key> keys: [
         Key {
             key: "outputs.main"
@@ -174,28 +179,23 @@ Singleton {
                 + "case at the text size, or `\"caps\"`, small, upper case and letter-spaced in the muted "
                 + "text colour."
         },
-        Key {
-            key: "bluetooth.agent"
-            value: true
-            label: "Pairing agent"
-            doc: "the shell is BlueZ's pairing agent (codes, devices pairing from their side, service "
-                + "requests). `false` for a system that runs its own agent (e.g. blueman); without any "
-                + "agent only devices that need no code pair. Also off while `network` is left out of "
-                + "`island.states` (the prompts live in the network view). See Bluetooth pairing."
-        },
-        // The views shell/registry/Views.qml turns on with this setting
+        // The views shell/registry/Views.qml turns on with this setting (and
+        // the modules of statesV1, see there)
         Key {
             key: "island.states"
             value: Views.coreIds
-            among: "coreViews"
+            among: "states"
             label: "States"
             doc: "the states that can open (by keybind, IPC, the dock, a peek click); one left out has no "
                 + "dock icon and a request to open it gets a warning. Names (the views "
                 + "`shell/registry/Views.qml` turns on with this setting): `launcher`, `clipboard`, "
-                + "`network`, `sound`, `media`, `wallpaper`, `notifications`, `power`; an unknown name is "
-                + "left out. A state turned off while open closes. A click on a peek whose state is off "
-                + "opens the peek's own state (sound for volume, brightness and the output, notifications "
-                + "for a notification, network for a pairing request), or nothing when that one is off too."
+                + "`sound`, `media`, `wallpaper`, `notifications`, `power`; an unknown name is left out. A "
+                + "state turned off while open closes. A click on a peek whose state is off opens the "
+                + "peek's own state (sound for volume, brightness and the output, notifications for a "
+                + "notification, network for a pairing request), or nothing when that one is off too. A "
+                + "state of earlier versions that is a module now (`network`) has its module's "
+                + "`<module>.enable`; a list here that leaves it out (a file of an earlier version) still "
+                + "turns it off, unless a settings file sets that key."
         },
         Key {
             key: "island.hover.open"
@@ -577,12 +577,12 @@ Singleton {
             doc: "the dock's icons in sections, in order, with a divider between two sections: a list of "
                 + "`{ \"name\": \"...\", \"items\": [...] }`. A name is a label only (never shown); items "
                 + "are view names (`island views` lists them: the core's `launcher`, `clipboard`, "
-                + "`network`, `sound`, `media`, `wallpaper`, `notifications`, `power`, `tray`, and the "
-                + "modules' panels), each in one section at most. A state that is off has no icon whatever "
-                + "this says, and a section left without icons drops with its divider. Empty (the "
-                + "default): the registry's groups, find (`launcher`, `clipboard`), connect (`network`), "
-                + "listen (`sound`, `media`), look (`wallpaper`), system (`notifications`, `power`), a "
-                + "module's panel in its own group at its `order`. An unknown name is left out; an unknown "
+                + "`sound`, `media`, `wallpaper`, `notifications`, `power`, `tray`, and the modules' "
+                + "panels), each in one section at most. A state that is off has no icon whatever this "
+                + "says, and a section left without icons drops with its divider. Empty (the default): the "
+                + "registry's groups, find (`launcher`, `clipboard`), listen (`sound`, `media`), look "
+                + "(`wallpaper`), system (`notifications`, `power`), a module's panel in its own group at "
+                + "its `order` (connect: `network`, `vpn`, `server`). An unknown name is left out; an unknown "
                 + "key or a name listed twice drops the list to the layers below. The design writes the "
                 + "sections as the `dock` object itself (`\"dock\": { \"find\": [...] }`); here they are a "
                 + "list under `dock.sections`, because a list keeps its order through the settings layers "

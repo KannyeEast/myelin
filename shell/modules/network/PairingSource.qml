@@ -1,19 +1,19 @@
 import QtQuick
 
+import qs.island
 import qs.registry
-import qs.services
 
 import "PairKinds.js" as PairKinds
 
-// The open Bluetooth pairing request (Bluez) as a peek source (shell.qml
-// makes one). A request that can be answered with a click peeks
-// (PairingPeek) until it is answered, a code shown for typing at most `cap`
-// ms; a code to type here, or any request while the bar or a panel is open,
-// opens the network view instead.
+// The open Bluetooth pairing request (Bluez) as a peek source (Main.qml
+// makes one while the module is on). A request that can be answered with a
+// click peeks (PairingPeek) until it is answered, a code shown for typing at
+// most `cap` ms; a code to type here, or any request while the bar or a
+// panel is open, opens the network view instead.
 PeekSource {
     id: root
 
-    // The pairing peek's kind (registry/PeekKinds.qml)
+    // The pairing peek's kind (Module.qml)
     readonly property PeekSpec spec: PeekKinds.byKind("pairing")
     // ms the peek of a code shown for typing stays at most: nothing to answer
     // there, and BlueZ never ends such a request by itself

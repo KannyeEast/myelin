@@ -8,7 +8,6 @@ import qs.controls
 import qs.island
 import qs.lib
 import qs.patterns
-import qs.services
 import qs.theme
 import qs.widgets
 

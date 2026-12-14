@@ -1,8 +1,8 @@
 import QtQuick
 
-// A kind of peek a module brings (the compact view of one event), or the
-// core (PeekKinds.core). Level and status peeks are drawn from their data; a
-// wide peek loads `content`.
+// A kind of peek a module brings (the compact view of one event; PeekKinds
+// lists them). Level and status peeks are drawn from their data; a wide peek
+// loads `content`.
 QtObject {
     // Its name (Peeks.level(kind, ...), Peeks.status(kind, ...))
     required property string kind

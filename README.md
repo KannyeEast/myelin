@@ -158,11 +158,13 @@ IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what i
 `open <state>`, `close`, `mode` (the current state), `views` (one line per view, also those
 switched off: its name, title, group and `on` or `off`, separated by tabs; the names `open`,
 `dock.sections` and `dock.items` take; `island.states` takes the core's, not a module's panel,
-which its module's `<module>.enable` switches), `dismissPeek` (ends the peek showing; a
+which its module's `<module>.enable` switches; see `island.states` for files of earlier versions),
+`dismissPeek` (ends the peek showing; a
 notification stays in the history, see Peeks).
 `myelin ipc call settings reload` re-reads every settings file.
 `myelin ipc call bluetooth <fn>` answers an open Bluetooth pairing request: `accept`, `reject`,
-`submit <code>` (a passkey or PIN).
+`submit <code>` (a passkey or PIN). The target exists only while the network module is on
+(`network.enable`).
 `myelin ipc call media <fn>` controls the media view's current player: `toggle`, `next`,
 `previous`.
 `myelin ipc call brightness <fn>`: `up`, `down`, `set <percent>`, `kbdUp`, `kbdDown`, `get`; see
@@ -180,9 +182,9 @@ its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not distu
 else the newest in the history.
 
 States for `open`: `bar` and the views listed in `shell/registry/Views.qml` and the modules'
-panels (`island views` prints them): `launcher`, `clipboard`, `network`, `sound`, `media`,
-`wallpaper`, `notifications`, `power`, `tray` (the tray items the bar has no room for; always on),
-and the modules' panels; `rest` closes. `mode` may also answer `peek`: the compact
+panels (`island views` prints them): `launcher`, `clipboard`, `sound`, `media`, `wallpaper`,
+`notifications`, `power`, `tray` (the tray items the bar has no room for; always on), and the
+modules' panels (`network`, ...); `rest` closes. `mode` may also answer `peek`: the compact
 view of one event (a volume or brightness key, a status change, a notification, a Bluetooth
 pairing request) that closes on its own (a notification without a timeout stays until clicked or
 dismissed, a pairing request until answered); `open peek` is refused. A state that is off
@@ -249,7 +251,7 @@ focus where it went. Off with `island.restoreFocus: false` (the focus stays on t
 A fullscreen window (a video, a game) on the island's monitor hides the rest notch: nothing to see,
 hovering the top edge opens nothing. Peeks over it follow `peek.fullscreen` (see Peeks; a
 Bluetooth pairing request always peeks), and a keybind or a pairing request that needs a code
-typed (when the network view is on) opens the island as usual; once closed it is hidden again. A side monitor's notch hides the same way.
+typed (when the network module is on) opens the island as usual; once closed it is hidden again. A side monitor's notch hides the same way.
 On niri this follows the window that last had the focus on that monitor: a floating window focused
 over the fullscreen one shows the notch, and windowed fullscreen (`toggle-windowed-fullscreen`)
 counts as fullscreen. Off with `island.fullscreen.hide: false`.
@@ -395,7 +397,7 @@ Bluetooth pairing request. One peek shows at a time (`island/Peeks.qml` holds th
 
 ### Bluetooth pairing
 
-With the network view on (`island.states`) and `bluetooth.agent`, the shell answers BlueZ's
+With the network module on (`network.enable`) and `bluetooth.agent`, the shell answers BlueZ's
 pairing requests. With the island closed (at rest or showing a peek) a request peeks, answered
 right there:
 
@@ -948,8 +950,9 @@ Each module brings its own keys (its manifest's `settings`: every key with its d
 it takes and its description, in one place), under the first words its manifest names
 (`ModuleSpec.prefixes`, its name by default) and `bar.<its bar part>.*`; no core key and no other
 module has those. Every module has `<name>.enable`, on unless the module declares that key itself
-with another default. A module key that breaks these rules is left out, with a warning at start
-(from Nix, the build fails).
+with another default (a state of earlier versions that is a module now: see `island.states`). A
+module key that breaks these rules is left out, with a warning at start (from Nix, the build
+fails).
 
 Old keys of earlier versions are still read while they are set (away from their default): the
 value they stand for wins over the key that replaced them, with a warning in the log. They are
@@ -988,11 +991,8 @@ The defaults:
     "ui": "Adwaita Sans", "uiSize": 11, "mono": "Adwaita Mono", "monoSize": 11, "size": 12
   },
   "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
-  "bluetooth": { "agent": true },
   "island": {
-    "states": [
-      "launcher", "clipboard", "network", "sound", "media", "wallpaper", "notifications", "power"
-    ],
+    "states": ["launcher", "clipboard", "sound", "media", "wallpaper", "notifications", "power"],
     "hover": { "open": true, "openDelay": 120, "closeDelay": 350 }, "closeDelay": 3000,
     "restoreFocus": true, "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
     "scale": 1.15, "motion": "full", "speed": 1, "fullscreen": { "hide": true }
@@ -1052,7 +1052,8 @@ The defaults:
     "lock": 900, "monitorsOff": 1200, "dim": 0, "dimOpacity": 0.6, "suspend": 0,
     "inhibitWhenPlaying": false
   },
-  "server": { "enable": false }, "vpn": { "enable": false }
+  "network": { "enable": true }, "bluetooth": { "agent": true }, "server": { "enable": false },
+  "vpn": { "enable": false }
 }
 ```
 <!-- keys: end -->
@@ -1149,25 +1150,18 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   colour.
 <!-- keys: end -->
 
-#### bluetooth
-
-<!-- keys: bluetooth -->
-- `bluetooth.agent`: the shell is BlueZ's pairing agent (codes, devices pairing from their side,
-  service requests). `false` for a system that runs its own agent (e.g. blueman); without any agent
-  only devices that need no code pair. Also off while `network` is left out of `island.states` (the
-  prompts live in the network view). See Bluetooth pairing.
-<!-- keys: end -->
-
 #### island
 
 <!-- keys: island -->
 - `island.states`: the states that can open (by keybind, IPC, the dock, a peek click); one left out
   has no dock icon and a request to open it gets a warning. Names (the views
-  `shell/registry/Views.qml` turns on with this setting): `launcher`, `clipboard`, `network`,
-  `sound`, `media`, `wallpaper`, `notifications`, `power`; an unknown name is left out. A state
-  turned off while open closes. A click on a peek whose state is off opens the peek's own state
-  (sound for volume, brightness and the output, notifications for a notification, network for a
-  pairing request), or nothing when that one is off too.
+  `shell/registry/Views.qml` turns on with this setting): `launcher`, `clipboard`, `sound`, `media`,
+  `wallpaper`, `notifications`, `power`; an unknown name is left out. A state turned off while open
+  closes. A click on a peek whose state is off opens the peek's own state (sound for volume,
+  brightness and the output, notifications for a notification, network for a pairing request), or
+  nothing when that one is off too. A state of earlier versions that is a module now (`network`) has
+  its module's `<module>.enable`; a list here that leaves it out (a file of an earlier version)
+  still turns it off, unless a settings file sets that key.
 - `island.hover.open`: the pointer at the top edge opens the bar; `false`: it can't (keybinds, IPC
   and peeks only).
 - `island.hover.openDelay`: ms the pointer rests on the notch before the bar opens (a whole number,
@@ -1294,14 +1288,14 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 <!-- keys: dock -->
 - `dock.sections`: the dock's icons in sections, in order, with a divider between two sections: a
   list of `{ "name": "...", "items": [...] }`. A name is a label only (never shown); items are view
-  names (`island views` lists them: the core's `launcher`, `clipboard`, `network`, `sound`, `media`,
+  names (`island views` lists them: the core's `launcher`, `clipboard`, `sound`, `media`,
   `wallpaper`, `notifications`, `power`, `tray`, and the modules' panels), each in one section at
   most. A state that is off has no icon whatever this says, and a section left without icons drops
   with its divider. Empty (the default): the registry's groups, find (`launcher`, `clipboard`),
-  connect (`network`), listen (`sound`, `media`), look (`wallpaper`), system (`notifications`,
-  `power`), a module's panel in its own group at its `order`. An unknown name is left out; an
-  unknown key or a name listed twice drops the list to the layers below. The design writes the
-  sections as the `dock` object itself (`"dock": { "find": [...] }`); here they are a list under
+  listen (`sound`, `media`), look (`wallpaper`), system (`notifications`, `power`), a module's panel
+  in its own group at its `order` (connect: `network`, `vpn`, `server`). An unknown name is left
+  out; an unknown key or a name listed twice drops the list to the layers below. The design writes
+  the sections as the `dock` object itself (`"dock": { "find": [...] }`); here they are a list under
   `dock.sections`, because a list keeps its order through the settings layers and Nix, and `dock`
   keeps room for other keys.
   ```json
@@ -1505,6 +1499,14 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 The modules' keys, by module:
 
 <!-- keys: modules -->
+#### network
+
+- `network.enable`: the network module; `false` turns it off.
+- `bluetooth.agent`: the shell is BlueZ's pairing agent (codes, devices pairing from their side,
+  service requests). `false` for a system that runs its own agent (e.g. blueman); without any agent
+  only devices that need no code pair. Also off while the network module is off (the prompts live in
+  the network view and the pairing peek). See Bluetooth pairing.
+
 #### server
 
 - `server.enable`: the Server state and its dock icon. Off by default: it shows sample data until
@@ -1647,13 +1649,10 @@ check `icons-current` fails while the committed files differ from a fresh genera
 
 - `shell/shell.qml`: the lock screen (its first child), picks the main monitor, a wallpaper window
   and an idle dim per monitor, IPC handler, feeds events (keys, status changes, the notification
-  queue) to `Peeks`, the pairing peek's source
+  queue) to `Peeks`, the modules' runtimes (`generated/Mains.qml`)
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, the peek showing), `Peeks`
   (which event peeks and when: priorities, the fullscreen and while-open rules), `PeekSource`
-  (a source of peeks waiting for their turn) and `PeekContent` (a wide peek kind's content),
-  `PairingSource`, `PairingPeek`, `PairKinds.js` and `PairAnswers` (the Bluetooth pairing request
-  as a peek source, its peek's content, its kinds, and its buttons, shared by the network view and
-  the pairing peek), `Island`
+  (a source of peeks waiting for their turn) and `PeekContent` (a wide peek kind's content), `Island`
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing island, Escape),
   `IslandShape` (its outline: edge sheet or floating bar, the dock's lip, the panel's frame
   and tab, the separator, the shadow), `Dock` and `DockItem` (the icons under the bar), `Caption`
@@ -1663,13 +1662,17 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `SideStrip` is the passive notch on the other monitors
 - `shell/registry/`: `Views`, the list of the island's views, the core's and the modules' panels
   (ids, titles, dock icons, groups, order, the setting that turns each on) that IslandState, the
-  dock, the IPC and the settings rules read; `PeekKinds`, the peek kinds declared as a `PeekSpec`
-  (the core's and the modules');
+  dock, the IPC and the settings rules read; `PeekKinds`, the peek kinds the modules declare as a
+  `PeekSpec`;
   `CoreSettings`, the core's settings keys (each a `Key`: default, rule, description, old-key
   link); the types a module's manifest is made of (`ModuleSpec`, `Key`, `Renamed`, `PanelSpec`,
   `BarPartSpec`, `PeekSpec`)
 - `shell/modules/<name>/`: a module, one feature in one folder, with its manifest `Module.qml`
-  and its gallery fixtures in `gallery/`;
+  and its gallery fixtures in `gallery/`: `network` (`Network`, NetworkManager; `Bluez`, Bluetooth,
+  named so because `Bluetooth` is Quickshell's singleton; `NetworkView`; `PairingSource`,
+  `PairingPeek`, `PairKinds.js` and `PairAnswers`: the Bluetooth pairing request as a peek source,
+  its peek's content, its kinds, and its buttons, shared by the network view and the pairing peek),
+  `vpn` and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, and `Mains.qml`, every module's `Main.qml`
   (all three by `nix/modules/gen.py`, which also checks the modules' rules; its allowlist
@@ -1695,7 +1698,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `HyprlandIpc`; `Xkb` gives a keyboard layout's short name (from `xkb-layouts.json`, which the
   build writes from xkeyboard-config with `nix/xkb-layouts.py`; run from the repo, the first two
   letters); `Spectrum` runs cava (with `cava.conf`) for the synth;
-  `Bluez` is Bluetooth (the name `Bluetooth` is Quickshell's singleton); `Apps` is the launcher's
+  `Apps` is the launcher's
   search and ranking (with `Match.js`, the matching, and `AppUsage`, the frecency and command history files), `Launch` starts apps and commands in
   their own scope (and watches the launcher's for a failed start), `Calculator` (with `Calc.js`) the launcher's calculator; `Notifications` is the
   notification server (queue, Do not disturb, mutes, history), with `NotificationEntry` (one
@@ -1718,12 +1721,14 @@ check `icons-current` fails while the committed files differ from a fresh genera
 - `nix/icons.nix`, `nix/icons/`: `nix run .#update-icons` (the Lucide version, `names.txt`, `gen.py`)
 - `plugin/`: the native QML modules (C++), built by the top-level CMake (on Nix apart, by
   `nix/plugin.nix`): `Myelin.Bluez`, the Bluetooth pairing agent, used only by
-  `shell/services/Bluez.qml`; `Myelin.Logind`, the logind session (lock and unlock requests, sleep,
+  `shell/modules/network/Bluez.qml`; `Myelin.Logind`, the logind session (lock and unlock requests, sleep,
   LockedHint), used only by `shell/services/Lock.qml`
 - `nix/locktest.nix`, `nix/locktest/`: `nix run .#locktest`
 - `nix/boot-check.nix`, `nix/boot-check/`: the flake checks `modules-none` and `modules-probe` boot
   the package's shell offscreen, without any module and with `nix/tests/modules-probe/` added, and
-  check its IPC answers and its log
+  `modules-states*` with a stand-in for a state of the first version that is a module now
+  (`nix/tests/modules-states/`) and settings files of that version, and check its IPC answers and
+  its log
 - `nix/gallery.nix`, `nix/gallery/`: `nix run .#gallery` (gallery shell, fixture services,
   world and scenarios, coverage table, image generator, `patch.py` with every edit the gallery
   makes to the shell's files, `finish.py` for the crop, index and zip)
@@ -1758,10 +1763,10 @@ state is the view's `dockLive`; a view whose icon should go for a while sets `do
 
 Adding a peek that waits for its turn (a request open until it is answered): a `PeekSpec` (`kind`,
 `shape: "wide"`, `rank`, `opens`, `fullscreen`, `content: Qt.resolvedUrl("XPeek.qml")`, a file
-beside the manifest that extends `PeekContent`) in a module's manifest (the core's are in
-`shell/registry/PeekKinds.qml`), and a `PeekSource` subtype for its kinds (`bestRank`, `next()`,
+beside the manifest that extends `PeekContent`) in a module's manifest, and a `PeekSource` subtype for its kinds (`bestRank`, `next()`,
 `holdsIsland`, `onEnded`) where it should live, in the module's `Main.qml`: it registers itself
-with `Peeks` while it exists. `island/PairingSource.qml` and `island/PairingPeek.qml` are one.
+with `Peeks` while it exists. The network module's `PairingSource.qml` and `PairingPeek.qml` are
+one.
 
 ## License
 

@@ -1,6 +1,7 @@
 // A module laid into the core alone (the package without its modules) for the
-// flake check modules-probe: a panel (in the group connect, after the network
-// view), a key and a runtime Scope with an IPC target (Main.qml).
+// flake check modules-probe: a panel (in the group connect, which the core
+// alone leaves empty: between its find and listen views), a key and a
+// runtime Scope with an IPC target (Main.qml).
 import QtQuick
 
 import qs.registry

@@ -7,6 +7,7 @@ import QtQuick
 import Quickshell
 
 import qs.registry
+import qs.modules.network as M_network
 import qs.modules.server as M_server
 import qs.modules.vpn as M_vpn
 
@@ -14,6 +15,7 @@ import qs.modules.vpn as M_vpn
 // dock, the bar and the peeks have their own)
 Singleton {
     readonly property list<ModuleSpec> all: [
+        M_network.Module {},
         M_server.Module {},
         M_vpn.Module {}
     ]

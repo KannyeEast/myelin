@@ -54,7 +54,6 @@
       coreViews = builtins.concatStringsSep "\n" [
         "launcher|Launcher|find|on"
         "clipboard|Clipboard|find|on"
-        "network|Network|connect|on"
         "sound|Sound|listen|on"
         "media|Media|listen|on"
         "wallpaper|Wallpaper|look|on"
@@ -62,8 +61,34 @@
         "power|Power|system|on"
         "tray|Tray||on"
       ];
+      # The core alone with a stand-in for a state of island.states' first
+      # version that is a module now (nix/tests/modules-states: `network`)
+      # and the probe of modules-probe (never a state, on by default)
+      statesShell =
+        pkgs:
+        withModules (withModules (coreOnly pkgs) ./nix/tests/modules-probe) ./nix/tests/modules-states;
+      # What statesShell answers to `island views`, network on or off
+      statesViews =
+        network:
+        builtins.replaceStrings
+          [ "clipboard|Clipboard|find|on\n" ]
+          [
+            "clipboard|Clipboard|find|on\nnetwork|Network|connect|${network}\nprobe|Probe|connect|on\n"
+          ]
+          coreViews;
+      # A settings file of the first version: island.states without network
+      statesV1Settings = {
+        island.states = [
+          "launcher"
+          "clipboard"
+          "sound"
+          "media"
+          "wallpaper"
+          "notifications"
+          "power"
+        ];
+      };
       coreTargets = [
-        "bluetooth"
         "brightness"
         "idle"
         "island"
@@ -265,14 +290,14 @@
             "modules: lib/Leak.qml: imports qs.services; lib/ imports only QtQuick, QtQml, Quickshell and their submodules"
             ''modules: lib/Leak.qml: imports "../theme"; lib/ imports only QtQuick, QtQml, Quickshell and their submodules''
             ''modules: modules/probe/Module.qml: panel probe has no view: Qt.resolvedUrl("<Name>.qml")''
-            "modules: modules/probe/Module.qml: panel network: network is a core view's id or a mode (registry/Views.qml)"
-            "modules: modules/probe/Module.qml: panel network: its view NetView.qml doesn't exist"
+            "modules: modules/probe/Module.qml: panel sound: sound is a core view's id or a mode (registry/Views.qml)"
+            "modules: modules/probe/Module.qml: panel sound: its view SoundsView.qml doesn't exist"
             ''modules: modules/probe/Module.qml: panel shared: its view is no Qt.resolvedUrl("<Name>.qml") of a string literal''
             ''modules: modules/probe/Module.qml: panel pathy: its view "../x.qml" is no <Name>.qml beside the manifest (a type name)''
             ''modules: modules/probe/Module.qml: a panel has no name: "<id>" (a string literal)''
             "modules: modules/probe/Module.qml: peek ghost: its content GhostPeek.qml doesn't exist"
             ''modules: modules/probe/Module.qml: peek (no kind): its content is no Qt.resolvedUrl("<Name>.qml") of a string literal''
-            ''modules: modules/probe/Module.qml: peek pathy: its content "../island/PairingPeek.qml" is no <Name>.qml beside the manifest (a type name)''
+            ''modules: modules/probe/Module.qml: peek pathy: its content "../island/PeekContent.qml" is no <Name>.qml beside the manifest (a type name)''
             "modules: modules: panel shared is in more than one module: probe, probe3"
             "modules: modules/probe3/Module.qml: panel bar: bar is a core view's id or a mode (registry/Views.qml)"
             "modules: modules/probe3/Module.qml: panel twice is declared more than once"
@@ -378,9 +403,9 @@
                   ];
                   answer =
                     builtins.replaceStrings
-                      [ "network|Network|connect|on\n" ]
+                      [ "clipboard|Clipboard|find|on\n" ]
                       [
-                        "network|Network|connect|on\nprobe|Probe|connect|on\n"
+                        "clipboard|Clipboard|find|on\nprobe|Probe|connect|on\n"
                       ]
                       coreViews;
                 }
@@ -394,6 +419,63 @@
               ];
               targets = coreTargets ++ [ "probe" ];
             };
+        # statesShell with a settings file of the first version: its
+        # island.states leaves out network (a state then, a module now), so
+        # network is off (its view, its IPC target), while a module that was
+        # never a state (probe) stays on; no warning
+        modules-states = bootCheck pkgs "myelin-modules-states" (statesShell pkgs) {
+          settings = statesV1Settings;
+          calls = [
+            {
+              call = [
+                "island"
+                "views"
+              ];
+              answer = statesViews "off";
+            }
+          ];
+          targets = coreTargets ++ [ "probe" ];
+        };
+        # ... and with network.enable set too (to its default), that key wins:
+        # network is on
+        modules-states-enable = bootCheck pkgs "myelin-modules-states-enable" (statesShell pkgs) {
+          settings = statesV1Settings // {
+            network.enable = true;
+          };
+          calls = [
+            {
+              call = [
+                "island"
+                "views"
+              ];
+              answer = statesViews "on";
+            }
+          ];
+          targets = coreTargets ++ [
+            "network"
+            "probe"
+          ];
+        };
+        # ... and one whose island.states names network: it stays on, and
+        # the name is no unknown one (no warning)
+        modules-states-listed = bootCheck pkgs "myelin-modules-states-listed" (statesShell pkgs) {
+          settings = statesV1Settings // {
+            island.states = statesV1Settings.island.states ++ [ "network" ];
+          };
+          calls = [
+            {
+              call = [
+                "island"
+                "views"
+              ];
+              answer = statesViews "on";
+            }
+          ];
+          targets = coreTargets ++ [
+            "network"
+            "probe"
+          ];
+        };
         # The committed shell/generated/Deps.qml and README's Dependencies
         # section are what packaging/deps.py writes from packaging/deps.json
         deps-current = pkgs.runCommand "myelin-deps-current" { nativeBuildInputs = [ pkgs.python3 ]; } ''
@@ -674,7 +756,7 @@
             "module probe: key probe.count: its default should be at least 1, not 0"
             "module probe: key probe.size is declared twice (or holds other keys)"
             "module probe: key probe.size.inner is inside key probe.size"
-            ''module probe: key probe.list: among "colours" is no set (views, coreViews, barParts)''
+            ''module probe: key probe.list: among "colours" is no set (views, states, barParts)''
             ''module probe: key probe.views: its default names "ghost", not in its set''
             "module probe: key probe.table: a default is a value or a list, not an object"
             "module probe: key probe.nothing has no default (value)"
@@ -697,7 +779,7 @@
               {
                 name = "connect";
                 items = [
-                  "network"
+                  "power"
                   "probe"
                 ];
               }
@@ -705,7 +787,7 @@
           };
           expectedBuilderLogEntries = [
             "programs.myelin.settings names what this myelin doesn't have (left out):"
-            ''unknown name "probe" in dock.sections, left out (known: launcher, clipboard, network, sound, media, wallpaper, notifications, power, tray)''
+            ''unknown name "probe" in dock.sections, left out (known: launcher, clipboard, sound, media, wallpaper, notifications, power, tray)''
             "programs.myelin.settings has problems:"
             "unknown key probe"
           ];

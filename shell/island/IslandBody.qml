@@ -278,11 +278,6 @@ FocusScope {
                 viewId: "sound"
                 active: root.panel === sound
             }
-            NetworkView {
-                id: network
-                viewId: "network"
-                active: root.panel === network
-            }
             NotificationsView {
                 id: notifications
                 viewId: "notifications"

@@ -48,14 +48,6 @@ Singleton {
             enable: "island.states"
         },
         {
-            id: "network",
-            title: "Network",
-            icon: "wifi",
-            group: "connect",
-            order: 10,
-            enable: "island.states"
-        },
-        {
             id: "sound",
             title: "Sound",
             icon: "volume2",

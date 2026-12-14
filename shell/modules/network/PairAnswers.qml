@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 
 import qs.controls
-import qs.services
 import qs.theme
 
 import "PairKinds.js" as PairKinds

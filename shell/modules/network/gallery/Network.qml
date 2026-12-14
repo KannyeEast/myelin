@@ -3,10 +3,12 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Gallery fixture for services/Network.qml: the world's Wi-Fi, wired and
-// join state as plain objects; the logic the view reads (state texts,
-// password and join rules) is the real one's, with the security as a word.
-// Nothing connects.
+import qs.services
+
+// Gallery fixture for modules/network/Network.qml: the world's Wi-Fi, wired
+// and join state (Fixture, in qs.services) as plain objects; the logic the
+// view reads (state texts, password and join rules) is the real one's, with
+// the security as a word. Nothing connects.
 //
 // world.network: { wifi (a Wi-Fi device), enabled, hardware, wired: null |
 // { link, connected }, online, limited, nmcli, failed (name of the last

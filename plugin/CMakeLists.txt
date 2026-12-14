@@ -2,8 +2,8 @@ cmake_minimum_required(VERSION 3.21)
 project(myelin-plugin LANGUAGES CXX)
 
 # The shell's native QML modules, for what QML and Quickshell can't do:
-# - Myelin.Bluez: the BlueZ pairing agent (shell/services/Bluez.qml is its
-#   only user)
+# - Myelin.Bluez: the BlueZ pairing agent (the network module's
+#   shell/modules/network/Bluez.qml is its only user)
 # - Myelin.Logind: the logind session's lock and unlock requests, sleep and
 #   LockedHint (shell/services/Lock.qml is its only user)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core DBus Qml)

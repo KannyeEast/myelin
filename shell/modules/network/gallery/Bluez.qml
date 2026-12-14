@@ -3,8 +3,11 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Gallery fixture for services/Bluez.qml: the world's adapter, devices and
-// pairing request as plain objects (no BlueZ, no agent); nothing pairs.
+import qs.services
+
+// Gallery fixture for modules/network/Bluez.qml: the world's adapter,
+// devices and pairing request (Fixture, in qs.services) as plain objects (no
+// BlueZ, no agent); nothing pairs.
 //
 // world.bluetooth: { available, enabled, blocked, searching, visible,
 // devices: [{ name, connected, paired, battery (0..1, absent: none), state

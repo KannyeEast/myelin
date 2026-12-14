@@ -3,8 +3,17 @@
 // python3 nix/modules/gen.py shell).
 import Quickshell
 
+import qs.services
+import qs.modules.network as M_network
+
 // Every module's runtime Scope (its Main.qml: IPC handlers, Connections,
 // its own windows), created while <module>.enable is true and destroyed
 // when it turns false. Not a singleton: Settings imports this folder, and
 // Qt compiles every singleton of a folder it imports.
-Scope {}
+Scope {
+    LazyLoader {
+        active: Settings.moduleOn("network")
+
+        M_network.Main {}
+    }
+}

@@ -1,13 +1,13 @@
-# A boot of a build of the package, as the flake checks modules-none and
-# modules-probe run it: the package's quickshell (its launcher, with the
-# tools on PATH and the native QML modules) starts the installed shell
-# offscreen with the software renderer, its PanelWindows made
-# FloatingWindows (nix/boot-check/offscreen.py), no settings file, no D-Bus
-# and no Wayland. Once the config is loaded and the IPC answers, each IPC
-# call must give its fixed answer; then the shell is stopped. Fails on a
-# log line with TypeError, ReferenceError, "island: " (a registry or view
-# problem), "settings: " (a settings problem) or "will not be used" (an IPC
-# target declared twice). Runs in the build sandbox.
+# A boot of a build of the package, as the flake checks modules-* run it:
+# the package's quickshell (its launcher, with the tools on PATH and the
+# native QML modules) starts the installed shell offscreen with the software
+# renderer, its PanelWindows made FloatingWindows
+# (nix/boot-check/offscreen.py), the user's settings file only when one is
+# given, no D-Bus and no Wayland. Once the config is loaded and the IPC
+# answers, each IPC call must give its fixed answer; then the shell is
+# stopped. Fails on a log line with TypeError, ReferenceError, "island: " (a
+# registry or view problem), "settings: " (a settings problem) or "will not
+# be used" (an IPC target declared twice). Runs in the build sandbox.
 {
   pkgs,
   # The check's name
@@ -21,11 +21,14 @@
   calls,
   # How many files of the shell have a PanelWindow (nix/boot-check/offscreen.py)
   windowFiles ? 6,
+  # The user's settings file as a Nix attribute set, or null for none
+  settings ? null,
 }:
 
 let
   inherit (pkgs) lib;
   myelinExe = lib.getExe myelin;
+  settingsFile = (pkgs.formats.json { }).generate "myelin-boot-settings.json" settings;
   expected = pkgs.writeText "myelin-boot-expected" (
     lib.concatMapStrings (c: "${lib.concatStringsSep " " c.call}\n${c.answer}\n") calls
     + "targets\n${lib.concatStringsSep " " (lib.sort lib.lessThan targets)}\n"
@@ -42,6 +45,10 @@ pkgs.runCommand name { nativeBuildInputs = [ pkgs.python3 ]; } ''
   mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_CONFIG_DIRS" "$XDG_STATE_HOME" "$XDG_CACHE_HOME" \
     "$XDG_DATA_HOME" "$XDG_RUNTIME_DIR"
   chmod 700 "$XDG_RUNTIME_DIR"
+  ${lib.optionalString (settings != null) ''
+    mkdir -p "$XDG_CONFIG_HOME/myelin"
+    cp ${settingsFile} "$XDG_CONFIG_HOME/myelin/settings.json"
+  ''}
   python3 ${./boot-check/offscreen.py} ${myelin}/share/myelin cfg ${toString windowFiles}
 
   ${myelinExe} -p "$PWD/cfg" > boot.log 2>&1 &

@@ -1,13 +1,13 @@
 import QtQuick
 
+import qs.island
 import qs.lib
-import qs.services
 import qs.theme
 
 import "PairKinds.js" as PairKinds
 
-// The pairing peek's content (kind "pairing", registry/PeekKinds.qml), live
-// from Bluez: "Bluetooth · Pixel 8 wants to pair" for a code to confirm,
+// The pairing peek's content (kind "pairing", Module.qml), live from Bluez:
+// "Bluetooth · Pixel 8 wants to pair" for a code to confirm,
 // else "Bluetooth · Pixel 8"; the code (digits typed on the device so far
 // lit) or what the device wants; its answers (PairAnswers) in the right slot.
 // Empty once the request ended while the peek fades out.

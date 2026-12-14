@@ -5,6 +5,8 @@ import Quickshell
 import Quickshell.Networking
 import Quickshell.Io
 
+import qs.services
+
 // NetworkManager through Quickshell.Networking: wired state, Wi-Fi on/off,
 // scan, connect to saved, open and WPA/WPA2/WPA3-Personal networks (the key is
 // saved with the new profile), disconnect, forget. Saved profiles of any type
