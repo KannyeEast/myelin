@@ -7,10 +7,10 @@ import qs.widgets
 // pill with an optional icon, the value as `text` and, with `opens`, a
 // chevron after it (a click opens a list). `active`: lit in the accent while
 // the thing it names is on (or its list is open); the view sets it. A click,
-// Enter or Space emits `clicked`. Keyboard focus (a view gives it) shows the
-// focus ring until the pointer clicks it. Disabled: dimmed, no hover. The tap
-// grabs the press (WithinBounds), so a row under the chip doesn't see the
-// click as its own.
+// Enter or Space emits `clicked` (a held key once). Keyboard focus (a view
+// gives it) shows the focus ring until the pointer clicks it. Disabled:
+// dimmed, no hover. The tap grabs the press (WithinBounds), so a row under
+// the chip doesn't see the click as its own.
 Rectangle {
     id: root
 
@@ -35,7 +35,10 @@ Rectangle {
     Keys.onPressed: event => {
         if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
             return;
+        // A held key clicks once, not at the repeat rate
         event.accepted = true;
+        if (event.isAutoRepeat)
+            return;
         ring.keyUsed();
         clicked();
     }
