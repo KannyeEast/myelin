@@ -2,7 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
+import qs.lib
 
 // GNOME's style and accent colour, for theme.source "gnome": the keys
 // color-scheme and accent-color of org.gnome.desktop.interface, read with the
@@ -26,22 +26,15 @@ Singleton {
     // still see it undefined)
     property bool started: false
     readonly property bool active: started && Settings.theme.source === "gnome"
-    // A warning per kind of failure, not per retry
-    property bool warnedRead: false
-    property bool warnedWatch: false
 
     Component.onCompleted: Qt.callLater(() => root.started = true)
 
-    onActiveChanged: {
-        retry.stop();
-        if (active)
-            readKeys();
-        watch.running = active;
-    }
+    onActiveChanged: if (active)
+        readKeys()
 
     function readKeys(): void {
-        schemeRead.running = true;
-        accentRead.running = true;
+        schemeRead.run();
+        accentRead.run();
     }
 
     // A GVariant string as dconf prints it ('prefer-dark'); "" for anything
@@ -58,37 +51,29 @@ Singleton {
             accentColor = value;
     }
 
-    // dconf ran but failed (an unreadable database): the key counts as unset
-    function readFailed(code: int): void {
-        if (!warnedRead)
-            console.warn(`gnome theme: dconf read failed (exit code ${code}); unread keys count as unset (dark, blue)`);
-        warnedRead = true;
+    // A read's result. -1: dconf could not be run (the watch warns about
+    // that); another code: dconf ran but failed (an unreadable database),
+    // the key counts as unset.
+    function readDone(key: string, code: int, out: string): void {
+        if (code === -1)
+            return;
+        assign(dir + key, parse(out));
+        if (code !== 0)
+            Log.warnOnce("gnome theme", "read", `dconf read failed (exit code ${code}); unread keys count as unset (dark, blue)`);
     }
 
-    Process {
+    Job {
         id: schemeRead
 
         command: ["dconf", "read", root.dir + "color-scheme"]
-        stdout: StdioCollector {
-            onStreamFinished: root.colorScheme = root.parse(text)
-        }
-        onExited: code => {
-            if (code !== 0)
-                root.readFailed(code);
-        }
+        onFinished: (code, out) => root.readDone("color-scheme", code, out)
     }
 
-    Process {
+    Job {
         id: accentRead
 
         command: ["dconf", "read", root.dir + "accent-color"]
-        stdout: StdioCollector {
-            onStreamFinished: root.accentColor = root.parse(text)
-        }
-        onExited: code => {
-            if (code !== 0)
-                root.readFailed(code);
-        }
+        onFinished: (code, out) => root.readDone("accent-color", code, out)
     }
 
     // `dconf watch` prints each changed key's path, then its new value
@@ -110,51 +95,22 @@ Singleton {
         }
     }
 
-    Process {
+    // When it exits (its session bus gone): the keys are read again and the
+    // watch starts again 10 s later, for as long as it takes. Without dconf
+    // to run (not on PATH): no retries, dark and blue.
+    Supervised {
         id: watch
 
         // The key the next value line belongs to
         property string key: ""
-        // This run started (false: dconf could not be run at all)
-        property bool began: false
 
         command: ["dconf", "watch", root.dir]
-        // SplitParser hands the empty line over glued to the front of the
-        // next one ("\n/org/..."): split again
-        stdout: SplitParser {
-            onRead: text => {
-                for (const line of text.split("\n"))
-                    root.watchLine(line);
-            }
-        }
-        onStarted: began = true
-        onRunningChanged: {
-            if (running || !root.active)
-                return;
-            // No dconf to run (not on PATH): no retries, dark and blue
-            if (!began) {
-                console.warn("gnome theme: dconf could not be started (not on PATH?); using dark and blue");
-                return;
-            }
-            began = false;
-            // Exited (its session bus gone): read again and watch again a
-            // little later
-            if (!root.warnedWatch)
-                console.warn("gnome theme: dconf watch stopped; retrying every 10 s (changes made meanwhile show on the next try)");
-            root.warnedWatch = true;
-            retry.start();
-        }
-    }
+        wanted: root.active
+        backoff: [10000]
 
-    Timer {
-        id: retry
-
-        interval: 10000
-        onTriggered: {
-            if (!root.active)
-                return;
-            root.readKeys();
-            watch.running = true;
-        }
+        onLine: text => root.watchLine(text)
+        onRetrying: root.readKeys()
+        onFailedStart: console.warn("gnome theme: dconf could not be started (not on PATH?); using dark and blue")
+        onCrashed: Log.warnOnce("gnome theme", "watch", "dconf watch stopped; retrying every 10 s (changes made meanwhile show on the next try)")
     }
 }
