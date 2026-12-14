@@ -26,11 +26,12 @@ PanelView {
 
     readonly property bool showSinks: Audio.sinks.length > 1
     readonly property bool showApps: Audio.readyStreams.length > 0
-    // The displays and the keyboard light, none while the display module is
-    // off: every use of Brightness here asks moduleOn first, so the singleton
-    // is never created while that module is off
-    readonly property var displays: Settings.moduleOn("display") ? Brightness.displays : []
-    readonly property var keyboardLight: Settings.moduleOn("display") ? Brightness.keyboard : null
+    // The display module is on. Every use of Brightness here asks this
+    // first, so the singleton is never created while that module is off.
+    readonly property bool displayOn: Settings.moduleOn("display")
+    // The displays and the keyboard light, none while display is off
+    readonly property var displays: displayOn ? Brightness.displays : []
+    readonly property var keyboardLight: displayOn ? Brightness.keyboard : null
     // Not `brightness.visible`: that reads false while the view itself is
     // hidden (opacity 0 before its fade-in), though the column still counts it
     readonly property bool showBrightness: displays.length > 0 || keyboardLight !== null
@@ -47,14 +48,14 @@ PanelView {
 
     // DDC monitors are read again when the view opens (they aren't polled)
     Binding {
-        target: Settings.moduleOn("display") ? Brightness : null
+        target: root.displayOn ? Brightness : null
         property: "viewing"
         value: root.active
     }
 
     // A brightness slider moved
     function setBrightness(device: var, level: real): void {
-        if (Settings.moduleOn("display"))
+        if (root.displayOn)
             Brightness.setLevel(device, level);
     }
 

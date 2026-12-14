@@ -1297,7 +1297,7 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   list of `{ "name": "...", "items": [...] }`. A name is a label only (never shown); items are view
   names (`island views` lists them, the core's views and the modules' panels), each in one section
   at most. A state that is off has no icon whatever this says, and a section left without icons
-  drops with its divider. Empty (the default): the registry's groups, each view in its own at its
+  drops with its divider. Empty (the default): the registry's groups, each view in its group at its
   `order`: find (`launcher`, `clipboard`), connect (`network`, `vpn`, `server`), listen (`sound`,
   `media`), look (`wallpaper`), system (`notifications`, `power`). An unknown name is left out; an
   unknown key or a name listed twice drops the list to the layers below. The design writes the
