@@ -43,8 +43,9 @@ home-manager module (`homeModules.default`, also `homeManagerModules.default`) w
 `~/.config/myelin/settings.json`, which wins key by key. Both take the keys of `settings.json` as a
 Nix attribute set, as they are: there is no Nix option per key. The build checks them with myelin's
 own settings check (the package's quickshell runs `services/Settings.qml` offscreen in the build) and
-fails on an unknown key or a bad value, listing every problem. A switch reloads them in the running
-shell.
+fails on an unknown key or a bad value, listing every problem. A view or bar part a list names that
+this myelin doesn't have (a module removed since) only gets a warning in the build log: the shell
+leaves that name out. A switch reloads them in the running shell.
 
 ```nix
 # NixOS (configuration.nix or a module of it)
@@ -865,8 +866,21 @@ A file sets only the keys it wants; every other key keeps the value of the layer
 merge key by key, other values (lists too) replace. A value of the wrong type, a colour Qt can't read,
 a value outside the allowed ones (below) or an unknown key gets a warning in the log naming its file,
 and the value of the layers below; a file that isn't valid JSON (or not an object) gets a warning and
-keeps its last good settings, the other files still apply. A deleted file drops out. From Nix, the
-build checks the files first (see Run).
+keeps its last good settings, the other files still apply. A deleted file drops out. A name in a
+list of views or bar parts (`island.states`, `dock.sections`, `dock.items`, `bar.left`,
+`bar.center`, `bar.right`) that no view or part has is left out of the list with a warning, once per
+name; the list keeps its other names. From Nix, the build checks the files first (see Run).
+
+Each module brings its own keys (its manifest's `settings`: every key with its default, the values
+it takes and its description, in one place), under the first words its manifest names
+(`ModuleSpec.prefixes`, its name by default) and `bar.<its bar part>.*`; no core key and no other
+module has those. Every module has `<name>.enable`, on unless the module declares that key itself
+with another default. A module key that breaks these rules is left out, with a warning at start
+(from Nix, the build fails).
+
+Old keys of earlier versions are still read while they are set (away from their default): the
+value they stand for wins over the key that replaced them, with a warning in the log. They are
+listed below with the key that replaced each.
 
 The bar has three zones, `bar.left`, `bar.center` (in the middle of the bar) and `bar.right`, each
 a list of parts in the order shown: `workspaces` (the dots), `clock`, `layout` (the keyboard
@@ -1030,8 +1044,8 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
 - `island.states`: the states that can open (by keybind, IPC, the dock, a peek click); one left
   out has no dock icon and a request to open it gets a warning. Names (the views
   `shell/registry/Views.qml` turns on with this setting): `launcher`, `clipboard`, `network`,
-  `sound`, `media`, `wallpaper`, `notifications`, `power`. A state turned off while
-  open closes. A click on a peek whose state is off opens the peek's own state (sound for volume,
+  `sound`, `media`, `wallpaper`, `notifications`, `power`; an unknown name is left out. A state
+  turned off while open closes. A click on a peek whose state is off opens the peek's own state (sound for volume,
   brightness and the output, notifications for a notification, network for a pairing request),
   or nothing when that one is off too.
 - `island.hover.open`: the pointer at the top edge opens the bar; `false`: it can't (keybinds, IPC
@@ -1098,7 +1112,7 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   state (the notifications view unless a rule names another).
 - `bar.left`, `bar.center`, `bar.right`: the parts in each zone of the bar, in order: `workspaces`,
   `clock`, `layout`, `tray`, `battery`. A list may be empty and may name a part
-  twice; an unknown name drops that list to its default.
+  twice; an unknown name is left out.
 - `bar.battery`: `"auto"`: the battery only on a laptop; `"always"`: also another power source
   UPower reports (a UPS on a desktop), hidden only when there is none; `"off"`: never.
 - `bar.layout`: the keyboard layout's short name (`EN`, from xkeyboard-config's indicator for
@@ -1133,9 +1147,9 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   section at most. A state that is off has no icon whatever this says, and a section left
   without icons drops with its divider. Empty (the default): the registry's groups, find
   (`launcher`, `clipboard`), connect (`network`, `vpn`, `server`), listen (`sound`, `media`),
-  look (`wallpaper`), system (`notifications`, `power`). An unknown key or name, or a name
-  listed twice, drops the list to the layers below. The design writes the sections as the
-  `dock` object itself (`"dock": { "find": [...] }`); here they are a list under
+  look (`wallpaper`), system (`notifications`, `power`). An unknown name is left out; an
+  unknown key or a name listed twice drops the list to the layers below. The design writes the
+  sections as the `dock` object itself (`"dock": { "find": [...] }`); here they are a list under
   `dock.sections`, because a list keeps its order through the settings layers and Nix, and
   `dock` keeps room for other keys.
   ```json
@@ -1147,8 +1161,7 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
   ```
 - `dock.items`: the old form of the dock, one flat list of view names in order: one section,
   no dividers. Used only while `dock.sections` is empty; with both set, `dock.sections` wins
-  and the log warns that `dock.items` is ignored. An unknown name drops the list to its
-  default.
+  and the log warns that `dock.items` is ignored. An unknown name is left out.
 - `dock.badges`: the count of unseen notifications on the dock's bell (99+ at most); `false`
   hides it.
 - `dock.media`: the media icon: `"always"`, or `"auto"`: only while a player exists. The media

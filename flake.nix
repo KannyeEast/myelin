@@ -13,12 +13,23 @@
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
       # programs.myelin.settings checked by the package's own settings check
       # (nix/settings-check.nix), as the modules do
-      checkSettings =
-        pkgs: settings:
-        import ./nix/settings-check.nix {
-          inherit pkgs settings;
-          myelin = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
-        };
+      checkSettings = pkgs: checkSettingsOf pkgs self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      # ... by the settings check of another build of the package
+      checkSettingsOf =
+        pkgs: myelin: settings:
+        import ./nix/settings-check.nix { inherit pkgs myelin settings; };
+      # The package with more module folders laid into shell/modules/ (a
+      # folder of nix/tests/), its module list generated with them
+      withModules =
+        pkgs: modules:
+        self.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+          pname = "myelin-test-modules";
+          preInstall = (old.preInstall or "") + ''
+            mkdir -p modules
+            cp -r ${modules}/. modules/
+            chmod -R u+w modules
+          '';
+        });
       # The native QML modules (plugin/: pairing agent, logind), and the import
       # dir they land in
       plugin = pkgs: pkgs.callPackage ./nix/plugin.nix { };
@@ -224,8 +235,13 @@
             hover.open = false;
             separator = "groove";
             scale = 1;
-            # An old key, still read (with a warning at run time only)
+            # Old keys, still read (with a warning at run time only)
             fullscreen.notifications = "show";
+            peek = {
+              volume = 800;
+              brightness = 0;
+              keyboard = 2000;
+            };
           };
           peek = {
             hold.level = 1500;
@@ -292,6 +308,100 @@
             pasteKeys = "shift-insert";
           };
         };
+        # The old keys' other values pass too: "wait", a fraction, a value
+        # at its default (not set)
+        settings-good-old = checkSettings pkgs {
+          island = {
+            fullscreen.notifications = "wait";
+            peek = {
+              volume = -1;
+              brightness = 2.5;
+            };
+          };
+          clipboard.maxItems = 0;
+        };
+        # A file naming views and bar parts this myelin doesn't have (a module
+        # removed since) passes: the names are only printed, the shell leaves
+        # them out and keeps the rest of each list
+        settings-ids = checkSettings pkgs {
+          island.states = [
+            "launcher"
+            "ghost"
+          ];
+          bar.right = [
+            "layout"
+            "gone"
+            "battery"
+            "gone"
+          ];
+          dock = {
+            items = [
+              "ghost"
+              "power"
+            ];
+            sections = [
+              {
+                name = "find";
+                items = [
+                  "launcher"
+                  "ghost"
+                ];
+              }
+              {
+                name = "gone";
+                items = [ "nothing" ];
+              }
+            ];
+          };
+        };
+        # A module's keys join the check (nix/tests/settings-modules: the
+        # derived probe.enable, its rules, an old key, a key of its bar part);
+        # its other files (a singleton Qt can't build) stay out of the check
+        settings-modules = checkSettingsOf pkgs (withModules pkgs ./nix/tests/settings-modules) {
+          probe = {
+            enable = false;
+            interval = 10;
+            mode = "slow";
+            views = [
+              "launcher"
+              "ghost"
+            ];
+            # An old key, still read (with a warning at run time only)
+            minutes = 2;
+          };
+          bar.probe.dots = 5;
+        };
+        # ... and modules whose keys break the rules fail it, naming each
+        # (nix/tests/settings-modules-bad), as do the file's problems with them
+        settings-modules-bad = pkgs.testers.testBuildFailure' {
+          drv = checkSettingsOf pkgs (withModules pkgs ./nix/tests/settings-modules-bad) {
+            probe = {
+              enable = false;
+              count = 2;
+            };
+          };
+          expectedBuilderLogEntries = [
+            "the package's modules declare settings keys that break the modules' rules:"
+            "module probe: outputs belongs to the core settings; its keys under it are left out"
+            ''module probe: prefix "two words" is not one word''
+            "module probe: bar.clock belongs to the core settings; its keys under it are left out"
+            "module probe: probe.enable should be a boolean"
+            "module probe: key other.thing is outside its prefixes (probe, outputs, two words) and bar.<its bar part>"
+            "module probe: key probe.count: its default should be at least 1, not 0"
+            "module probe: key probe.size is declared twice (or holds other keys)"
+            "module probe: key probe.size.inner is inside key probe.size"
+            ''module probe: key probe.list: among "colours" is no set (views, coreViews, barParts)''
+            ''module probe: key probe.views: its default names "ghost", not in its set''
+            "module probe: key probe.table: a default is a value or a list, not an object"
+            "module probe: key probe.nothing has no default (value)"
+            ''module probe: key "probe" is no key path (words joined by dots)''
+            "module probe: key probe.old is replaced by probe.gone, which is no key (or an old one)"
+            "module probe_two: probe is module probe's too; its keys under it are left out"
+            "module probe_two: its prefixes leave out its name, so it has no probe_two.enable"
+            "programs.myelin.settings has problems:"
+            "unknown key probe.count"
+          ];
+        };
         # ... and fails a bad one, naming each problem
         settings-bad = pkgs.testers.testBuildFailure' {
           drv = checkSettings pkgs {
@@ -305,6 +415,10 @@
             island.hover.openDelay = -1;
             island.opacity = 0.5;
             island.scale = 2;
+            island.peek.volume = -2;
+            island.peek.brightness = "fast";
+            island.peek.keyboard = true;
+            island.fullscreen.notifications = "loud";
             palette.accent = "not a colour";
             theme.source = "wallpaper";
             theme.mode = "dim";
@@ -329,6 +443,10 @@
             "island.hover.openDelay should be at least 0, not -1"
             "island.opacity should be at least 0.8, not 0.5"
             "island.scale should be at most 1.5, not 2"
+            "island.peek.volume should be at least -1, not -2"
+            "island.peek.brightness should be number, not string"
+            "island.peek.keyboard should be number, not boolean"
+            ''island.fullscreen.notifications should be one of "", "wait", "show", not "loud"''
             "palette.accent is not a colour: not a colour"
             ''theme.source should be one of "gnome", "palette", not "wallpaper"''
             ''theme.mode should be one of "auto", "dark", "light", not "dim"''

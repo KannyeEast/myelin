@@ -4,8 +4,11 @@
 # (registry/, generated/ and each module's manifest, modules/*/Module.qml:
 # Qt compiles every singleton of a folder it imports, so no module's services
 # come along) and nix/settings-check/shell.qml, which writes
-# Settings.problems() of the file. An unknown key or a bad value fails
-# the build with the problems listed; the output is the checked JSON file.
+# Settings.problems() and Settings.warnings() of the file. An unknown key or
+# a bad value fails the build with the problems listed, and so does a module
+# key that breaks the modules' rules (the package's own fault); a name in an
+# id list that no view or bar part has (a module removed since) is only
+# printed: the shell leaves it out. The output is the checked JSON file.
 # Runs in the build sandbox: no display, no D-Bus, no network.
 {
   pkgs,
@@ -46,10 +49,23 @@ pkgs.runCommand "myelin-settings.json" { } ''
     cat check.log >&2
     exit 1
   fi
-  if [ "$(wc -l < "$MYELIN_SETTINGS_RESULT")" -gt 1 ]; then
-    echo "myelin: programs.myelin.settings has problems:" >&2
-    tail -n +2 "$MYELIN_SETTINGS_RESULT" | sed 's/^/  /' >&2
-    exit 1
+  # The lines of one kind, indented
+  lines() { sed -n "s/^$1: /  /p" "$MYELIN_SETTINGS_RESULT"; }
+  if grep -q '^warning: ' "$MYELIN_SETTINGS_RESULT"; then
+    echo "myelin: warning: programs.myelin.settings names what this myelin doesn't have (left out):" >&2
+    lines warning >&2
   fi
+  failed=
+  if grep -q '^module: ' "$MYELIN_SETTINGS_RESULT"; then
+    echo "myelin: the package's modules declare settings keys that break the modules' rules:" >&2
+    lines module >&2
+    failed=1
+  fi
+  if grep -q '^problem: ' "$MYELIN_SETTINGS_RESULT"; then
+    echo "myelin: programs.myelin.settings has problems:" >&2
+    lines problem >&2
+    failed=1
+  fi
+  [ -z "$failed" ] || exit 1
   cp ${json} $out
 ''

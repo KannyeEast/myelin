@@ -64,14 +64,25 @@ decided.
   (`~/.config/myelin/settings.json`) < the settings page's changes in `~/.local/state/myelin/`. Objects merge,
   other values replace; a bad value falls back to the layers below; a broken file keeps its last good parse.
   Each file reloads on change; `myelin ipc call settings reload` re-reads all. The page never writes into
-  the files (they may be read-only Nix store links).
+  the files (they may be read-only Nix store links). The schema is the core's keys plus each module's
+  (`ModuleSpec.settings`, a list of `Key`: default, rule, old-key link and docs of one key together),
+  joined by `Settings.schema`: a module owns the first words it names (`prefixes`) and `bar.<its bar
+  part>.*`, never a core key's or another module's, and gets `<name>.enable` derived (on unless it
+  declares the key itself); a module key that breaks this is left out with a warning (the Nix check
+  fails). A list of ids (an `among` rule: views, the views `island.states` turns on, bar parts) leaves out
+  a name none has, one warning per name, and keeps the rest: removing a module never resets a user's
+  bar, dock or states, and never fails the Nix check. Old keys name the key that replaced them
+  (`replacedBy`): while one is set its value (through `map`) is written over that key, with a warning
+  from `apply()` only; one that stands for only a part of it (a peek kind's duration) has `resolve`
+  and is read through `Settings.resolved()` instead.
 - **Settings from Nix (owner, 2026-12-11): freeform, checked at build time.** `programs.myelin.settings` is
   one free attribute set (`pkgs.formats.json`), not a Nix option per key: the settings keep changing in the
   design rounds, and a second schema would have to follow. The build runs myelin's own check instead
   (`nix/settings-check.nix`: the package's quickshell runs `Settings.problems()` offscreen) and fails on an
-  unknown key or a bad value. Both modules: the NixOS module writes the system file (a copy, mode 0444;
-  a settings-only switch reloads the unit), the home-manager module (`homeModules.default`) the user's
-  file (its activation calls the reload).
+  unknown key or a bad value; `Settings.warnings()` (names left out of id lists) only prints. Both
+  modules: the NixOS module writes the system file (a copy, mode 0444; a settings-only switch reloads
+  the unit), the home-manager module (`homeModules.default`) the user's file (its activation calls the
+  reload).
 - **Optional modules, off by default:** VPN (NetworkManager or a configurable CLI) and Server (any Prometheus
   URL plus queries). Built after the core; until then their mock views, dock icons and network rows show only
   with `vpn.enable` / `server.enable` (off: since 2026-12-11 they are gone with an empty settings file).

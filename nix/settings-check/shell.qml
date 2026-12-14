@@ -2,9 +2,11 @@
 // only services/Settings.qml, the registry (registry/, generated/ and the
 // modules' manifests) from the package and this file, so no other service
 // starts (no D-Bus, no Wayland, no tools). Reads the
-// file named by MYELIN_SETTINGS_CHECK, writes the line "checked" and then
-// Settings.problems() of it, one per line, to MYELIN_SETTINGS_RESULT, then
-// quits.
+// file named by MYELIN_SETTINGS_CHECK, writes the line "checked" and then,
+// one per line, to MYELIN_SETTINGS_RESULT: "module: " and each problem of
+// the modules' keys (Settings.schema.problems), "problem: " and each of
+// Settings.problems() of the file, "warning: " and each of
+// Settings.warnings() (names left out of id lists); then quits.
 
 import QtQuick
 import Quickshell
@@ -30,14 +32,15 @@ ShellRoot {
         printErrors: false
     }
 
-    function problems(): var {
+    function lines(): var {
+        const out = Settings.schema.problems.map(p => "module: " + p);
         let parsed;
         try {
             parsed = JSON.parse(input.text());
         } catch (e) {
-            return [`not valid JSON (${e.message})`];
+            return out.concat([`problem: not valid JSON (${e.message})`]);
         }
-        return Settings.problems(parsed);
+        return out.concat(Settings.problems(parsed).map(p => "problem: " + p), Settings.warnings(parsed).map(p => "warning: " + p));
     }
 
     // Quitting from Component.onCompleted does nothing; a Timer's tick does
@@ -45,8 +48,7 @@ ShellRoot {
         interval: 0
         running: true
         onTriggered: {
-            const found = root.problems();
-            result.setText(["checked"].concat(found).map(p => p + "\n").join(""));
+            result.setText(["checked"].concat(root.lines()).map(p => p + "\n").join(""));
             Qt.quit();
         }
     }
