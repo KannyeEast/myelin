@@ -395,7 +395,7 @@ decided.
   first}` for `IslandState.peek`), `holdsIsland` (a pinned island doesn't close on its own meanwhile:
   `Peeks.holdsIsland`) and handles `ended` (its kinds' `IslandState.peekEnded`). `Peeks.pick` asks the
   sources first: the lowest `bestRank` below the best waiting notification's rank, whose kind may show over
-  a fullscreen window (`PeekSpec.fullscreen`; `"always"`: whatever `peek.fullscreen` says), shows at rest
+  a fullscreen window (`PeekSpec.fullscreen`, a class of `peek.fullscreen`; `"always"`: whatever it says), shows at rest
   or over a peek ranked below it, never over a peek the pointer holds (`IslandState.peekHeld`; shell.qml
   picks again when it turns false); nothing else picks while one waits. Do not disturb doesn't hold it
   back. Its kinds are `PeekSpec`s, the modules' `ModuleSpec.peeks` (`registry/PeekKinds.qml` lists
@@ -412,15 +412,16 @@ decided.
   at a notification's action buttons, which sit in the same right slot of a same-size swap, never lands on
   its controls. gen.py checks that a manifest's `content` is `Qt.resolvedUrl("<Name>.qml")` of a file
   beside it.
-- **Pairing peek.** The network module's `PairingSource.qml` (one in its `Main.qml`, while the module is
-  on; the gallery's shell has none, so its fixture requests peek only by its steps) is the live Bluez request as the source of kind `pairing`
-  (rank prompt, opens network, fullscreen `"always"`): requests (every kind but `PairKinds.entry`
+- **Pairing peek.** The network module's `PairingSource.qml` (one in its `Main.qml`, while the module and
+  `bluetooth.enable` are on; the gallery's shell has none, so its fixture requests peek only by its steps) is the live Bluez request as the source of kind `pairing`
+  (rank prompt, opens network, fullscreen `"critical"`): requests (every kind but `PairKinds.entry`
   passkey/pin; `PairKinds.display` displayPasskey/displayPin only show a code; `PairKinds.js`) peek
   with the island at rest or over any notification or status peek (a critical one too: it goes back to
   the queue and comes back after), after a level peek ends. Its content, `PairingPeek.qml`, arms on
   the request kind and device after 500 ms (Allow on authorize also trusts the device). Time: 0 (until
-  answered), the display kinds `cap` (60 s: nothing to answer, BlueZ never ends them). Always, whatever
-  DnD and `peek.fullscreen` say. On `Bluez.onRequestKindChanged`: "" ends the peek; a kind answered on the
+  answered), the display kinds `cap` (60 s: nothing to answer, BlueZ never ends them). Also in DnD; over a
+  fullscreen window like a critical notification (`"quiet"` and `"all"`; under `"none"` it waits until the
+  window is gone). On `Bluez.onRequestKindChanged`: "" ends the peek; a kind answered on the
   peek with the island at rest or peeking picks; passkey/pin (typing needs the keyboard) and any request
   with the bar or a panel open open the network view as before. On `ended`: a timeout (the cap) or a
   dismiss (scroll up, middle or right click, IPC) ends it for that request (`done`, reset by the next
@@ -449,7 +450,7 @@ decided.
   lets keys and critical notifications through; the others wait, and on leaving fullscreen those that came
   more than `peek.fullscreenWait` (300 s) ago leave the queue (history only). `"all"` lets every
   notification through but low ones, and status changes, `"none"` nothing. A pairing request peeks under
-  all three. The old `island.fullscreen.notifications` is still
+  `"quiet"` and `"all"` (the class `"critical"`) and waits under `"none"`. The old `island.fullscreen.notifications` is still
   read while set (`"show"` = `"all"`, `"wait"` = `"quiet"`; a warning from `Settings.apply()`, never from
   `problems()`, so the Nix check passes). States opened on purpose (keybind, a pairing request to type) open
   as usual and end hidden again. A side monitor's notch is unmapped while its output shows a fullscreen window.
@@ -557,8 +558,8 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 - Bluetooth through Quickshell.Bluetooth (`modules/network/Bluez.qml`): on/off, devices, connect, search, pair, cancel
   a pairing, forget, and "Visible" (discoverable for 3 minutes, so a phone can find the machine and pair from
   its side).
-- The shell is BlueZ's pairing agent (`plugin/`, setting `bluetooth.agent`, on by default, and only while the
-  network module is on: `Bluez.agentWanted`; off leaves pairing to the system's own agent). Capability KeyboardDisplay, registered as the default agent, so it also gets
+- The shell is BlueZ's pairing agent (`plugin/`, setting `bluetooth.agent`, on by default, and only while
+  `bluetooth.enable` and the network module are on: `Bluez.agentWanted`; off leaves pairing to the system's own agent). Capability KeyboardDisplay, registered as the default agent, so it also gets
   pairings the other device starts and service requests. Covers numeric comparison (phones), passkey shown for
   typing on a keyboard, passkey and legacy PIN entry, incoming pairing and service authorization. With the
   island closed a request to confirm, authorize or show peeks with its answers (see "Pairing peek"); a code

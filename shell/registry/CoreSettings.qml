@@ -390,10 +390,11 @@ Singleton {
             value: "quiet"
             oneOf: ["quiet", "all", "none"]
             label: "Over fullscreen"
-            doc: "what peeks while a fullscreen window covers the island's monitor: `\"quiet\"` (keys and "
-                + "critical notifications), `\"all\"` (also the other notifications but low ones, and "
-                + "status changes) or `\"none\"`. A pairing request always peeks. The notifications held "
-                + "back wait (see `peek.fullscreenWait`); keys and status changes held back are dropped."
+            doc: "what peeks while a fullscreen window covers the island's monitor: `\"quiet\"` (keys, "
+                + "critical notifications and pairing requests), `\"all\"` (also the other notifications "
+                + "but low ones, and status changes) or `\"none\"`. The notifications held back wait (see "
+                + "`peek.fullscreenWait`), a pairing request until the window is gone; keys and "
+                + "status changes held back are dropped."
         },
         Key {
             key: "peek.fullscreenWait"

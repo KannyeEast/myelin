@@ -253,8 +253,8 @@ focus where it went. Off with `island.restoreFocus: false` (the focus stays on t
 
 A fullscreen window (a video, a game) on the island's monitor hides the rest notch: nothing to see,
 hovering the top edge opens nothing. Peeks over it follow `peek.fullscreen` (see Peeks; a
-Bluetooth pairing request always peeks), and a keybind or a pairing request that needs a code
-typed (when the network module is on) opens the island as usual; once closed it is hidden again. A side monitor's notch hides the same way.
+Bluetooth pairing request peeks like a critical notification), and a keybind or a pairing request
+that needs a code typed (when the network module is on) opens the island as usual; once closed it is hidden again. A side monitor's notch hides the same way.
 On niri this follows the window that last had the focus on that monitor: a floating window focused
 over the fullscreen one shows the notch, and windowed fullscreen (`toggle-windowed-fullscreen`)
 counts as fullscreen. Off with `island.fullscreen.hide: false`.
@@ -374,7 +374,7 @@ Bluetooth pairing request. One peek shows at a time (`island/Peeks.qml` holds th
   The other notifications wait (status changes are dropped); once the window is gone, those that
   came within `peek.fullscreenWait` (300 s) peek, older ones stay in the history only (the bell
   counted them). `"all"` lets every notification but low ones and status changes peek too,
-  `"none"` nothing but a pairing request (critical ones wait). A low notification never peeks over
+  `"none"` nothing (critical ones and pairing requests wait). A low notification never peeks over
   a fullscreen window.
 - A click on a notification peek runs its default action (else its first; `peek.click: "panel"`
   skips the action); without actions it opens the state its `notifications.clickOpens` rule names
@@ -400,8 +400,8 @@ Bluetooth pairing request. One peek shows at a time (`island/Peeks.qml` holds th
 
 ### Bluetooth pairing
 
-With the network module on (`network.enable`) and `bluetooth.agent`, the shell answers BlueZ's
-pairing requests. With the island closed (at rest or showing a peek) a request peeks, answered
+With the network module on (`network.enable`), `bluetooth.enable` and `bluetooth.agent`, the shell
+answers BlueZ's pairing requests. With the island closed (at rest or showing a peek) a request peeks, answered
 right there:
 
 - a code to confirm (a phone pairing): "Bluetooth · Pixel 8 wants to pair", "Code 482 913",
@@ -413,8 +413,9 @@ right there:
   view.
 
 The peek stays until the request is answered (here, by IPC or in the network view) or BlueZ
-cancels it, also in Do not disturb and over a fullscreen window (whatever `peek.fullscreen`
-says). A key's peek shows over it for a moment; a status change over it is dropped; it pushes a
+cancels it, also in Do not disturb and over a fullscreen window under `peek.fullscreen` `"quiet"`
+and `"all"` (under `"none"` it waits until the window is gone). A key's peek shows over it for a
+moment; a status change over it is dropped; it pushes a
 notification aside (a critical one too), which comes back after, but never one the pointer is on:
 it waits until the pointer leaves. Its buttons (and a click on it) take clicks only once it has
 shown for half a second (dimmed until then; again for a new request), so a click meant for what was
@@ -1055,8 +1056,9 @@ The defaults:
   },
   "display": { "enable": true, "step": 5, "ddc": true },
   "brightness": { "keys": "all", "curve": "exponential", "exponent": 4, "min": 1, "poll": 1000 },
-  "media": { "enable": true }, "network": { "enable": true }, "bluetooth": { "agent": true },
-  "server": { "enable": false }, "sound": { "enable": true }, "vpn": { "enable": false },
+  "media": { "enable": true }, "network": { "enable": true },
+  "bluetooth": { "enable": true, "agent": true }, "server": { "enable": false },
+  "sound": { "enable": true }, "vpn": { "enable": false },
   "wallpaper": {
     "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
     "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
@@ -1225,9 +1227,10 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `peek.notifications`: notifications peek; `false`: they only go to the history (critical ones
   still peek).
 - `peek.fullscreen`: what peeks while a fullscreen window covers the island's monitor: `"quiet"`
-  (keys and critical notifications), `"all"` (also the other notifications but low ones, and status
-  changes) or `"none"`. A pairing request always peeks. The notifications held back wait (see
-  `peek.fullscreenWait`); keys and status changes held back are dropped.
+  (keys, critical notifications and pairing requests), `"all"` (also the other notifications but low
+  ones, and status changes) or `"none"`. The notifications held back wait (see
+  `peek.fullscreenWait`), a pairing request until the window is gone; keys and status changes held
+  back are dropped.
 - `peek.fullscreenWait`: s; a notification held back by a fullscreen window peeks once the window is
   gone only if it came within this long, else it stays in the history only. `0`: none peeks
   afterwards.
@@ -1497,10 +1500,13 @@ The modules' keys, by module:
 #### network
 
 - `network.enable`: the network module; `false` turns it off.
+- `bluetooth.enable`: BlueZ: the Bluetooth part of the Network panel and the pairing prompts and
+  peeks. Needs `network.enable` (the panel and the pairing peek are the network module's). `false`
+  leaves Bluetooth to another tool, the pairing agent too.
 - `bluetooth.agent`: the shell is BlueZ's pairing agent (codes, devices pairing from their side,
   service requests). `false` for a system that runs its own agent (e.g. blueman); without any agent
-  only devices that need no code pair. Also off while the network module is off (the prompts live in
-  the network view and the pairing peek). See Bluetooth pairing.
+  only devices that need no code pair. Also off while `bluetooth.enable` or the network module is
+  off (the prompts live in the network view and the pairing peek). See Bluetooth pairing.
 
 #### server
 

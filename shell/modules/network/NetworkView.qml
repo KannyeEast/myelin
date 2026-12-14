@@ -8,6 +8,7 @@ import qs.controls
 import qs.island
 import qs.lib
 import qs.patterns
+import qs.services
 import qs.theme
 import qs.widgets
 
@@ -15,7 +16,7 @@ import qs.widgets
 // other connections are modules with their own panels). One list is open at a time and scrolls within
 // what is left of the panel's height, so the panel always fits the surface.
 // A Bluetooth pairing request opens the Bluetooth part and shows its prompt
-// under the list. Joining a new Enterprise or hidden network opens a form in
+// under the list; with bluetooth.enable off the Bluetooth part is gone. Joining a new Enterprise or hidden network opens a form in
 // place of the Wi-Fi list, and the other rows step aside while it is open.
 PanelView {
     id: root
@@ -38,9 +39,14 @@ PanelView {
     property string passwordFor: ""
 
     readonly property bool showWifi: Network.wifiDevice !== null
+    // The Bluetooth part (its row, list and pairing prompt) shows while
+    // bluetooth.enable; its row and list need an adapter
+    readonly property bool bluetoothOn: Settings.isOn("bluetooth.enable")
+    readonly property bool showBluetooth: bluetoothOn && Bluez.available
+    readonly property bool pairOpen: bluetoothOn && Bluez.requestKind !== ""
     readonly property bool wifiListOpen: showWifi && Network.wifiEnabled && section === "wifi"
     // Without Wi-Fi, Bluetooth's list is the one open by default
-    readonly property bool btListOpen: Bluez.available && Bluez.enabled && (section === "bluetooth" || section === "wifi" && !showWifi)
+    readonly property bool btListOpen: showBluetooth && Bluez.enabled && (section === "bluetooth" || section === "wifi" && !showWifi)
     readonly property bool passwordOpen: wifiListOpen && passwordFor !== ""
     // The pairing prompt asks for a code to type here
     readonly property bool codeOpen: answers.entry
@@ -83,7 +89,7 @@ PanelView {
     // Height for the open list: the panel's maximum less the rows shown
     // around it and one gap each
     readonly property real listRoom: {
-        const rows = [[wiredRow, Network.hasWired && !formOpen], [wifiRow, showWifi], [passwordRow, passwordOpen], [otherRow, otherRow.wanted], [btRow, Bluez.available && !formOpen], [pairRow, Bluez.requestKind !== ""]];
+        const rows = [[wiredRow, Network.hasWired && !formOpen], [wifiRow, showWifi], [passwordRow, passwordOpen], [otherRow, otherRow.wanted], [btRow, showBluetooth && !formOpen], [pairRow, pairOpen]];
         const used = rows.filter(r => r[1]).reduce((sum, r) => sum + r[0].implicitHeight + spacing, 0);
         return Theme.panelMaxHeight - 2 * padding - used;
     }
@@ -198,7 +204,7 @@ PanelView {
     }
 
     function showRequest(): void {
-        if (Bluez.requestKind !== "")
+        if (bluetoothOn && Bluez.requestKind !== "")
             section = "bluetooth";
     }
 
@@ -692,7 +698,7 @@ PanelView {
     ItemRow {
         id: btRow
 
-        visible: Bluez.available && !root.formOpen
+        visible: root.showBluetooth && !root.formOpen
         title: "Bluetooth"
         subtitle: Bluez.blocked ? "Blocked" : !Bluez.enabled ? "Off" : Bluez.connectedNames || "Not connected"
         onClicked: root.section = root.btListOpen ? "" : "bluetooth"
@@ -794,7 +800,7 @@ PanelView {
         Layout.fillWidth: true
         Layout.leftMargin: Theme.rowPadding
         Layout.rightMargin: Theme.rowPadding
-        visible: Bluez.requestKind !== ""
+        visible: root.pairOpen
         spacing: Theme.gap
 
         Label {

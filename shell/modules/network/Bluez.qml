@@ -14,9 +14,9 @@ import "PairKinds.js" as PairKinds
 // connect, disconnect, search, pair, forget. Quickshell has no pairing agent:
 // the shell's own (Myelin.Bluez, plugin/) answers BlueZ's questions (codes to
 // confirm, type or show, devices pairing from their side, services), unless
-// the setting bluetooth.agent leaves that to another agent. This is the only
-// file that uses the plugin. Named Bluez because Bluetooth is Quickshell's
-// singleton.
+// the setting bluetooth.agent or bluetooth.enable leaves that to another
+// agent. This is the only file that uses the plugin. Named Bluez because
+// Bluetooth is Quickshell's singleton.
 Singleton {
     id: root
 
@@ -38,10 +38,11 @@ Singleton {
     // Discoverable: phones and the like find this machine while it is on
     readonly property bool visible: adapter ? adapter.discoverable : false
 
-    // The shell is the pairing agent: bluetooth.agent, while the network
-    // module is on (its view and the pairing peek show the prompts; without
-    // them another agent, bluetoothctl or blueman, answers the requests)
-    readonly property bool agentWanted: Settings.isOn("bluetooth.agent") && Settings.moduleOn("network")
+    // The shell is the pairing agent: bluetooth.agent, while bluetooth.enable
+    // and the network module are on (its view and the pairing peek show the
+    // prompts; without them another agent, bluetoothctl or blueman, answers
+    // the requests)
+    readonly property bool agentWanted: Settings.isOn("bluetooth.enable") && Settings.isOn("bluetooth.agent") && Settings.moduleOn("network")
     // The agent is registered with BlueZ (false without bluetoothd, or while
     // it isn't wanted)
     readonly property bool agentActive: agent.registered
