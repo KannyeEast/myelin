@@ -30,6 +30,7 @@ optdepends=('cava: the bar'\''s synth (its audio spectrum)'
             'libnotify: notify-send, for scripts and the user (the shell is the notification daemon; it never runs it)'
             'xdg-terminal-exec: the launcher'\''s apps that run in a terminal (launcher.terminal'\''s default)'
             'xdg-utils: links in notifications'
+            'pipewire: Play on: move one app'\''s stream to another output'
             'networkmanager: the network panel'\''s Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli)')
 _fonts=adwaita-fonts-50.0
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz"

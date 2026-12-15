@@ -42,6 +42,7 @@ Recommends:
  libnotify-bin,
  xdg-terminal-exec,
  xdg-utils,
+ pipewire-bin,
  network-manager
 Description: Dynamic-Island-style desktop shell for niri and Hyprland
  A desktop shell built with Quickshell: one island at the top of the screen

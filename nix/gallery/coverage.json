@@ -78,6 +78,8 @@
     { "view": "look", "branch": "GNOME's keys unset or an unknown accent: dark, blue", "scenarios": ["bar/gnome-unset"] },
     { "view": "look", "branch": "island.separator groove on the light style", "scenarios": ["bar/light-groove"] },
     { "view": "sound", "branch": "output chip: Bluetooth battery; the outputs open (kind icons, the one in use checked), hover", "scenarios": ["sound/bluetooth", "sound/outputs-open", "sound/outputs-hover"] },
+    { "view": "sound", "branch": "microphone while an app records (in use by, its volume, muted); sound.mic false hides it", "scenarios": ["sound/mic", "sound/mic-muted", "sound/mic-off"] },
+    { "view": "sound", "branch": "Play on under an app's row (its outputs, the one it plays on checked: the default, or another it was moved to)", "scenarios": ["sound/play-on", "sound/play-on-moved"] },
     { "view": "sound", "branch": "everything at once (two lists share the height); keyboard focus ring", "scenarios": ["sound/everything", "sound/focus"] },
     { "view": "sound", "branch": "on the desktop", "scenarios": ["sound/context"] },
     { "view": "display", "branch": "one display on the island's screen; one on another screen (named)", "scenarios": ["display/default", "display/other-screen"] },

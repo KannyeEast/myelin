@@ -1,5 +1,6 @@
 import QtQuick
 
+import qs.lib
 import qs.theme
 import qs.widgets
 
@@ -30,22 +31,16 @@ Item {
 
     signal moved(value: real)
 
-    // In whole percents, within 0..to
-    function snapped(v: real): real {
-        return Math.max(0, Math.min(to, Math.round(v * 100) / 100));
-    }
-
     function moveTo(x: real): void {
         ring.pointerUsed();
-        moved(snapped(x / width * to));
+        moved(Steps.snapped(x / width * to, to));
     }
 
-    // `steps` times `step` up (or down), landing on a multiple of `step`;
-    // nothing past `to`, nothing up from a value already there
+    // `steps` times `step` up (or down), as Steps.by moves a level
     function stepBy(steps: int): void {
-        if (steps === 0 || steps > 0 && value >= to)
-            return;
-        moved(snapped(Math.round((Math.min(to, value) + steps * step) / step) * step));
+        const v = Steps.by(value, steps, step, to);
+        if (v >= 0)
+            moved(v);
     }
 
     function wheel(event: var): void {

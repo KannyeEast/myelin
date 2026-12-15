@@ -12,6 +12,17 @@ function highest(settings) {
     return settings.valueAt("sound.max") / 100;
 }
 
+// A slider's or a volume key's step, as a level: sound.step percent
+function step(settings) {
+    return settings.valueAt("sound.step") / 100;
+}
+
+// The microphone shows on the sound panel: sound.mic, while an app records
+// (`recording`)
+function micShown(settings, recording) {
+    return settings.valueAt("sound.mic") === true && recording;
+}
+
 // Its name for a list
 function name(node) {
     return node.description || node.nickname || node.name;

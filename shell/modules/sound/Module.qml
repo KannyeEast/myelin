@@ -1,5 +1,6 @@
-// Sound: the default output's volume, the outputs and the apps playing
-// audio (Audio.qml, PipeWire) as a panel with a dock icon, with the volume
+// Sound: the default output's volume, the outputs, the apps playing audio
+// and the microphone while an app records (Audio.qml, PipeWire) as a panel
+// with a dock icon, set by the volume keys (`volume` IPC), with the volume
 // and output peeks.
 import QtQuick
 
@@ -7,13 +8,14 @@ import qs.registry
 
 ModuleSpec {
     name: "sound"
+    deps: ["pw-metadata"]
     settings: [
         Key {
             key: "sound.enable"
             value: true
             label: "Sound"
-            doc: "the sound module (PipeWire): the sound panel and its dock icon, the volume and output "
-                + "peeks. `false` turns it off."
+            doc: "the sound module (PipeWire): the sound panel and its dock icon, the volume keys (`myelin "
+                + "ipc call volume`), the volume and output peeks. `false` turns it off."
         },
         Key {
             key: "sound.step"
@@ -23,7 +25,8 @@ ModuleSpec {
             integer: true
             unit: "%"
             label: "Step"
-            doc: "percent per scroll tick and per arrow key on the sound panel's sliders (1 to 50)."
+            doc: "percent per volume key, and per scroll tick or Left/Right key on the sound panel's sliders "
+                + "(1 to 50)."
         },
         Key {
             key: "sound.max"
@@ -35,6 +38,13 @@ ModuleSpec {
             label: "Highest volume"
             doc: "the highest volume set from the shell, in percent (100 to 150): above 100 boosts the "
                 + "output past its own full level; the sliders then mark 100 %."
+        },
+        Key {
+            key: "sound.mic"
+            value: true
+            label: "Microphone"
+            doc: "the microphone on the sound panel while an app records from one: the apps' names, the "
+                + "default input's volume and mute. `false` hides it."
         }
     ]
     panels: [

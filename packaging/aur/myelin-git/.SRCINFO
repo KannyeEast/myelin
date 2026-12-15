@@ -31,6 +31,7 @@ pkgbase = myelin-git
 	optdepends = libnotify: notify-send, for scripts and the user (the shell is the notification daemon; it never runs it)
 	optdepends = xdg-terminal-exec: the launcher's apps that run in a terminal (launcher.terminal's default)
 	optdepends = xdg-utils: links in notifications
+	optdepends = pipewire: Play on: move one app's stream to another output
 	optdepends = networkmanager: the network panel's Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli)
 	provides = myelin
 	conflicts = myelin

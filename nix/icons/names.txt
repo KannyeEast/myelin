@@ -67,6 +67,7 @@ moon
 bluetooth
 headphones
 mic
+mic-off
 file
 monitor
 settings

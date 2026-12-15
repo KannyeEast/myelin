@@ -86,6 +86,13 @@ Singleton {
             without: "links in notifications open nothing"
         },
         {
+            id: "pw-metadata",
+            cmds: ["pw-metadata"],
+            need: "optional",
+            feature: "Play on: move one app's stream to another output",
+            without: "the Play on menu is hidden"
+        },
+        {
             id: "findutils",
             cmds: ["find"],
             need: "required",

@@ -229,6 +229,16 @@
       "packages": { "nix": "xdg-utils", "arch": "xdg-utils", "debian": "xdg-utils", "fedora": "xdg-utils" }
     },
     {
+      "id": "pw-metadata",
+      "kind": "tool",
+      "need": "optional",
+      "source": "session",
+      "cmds": ["pw-metadata"],
+      "feature": "Play on: move one app's stream to another output",
+      "without": "the Play on menu is hidden",
+      "packages": { "nix": "pipewire", "arch": "pipewire", "debian": "pipewire-bin", "fedora": "pipewire-utils" }
+    },
+    {
       "id": "findutils",
       "kind": "tool",
       "need": "required",

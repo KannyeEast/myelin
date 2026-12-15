@@ -200,6 +200,10 @@ decided.
   the pointer, which niri can't tell; `brightness.keys: "all"` every display; with the panel's Linked on the
   others follow it); the panel's curve is exponential like `brightnessctl -e` (`brightness.curve:
   "linear"`), never below `display.min`. Changes made elsewhere move the sliders, never peek.
+- **Volume keys call myelin (design v2.1):** `myelin ipc call volume up|down|set|mute` in the sound
+  module's `Main.qml` changes the default output through Audio's setters: `sound.step` per key, landing
+  on its multiples as the sliders do (`lib/Steps`), capped at `sound.max`; the change peeks through
+  Audio's `adjusted`, a key that changes nothing peeks the level as it is. No wpctl.
 - **Design v2 (owner, 2026-12-12)**, from the designer's v2 pages, built in phases (foundation first).
   Where it conflicts with earlier choices: a pinned panel still closes `island.closeDelay` after
   the pointer leaves (the design's "a click- or key-opened panel never closes on leave" becomes a
@@ -232,7 +236,7 @@ decided.
 - **Five layers (design).** Theme (roles, sizes, motion, icons; with the primitives in
   `shell/widgets/`: Icon, Label, Hairline, Picture, Swatch; beside it `shell/lib/`, small
   libraries that import only QtQuick, QtQml and Quickshell modules: Format, Markup, Log, Paths, StateFile, Job,
-  Supervised, RowFocus) -> controls (`shell/controls/`:
+  Supervised, RowFocus, Steps) -> controls (`shell/controls/`:
   Button with a `kind`, IconButton, Segmented, Chip, Switch, Slider, Field, Tile) -> patterns
   (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect, KeyHelp) -> the island's shell ->
   views. Each layer uses only the ones above it; a variant is a property, never a second file.
@@ -517,8 +521,15 @@ decided.
    the output as a chip opening the outputs inline (default sink picker; kind icon, Bluetooth battery from
    Quickshell.Bluetooth by api.bluez5.address) and the apps playing audio with their own volume, the icon a
    mute button under the pointer (one row per app: all of a browser's tabs together), two lists that each
-   scroll within the panel. The outputs' and the app streams' properties are bound (PwObjectTracker) only
-   while the sound view is open
+   scroll within the panel; a right click on an app opens Play on under it (`pw-metadata <stream id>
+   target.object <sink node.name>`, `-d` for the default: WirePlumber 0.5 re-links a running stream and
+   remembers it per app; wpctl can't move a stream, pactl needs pipewire-pulse). The microphone (default
+   input) while an app records (`sound.mic`): the capture streams linked from an audio source, from
+   `Pipewire.linkGroups` (not PwNodeLinkTracker: in Quickshell 0.3.2 its update gives up at the first
+   link to a monitoring stream, media.category Monitor or Manager, keeping a stale list); a sink's
+   monitor reader (cava) doesn't count. The outputs', the app streams' and the recorders' properties
+   are bound (PwObjectTracker) only while the sound view is open. The bar's tray mic glyph waits for
+   the bar rebuild
 5. Notifications: Do not disturb, muted apps, the history grouped by app (see "Notifications")
 6. Clipboard: searchable history (cliphist) with pinned entries, pastes into the focused window; password
    manager copies skipped or removed by their clear (see "Clipboard")

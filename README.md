@@ -168,6 +168,8 @@ notification stays in the history, see Peeks).
 (`network.enable`).
 `myelin ipc call media <fn>` controls the media view's current player: `toggle`, `next`,
 `previous`. The target exists only while the media module is on (`media.enable`).
+`myelin ipc call volume <fn>`: `up`, `down`, `set <percent>`, `mute`; see the sound view below. The
+target exists only while the sound module is on (`sound.enable`).
 `myelin ipc call brightness <fn>`: `up`, `down`, `set <percent>`, `kbdUp`, `kbdDown`, `get`; see
 Brightness. The target exists only while the display module is on (`display.enable`).
 `myelin ipc call wallpaper <fn>`: `set <path>`, `next`, `previous`, `random`, `get` (the image's
@@ -219,12 +221,42 @@ The sound view has the volume of the default output with a mute button; under it
 a chip (its kind: speakers, headphones or a display's; its name; a Bluetooth output's battery)
 that opens the outputs inline to switch the default to, and the apps playing audio, one row per app
 (a browser's tabs share one) with its icon and its own volume; the pointer on a row turns the icon
-into the app's mute button, a muted app is dimmed. The outputs and the apps scroll on their own
-within the panel's height. The sliders go up to `sound.max` (above 100 % boosts, with a mark at
-100 %) and move by `sound.step` per wheel tick or arrow key; on the open panel Up and Down move
-between the sliders, Left and Right change the focused one and `m` mutes it. The view, its dock icon and the
-volume and output peeks are the sound module (`sound.enable`); a settings file of an earlier
-version whose `island.states` leaves out `sound` turns all of them off, the peeks too.
+into the app's mute button, a muted app is dimmed. A right click on an app's row opens "Play on" under
+it, the outputs with the one the app plays on checked: a pick moves the app's streams there (as
+`pw-metadata <stream id> target.object <output>` does; WirePlumber remembers it for the app), the
+default output lets them follow the default again. Without `pw-metadata` or with one output there
+is no Play on; a stream that refuses to move (`node.dont-move`) stays where it is. While an app
+records from a microphone, "Microphone" shows under the chip with the apps' names ("in use by
+Discord") and the default input's volume and mute button (`sound.mic`). The outputs and the apps
+scroll on their own within the panel's height. The output sliders go up to `sound.max` (above
+100 % boosts, with a mark at 100 %) and every slider moves by `sound.step` per wheel tick or arrow
+key; on the open panel Up and Down move between the sliders, Left and Right change the focused
+one and `m` mutes it. The volume keys call myelin, which sets the volume and peeks it (replacing
+`wpctl` binds; with the sound panel open its slider moves instead). The view, its dock icon, the
+`volume` IPC target and the volume and output peeks are the sound module (`sound.enable`); a
+settings file of an earlier version whose `island.states` leaves out `sound` turns all of them
+off, the peeks too. niri:
+
+```kdl
+binds {
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "myelin" "ipc" "call" "volume" "up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "myelin" "ipc" "call" "volume" "down"; }
+    XF86AudioMute allow-when-locked=true { spawn "myelin" "ipc" "call" "volume" "mute"; }
+}
+```
+
+Hyprland (`bindel`: repeats while held, works while locked):
+
+```ini
+bindel = , XF86AudioRaiseVolume, exec, myelin ipc call volume up
+bindel = , XF86AudioLowerVolume, exec, myelin ipc call volume down
+bindl = , XF86AudioMute, exec, myelin ipc call volume mute
+```
+
+IPC (`myelin ipc call volume <fn>`), on the default output: `up` and `down` step by `sound.step`
+percent as the sliders do (no further than `sound.max`), `set <percent>` sets the volume (0 to
+`sound.max`), `mute` toggles mute. A key that changes nothing (up at the top) still peeks the
+volume.
 
 The media view is one card: the cover art (a click raises the player's window), the title (the
 pointer on a cut title shows it whole in the bar's caption slot), artist · album, and a bar with the
@@ -309,6 +341,7 @@ command missing, naming what goes without it.
 | libnotify (`notify-send`), optional | notify-send, for scripts and the user (the shell is the notification daemon; it never runs it) | no notify-send | `libnotify` | `libnotify-bin` | `libnotify` |
 | xdg-terminal-exec (`xdg-terminal-exec`), optional | the launcher's apps that run in a terminal (launcher.terminal's default) | the launcher can't start apps that need a terminal | `xdg-terminal-exec` | `xdg-terminal-exec` | `xdg-terminal-exec` |
 | xdg-utils (`xdg-open`), optional | links in notifications | links in notifications open nothing | `xdg-utils` | `xdg-utils` | `xdg-utils` |
+| pw-metadata (`pw-metadata`), optional | Play on: move one app's stream to another output | the Play on menu is hidden | `pipewire` | `pipewire-bin` | `pipewire-utils` |
 | findutils (`find`), required, the system's | pruning the notification history's images | old notification images stay on disk | `findutils` | `findutils` | `findutils` |
 | networkmanager (`nmcli`), optional, the system's | the network panel's Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli) | no WPA-Enterprise or hidden networks to join, no details of the connected Wi-Fi network | `networkmanager` | `network-manager` | `NetworkManager` |
 | systemd (`systemctl`, `busctl`, `systemd-run`, `systemd-cat`), required, the system's | suspend and power off, brightness through logind, power profiles, and apps started in their own scope | no suspend or power off, no built-in display brightness, and apps end with the shell | `systemd` | `systemd` | `systemd` |
@@ -1093,7 +1126,7 @@ The defaults:
   "brightness": { "keys": "focused", "curve": "exponential", "exponent": 4, "poll": 1000 },
   "media": { "enable": true, "players": 3, "ignore": [] }, "network": { "enable": true },
   "bluetooth": { "enable": true, "agent": true }, "server": { "enable": false },
-  "sound": { "enable": true, "step": 5, "max": 100 }, "vpn": { "enable": false },
+  "sound": { "enable": true, "step": 5, "max": 100, "mic": true }, "vpn": { "enable": false },
   "wallpaper": {
     "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
     "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
@@ -1561,11 +1594,14 @@ The modules' keys, by module:
 
 #### sound
 
-- `sound.enable`: the sound module (PipeWire): the sound panel and its dock icon, the volume and
-  output peeks. `false` turns it off.
-- `sound.step`: percent per scroll tick and per arrow key on the sound panel's sliders (1 to 50).
+- `sound.enable`: the sound module (PipeWire): the sound panel and its dock icon, the volume keys
+  (`myelin ipc call volume`), the volume and output peeks. `false` turns it off.
+- `sound.step`: percent per volume key, and per scroll tick or Left/Right key on the sound panel's
+  sliders (1 to 50).
 - `sound.max`: the highest volume set from the shell, in percent (100 to 150): above 100 boosts the
   output past its own full level; the sliders then mark 100 %.
+- `sound.mic`: the microphone on the sound panel while an app records from one: the apps' names, the
+  default input's volume and mute. `false` hides it.
 
 #### vpn
 
@@ -1689,7 +1725,8 @@ a folder (0700) and its files (empty, 600) where missing, before they are read; 
 file read once and written whole (the user gives `parse`, `serialize` and `loaded`; nothing is
 written before it was read, never when `parse` refused it, and saves in one turn write once); the
 types `Job`, a one-shot command, and `Supervised`, a long-running one restarted after a crash with a
-backoff; `RowFocus`, the keyboard focus moving between a panel's rows on Up and Down; they import
+backoff; `RowFocus`, the keyboard focus moving between a panel's rows on Up and Down; `Steps`, a
+level moved by a slider or a key (whole percents, by a step, never past its top); they import
 only QtQuick, QtQml and Quickshell modules, a rule
 `nix/modules/gen.py` checks; Settings and the registry don't use them, since the settings check
 loads those two without `lib/`), `shell/controls/` (module `qs.controls`:
@@ -1799,7 +1836,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `DimWindow` (the idle dim); not part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's
   standalone colours (`Oklab.js`), the icons (`Icons`, generated, with `LUCIDE-LICENSE`); `shell/lib/`:
-  small libraries (`Format`, `Markup`, `Log`, `Paths`, `StateFile`, `Job`, `Supervised`, `RowFocus`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
+  small libraries (`Format`, `Markup`, `Log`, `Paths`, `StateFile`, `Job`, `Supervised`, `RowFocus`, `Steps`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
   are made of (see "Controls and patterns"); `shell/widgets/`: other shared pieces (icon, label,
   tray item, synth, seek bar)
 - `nix/icons.nix`, `nix/icons/`: `nix run .#update-icons` (the Lucide version, `names.txt`, `gen.py`)
