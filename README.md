@@ -438,7 +438,7 @@ Bluetooth pairing request. One peek shows at a time (`island/Peeks.qml` holds th
 - A click on a notification peek runs its default action (else its first; `peek.click: "panel"`
   skips the action); without actions it opens the state its `notifications.clickOpens` rule names
   (niri's screenshot notification: the clipboard, where the image is), else the notifications
-  view. A click on a volume key's peek or the output peek opens the sound view, on a brightness
+  view with that notification selected. A click on a volume key's peek or the output peek opens the sound view, on a brightness
   key's peek the display view, on the pairing peek (not on its buttons) the network view, on the layout peek it only ends it. A clicked notification is
   seen and doesn't peek again. Scrolling up over a peek (one notch; the direction the wheel or the fingers move,
   also with natural scrolling) or a middle click ends it and keeps the notification in the history;
@@ -529,10 +529,18 @@ runs, nothing reaches the shell any more, but the name stays the shell's until i
   group; closed it shows the group's first entry. An entry shows the notification's picture (or
   nothing: the app's icon is on the header), the summary on one line, two lines of the body with
   its links (http, https, mailto open with `xdg-open`, started like a launched app, see
-  Launcher), a progress bar with its percent, its age, and while the app's notification lives
-  its actions; a click on an entry runs its default action. A critical one has a red edge. The
+  Launcher), a progress bar with its percent and its age. A critical one has a red edge. The
   pointer on an entry shows × (dismiss) in place of its age, on a group header Mute and Clear
   (the whole app). Not grouped, one list with the app's name before each summary.
+- One entry is selected: the first when the view opens, or the one whose peek was clicked (its
+  group opens). It shows four lines of the body and, while the app's notification lives, its
+  actions as buttons (the default one primary). Up and Down move the selection, Right and Left
+  open or close its group, Enter runs its default action (without one: what its
+  `notifications.clickOpens` rule names), Delete dismisses it, Shift+Delete clears its app, `m`
+  mutes its app, F1 or `?` shows the keys. A click selects an entry and a click on the selected
+  one acts like Enter (`notifications.history.click: "action"`: the first click acts); a link in
+  its text opens without either. The selection stays on its entry while others arrive; a
+  dismissed one passes it to the next.
 - Do not disturb (toggle in the view, or IPC): for 1 hour, until the morning
   (`notifications.dnd.morning`) or until turned off. No peeks meanwhile, critical ones excepted;
   the history still fills. A timed one ends on the next minute after its time, also after a
@@ -1164,7 +1172,7 @@ The defaults:
     "dnd": { "allowCritical": true, "morning": "08:00" },
     "history": {
       "keep": "dismissed", "persist": true, "max": 100, "maxAgeDays": 7, "transient": false,
-      "group": true
+      "group": true, "click": "select"
     }
   },
   "server": { "enable": false }, "sound": { "enable": true, "step": 5, "max": 100, "mic": true },
@@ -1617,7 +1625,8 @@ The modules' keys, by module:
   so it does with a name that isn't a state (a warning in the log). A list you set replaces the
   default list, so copy the default rule to keep it; an invalid rule (an unknown key, an empty or
   non-text `app`/`summary`, no `open`) makes the whole list fall back to the default, with a
-  warning. `[]`: no rules.
+  warning. `[]`: no rules. In the notifications view, Enter on an entry without a default action (or
+  a click on it once selected) opens what its rule names, else nothing.
 - `notifications.dnd.allowCritical`: critical ones still peek during Do not disturb.
 - `notifications.dnd.morning`: `HH:MM` where "until morning" ends (the next one).
 - `notifications.history.keep`: `"dismissed"` (an entry stays until dismissed or cleared) or
@@ -1632,6 +1641,9 @@ The modules' keys, by module:
   entries go.
 - `notifications.history.transient`: keep transient notifications in the history too.
 - `notifications.history.group`: group the history by app.
+- `notifications.history.click`: a click on an entry in the notifications view: `"select"` selects
+  it (four lines of the body, its actions), a click on the selected one runs its default action;
+  `"action"` runs it at once (and selects it).
 
 #### server
 

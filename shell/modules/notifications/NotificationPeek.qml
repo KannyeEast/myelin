@@ -9,15 +9,18 @@ import qs.services
 import qs.theme
 import qs.widgets
 
+import "History.js" as History
+
 // The notification peek's content (kind "notification", data: the entry):
 // its picture, else its app's icon, else a glyph for its kind; "App ·
 // Summary" (in red when critical) and one line of the body. The right slot:
 // progress and `+n` for the notifications waiting, or under the pointer the
 // first two actions as buttons (the default one primary). A click runs the
 // default (else the first) action with peek.click "action", else opens the
-// state its notifications.clickOpens rule names (else the history); a
-// right-click dismisses it (out of the history too). Empty once the
-// notification is gone while the peek fades out.
+// state its notifications.clickOpens rule names (else the notifications
+// view, with this entry selected: Notifications.focusId); a right-click
+// dismisses it (out of the history too). Empty once the notification is
+// gone while the peek fades out.
 PeekContent {
     id: root
 
@@ -39,10 +42,16 @@ PeekContent {
     slotShown: progressShown || countShown || actions.length > 0
 
     function clicked(): bool {
-        if (Settings.peek.click === "action" && Notifications.invoke(entry, ""))
+        if (Settings.peek.click === "action" && Notifications.invoke(entry, "")) {
             IslandState.closeWith("clicked");
-        else
-            IslandState.openPeekTarget(Notifications.clickTarget(entry));
+            return true;
+        }
+        const id = entry?.entryId ?? "";
+        IslandState.openPeekTarget(Notifications.clickTarget(entry));
+        // The notifications view opened (its own target, or the fallback for
+        // a target that can't open): it selects this entry
+        if (IslandState.mode === "notifications")
+            Notifications.focusId = id;
         return true;
     }
 
@@ -74,10 +83,8 @@ PeekContent {
         Button {
             required property var modelData
 
-            readonly property bool isDefault: modelData.identifier === "default"
-
-            kind: isDefault ? "primary" : "secondary"
-            text: isDefault && modelData.text === "" ? "Open" : modelData.text
+            kind: History.actionKind(modelData)
+            text: History.actionLabel(modelData)
             onClicked: root.act(modelData.identifier)
         }
     }

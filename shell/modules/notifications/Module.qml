@@ -137,7 +137,9 @@ ModuleSpec {
                 + "the notifications view opens, and so it does with a name that isn't a state (a warning "
                 + "in the log). A list you set replaces the default list, so copy the default rule to keep "
                 + "it; an invalid rule (an unknown key, an empty or non-text `app`/`summary`, no `open`) "
-                + "makes the whole list fall back to the default, with a warning. `[]`: no rules."
+                + "makes the whole list fall back to the default, with a warning. `[]`: no rules. In the "
+                + "notifications view, Enter on an entry without a default action (or a click on it once "
+                + "selected) opens what its rule names, else nothing."
         },
         Key {
             key: "notifications.dnd.allowCritical"
@@ -201,6 +203,15 @@ ModuleSpec {
             value: true
             label: "Group by app"
             doc: "group the history by app."
+        },
+        Key {
+            key: "notifications.history.click"
+            value: "select"
+            oneOf: ["select", "action"]
+            label: "Click on an entry"
+            doc: "a click on an entry in the notifications view: `\"select\"` selects it (four lines of the body, its "
+                + "actions), a click on the selected one runs its default action; `\"action\"` runs it at once "
+                + "(and selects it)."
         }
     ]
     panels: [

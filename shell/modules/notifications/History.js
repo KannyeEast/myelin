@@ -64,6 +64,17 @@ function bodyLine(e) {
     return [e.body, percent].filter(s => s !== "").join(" · ");
 }
 
+// An action button's label (one of NotificationEntry.actions): its text;
+// the default one without a text reads "Open"
+function actionLabel(a) {
+    return a.identifier === "default" && a.text === "" ? "Open" : a.text;
+}
+
+// An action button's kind (Button.kind): the default one primary
+function actionKind(a) {
+    return a.identifier === "default" ? "primary" : "secondary";
+}
+
 // A muted app's name and icon by its key (NotificationEntry.appKey): from its
 // newest entry in `history`, else from `lookup(key)` (its desktop entry:
 // { name, icon } or null), else the key itself and no icon. `icon` is a

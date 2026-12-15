@@ -33,6 +33,8 @@ Singleton {
     property list<NotificationEntry> queue: []
     property NotificationEntry showing: null
     property bool routeToHistory: false
+    // The entry the notifications view selects on opening; nothing sets it
+    property string focusId: ""
 
     readonly property bool dnd: data.dnd ?? false
     readonly property real dndUntil: dnd && (data.dndMinutes ?? 0) > 0 ? Fixture.now.getTime() + data.dndMinutes * 60000 : 0

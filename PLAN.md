@@ -352,7 +352,7 @@ decided.
   `Compositor.layoutSwitched` with more than one layout), a new notification (queued, see
   "Notifications"), a Bluetooth pairing request (see "Pairing peek"). Only over the
   rest notch, never over something open; the pointer on it holds it (its time restarts when the pointer
-  leaves), a click opens the full state (sound, notifications) pinned; on a notification with actions it
+  leaves), a click opens the full state (sound, notifications: with that entry selected) pinned; on a notification with actions it
   runs the default one instead (`peek.click: "action"`), one without actions opens what its
   `notifications.clickOpens` rule names (default: niri's screenshot notification opens the clipboard), and
   a right-click dismisses. Scrolling up (one notch, `WheelHandler` angle summed to 120; the physical
@@ -684,6 +684,15 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   with ` · n%` and a bar for progress, its age (× in its place under the pointer); a critical entry a red
   edge. The muted apps are one closed row at the bottom, shown whenever an app is muted (also with an empty
   history), closed each time the view opens. An update keeps a progress notification's time and place.
+- The view's selection: `selectedId` (the entry's own id, so arrivals don't move it) with its index in
+  `shownEntries` (`History.visible`), kept in step by one handler on that list (gone: the entry now at its
+  place; hidden by a group the user closed: the group's first; hidden by an arrival in its closed group: the
+  group opens). Only an explicit selection (a key, a click, a peek click) scrolls the list to it
+  (`revealPending`); rows rebuilt by a list change never do. Only the selected entry shows its actions and
+  four body lines. Keys go to the view (it takes the focus while active, like the wallpaper picker); a click selects,
+  a second acts (`notifications.history.click`). A peek click that lands on the notifications view (its own
+  target or the fallback) sets `Notifications.focusId` after `openPeekTarget`; the view selects that entry
+  (opening its group) on opening or when it changes while open, and clears it.
 - `NotificationStore.qml`: the history file (written on the next event-loop turn, read on start, `history.persist`), the state
   file (DND, mutes; kept regardless), the image cache. Folders 0700, files 600, made before FileView first
   touches them. Images are saved at arrival as 96 px PNGs: an Image in a 1x1 transparent layer surface, mapped

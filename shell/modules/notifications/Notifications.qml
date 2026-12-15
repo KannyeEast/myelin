@@ -45,6 +45,10 @@ Singleton {
     // Do not disturb, and until when (ms since the epoch; 0 = until turned off)
     property bool dnd: false
     property real dndUntil: 0
+    // The entry a click on its peek opened the notifications view for
+    // (NotificationPeek sets it, the view selects that entry and clears it);
+    // "" otherwise
+    property string focusId: ""
     // Muted app keys (NotificationEntry.appKey); muted apps go to the history
     // without a peek
     property list<string> mutedApps: []

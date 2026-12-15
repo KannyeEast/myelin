@@ -126,19 +126,13 @@ Rectangle {
     // the pointer comes, must not count)
     implicitHeight: expanded ? Math.max(Theme.rowHeight, texts.implicitHeight + 2 * Theme.rowExpandedInset, leadBox.implicitHeight + 2 * Theme.rowInset) : Math.max(subtitle !== "" ? Theme.rowHeightTall : Theme.rowHeight, leadBox.implicitHeight + 2 * Theme.rowInset)
     radius: Theme.rowRadius
-    color: selected ? Theme.selection : "transparent"
+    color: "transparent"
     opacity: enabled ? 1 : Theme.disabledOpacity
 
-    Behavior on color {
-        ColorAnimation {
-            duration: Theme.quickDuration
-        }
-    }
-
-    HoverFill {
+    SelectionFill {
         radius: root.radius
-        color: Theme.hover
-        shown: hover.hovered && !root.selected
+        selected: root.selected
+        hovered: hover.hovered
     }
 
     Rectangle {

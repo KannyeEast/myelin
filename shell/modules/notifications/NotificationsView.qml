@@ -21,12 +21,30 @@ import "History.js" as History
 // is on the header), the summary on one line, two lines of the body, a
 // progress bar with its percent, its age at the right. A critical one has a
 // red edge. The pointer swaps an entry's age for ×, a header's chevron for
-// Mute and Clear. While the app's notification lives an entry shows its
-// actions; a click on it runs its "default" action, except on a link in its
-// text (the buttons take their own clicks). Not grouped: one list, the app's
-// name before each summary. The muted apps: one closed row at the bottom,
-// opened it lists them with Unmute. Everything scrolls within the panel's
-// height. Opening this view marks all as seen (NotificationSource).
+// Mute and Clear. Not grouped: one list, the app's name before each summary.
+// The muted apps: one closed row at the bottom, opened it lists them with
+// Unmute. Everything scrolls within the panel's height. Opening this view
+// marks all as seen (NotificationSource).
+//
+// One entry is selected: the first on opening, or the one whose peek was
+// clicked (Notifications.focusId; its group opens); the pointer selects
+// nothing by passing. The selected entry has the selection fill, four lines
+// of the body and, while the app's notification lives, its actions as
+// buttons (the default one primary). Up/Down move over the entries shown
+// (stopping at the ends), Right/Left open or close the selected entry's
+// group (closing selects its first), Enter runs the default action (without
+// one: the state its notifications.clickOpens rule names, else nothing),
+// Delete dismisses it, Shift+Delete clears its app, m mutes its app. A click
+// on an entry selects it, a click on the selected one acts as Enter
+// (notifications.history.click "action": the first click acts); a click on
+// a link in its text only opens the link. The selection stays on its entry
+// while others come and go (an arrival that would hide it in its closed
+// group opens the group); one dismissed passes it to the next entry (the
+// last: the one before), a group the user closes to the group's first. Only
+// a key, a click or a peek click scrolls the list to the selection.
+// F1 or "?" shows the keys (KeyHelp, from `keyList`); any key closes it.
+// Esc and the rest go on to the island. No text field: the view takes the
+// focus inside the island's focus scope while it is active.
 PanelView {
     id: root
 
@@ -52,20 +70,284 @@ PanelView {
     property var openGroups: ({})
     // The muted apps' list is open; closed each time the view opens
     property bool mutedOpen: false
+    // The key help shows in place of the list
+    property alias helpOpen: help.open
 
     readonly property bool grouped: Settings.notifications.history.group
     // [{ key, appName, appIcon, entries }]
     readonly property var groups: History.groups(Notifications.history)
+    // The entries shown, top to bottom: what Up and Down walk
+    readonly property var shownEntries: History.visible(groups, openGroups, grouped)
+    // The selected entry's id (new entries move it, the id stays) and its
+    // index in shownEntries; "" and -1 while none is shown. follow() keeps
+    // the index in step.
+    property string selectedId: ""
+    property int selectedIndex: -1
+    // The selected entry's row, for reveal()
+    property Item selectedRow: null
+    // A key, a click or a peek chose the selection: reveal() brings its row
+    // into view (also once it has grown). A change of the list (arrivals,
+    // dismissals, a group opened or closed) or the user scrolling ends it,
+    // so rows made anew never scroll the list.
+    property bool revealPending: false
+    // The group the user just closed (setGroup); follow() reads it once
+    property string closedKey: ""
+
+    // The keys and what they do; the key help lists them. Read with press()
+    // below, which it describes.
+    readonly property var keyList: [
+        {
+            keys: "↑ ↓",
+            text: "Move the selection"
+        }
+    ].concat(grouped ? [
+            {
+                keys: "→ ←",
+                text: "Open or close its group"
+            }
+        ] : []).concat([
+        {
+            keys: "Enter",
+            text: "Run its default action"
+        },
+        {
+            keys: "Delete",
+            text: "Dismiss it"
+        },
+        {
+            keys: "Shift+Delete",
+            text: "Clear its app"
+        },
+        {
+            keys: "m",
+            text: "Mute its app"
+        },
+        {
+            keys: "Esc",
+            text: "Close"
+        },
+        {
+            keys: "F1 · ?",
+            text: "These keys"
+        }
+    ])
 
     onActiveChanged: {
         if (active)
-            mutedOpen = false;
+            opened();
+    }
+    // Made while already active (the gallery remakes its views)
+    Component.onCompleted: {
+        if (active)
+            opened();
+    }
+
+    onShownEntriesChanged: follow()
+
+    Connections {
+        target: Notifications
+
+        // A peek click sets it once this view is open (after
+        // openPeekTarget); opened() takes one set before
+        function onFocusIdChanged(): void {
+            if (root.active && Notifications.focusId !== "")
+                root.takeFocusId();
+        }
+    }
+
+    Keys.onPressed: event => {
+        event.accepted = root.press(event);
+    }
+
+    // Opening: help and muted list closed, the first entry selected (the
+    // list at the top) or the one a peek click asked for, the keyboard here
+    function opened(): void {
+        help.open = false;
+        mutedOpen = false;
+        selectAt(0);
+        if (Notifications.focusId !== "")
+            takeFocusId();
+        forceActiveFocus();
+    }
+
+    // Selects the entry Notifications.focusId names (opening its group when
+    // closed hides it) and clears it
+    function takeFocusId(): void {
+        const id = Notifications.focusId;
+        Notifications.focusId = "";
+        const g = grouped ? groups.find(x => x.entries.some(e => e.entryId === id)) : null;
+        if (g && g.entries[0].entryId !== id)
+            setGroup(g.key, true);
+        selectId(id);
+    }
+
+    // Selects the entry at `index` in shownEntries (kept within the ends)
+    // and brings it into view
+    function selectAt(index: int): void {
+        place(index);
+        revealSoon();
+    }
+
+    // selectAt() without moving the list
+    function place(index: int): void {
+        const list = shownEntries;
+        if (list.length === 0) {
+            selectedId = "";
+            selectedIndex = -1;
+            return;
+        }
+        selectedIndex = Math.max(0, Math.min(list.length - 1, index));
+        selectedId = list[selectedIndex].entryId;
+    }
+
+    function selectId(id: string): void {
+        const i = shownEntries.findIndex(e => e.entryId === id);
+        if (i >= 0)
+            selectAt(i);
+    }
+
+    // The shown entries changed: the selection stays on its entry. Hidden in
+    // a group the user closed it goes to the group's first; hidden because
+    // another entry came first in its closed group, that group opens. Gone,
+    // it goes to the entry now at its place (the last one when it was the
+    // last). The list stays where it is.
+    function follow(): void {
+        revealPending = false;
+        const closed = closedKey;
+        closedKey = "";
+        const i = shownEntries.findIndex(e => e.entryId === selectedId);
+        if (i >= 0) {
+            selectedIndex = i;
+            return;
+        }
+        const g = groups.find(x => x.entries.some(e => e.entryId === selectedId));
+        if (g && g.key !== closed)
+            setGroup(g.key, true);
+        else if (g)
+            place(shownEntries.findIndex(e => e.entryId === g.entries[0].entryId));
+        else
+            place(selectedIndex);
+    }
+
+    function revealSoon(): void {
+        revealPending = true;
+        Qt.callLater(reveal);
+    }
+
+    // The selected row in view (the first one with the top row above it),
+    // while revealPending; called again whenever that row moves or grows
+    // (the layout places it after the selection changed)
+    function reveal(): void {
+        const r = selectedRow;
+        if (!revealPending || r === null || !active)
+            return;
+        let y = scroll.contentY;
+        if (selectedIndex <= 0) {
+            y = 0;
+        } else {
+            const top = r.mapToItem(list, 0, 0).y;
+            if (top + r.height > y + scroll.height)
+                y = top + r.height - scroll.height;
+            if (top < y)
+                y = top;
+        }
+        scroll.contentY = Math.max(0, Math.min(y, scroll.contentHeight - scroll.height));
+    }
+
+    // A row became the selected one
+    function rowSelected(r: Item): void {
+        selectedRow = r;
+        Qt.callLater(reveal);
     }
 
     function toggleGroup(key: string): void {
-        const open = Object.assign({}, openGroups);
-        open[key] = !open[key];
-        openGroups = open;
+        setGroup(key, openGroups[key] !== true);
+    }
+
+    function setGroup(key: string, open: bool): void {
+        if (!open && openGroups[key] === true)
+            closedKey = key;
+        const next = Object.assign({}, openGroups);
+        next[key] = open;
+        openGroups = next;
+    }
+
+    // Right (`open`) or Left on entry `e`: opens or closes its group when it
+    // has more than one entry (follow() moves a selection a closed group
+    // hides to its first)
+    function openGroupOf(e: var, open: bool): void {
+        if (!grouped || e === null)
+            return;
+        const g = groups.find(x => x.key === e.appKey);
+        if (g && g.entries.length > 1)
+            setGroup(g.key, open);
+    }
+
+    // Enter, or a click that acts: the default action; without one the state
+    // the entry's notifications.clickOpens rule names, else nothing
+    function activate(e: var): void {
+        if (Notifications.invoke(e, "default"))
+            return;
+        const target = Notifications.clickTarget(e);
+        if (target !== "")
+            IslandState.open(target);
+    }
+
+    // A click on an entry (not on a link or a button): selects it; acts on
+    // the selected one, or at once with history.click "action"
+    function clicked(e: var): void {
+        const acts = e.entryId === selectedId || Settings.notifications.history.click === "action";
+        selectId(e.entryId);
+        if (acts)
+            activate(e);
+    }
+
+    // The view's keys (keyList), each bringing the selection into view; the
+    // rest goes on to the island. With the key help open any key only
+    // closes it.
+    function press(event: var): bool {
+        const helpWasOpen = help.open;
+        if (help.keys(event, true) || helpWasOpen)
+            return true;
+        const handled = handleKey(event);
+        if (handled)
+            revealSoon();
+        return handled;
+    }
+
+    function handleKey(event: var): bool {
+        if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+            return false;
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        const e = shownEntries[selectedIndex] ?? null;
+        switch (event.key) {
+        case Qt.Key_Up:
+        case Qt.Key_Down:
+            selectAt(selectedIndex + (event.key === Qt.Key_Up ? -1 : 1));
+            return true;
+        case Qt.Key_Right:
+        case Qt.Key_Left:
+            openGroupOf(e, event.key === Qt.Key_Right);
+            return true;
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+            if (e !== null)
+                activate(e);
+            return true;
+        case Qt.Key_Delete:
+            if (e !== null && shift)
+                Notifications.dismissGroup(e.appKey);
+            else if (e !== null)
+                Notifications.dismiss(e);
+            return true;
+        case Qt.Key_M:
+            if (shift)
+                return false;
+            if (e !== null)
+                Notifications.muteApp(e.appKey);
+            return true;
+        }
+        return false;
     }
 
     function toggleMuted(): void {
@@ -186,14 +468,32 @@ PanelView {
 
         required property NotificationEntry entry
         property bool showApp: false
+        readonly property bool selected: entry.entryId === root.selectedId
 
         Layout.fillWidth: true
         implicitHeight: content.implicitHeight + 2 * Theme.gapMedium
 
-        HoverFill {
+        onSelectedChanged: {
+            if (selected)
+                root.rowSelected(row);
+        }
+        onYChanged: {
+            if (selected)
+                root.rowSelected(row);
+        }
+        onHeightChanged: {
+            if (selected)
+                root.rowSelected(row);
+        }
+        Component.onCompleted: {
+            if (selected)
+                root.rowSelected(row);
+        }
+
+        SelectionFill {
             radius: Theme.rowRadius
-            color: Theme.hover
-            shown: hover.hovered
+            selected: row.selected
+            hovered: hover.hovered
         }
 
         HoverHandler {
@@ -202,7 +502,7 @@ PanelView {
 
         TapHandler {
             onTapped: if (body.hoveredLink === "")
-                Notifications.invoke(row.entry, "default")
+                root.clicked(row.entry)
         }
 
         // A critical one's edge, at the left
@@ -254,7 +554,7 @@ PanelView {
                     color: Theme.inkDim
                     font.pixelSize: Theme.smallFontSize
                     wrapMode: Text.Wrap
-                    maximumLineCount: 2
+                    maximumLineCount: row.selected ? 4 : 2
                     lineHeight: Theme.wrapLineHeight
                     onLinkActivated: link => Notifications.openLink(link)
                 }
@@ -267,21 +567,22 @@ PanelView {
                     value: row.entry.progress / 100
                 }
 
-                // Only while the app's notification lives (restored entries
-                // have none)
+                // On the selected entry, while the app's notification lives
+                // (restored entries have none)
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.topMargin: Theme.gapMedium
-                    visible: row.entry.actions.length > 0
+                    visible: row.selected && row.entry.actions.length > 0
                     spacing: Theme.gap
 
                     Repeater {
-                        model: row.entry.actions
+                        model: row.selected ? row.entry.actions : []
 
                         Button {
                             required property var modelData
 
-                            text: modelData.text
+                            kind: History.actionKind(modelData)
+                            text: History.actionLabel(modelData)
                             onClicked: Notifications.invoke(row.entry, modelData.identifier)
                         }
                     }
@@ -329,11 +630,13 @@ PanelView {
         id: scroll
 
         Layout.fillWidth: true
+        visible: !root.helpOpen
         Layout.preferredHeight: Math.min(contentHeight, Theme.panelMaxHeight - 2 * root.padding)
         clip: true
         contentHeight: list.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
+        onMovementStarted: root.revealPending = false
 
         ScrollFade {
             flick: scroll
@@ -407,7 +710,7 @@ PanelView {
             }
 
             Repeater {
-                model: root.grouped ? [] : History.order(Notifications.history)
+                model: root.grouped ? [] : root.shownEntries
 
                 EntryRow {
                     required property NotificationEntry modelData
@@ -536,5 +839,11 @@ PanelView {
                 }
             }
         }
+    }
+
+    KeyHelp {
+        id: help
+
+        rows: root.keyList
     }
 }
