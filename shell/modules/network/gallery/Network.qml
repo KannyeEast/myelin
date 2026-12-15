@@ -5,6 +5,8 @@ import Quickshell
 
 import qs.services
 
+import "JoinRules.js" as JoinRules
+
 // Gallery fixture for modules/network/Network.qml: the world's Wi-Fi, wired
 // and join state (Fixture, in qs.services) as plain objects; the logic the
 // view reads (state texts, password and join rules) is the real one's, with
@@ -50,11 +52,7 @@ Singleton {
     readonly property string joinError: data.joinError ?? ""
     readonly property bool canJoin: nmcliAvailable && !joinBusy
 
-    // Same as the real one
-    readonly property var phase2Methods: ({
-            peap: ["mschapv2", "gtc"],
-            ttls: ["pap", "mschapv2", "mschap", "chap"]
-        })
+    readonly property var phase2Methods: JoinRules.phase2Methods
 
     signal joinFinished(bool ok)
 
@@ -114,16 +112,12 @@ Singleton {
         return n.security === "sae" ? "" : pskHint(key);
     }
 
-    // Same as the real one
     function pskHint(key: string): string {
-        const bytes = byteLength(key);
-        if (bytes === 0 || bytes >= 8 && bytes <= 63 || /^[0-9a-fA-F]{64}$/.test(key))
-            return "";
-        return bytes < 8 ? "At least 8 characters" : "At most 63 characters";
+        return JoinRules.pskHint(key);
     }
 
     function byteLength(text: string): int {
-        return encodeURIComponent(text).replace(/%[0-9A-F]{2}/g, "x").length;
+        return JoinRules.byteLength(text);
     }
 
     function failed(n: var): bool {
@@ -177,9 +171,8 @@ Singleton {
     function forget(n: var): void {
     }
 
-    // Same as the real ones
     function joinMissing(o: var): bool {
-        return o.ssid === "" || o.security === "psk" && o.password === "" || o.security === "eap" && (o.identity === "" || o.password === "" || o.ca === "file" && o.caPath === "");
+        return JoinRules.joinMissing(o);
     }
 
     function joinProblem(o: var): string {

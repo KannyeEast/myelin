@@ -7,6 +7,8 @@ import Quickshell.Io
 
 import qs.services
 
+import "JoinRules.js" as JoinRules
+
 // NetworkManager through Quickshell.Networking: wired state, Wi-Fi on/off,
 // scan, connect to saved, open and WPA/WPA2/WPA3-Personal networks (the key is
 // saved with the new profile), disconnect, forget. Saved profiles of any type
@@ -68,12 +70,8 @@ Singleton {
     // A join may start: nmcli is there, and neither a join nor an attempt of
     // part 1 is running
     readonly property bool canJoin: nmcliAvailable && !joinBusy && attempt === null
-    // Inner authentication (phase 2) per EAP method, as NetworkManager names
-    // them: PEAP carries EAP methods, TTLS the plain ones
-    readonly property var phase2Methods: ({
-            peap: ["mschapv2", "gtc"],
-            ttls: ["pap", "mschapv2", "mschap", "chap"]
-        })
+    // Inner authentication (phase 2) per EAP method (JoinRules)
+    readonly property var phase2Methods: JoinRules.phase2Methods
 
     // Ends every join that started, also a cancelled one (ok false, no error)
     signal joinFinished(bool ok)
@@ -192,15 +190,12 @@ Singleton {
     }
 
     function pskHint(key: string): string {
-        const bytes = byteLength(key);
-        if (bytes === 0 || bytes >= 8 && bytes <= 63 || /^[0-9a-fA-F]{64}$/.test(key))
-            return "";
-        return bytes < 8 ? "At least 8 characters" : "At most 63 characters";
+        return JoinRules.pskHint(key);
     }
 
     // UTF-8 length: NetworkManager counts bytes, not characters
     function byteLength(text: string): int {
-        return encodeURIComponent(text).replace(/%[0-9A-F]{2}/g, "x").length;
+        return JoinRules.byteLength(text);
     }
 
     // The last attempt on it failed, and nothing newer is under way
@@ -310,10 +305,9 @@ Singleton {
                     s.forget();
     }
 
-    // A field a join still needs is empty (the form's Join waits for it):
-    // the SSID, a WPA key, for 802.1X the username, password and a picked CA file
+    // A field a join still needs is empty (JoinRules)
     function joinMissing(o: var): bool {
-        return o.ssid === "" || o.security === "psk" && o.password === "" || o.security === "eap" && (o.identity === "" || o.password === "" || o.ca === "file" && o.caPath === "");
+        return JoinRules.joinMissing(o);
     }
 
     // What is wrong with the values typed, for the form; empty when nothing

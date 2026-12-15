@@ -440,8 +440,8 @@ Singleton {
     // Pictures: album art; a thumbnail in a row's lead slot (a clipboard
     // image) and its corners; a picture in an expanded row (as high as this,
     // its border included) and its corners; a colour sample in a lead slot
-    // and its corners; the wallpaper carousel's middle and side frames and
-    // the gap between them
+    // and its corners; the wallpaper strip's middle and side frame widths
+    // and the gap between them
     readonly property int coverSize: px(72)
     readonly property int thumbWidth: px(32)
     readonly property int thumbHeight: px(22)

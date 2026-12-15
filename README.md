@@ -434,8 +434,8 @@ Bluetooth pairing request. One peek shows at a time (`island/Peeks.qml` holds th
 - A click on a notification peek runs its default action (else its first; `peek.click: "panel"`
   skips the action); without actions it opens the state its `notifications.clickOpens` rule names
   (niri's screenshot notification: the clipboard, where the image is), else the notifications
-  view. A click on a key's peek or the output peek opens the sound view, on the pairing peek (not
-  on its buttons) the network view, on the layout peek it only ends it. A clicked notification is
+  view. A click on a volume key's peek or the output peek opens the sound view, on a brightness
+  key's peek the display view, on the pairing peek (not on its buttons) the network view, on the layout peek it only ends it. A clicked notification is
   seen and doesn't peek again. Scrolling up over a peek (one notch; the direction the wheel or the fingers move,
   also with natural scrolling) or a middle click ends it and keeps the notification in the history;
   scrolling down does nothing, so a scroll meant for the window below never acts. A right-click
@@ -1768,7 +1768,7 @@ only QtQuick, QtQml and Quickshell modules, a rule
 `nix/modules/gen.py` checks; Settings and the registry don't use them, since the settings check
 loads those two without `lib/`), `shell/controls/` (module `qs.controls`:
 `Button` with `kind` primary / secondary / danger, `IconButton`, `Segmented`, `Chip`, `Switch`,
-`Slider`, `Field`, `Tile`), `shell/patterns/` (`qs.patterns`: `ItemRow` with its slots lead,
+`Slider`, `Field`, `Tile`, `FocusRing`: the ring a control shows while it has the keyboard focus), `shell/patterns/` (`qs.patterns`: `ItemRow` with its slots lead,
 title, subtitle, tag, trailing and actions, `LevelRow`, `Section`, `EmptyState`,
 `ScrollFade`, `HoverSelect`, `KeyHelp`: a panel's keys, one line each, from one list the panel
 declares; it opens on F1 or `?` and closes on any key by itself), the island's shell (`shell/island/`) and the views (`shell/island/views/`). Views
@@ -1820,9 +1820,12 @@ check `icons-current` fails while the committed files differ from a fresh genera
   and its gallery fixtures in `gallery/`: `network` (`Network`, NetworkManager; `Bluez`, Bluetooth,
   named so because `Bluetooth` is Quickshell's singleton; `NetworkView`; `PairingSource`,
   `PairingPeek`, `PairKinds.js` and `PairAnswers`: the Bluetooth pairing request as a peek source,
-  its peek's content, its kinds, and its buttons, shared by the network view and the pairing peek),
-  `display` (`Brightness`: the panel's backlight, the keyboard light, both through logind, and
-  external monitors, ddcutil; `DisplayView`), `sound` (`Audio`, PipeWire; `SoundView`), `media`
+  its peek's content, its kinds, and its buttons, shared by the network view and the pairing peek;
+  `BtState.js`, a Bluetooth device's state, and `JoinRules.js`, the join form's rules, both shared
+  with the gallery fixtures), `display` (`Brightness`: the panel's backlight, the keyboard light,
+  both through logind, and external monitors, ddcutil; `Outputs.js`, which display is on which
+  output, shared with the fixture; `DisplayView`), `sound` (`Audio`, PipeWire; `Sinks.js`, an
+  output's name and kind and the step and limit rules, shared with the fixture; `SoundView`), `media`
   (`Media`, the MPRIS players and the current one; `Players.js`, the rules it, the view and its
   gallery fixture share; `MediaView`; `MediaProvider`, Bus's media provider), `wallpaper`
   (`Wallpapers`, the wallpaper folder and the picks; `WallpaperWindow`, the wallpaper surface of one monitor, not part of the island; `WallpaperView`,
