@@ -20,9 +20,14 @@ function ignored(p, ignore) {
     return ignore.some(i => names.includes(String(i).toLowerCase()));
 }
 
-// The players to show: all but those `ignore` names
+// Bus names of players that only stand for another one (playerctld
+// forwards to the player it last saw active): never shown, the player they
+// stand for is
+const proxies = ["playerctld"];
+
+// The players to show: all but the proxies and those `ignore` names
 function shown(players, ignore) {
-    return players.filter(p => !ignored(p, ignore));
+    return players.filter(p => !proxies.includes(busName(p)) && !ignored(p, ignore));
 }
 
 // One of them that plays (for Bus: idle.inhibitWhenPlaying), else null
