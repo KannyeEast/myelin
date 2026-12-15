@@ -10,8 +10,9 @@ import qs.services
 // BlueZ, no agent); nothing pairs.
 //
 // world.bluetooth: { available, enabled, blocked, searching, visible,
-// devices: [{ name, connected, paired, battery (0..1, absent: none), state
-// ("", "connecting", "disconnecting"), pairing }], request: { kind ("",
+// devices: [{ name, icon (BlueZ's, e.g. "input-mouse"; absent: none),
+// connected, paired, battery (0..1, absent: none), state ("", "connecting",
+// "disconnecting"), pairing }], request: { kind ("",
 // "confirm", "displayPasskey", "displayPin", "passkey", "pin", "authorize",
 // "service"), name, code, entered } }
 Singleton {
@@ -28,6 +29,7 @@ Singleton {
     // Sorted like the real one: connected, paired, then by name
     readonly property var devices: (data.devices ?? []).map(d => ({
                 name: d.name,
+                icon: d.icon ?? "",
                 connected: d.connected ?? false,
                 paired: d.paired ?? false,
                 batteryAvailable: d.battery !== undefined,
@@ -58,7 +60,11 @@ Singleton {
         return d.pairing || requestKind !== "" && requestKind !== "service" && requestName === d.name;
     }
 
-    // Same as the real one
+    // Same as the real ones: pairing, connecting or disconnecting
+    function busy(d: var): bool {
+        return isPairing(d) || d.state === "connecting" || d.state === "disconnecting";
+    }
+
     function stateText(d: var): string {
         if (isPairing(d))
             return "Pairing…";
@@ -68,7 +74,7 @@ Singleton {
             return "Disconnecting…";
         if (d.connected)
             return "Connected";
-        return d.paired ? "Paired" : "Not paired";
+        return d.paired ? "Paired" : "";
     }
 
     function toggle(d: var): void {

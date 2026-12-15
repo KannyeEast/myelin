@@ -22,6 +22,13 @@ import qs.widgets
 // tab. A Bluetooth pairing request opens the Bluetooth tab and shows its
 // prompt under the list.
 //
+// The Bluetooth tab lists the paired devices, then under Nearby the ones a
+// search found ("Paired" labels the first part only then): each with its
+// type's icon, its state (a device not paired: its type), battery and a
+// green dot while connected; under the pointer Forget (a paired one) and
+// Connect, or Disconnect. Under the list "Pair new device" searches, the adapter
+// visible meanwhile ("Searching…"), and the Visible switch.
+//
 // One Wi-Fi row at a time opens, with a card under it: the connected
 // network's details (local address, band and channel, speed; Forget and
 // Disconnect), or the form that joins a new network (its key through
@@ -79,6 +86,28 @@ PanelView {
     readonly property bool wifiBlocked: !Network.wifiHardwareEnabled
     readonly property bool wifiListOpen: tab === "wifi" && Network.wifiEnabled && !wifiBlocked
     readonly property bool btListOpen: tab === "bluetooth" && Bluez.enabled
+    // The Bluetooth list's two parts, in Bluez.devices' order
+    readonly property var pairedDevices: Bluez.devices.filter(d => d.paired)
+    readonly property var nearbyDevices: Bluez.devices.filter(d => !d.paired)
+    // BlueZ's device icon names (from its class or appearance) as a Lucide
+    // icon and the type line of a device not paired; any other name gets
+    // the Bluetooth glyph and no line
+    readonly property var deviceTypes: ({
+            "audio-headset": [Icons.headphones, "Headset"],
+            "audio-headphones": [Icons.headphones, "Headphones"],
+            "audio-card": [Icons.speaker, "Speaker"],
+            "input-mouse": [Icons.mouse, "Mouse"],
+            "input-keyboard": [Icons.keyboard, "Keyboard"],
+            "input-gaming": [Icons.gamepad2, "Game controller"],
+            "input-tablet": [Icons.tablet, "Tablet"],
+            "phone": [Icons.smartphone, "Phone"],
+            "computer": [Icons.laptop, "Computer"],
+            "video-display": [Icons.monitor, "Display"],
+            "multimedia-player": [Icons.music, "Media player"],
+            "camera-photo": [Icons.camera, "Camera"],
+            "camera-video": [Icons.camera, "Camera"],
+            "printer": [Icons.printer, "Printer"]
+        })
     // The pairing prompt asks for a code to type here
     readonly property bool codeOpen: answers.entry
 
@@ -496,18 +525,90 @@ PanelView {
         }
     }
 
-    // A part of the Wi-Fi list, drawn only while some of it is in the
-    // list's view (`middleIn`: its middle): the software renderer draws
-    // icons (Shapes) past the list's clip, and every row is made. Keeps its
-    // height either way.
+    // A part of a list (`flick`, its rows at the top of its content), drawn
+    // only while some of it is in the list's view (`middleIn`: its middle):
+    // the software renderer draws icons (Shapes) past the list's clip, and
+    // every row is made. Keeps its height either way.
     component InView: Item {
         id: slot
 
-        readonly property bool inView: y + height > wifiList.contentY && y < wifiList.contentY + wifiList.height
-        readonly property bool middleIn: y + height / 2 >= wifiList.contentY && y + height / 2 <= wifiList.contentY + wifiList.height
+        property Flickable flick: wifiList
+        readonly property bool inView: y + height > flick.contentY && y < flick.contentY + flick.height
+        readonly property bool middleIn: y + height / 2 >= flick.contentY && y + height / 2 <= flick.contentY + flick.height
 
-        width: rows.width
+        width: flick.width
         height: implicitHeight
+    }
+
+    // A Bluetooth device's row, lit while connected (its buttons only under
+    // the pointer, so the battery and the dot show)
+    component BtRow: InView {
+        id: slot
+
+        required property var modelData
+
+        flick: btList
+        implicitHeight: device.implicitHeight
+
+        ItemRow {
+            id: device
+
+            readonly property var d: slot.modelData
+            readonly property bool busy: Bluez.busy(d)
+            // [icon, type line]
+            readonly property var type: root.deviceTypes[d.icon] ?? [Icons.bluetooth, ""]
+
+            width: parent.width
+            visible: slot.inView
+            selected: d.connected
+            actionsOnSelect: false
+            title: d.name
+            subtitle: Bluez.stateText(d) || type[1]
+            onClicked: Bluez.toggle(d)
+
+            // A row cut by the list's edge past its middle has no icon
+            lead: Icon {
+                opacity: slot.middleIn ? 1 : 0
+                path: device.type[0]
+            }
+
+            trailing: [
+                Label {
+                    visible: device.d.batteryAvailable
+                    text: Format.percent(device.d.battery)
+                    color: Theme.inkDim
+                    tabular: true
+                    font.pixelSize: Theme.smallFontSize
+                },
+                Button {
+                    visible: Bluez.isPairing(device.d)
+                    text: "Cancel"
+                    onClicked: Bluez.cancelPairing(device.d)
+                },
+                StatusDot {
+                    visible: device.d.connected
+                    color: Theme.good
+                }
+            ]
+
+            actions: [
+                Button {
+                    visible: device.d.paired && !Bluez.isPairing(device.d)
+                    text: "Forget"
+                    onClicked: Bluez.forget(device.d)
+                },
+                Button {
+                    visible: !device.d.connected && !device.busy
+                    text: "Connect"
+                    onClicked: Bluez.toggle(device.d)
+                },
+                Button {
+                    visible: device.d.connected && !device.busy
+                    text: "Disconnect"
+                    onClicked: Bluez.toggle(device.d)
+                }
+            ]
+        }
     }
 
     // A Wi-Fi network's row; the open one lit, the connected one too while
@@ -1062,62 +1163,63 @@ PanelView {
         reason: Bluez.blocked ? root.blockedReason : ""
     }
 
-    ListView {
+    // Paired, then Nearby; every row made (a short list)
+    Flickable {
         id: btList
 
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
         visible: root.btListOpen && Bluez.devices.length > 0
         clip: true
-        spacing: Theme.rowGap
+        contentHeight: btRows.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
-
-        model: ScriptModel {
-            values: Bluez.devices
-        }
+        interactive: contentHeight > height
 
         ScrollFade {
             flick: btList
         }
 
-        delegate: ItemRow {
-            id: device
-
-            required property var modelData
+        Column {
+            id: btRows
 
             width: btList.width
-            title: modelData.name
-            subtitle: Bluez.stateText(modelData)
-            onClicked: Bluez.toggle(modelData)
+            spacing: Theme.rowGap
 
-            trailing: [
-                Label {
-                    visible: device.modelData.batteryAvailable
-                    text: Format.percent(device.modelData.battery)
-                    color: Theme.inkDim
-                    tabular: true
-                    font.pixelSize: Theme.smallFontSize
-                },
-                Button {
-                    visible: Bluez.isPairing(device.modelData)
-                    text: "Cancel"
-                    onClicked: Bluez.cancelPairing(device.modelData)
-                },
-                StatusDot {
-                    color: device.modelData.connected ? Theme.good : Theme.inkMuted
+            Section {
+                width: parent.width
+                visible: root.pairedDevices.length > 0 && root.nearbyDevices.length > 0
+                first: true
+                title: "Paired"
+            }
+
+            Repeater {
+                model: ScriptModel {
+                    values: root.pairedDevices
                 }
-            ]
 
-            actions: Button {
-                visible: device.modelData.paired && !Bluez.isPairing(device.modelData)
-                text: "Forget"
-                onClicked: Bluez.forget(device.modelData)
+                delegate: BtRow {}
+            }
+
+            Section {
+                width: parent.width
+                visible: root.nearbyDevices.length > 0
+                first: root.pairedDevices.length === 0
+                title: "Nearby"
+            }
+
+            Repeater {
+                model: ScriptModel {
+                    values: root.nearbyDevices
+                }
+
+                delegate: BtRow {}
             }
         }
     }
 
-    // Search, and Visible: discoverable for a while, so a phone can find
-    // this machine and pair from its side
+    // Pair new device (a search, "Searching…" while it runs), and Visible:
+    // discoverable for a while, so a phone can find this machine and pair
+    // from its side
     RowLayout {
         id: btTools
 
@@ -1126,7 +1228,10 @@ PanelView {
         spacing: Theme.rowPadding
 
         Button {
-            text: Bluez.searching ? "Searching…" : "Search"
+            icon: Bluez.searching ? "" : Icons.plus
+            text: "Pair new device"
+            busy: Bluez.searching
+            busyText: "Searching…"
             onClicked: Bluez.search()
         }
 

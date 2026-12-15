@@ -85,9 +85,9 @@
     "searching": false,
     "visible": false,
     "devices": [
-      { "name": "WH-1000XM4", "connected": true, "paired": true, "battery": 0.8 },
-      { "name": "MX Master 3", "paired": true },
-      { "name": "Pixel 8", "paired": true }
+      { "name": "WH-1000XM4", "icon": "audio-headset", "connected": true, "paired": true, "battery": 0.8 },
+      { "name": "MX Master 3", "icon": "input-mouse", "paired": true },
+      { "name": "Pixel 8", "icon": "phone", "paired": true }
     ],
     "request": { "kind": "" }
   },

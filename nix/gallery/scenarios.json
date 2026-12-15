@@ -49,21 +49,43 @@
         ]
       }
     },
+    "deviceTypes": {
+      "bluetooth": {
+        "searching": true,
+        "devices": [
+          { "name": "Jabra Evolve2", "icon": "audio-headset" },
+          { "name": "LE-Bose QC45", "icon": "audio-headphones" },
+          { "name": "JBL Flip 6", "icon": "audio-card" },
+          { "name": "MX Anywhere 3", "icon": "input-mouse" },
+          { "name": "Keychron K3", "icon": "input-keyboard" },
+          { "name": "Xbox Wireless Controller", "icon": "input-gaming" },
+          { "name": "Wacom Intuos", "icon": "input-tablet" },
+          { "name": "Galaxy S24", "icon": "phone" },
+          { "name": "ThinkPad X1", "icon": "computer" },
+          { "name": "[TV] Samsung 7 Series (55)", "icon": "video-display" },
+          { "name": "iPod classic", "icon": "multimedia-player" },
+          { "name": "GoPro HERO12", "icon": "camera-video" },
+          { "name": "Canon EOS R8", "icon": "camera-photo" },
+          { "name": "HP OfficeJet", "icon": "printer" },
+          { "name": "Tile Mate" }
+        ]
+      }
+    },
     "manyDevices": {
       "bluetooth": {
         "devices": [
-          { "name": "WH-1000XM4", "connected": true, "paired": true, "battery": 0.8 },
-          { "name": "MX Master 3", "connected": true, "paired": true, "battery": 0.45 },
-          { "name": "Pixel 8", "paired": true },
-          { "name": "Keychron K3", "paired": true },
-          { "name": "Car audio", "paired": true },
-          { "name": "JBL Flip 6", "paired": true, "state": "connecting" },
-          { "name": "Galaxy Buds2", "paired": false },
-          { "name": "LE-Bose QC45", "paired": false },
-          { "name": "[TV] Samsung 7 Series (55)", "paired": false },
-          { "name": "Xbox Wireless Controller", "paired": false },
+          { "name": "WH-1000XM4", "icon": "audio-headset", "connected": true, "paired": true, "battery": 0.8 },
+          { "name": "MX Master 3", "icon": "input-mouse", "connected": true, "paired": true, "battery": 0.45 },
+          { "name": "Pixel 8", "icon": "phone", "paired": true },
+          { "name": "Keychron K3", "icon": "input-keyboard", "paired": true },
+          { "name": "Car audio", "icon": "audio-card", "paired": true },
+          { "name": "JBL Flip 6", "icon": "audio-card", "paired": true, "state": "connecting" },
+          { "name": "Galaxy Buds2", "icon": "audio-headset", "paired": false },
+          { "name": "LE-Bose QC45", "icon": "audio-headphones", "paired": false },
+          { "name": "[TV] Samsung 7 Series (55)", "icon": "video-display", "paired": false },
+          { "name": "Xbox Wireless Controller", "icon": "input-gaming", "paired": false },
           { "name": "Apple Watch", "paired": false },
-          { "name": "Unknown speaker with a long name", "paired": false }
+          { "name": "Unknown speaker with a long name", "icon": "audio-card", "paired": false }
         ]
       }
     },
@@ -434,12 +456,17 @@
     { "name": "network/join-busy", "desc": "An 802.1X join running: \"Joining…\" on the row, fields read-only, Join gone, Cancel stays.", "world": { "network": { "joinBusy": true, "joinName": "Campus" } }, "steps": [["open", "network"], ["call", "network", "openJoin", "Campus"]] },
     { "name": "network/join-error", "desc": "An 802.1X join failed: the reason in red left of the buttons.", "steps": [["open", "network"], ["call", "network", "openJoin", "Campus"], ["set", "network", "joinMessage", "Wrong username or password?"]] },
     { "name": "network/join-no-nmcli", "desc": "\"Other network\" without nmcli: \"nmcli not found\" in red and Cancel only.", "world": { "network": { "nmcli": false } }, "steps": [["open", "network"], ["call", "network", "openJoin", ""]] },
-    { "name": "network/bluetooth", "desc": "The Bluetooth tab: its switch, devices with state and battery (Forget shows under the pointer); Search, and the Visible switch under the list.", "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
-    { "name": "network/bluetooth-many", "desc": "Twelve devices: the list scrolls; one connecting.", "use": ["manyDevices"], "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/bluetooth", "desc": "The Bluetooth tab: its switch, the paired devices with their type's icon and state; the connected one lit, its battery and a green dot. \"Pair new device\", and the Visible switch bottom right.", "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/bluetooth-hover", "desc": "The pointer on a paired device: Forget and Connect.", "steps": [["open", "network"], ["set", "network", "section", "bluetooth"], ["settle"], ["hover", { "text": "MX Master 3" }]] },
+    { "name": "network/bluetooth-hover-connected", "desc": "The pointer on the connected device: Forget and Disconnect in place of its battery and dot.", "steps": [["open", "network"], ["set", "network", "section", "bluetooth"], ["settle"], ["hover", { "text": "WH-1000XM4" }]] },
+    { "name": "network/bluetooth-many", "desc": "Twelve devices: Paired, then Nearby with type lines (a device of no known type: the Bluetooth glyph, no line); the list scrolls; one connecting.", "use": ["manyDevices"], "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
     { "name": "network/bluetooth-none", "desc": "Bluetooth on, no devices: \"No devices\".", "world": { "bluetooth": { "devices": [] } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
-    { "name": "network/bluetooth-searching", "desc": "Searching and visible: \"Searching…\", the Visible switch on.", "world": { "bluetooth": { "searching": true, "visible": true } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/bluetooth-searching", "desc": "Pair new device: \"Searching…\", the Visible switch on; the paired devices under \"Paired\", the ones found under \"Nearby\" with their type (one of no known type: the Bluetooth glyph, no line).", "world": { "bluetooth": { "searching": true, "visible": true, "devices": [{ "name": "WH-1000XM4", "icon": "audio-headset", "connected": true, "paired": true, "battery": 0.8 }, { "name": "MX Master 3", "icon": "input-mouse", "paired": true }, { "name": "Pixel 8", "icon": "phone", "paired": true }, { "name": "JBL Flip 6", "icon": "audio-card" }, { "name": "Tile Mate" }] } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
     { "name": "network/bluetooth-off", "desc": "Bluetooth off: \"Bluetooth is off\".", "world": { "bluetooth": { "enabled": false } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
     { "name": "network/bluetooth-blocked", "desc": "Bluetooth blocked (rfkill): \"Bluetooth is blocked\" and why, the switch dimmed.", "world": { "bluetooth": { "enabled": false, "blocked": true } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/bluetooth-types", "desc": "Nothing paired, a search found one device of each type: Nearby alone (no \"Paired\" label), each type's icon and line.", "use": ["deviceTypes"], "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },
+    { "name": "network/bluetooth-types-scrolled", "desc": "The same, scrolled to the end.", "use": ["deviceTypes"], "steps": [["open", "network"], ["set", "network", "section", "bluetooth"], ["settle"], ["scroll", "network", "end"]] },
+    { "name": "network/bluetooth-disabled", "desc": "bluetooth.enable false: no Bluetooth tab, the header is just Wi-Fi.", "settings": { "bluetooth": { "enable": false } }, "steps": [["open", "network"]] },
     { "name": "network/no-bluetooth", "desc": "No Bluetooth adapter: no Bluetooth tab, the header is just Wi-Fi.", "world": { "bluetooth": { "available": false } }, "steps": [["open", "network"]] },
     { "name": "network/airplane", "desc": "Wi-Fi and Bluetooth off (airplane mode): \"Wi-Fi is off\", the Bluetooth tab says the same of its radio.", "use": ["airplane"], "steps": [["open", "network"]] },
     { "name": "network/pair-confirm", "desc": "Pairing: confirm the code the device shows (Reject / Pair).", "world": { "bluetooth": { "devices": [{ "name": "Pixel 8", "paired": false }], "request": { "kind": "confirm", "name": "Pixel 8", "code": "482913" } } }, "steps": [["open", "network"], ["set", "network", "section", "bluetooth"]] },

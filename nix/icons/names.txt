@@ -71,3 +71,13 @@ file
 monitor
 settings
 image-off
+
+# Bluetooth device types
+mouse
+smartphone
+speaker
+gamepad-2
+laptop
+tablet
+camera
+printer
