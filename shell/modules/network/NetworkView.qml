@@ -109,8 +109,10 @@ PanelView {
     readonly property bool formOpen: cardOpen && form !== ""
     readonly property bool needsNmcli: form === "enterprise" || form === "other"
     readonly property bool nmcliMissing: needsNmcli && !Network.nmcliAvailable
-    // The open network: the scanned one, else as it was
-    readonly property var openNetwork: openFor === "" ? null : Network.networkByName(openFor) ?? openSnapshot
+    // The open network as scanned (null while a scan has dropped it), and
+    // the scanned one, else as it was
+    readonly property var scannedNetwork: openFor === "" ? null : Network.networkByName(openFor)
+    readonly property var openNetwork: scannedNetwork ?? openSnapshot
     readonly property string formSecurity: form === "password" ? "psk" : form === "enterprise" ? "eap" : form === "other" ? joinSecurity : ""
     // The form's parts that show: its fields (not without nmcli where it
     // needs it), the SSID, the 802.1X ones, the key, the CA file
@@ -134,8 +136,9 @@ PanelView {
             caPath: caPathField.text,
             domain: domainField.text
         })
-    // Join waits until nothing is missing or wrong
-    readonly property bool formReady: !formBusy && (form === "password" ? openNetwork !== null && Network.keyValid(openNetwork, passwordField.text) : Network.canJoin && !Network.joinMissing(joinOptions) && Network.joinProblem(joinOptions) === "")
+    // Join waits until nothing is missing or wrong (a key's network: until a
+    // scan finds it again)
+    readonly property bool formReady: !formBusy && (form === "password" ? scannedNetwork !== null && Network.keyValid(scannedNetwork, passwordField.text) : Network.canJoin && !Network.joinMissing(joinOptions) && Network.joinProblem(joinOptions) === "")
     // The line left of the buttons: { text, bad } (bad: a failure, else a
     // warning); a refused key says so on the row instead
     readonly property var formHint: {
@@ -146,7 +149,7 @@ PanelView {
             };
         if (form === "password")
             return {
-                text: openNetwork ? Network.keyHint(openNetwork, passwordField.text) : "",
+                text: scannedNetwork === null ? "Out of range" : Network.keyHint(scannedNetwork, passwordField.text),
                 bad: false
             };
         if (joinMessage !== "")
@@ -373,7 +376,7 @@ PanelView {
         if (!formReady)
             return;
         if (form === "password") {
-            Network.connectWithPassword(Network.networkByName(openFor), passwordField.text);
+            Network.connectWithPassword(scannedNetwork, passwordField.text);
         } else {
             joinMessage = "";
             Network.join(joinOptions);
@@ -614,6 +617,12 @@ PanelView {
         else if (active)
             Qt.callLater(focusForm);
     }
+    // A form shown again (Wi-Fi back on, its tab picked again) gets the
+    // keyboard's focus back
+    onFormOpenChanged: {
+        if (formOpen)
+            Qt.callLater(focusForm);
+    }
     onCodeOpenChanged: {
         code.text = "";
         if (codeOpen)
@@ -639,10 +648,13 @@ PanelView {
     Connections {
         target: Network
 
-        // Joined: the form closes; the details close once their network
-        // isn't connected any more
+        // Joined: the key's form closes; the details close once their network
+        // isn't connected any more. An nmcli form closes when its join ends
+        // (joinFinished): NetworkManager reports the network connected before
+        // the join's last step, and closeRow() would cancel the join and
+        // delete its profile.
         function onActiveNameChanged(): void {
-            if (root.openFor === "" || root.form === "other")
+            if (root.openFor === "" || root.needsNmcli)
                 return;
             if (root.form === "" ? Network.activeName !== root.openFor : Network.activeName === root.openFor)
                 root.closeRow();
