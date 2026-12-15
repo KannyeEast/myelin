@@ -238,7 +238,7 @@ decided.
 - **Five layers (design).** Theme (roles, sizes, motion, icons; with the primitives in
   `shell/widgets/`: Icon, Label, Hairline, Picture, Swatch; beside it `shell/lib/`, small
   libraries that import only QtQuick, QtQml and Quickshell modules: Format, Markup, Log, Paths, StateFile, Job,
-  Supervised, RowFocus, Steps) -> controls (`shell/controls/`:
+  Supervised, RowFocus, Steps, WheelSteps) -> controls (`shell/controls/`:
   Button with a `kind`, IconButton, Segmented, Chip, Switch, Slider, Field, Tile) -> patterns
   (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect, KeyHelp) -> the island's shell ->
   views. Each layer uses only the ones above it; a variant is a property, never a second file.

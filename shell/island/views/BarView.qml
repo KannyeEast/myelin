@@ -82,30 +82,6 @@ IslandView {
         return Math.min(total, fit, max > 0 ? max : total);
     }
 
-    // Wheel deltas summed towards one notch (120, a mouse wheel's step; a
-    // touchpad sends many small ones); after a step the deltas of its
-    // interval are dropped. step(): -1 for a notch up, 1 down, the way the
-    // wheel turns also under natural scrolling (inverted); 0 until a notch.
-    component Notches: Timer {
-        property real sum: 0
-
-        function step(event: var): int {
-            if (running)
-                return 0;
-            const d = event.angleDelta.y * (event.inverted ? -1 : 1);
-            // A turn the other way starts over
-            if (d * sum < 0)
-                sum = 0;
-            sum += d;
-            if (Math.abs(sum) < 120)
-                return 0;
-            const notch = sum > 0 ? -1 : 1;
-            sum = 0;
-            restart();
-            return notch;
-        }
-    }
-
     // Up: the previous workspace, down: the next
     function scrolled(event: WheelEvent): void {
         const step = workspaceNotches.step(event);
@@ -130,13 +106,13 @@ IslandView {
             Compositor.focusWorkspace(all[j].id);
     }
 
-    Notches {
+    WheelSteps {
         id: workspaceNotches
 
         interval: Theme.workspaceScrollGap
     }
 
-    Notches {
+    WheelSteps {
         id: layoutNotches
 
         interval: Theme.layoutScrollGap

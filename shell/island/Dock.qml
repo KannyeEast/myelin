@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+import qs.lib
 import qs.registry
 import qs.theme
 
@@ -21,27 +22,12 @@ Item {
     // The panel views by registry id (IslandBody.panels): their dockLive
     required property var panels
 
-    // Wheel deltas summed towards one notch (120, QWheelEvent's unit for one
-    // step of a mouse wheel; a touchpad sends many small ones)
-    property real wheelSum: 0
-
-    // Up: the previous panel, down: the next, the way the wheel turns also
-    // under natural scrolling (inverted). After a step the deltas of
-    // dockScrollGap are dropped.
+    // Up: the previous panel, down: the next (WheelSteps). After a step the
+    // deltas of dockScrollGap are dropped.
     function scrolled(event: WheelEvent): void {
-        if (wheelGap.running)
-            return;
-        const d = event.angleDelta.y * (event.inverted ? -1 : 1);
-        // A turn the other way starts over
-        if (d * wheelSum < 0)
-            wheelSum = 0;
-        wheelSum += d;
-        if (Math.abs(wheelSum) < 120)
-            return;
-        const step = wheelSum > 0 ? -1 : 1;
-        wheelSum = 0;
-        wheelGap.restart();
-        IslandState.stepPanel(step, false);
+        const step = wheelSteps.step(event);
+        if (step !== 0)
+            IslandState.stepPanel(step, false);
     }
 
     // The open icon's glyph centre, for the frame's tab (IslandShape); it
@@ -66,12 +52,12 @@ Item {
         target: null
         enabled: IslandState.rank(IslandState.mode) === 3
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onEnabledChanged: root.wheelSum = 0
+        onEnabledChanged: wheelSteps.sum = 0
         onWheel: event => root.scrolled(event)
     }
 
-    Timer {
-        id: wheelGap
+    WheelSteps {
+        id: wheelSteps
 
         interval: Theme.dockScrollGap
     }

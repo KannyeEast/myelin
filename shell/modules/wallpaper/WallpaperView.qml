@@ -6,6 +6,7 @@ import Quickshell.Widgets
 
 import qs.controls
 import qs.island
+import qs.lib
 import qs.patterns
 import qs.services
 import qs.theme
@@ -14,7 +15,8 @@ import qs.widgets
 // Wallpaper picker: a strip over the images of wallpaper.folder, the
 // selected one large in the middle with the accent border, its neighbours
 // smaller and dimmed at its sides, every frame in the shape of the screen
-// it is for; under it the file name (elided in the middle, so the extension
+// it is for (all smaller for a screen too tall to fit the panel's maximum
+// height); under it the file name (elided in the middle, so the extension
 // stays) and "n / total". With wallpaper.perScreen and more than one
 // monitor, a screen control above the strip picks which one it is for: "All
 // screens", then each monitor (Wallpapers.screens); it starts on the
@@ -50,9 +52,6 @@ PanelView {
     property string selectedPath: ""
     // Where the strip stands, in frames (the selection, or on its way there)
     property real position: 0
-    // The wheel's deltas since the last step (120 is one notch of a mouse
-    // wheel; a touchpad sends many small ones)
-    property real wheelSum: 0
     // The key help shows in place of the strip
     property alias helpOpen: help.open
 
@@ -66,11 +65,17 @@ PanelView {
     // Width over height of the target's screen (every screen: the island's)
     readonly property real aspect: (Wallpapers.screens.find(s => s.name === (target !== "" ? target : IslandState.output)) ?? Wallpapers.screens[0])?.aspect ?? 16 / 9
 
+    // Height for the middle frame: the panel's maximum less the footer, the
+    // screen control and the gaps
+    readonly property real frameRoom: Theme.panelMaxHeight - 2 * padding - footer.implicitHeight - spacing - 2 * Theme.gapSmall - (screenControl ? screenPicker.implicitHeight + spacing : 0)
+    // The frames at their sizes, smaller (the shape kept) where a tall
+    // screen's middle frame would not fit the room
+    readonly property real frameScale: Math.min(1, frameRoom * aspect / Theme.wallpaperFrameWidth)
     // Frame sizes: the middle one and the others; one decode size for all, at
     // twice the middle frame's, so moving finds them in Qt's cache
-    readonly property int frameWidth: Theme.wallpaperFrameWidth
-    readonly property int frameHeight: Math.round(frameWidth / aspect)
-    readonly property int sideWidth: Theme.wallpaperSideWidth
+    readonly property int frameWidth: Math.round(Theme.wallpaperFrameWidth * frameScale)
+    readonly property int frameHeight: Math.min(Math.round(frameWidth / aspect), Math.floor(frameRoom))
+    readonly property int sideWidth: Math.round(Theme.wallpaperSideWidth * frameScale)
     // From the middle frame's centre to a neighbour's, and between two
     // neighbours further out
     readonly property real firstStep: (frameWidth + sideWidth) / 2 + Theme.wallpaperGap
@@ -194,18 +199,11 @@ PanelView {
         return true;
     }
 
-    // Up: the previous image, down: the next, the way the wheel turns also
-    // under natural scrolling (inverted)
+    // Up: the previous image, down: the next (WheelSteps)
     function scrolled(event: var): void {
-        const d = event.angleDelta.y * (event.inverted ? -1 : 1);
-        // A turn the other way starts over
-        if (d * wheelSum < 0)
-            wheelSum = 0;
-        wheelSum += d;
-        if (Math.abs(wheelSum) < 120)
-            return;
-        move(wheelSum > 0 ? -1 : 1);
-        wheelSum = 0;
+        const step = wheelSteps.step(event);
+        if (step !== 0)
+            move(step);
     }
 
     // The centre of a frame `t` frames from the middle, from the strip's
@@ -221,7 +219,7 @@ PanelView {
     onActiveChanged: {
         if (active) {
             help.open = false;
-            wheelSum = 0;
+            wheelSteps.sum = 0;
             // The island's screen; "All screens" when the control doesn't
             // list it
             target = config.perScreen && (!screenControl || targets.includes(IslandState.output)) ? IslandState.output : "";
@@ -255,6 +253,13 @@ PanelView {
             if (root.active && root.config.preview && it)
                 Wallpapers.preview(it.path, root.target);
         }
+    }
+
+    // No gap after a step: every notch moves
+    WheelSteps {
+        id: wheelSteps
+
+        interval: 0
     }
 
     NumberAnimation {
@@ -306,6 +311,8 @@ PanelView {
     }
 
     Segmented {
+        id: screenPicker
+
         Layout.alignment: Qt.AlignHCenter
         visible: root.screenControl && !root.helpOpen
         model: [
@@ -342,6 +349,8 @@ PanelView {
     }
 
     RowLayout {
+        id: footer
+
         Layout.fillWidth: true
         Layout.leftMargin: Theme.gap
         Layout.rightMargin: Theme.gap

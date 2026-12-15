@@ -126,7 +126,7 @@
     { "view": "clipboard", "branch": "key help (F1, ?), with clipboard.onPick copy", "scenarios": ["clipboard/keys"] },
     { "view": "clipboard", "branch": "on the desktop", "scenarios": ["clipboard/context"] },
     { "view": "wallpaper", "branch": "strip: few, one, two, many (thumbnails near the selection), moved, long name", "scenarios": ["wallpaper/default", "wallpaper/one", "wallpaper/two", "wallpaper/many", "wallpaper/moved", "wallpaper/long-name"] },
-    { "view": "wallpaper", "branch": "frames in the shape of another screen (21:9)", "scenarios": ["wallpaper/ultrawide"] },
+    { "view": "wallpaper", "branch": "frames in the shape of another screen (21:9; 21:9 upright, made smaller to fit the panel)", "scenarios": ["wallpaper/ultrawide", "wallpaper/portrait"] },
     { "view": "wallpaper", "branch": "the key help", "scenarios": ["wallpaper/keys"] },
     { "view": "wallpaper", "branch": "more than one monitor: the screen control, on a monitor or All screens", "scenarios": ["wallpaper/two-screens", "wallpaper/all-screens"] },
     { "view": "wallpaper", "branch": "the strip sliding; a far frame a plain tile while its thumbnail loads", "unreachable": "motion (contentMove, morphEasing) and loading: stills show the strip settled and the near thumbnails loaded" },
