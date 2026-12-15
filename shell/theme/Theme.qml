@@ -434,7 +434,7 @@ Singleton {
     readonly property int notificationIconSize: px(28)
     readonly property int groupIconSize: px(18)
     // A status dot (a row's state, e.g. a service's); the smaller one (a list's
-    // current item)
+    // current item, a chip's background-player dot)
     readonly property int statusDot: px(7)
     readonly property int statusDotSmall: px(6)
     // Pictures: album art; a thumbnail in a row's lead slot (a clipboard

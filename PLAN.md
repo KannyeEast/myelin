@@ -531,8 +531,8 @@ decided.
    time under it; only when the player can seek and reports a length; without a length a LIVE tag); a
    footer with the player's name, or chips when there are several (a dot on one playing in the
    background; past `media.players` a `+n` chip opens the rest as a list, each row with what it is on),
-   and previous, play/pause (34 px accent disc), next, dimmed where the player can't. Keys: Space, Left
-   and Right seek 5 s, Shift+Left/Right previous/next, Tab the next player. No volume (its app row in
+   and previous, play/pause (34 px accent disc), next, dimmed where the player can't. Keys: Space plays or
+   pauses, Left and Right seek 5 s, Shift+Left/Right previous/next, Tab the next player. No volume (its app row in
    Sound). The position is polled only while the view is open and playing. The current player is the one last used or last started (a pick, an action
    from the view or IPC stamps it as used; a start of playback as started); before either, the one playing,
    else the first. A chip or a list row picks it (`Media.select`). `media.ignore` hides players

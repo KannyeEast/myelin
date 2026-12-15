@@ -43,8 +43,10 @@ PanelView {
     readonly property var can: Players.can(player)
     // The players as chips and the rest behind "+n"
     readonly property var split: Players.split(Media.players, player, Settings.valueAt("media.players"))
-    // The Players list is open (closed whenever the view opens)
+    // The Players list is open (closed whenever the view opens, and when no
+    // player is left behind "+n")
     property bool moreOpen: false
+    onSplitChanged: if (split.more.length === 0) moreOpen = false
     readonly property bool showMore: moreOpen && split.more.length > 0
     // Seconds the arrow keys seek
     readonly property int seekStep: 5
