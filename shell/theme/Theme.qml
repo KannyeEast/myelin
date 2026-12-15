@@ -450,9 +450,11 @@ Singleton {
     readonly property int previewRadius: px(6 * radiusScale)
     readonly property int swatchSize: px(14)
     readonly property int swatchRadius: px(4 * radiusScale)
-    readonly property int wallpaperFrameHeight: px(104)
-    readonly property int wallpaperSideHeight: px(66)
-    readonly property int wallpaperGap: px(7)
+    readonly property int wallpaperFrameWidth: px(220)
+    readonly property int wallpaperSideWidth: px(96)
+    readonly property int wallpaperGap: px(12)
+    // A wallpaper frame beside the middle one is dimmed to this
+    readonly property real wallpaperSideOpacity: 0.55
     // The border of a selected picture
     readonly property int selectedBorder: px(2)
     // A form's labels (the join form)

@@ -789,17 +789,19 @@ or writes the picks (`wallpaper.json`, below) meanwhile. An `island.states`
 that leaves out `wallpaper` turns it off too, the wallpaper with it (see `island.states`).
 
 `myelin ipc call island open wallpaper` (or the dock's picture icon) opens the picker over the
-images in `wallpaper.folder` (`~/Pictures/Wallpapers`; not its subfolders): the selected one in the
-middle, the previous and next at its sides, its name and number under it. Files added to the
-folder show up while the shell runs.
+images in `wallpaper.folder` (`~/Pictures/Wallpapers`; not its subfolders): a strip with the
+selected one large in the middle and its neighbours smaller at its sides, every frame in the shape
+of the screen it is for, its name and number under it. Thumbnails load as they come near the
+selection. Files added to the folder show up while the shell runs.
 
-- Left/Right, Up/Down, Tab/Shift+Tab move by one, PageUp/PageDown by 5, Home/End to the first
-  and last; moving wraps around. A click on a side image moves there.
-- Enter, or a click on the middle image, sets it (on the island's monitor, see
-  `wallpaper.perScreen`) and closes the island. Esc closes without a change.
-- With `wallpaper.preview` on, the desktop shows the selected image after a short pause; closing
-  the picker any other way than Enter (Esc, a click outside, the island closing on its own,
-  another state) goes back to the image before.
+- Left/Right, Up/Down and the mouse wheel move by one, PageUp/PageDown by 5, Home/End to the
+  first and last; moving stops at the ends. A click on another image moves there. F1 or `?`
+  lists the keys.
+- Enter, or a click on the middle image, keeps it (on the island's monitor, see
+  `wallpaper.perScreen`) and closes the island.
+- The desktop shows the selected image after a short pause (`wallpaper.preview`; `false`: only
+  after Enter). Esc, or closing the picker any other way than Enter (a click outside, the island
+  closing on its own, another state), puts back the image before.
 
 Readable formats: jpg, png, webp, bmp, gif (its first frame), tiff, avif, jxl, heic/heif, svg
 (any case in the file name); others aren't listed. A new image fades in over
@@ -1148,7 +1150,7 @@ The defaults:
   "vpn": { "enable": false },
   "wallpaper": {
     "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fill": "cover",
-    "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
+    "color": "#000000", "transition": 400, "preview": true, "rotate": "off", "interval": 30,
     "perScreen": true
   }
 }
@@ -1646,7 +1648,8 @@ The modules' keys, by module:
   `"tile"` are ignored (`wallpaper.fill` stays).
 - `wallpaper.color`: behind the image, and alone while there is none.
 - `wallpaper.transition`: ms of the crossfade to a new image (0 to 5000; 0: at once).
-- `wallpaper.preview`: the desktop shows the image selected in the picker before Enter.
+- `wallpaper.preview`: the desktop shows the image selected in the picker before Enter; `false`:
+  only after it.
 - `wallpaper.rotate`: `"off"`, `"timed"` (every `interval` minutes) or `"login"` (see Wallpaper).
 - `wallpaper.interval`: minutes between timed changes (1 to 10080, a week).
 - `wallpaper.perScreen`: each monitor its own image; `false` sets every monitor at once (see

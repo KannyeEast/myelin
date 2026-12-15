@@ -5,23 +5,31 @@ import QtQuick.Layouts
 import Quickshell.Widgets
 
 import qs.island
+import qs.patterns
 import qs.services
 import qs.theme
 import qs.widgets
 
-// Wallpaper picker: a carousel over the images of wallpaper.folder, the selected
-// one large in the middle, the previous and next smaller at its sides, its
-// name and "n / total" under it. Opens on the image showing (with
-// wallpaper.perScreen: the island's monitor's). Left/Right, Up/Down and
-// Tab/Shift+Tab move by one, PageUp/PageDown by 5, Home/End to the ends;
-// moving wraps around. Enter (or a click on the middle) picks it and closes
-// the island; a click on a side moves there; Esc closes without a change.
-// With wallpaper.preview the desktop shows the selected image after a short
-// pause, and closing without Enter (Esc, a click outside, auto-close, another
-// state) goes back. Function now, look in the design pass.
+// Wallpaper picker: a strip over the images of wallpaper.folder, the
+// selected one large in the middle with the accent border, its neighbours
+// smaller and dimmed at its sides, every frame in the shape of the screen
+// it is for; under it the file name (elided in the middle, so the extension
+// stays) and "n / total". Opens on the image showing (with
+// wallpaper.perScreen: the island's monitor's). Left/Right, Up/Down and the
+// wheel move by one, PageUp/PageDown by 5, Home/End to the ends; moving
+// stops at the ends and slides the strip. Enter (or a click on the middle)
+// keeps it and closes the island; a click on another frame moves there; Esc
+// closes and puts back the image before. With wallpaper.preview the desktop
+// shows the selected image after a short pause, and closing without Enter
+// (Esc, a click outside, auto-close, another state) goes back. F1 or "?"
+// shows the keys (KeyHelp, from `keyList`); any key closes it.
 //
-// No text field: the keys go to the carousel, which takes the focus inside
-// the island's focus scope while the view is active. The pinned island has
+// Thumbnails load only for the frames within `near` of the selection; the
+// others are plain tiles until they come near.
+//
+// No text field: the keys go to the view, which takes the focus inside
+// the island's focus scope while it is active (it stays visible while the
+// key help hides the strip). The pinned island has
 // the keyboard already, so the view doesn't ask for it (wantsKeyboard would
 // also stop the auto-close).
 PanelView {
@@ -32,56 +40,107 @@ PanelView {
     property int selected: 0
     // The selected image's path, so a change in the folder keeps the selection on it
     property string selectedPath: ""
+    // Where the strip stands, in frames (the selection, or on its way there)
+    property real position: 0
+    // The wheel's deltas since the last step (120 is one notch of a mouse
+    // wheel; a touchpad sends many small ones)
+    property real wheelSum: 0
+    // The key help shows in place of the strip
+    property alias helpOpen: help.open
 
-    // Thumbnails are decoded at twice the middle frame's height; one size for
-    // all three frames, so moving finds them in Qt's cache
-    readonly property int frameHeight: Theme.wallpaperFrameHeight
-    readonly property int sideHeight: Theme.wallpaperSideHeight
+    // The output the picker sets (with perScreen: the island's; else every
+    // output, "")
+    readonly property string target: config.perScreen ? IslandState.output : ""
+    // Width over height of the target's screen
+    readonly property real aspect: (Wallpapers.screens.find(s => s.name === IslandState.output) ?? Wallpapers.screens[0])?.aspect ?? 16 / 9
 
-    function wrap(i: int): int {
-        const n = items.length;
-        return n === 0 ? 0 : (i % n + n) % n;
-    }
+    // Frame sizes: the middle one and the others; one decode size for all, at
+    // twice the middle frame's, so moving finds them in Qt's cache
+    readonly property int frameWidth: Theme.wallpaperFrameWidth
+    readonly property int frameHeight: Math.round(frameWidth / aspect)
+    readonly property int sideWidth: Theme.wallpaperSideWidth
+    // From the middle frame's centre to a neighbour's, and between two
+    // neighbours further out
+    readonly property real firstStep: (frameWidth + sideWidth) / 2 + Theme.wallpaperGap
+    readonly property real step: sideWidth + Theme.wallpaperGap
+    // Thumbnails load this many frames either side of the selection
+    readonly property int near: 3
 
-    // The image `offset` away from the selected one, or null
-    function item(offset: int): var {
-        return items.length > 0 ? items[wrap(selected + offset)] : null;
-    }
+    // The keys and what they do; the key help lists them. Read with press()
+    // below, which it describes.
+    readonly property var keyList: [
+        {
+            keys: "← → ↑ ↓ · wheel",
+            text: "Move by one"
+        },
+        {
+            keys: "PgUp · PgDn",
+            text: "Move by 5"
+        },
+        {
+            keys: "Home · End",
+            text: "First, last"
+        },
+        {
+            keys: "Enter",
+            text: "Keep it and close"
+        },
+        {
+            keys: "click",
+            text: "Move to an image; on the middle one: keep it"
+        },
+        {
+            keys: "Esc",
+            text: "Put back the one before and close"
+        }
+    ]
 
     function select(i: int): void {
         if (items.length === 0)
             return;
-        selected = i;
-        selectedPath = items[i].path;
+        selected = Math.max(0, Math.min(items.length - 1, i));
+        selectedPath = items[selected].path;
+        slide.stop();
+        slide.to = selected;
+        slide.start();
         previewTimer.restart();
     }
 
-    // By `delta`, wrapping around
+    // By `delta`, stopping at the ends
     function move(delta: int): void {
-        select(wrap(selected + delta));
+        select(selected + delta);
     }
 
-    // Sets the selected image and closes
+    // The selection on `path` (else the first image), the strip there at once
+    function jumpTo(path: string): void {
+        slide.stop();
+        const i = items.findIndex(it => it.path === path);
+        selected = Math.max(0, i);
+        selectedPath = items.length > 0 ? items[selected].path : "";
+        position = selected;
+    }
+
+    // Keeps the selected image and closes
     function pick(): void {
-        const it = item(0);
+        const it = items[selected];
         if (!it)
             return;
         previewTimer.stop();
         // The held preview becomes the picked image, so the desktop doesn't
         // flash back to the old one while the pick is checked and saved
         if (config.preview)
-            Wallpapers.preview(it.path, IslandState.output);
-        Wallpapers.set(it.path, IslandState.output);
+            Wallpapers.preview(it.path, target);
+        Wallpapers.set(it.path, target);
         IslandState.close();
     }
 
-    // The carousel's keys; Escape, Ctrl+Tab (the next panel) and anything
-    // else go on to the island
+    // The view's keys; Escape, Ctrl+Tab (the next panel) and anything else
+    // go on to the island
     function press(event: var): bool {
-        if (event.modifiers & Qt.ControlModifier && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab))
-            return false;
-        const back = event.key === Qt.Key_Left || event.key === Qt.Key_Up || event.key === Qt.Key_Backtab;
-        const fwd = event.key === Qt.Key_Right || event.key === Qt.Key_Down || event.key === Qt.Key_Tab;
+        if (help.keys(event, true))
+            return true;
+        const back = event.key === Qt.Key_Left || event.key === Qt.Key_Up;
+        const fwd = event.key === Qt.Key_Right || event.key === Qt.Key_Down;
         if (back || fwd)
             move(back ? -1 : 1);
         else if (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown)
@@ -97,18 +156,44 @@ PanelView {
         return true;
     }
 
+    // Up: the previous image, down: the next, the way the wheel turns also
+    // under natural scrolling (inverted)
+    function scrolled(event: var): void {
+        const d = event.angleDelta.y * (event.inverted ? -1 : 1);
+        // A turn the other way starts over
+        if (d * wheelSum < 0)
+            wheelSum = 0;
+        wheelSum += d;
+        if (Math.abs(wheelSum) < 120)
+            return;
+        move(wheelSum > 0 ? -1 : 1);
+        wheelSum = 0;
+    }
+
+    // The centre of a frame `t` frames from the middle, from the strip's
+    // centre: the neighbours sit next to the middle frame, the others a
+    // neighbour's width apart
+    function offsetAt(t: real): real {
+        const a = Math.abs(t);
+        return Math.sign(t) * (a <= 1 ? a * firstStep : firstStep + (a - 1) * step);
+    }
+
     // Every way the view closes ends a preview: Esc, Enter (the pick shows
     // once it loaded), a click outside, the auto-close, another state
     onActiveChanged: {
         if (active) {
-            const i = items.findIndex(it => it.path === Wallpapers.pathFor(IslandState.output));
-            selected = Math.max(0, i);
-            selectedPath = items.length > 0 ? items[selected].path : "";
-            carousel.forceActiveFocus();
+            help.open = false;
+            wheelSum = 0;
+            jumpTo(Wallpapers.pathFor(target));
+            forceActiveFocus();
         } else {
             previewTimer.stop();
             Wallpapers.stopPreview();
         }
+    }
+
+    Keys.onPressed: event => {
+        event.accepted = root.press(event);
     }
 
     // Files added or removed: the selection stays on its image if it is still there
@@ -116,8 +201,7 @@ PanelView {
         if (items.length === 0)
             return;
         const i = items.findIndex(it => it.path === selectedPath);
-        selected = i >= 0 ? i : Math.min(selected, items.length - 1);
-        selectedPath = items[selected].path;
+        jumpTo(items[i >= 0 ? i : Math.min(selected, items.length - 1)].path);
     }
 
     // The preview follows the selection after a pause, not every key press
@@ -126,83 +210,93 @@ PanelView {
 
         interval: 150
         onTriggered: {
-            const it = root.item(0);
+            const it = root.items[root.selected];
             if (root.active && root.config.preview && it)
-                Wallpapers.preview(it.path, IslandState.output);
+                Wallpapers.preview(it.path, root.target);
         }
+    }
+
+    NumberAnimation {
+        id: slide
+
+        target: root
+        property: "position"
+        duration: Theme.contentMove
+        easing.type: Theme.morphEasing
     }
 
     component Frame: ClippingRectangle {
         id: frame
 
-        required property int offset
-        readonly property var image: root.item(offset)
-        readonly property bool middle: offset === 0
+        required property int index
+        readonly property var image: root.items[index] ?? null
+        // Frames from the middle (fractional while the strip slides), and
+        // how far it is from being the middle one (0) to a neighbour (1)
+        readonly property real t: index - root.position
+        readonly property real side: Math.min(1, Math.abs(t))
+        // Past the neighbours a frame fades out (gone two frames away), so
+        // none shows cut at the strip's edges
+        readonly property bool middle: index === root.selected
 
-        Layout.fillWidth: true
-        Layout.preferredWidth: middle ? 16 : 10
-        Layout.preferredHeight: middle ? root.frameHeight : root.sideHeight
-        Layout.alignment: Qt.AlignVCenter
-        // A hidden side (too few images) keeps its room but takes no clicks
-        enabled: opacity > 0
+        x: (strip.width - width) / 2 + root.offsetAt(t)
+        y: (strip.height - height) / 2
+        width: root.frameWidth + (root.sideWidth - root.frameWidth) * side
+        height: Math.round(width / root.aspect)
+        visible: Math.abs(t) < 2
+        opacity: (1 + (Theme.wallpaperSideOpacity - 1) * side) * Math.min(1, 2 - Math.abs(t))
         radius: Theme.pictureRadius
         color: Theme.hover
-        border.width: middle ? Theme.selectedBorder : 0
-        border.color: Theme.accentInk
+        border.width: middle ? Theme.selectedBorder : 1
+        border.color: middle ? Theme.accentInk : Theme.fillBorder
 
         Image {
             anchors.fill: parent
-            source: frame.image ? Wallpapers.url(frame.image.path) : ""
-            sourceSize.height: 2 * root.frameHeight
+            visible: status === Image.Ready
+            // Only near the selection: a plain tile until it comes near
+            source: frame.image && Math.abs(frame.index - root.selected) <= root.near ? Wallpapers.url(frame.image.path) : ""
+            sourceSize: Qt.size(2 * root.frameWidth, 2 * root.frameHeight)
             asynchronous: true
             fillMode: Image.PreserveAspectCrop
         }
 
         TapHandler {
-            onTapped: frame.middle ? root.pick() : root.move(frame.offset)
+            onTapped: frame.middle ? root.pick() : root.select(frame.index)
         }
     }
 
     Item {
-        id: carousel
+        id: strip
 
         Layout.fillWidth: true
-        Layout.preferredHeight: root.frameHeight
-        visible: root.items.length > 0
-        Keys.onPressed: event => {
-            event.accepted = root.press(event);
+        Layout.preferredHeight: root.frameHeight + 2 * Theme.gapSmall
+        visible: root.items.length > 0 && !root.helpOpen
+        clip: true
+
+        Repeater {
+            model: root.items.length
+
+            Frame {}
         }
 
-        RowLayout {
-            anchors.fill: parent
-            spacing: Theme.wallpaperGap
-
-            // Previous: only with three images or more (else it is the next one)
-            Frame {
-                offset: -1
-                opacity: root.items.length > 2 ? 1 : 0
-            }
-            Frame {
-                offset: 0
-            }
-            Frame {
-                offset: 1
-                opacity: root.items.length > 1 ? 1 : 0
-            }
+        WheelHandler {
+            target: null
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => root.scrolled(event)
         }
     }
 
     RowLayout {
         Layout.fillWidth: true
-        Layout.leftMargin: Theme.gapSmall
-        Layout.rightMargin: Theme.gapSmall
-        visible: root.items.length > 0
+        Layout.leftMargin: Theme.gap
+        Layout.rightMargin: Theme.gap
+        visible: root.items.length > 0 && !root.helpOpen
+        spacing: Theme.gapMedium
 
         Label {
             Layout.fillWidth: true
             elide: Text.ElideMiddle
             textFormat: Text.PlainText
-            text: root.item(0)?.name ?? ""
+            text: root.items[root.selected]?.name ?? ""
         }
 
         Label {
@@ -213,23 +307,15 @@ PanelView {
         }
     }
 
-    Label {
-        Layout.fillWidth: true
-        Layout.leftMargin: Theme.gapSmall
-        visible: root.items.length === 0
-        wrapMode: Text.Wrap
-        color: Theme.inkMuted
-        font.pixelSize: Theme.smallFontSize
-        textFormat: Text.PlainText
-        text: (Wallpapers.dirExists ? `No images in ${Wallpapers.dir}` : `${Wallpapers.dir} doesn't exist`) + "; the folder is the setting wallpaper.folder"
+    KeyHelp {
+        id: help
+
+        rows: root.keyList
     }
 
-    Label {
-        Layout.leftMargin: Theme.gapSmall
-        visible: root.items.length > 0
-        color: Theme.inkMuted
-        mono: true
-        font.pixelSize: Theme.tinyFontSize
-        text: "←/→ move · Enter sets · Esc closes"
+    EmptyState {
+        visible: root.items.length === 0 && !root.helpOpen
+        text: Wallpapers.dirExists ? `No images in ${root.config.folder}` : `Folder not found: ${root.config.folder}`
+        reason: Wallpapers.dirExists ? "jpg, png, webp, avif or jxl" : "wallpaper.folder in settings"
     }
 }

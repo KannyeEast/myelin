@@ -11,20 +11,21 @@ import qs.services
 // saved. It gives Bus the wallpaper itself (the gallery has no Main.qml): the
 // context background and the lock screen's.
 //
-// world.wallpapers: { dir (as shown), exists, items: [{ name, image }],
-// current (index of the image showing) }
+// world.wallpapers: { exists, items: [{ name, image }], current (index of
+// the image showing), screens (as the real one's); its dir is the clipboard
+// fixture's }
 Singleton {
     id: root
 
     readonly property var data: Fixture.world.wallpapers ?? {}
 
-    readonly property string dir: data.dir ?? ""
     readonly property bool dirExists: data.exists ?? true
     readonly property var items: dirExists ? (data.items ?? []).map(i => ({
                 path: i.image,
                 name: i.name
             })) : []
     readonly property string path: items[data.current ?? 0]?.path ?? ""
+    readonly property var screens: data.screens ?? []
 
     function expand(p: string): string {
         return p;

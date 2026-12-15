@@ -79,9 +79,9 @@ ModuleSpec {
         },
         Key {
             key: "wallpaper.preview"
-            value: false
+            value: true
             label: "Preview"
-            doc: "the desktop shows the image selected in the picker before Enter."
+            doc: "the desktop shows the image selected in the picker before Enter; `false`: only after it."
         },
         Key {
             key: "wallpaper.rotate"

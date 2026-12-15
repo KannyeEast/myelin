@@ -60,6 +60,21 @@ Singleton {
     // The folder's images, sorted by name: [{ path, name }]
     property var items: []
 
+    // The connected monitors, for the picker: [{ name (the output), label,
+    // aspect (width over height) }]. The label is the monitor's model, with
+    // the output name after it when another one has the same model; the
+    // output name without a model.
+    readonly property var screens: {
+        const all = [];
+        for (const s of Quickshell.screens)
+            all.push(s);
+        return all.map(s => ({
+                    name: s.name,
+                    label: s.model === "" ? s.name : all.filter(o => o.model === s.model).length > 1 ? `${s.model} · ${s.name}` : s.model,
+                    aspect: s.height > 0 ? s.width / s.height : 16 / 9
+                }));
+    }
+
     // What was picked: the shared image and each output's own
     property string path: ""
     property var outputs: ({})

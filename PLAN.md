@@ -192,9 +192,10 @@ decided.
   in two steps; no footer, count or pinned marker. The keys (owner, 2026-12-13): Delete removes the entry,
   Esc follows `launcher.escape`, F1 and `?` show the keys.
 - **Wallpaper drawn by the shell (owner, 2026-12-11):** no swaybg; a background layer surface per monitor.
-  Picker: a carousel; a pick applies on Enter; no rotation. Design v2.1 (2026-12-15): each monitor its own
-  image (`wallpaper.perScreen` on; `false` sets every monitor at once, the earlier default). The other ways
-  are settings: `wallpaper.preview`, `wallpaper.rotate` (timed, login).
+  Picker: a pick applies on Enter; no rotation. Design v2.1 (2026-12-15): a strip, and the desktop follows
+  the selection while picking (`wallpaper.preview` on; `false`: only on Enter); each monitor its own image
+  (`wallpaper.perScreen` on; `false` sets every monitor at once, the earlier default). The other way is a
+  setting: `wallpaper.rotate` (timed, login).
 - **Brightness keys call myelin (owner, 2026-12-11):** `myelin ipc call brightness up|down|kbdUp|kbdDown`
   sets the level and peeks; no brightnessctl. External monitors over DDC/CI (ddcutil) are included, a
   slider each; the keyboard light too. Keys change the focused output's display (design v2.1: the one under
@@ -209,7 +210,7 @@ decided.
   Where it conflicts with earlier choices: a pinned panel still closes `island.closeDelay` after
   the pointer leaves (the design's "a click- or key-opened panel never closes on leave" becomes a
   setting, `island.closeDelay: 0`; the hover-opened bar takes the design's hover intent, 120/350 ms); the wallpaper still
-  applies on Enter (live preview stays `wallpaper.preview`); the bar gains clicks (battery opens
+  applies on Enter (the desktop shows the selection before, `wallpaper.preview`); the bar gains clicks (battery opens
   Power, `+n` the tray list, the layout name switches on a click or scroll).
 - **Clipboard paste key (owner, 2026-12-13):** a paste sends Shift+Insert (`clipboard.pasteKeys`
   `"shift-insert"`), which works in terminals and other programs alike. Since many terminals (Alacritty,
@@ -538,7 +539,7 @@ decided.
 5. Notifications: Do not disturb, muted apps, the history grouped by app (see "Notifications")
 6. Clipboard: searchable history (cliphist) with pinned entries, pastes into the focused window; password
    manager copies skipped or removed by their clear (see "Clipboard")
-7. Wallpaper: a carousel picker over the wallpaper folder (see "Wallpaper")
+7. Wallpaper: a strip picker over the wallpaper folder (see "Wallpaper")
 8. Power: lock, sleep, restart, shut down, log out (each on the first click); a profile switcher (power saver,
    balanced, performance) above them when power-profiles-daemon runs
 9. Media: one card for now playing (MPRIS): cover art (72 px; a click raises the player's window) or a
@@ -921,11 +922,13 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   holds one full-size image. `wallpaper.fill` cover/contain decode at the window's size in device pixels,
   center at the image's own. A failed load keeps what is shown; with nothing shown yet it tries
   `wallpaper.default`, then leaves the colour; one warning per path.
-- Picker (`WallpaperView.qml`): keys through a focused item in the island's focus scope; no
-  `wantsKeyboard` (the pinned island has the keyboard, and it would stop the auto-close). With
-  `wallpaper.preview` the selection is shown on the desktop after 150 ms; the view going inactive (any
-  close, another state) ends the preview; after Enter the preview stays until the pick is checked, so the
-  desktop doesn't flash back.
+- Picker (`WallpaperView.qml`): keys through the view, focused in the island's focus scope; no
+  `wantsKeyboard` (the pinned island has the keyboard, and it would stop the auto-close). The strip's
+  frames are placed from a fractional position that slides to the selection (contentMove, morphEasing),
+  sized from the screen's aspect ratio; a frame loads its thumbnail only within 3 of the selection (one
+  decode size for all, so moving finds them in Qt's cache). With `wallpaper.preview` the selection is
+  shown on the desktop after 150 ms; the view going inactive (any close, another state) ends the preview;
+  after Enter the preview stays until the pick is checked, so the desktop doesn't flash back.
 - `wallpaper.perScreen`: picks per output name; the service takes output names as arguments (`Main.qml`
   passes the island's), it never reads IslandState. Rotation with it gives every connected output its own
   random image and changes the shared one too. A pick for every output (`setAll`) sets the shared one and

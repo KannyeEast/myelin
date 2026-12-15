@@ -184,6 +184,9 @@
     "dir": "~/Pictures/Wallpapers",
     "exists": true,
     "current": 1,
+    "screens": [
+      { "name": "GALLERY-1", "label": "DELL U2720Q", "aspect": 1.7778 }
+    ],
     "items": [
       { "name": "aurora.jpg", "image": "@/images/wall-01.jpg" },
       { "name": "dunes.jpg", "image": "@/images/wall-02.jpg" },
