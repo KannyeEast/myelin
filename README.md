@@ -649,8 +649,8 @@ the calculator, a prompt for commands. The placeholder says what it does: "Searc
   and isn't kept in the history.
 
 An app, an action or a command started from the launcher that ends with an error within its
-first 2 seconds brings a low notification, so a typo or a missing program doesn't fail
-silently: "Blender · couldn't start" for an app, "htop -d 5 · exited 1" for a command (with
+first 2 seconds brings a low notification (with the notifications module on, see Notifications),
+so a typo or a missing program doesn't fail silently: "Blender · couldn't start" for an app, "htop -d 5 · exited 1" for a command (with
 its exit status). It peeks like any notification and stays in the history. A program that is
 still running after 2 seconds, or that ends without an error, brings nothing; links opened from
 notifications aren't watched.
