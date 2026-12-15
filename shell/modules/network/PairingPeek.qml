@@ -17,17 +17,10 @@ PeekContent {
     // The open request (Bluez.requestKind)
     readonly property string request: Bluez.requestKind
 
-    // A pairing code as styled text, a passkey (6 digits) spaced in threes
-    // ("482 913"); the first `lit` digits (typed on the device) in the
+    // A pairing code (PairKinds.code), the digits typed on the device in the
     // accent
     function code(text: string, lit: int): string {
-        const chars = Array.from(text).map(c => Markup.escaped(c));
-        const spaced = part => part.map((c, i) => (i > 0 && i % 3 === 0 && chars.length === 6 ? " " : "") + c).join("");
-        const all = spaced(chars);
-        if (lit <= 0)
-            return all;
-        const cut = spaced(chars.slice(0, lit)).length;
-        return `<font color="${Theme.accentInk}">${all.slice(0, cut)}</font>${all.slice(cut)}`;
+        return PairKinds.code(text, lit, Theme.accentInk, Markup.escaped);
     }
 
     // The code to type on the device, the code to confirm, or what it wants

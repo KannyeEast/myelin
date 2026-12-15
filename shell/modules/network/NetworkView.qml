@@ -13,6 +13,8 @@ import qs.services
 import qs.theme
 import qs.widgets
 
+import "PairKinds.js" as PairKinds
+
 // Network: a Wired row while there is a wired device, then Wi-Fi and
 // Bluetooth as tabs, each with its radio's switch and its list (radios
 // only: other connections are modules with their own panels). The list
@@ -20,7 +22,11 @@ import qs.widgets
 // fits the surface. A tab shows only with its device: no Bluetooth adapter
 // (or bluetooth.enable off), no Bluetooth tab; no Wi-Fi device, no Wi-Fi
 // tab. A Bluetooth pairing request opens the Bluetooth tab and shows its
-// prompt under the list.
+// prompt at the top of the tab, the list pushed down: the open row's shape
+// (the device's name and what it wants lit, a card under it) with the code
+// to confirm or to type on the device (in the mono font, the digits typed
+// there lit), or a Code field (a passkey takes digits only), and the
+// answers.
 //
 // The Bluetooth tab lists the paired devices, then under Nearby the ones a
 // search found ("Paired" labels the first part only then): each with its
@@ -63,7 +69,8 @@ PanelView {
     // bluetooth.enable; its tab needs an adapter
     readonly property bool bluetoothOn: Settings.isOn("bluetooth.enable")
     readonly property bool showBluetooth: bluetoothOn && Bluez.available
-    readonly property bool pairOpen: bluetoothOn && Bluez.requestKind !== ""
+    // The pairing prompt shows (on the Bluetooth tab)
+    readonly property bool pairOpen: tab === "bluetooth" && Bluez.requestKind !== ""
     // The tabs there are devices for, and the one shown: the picked one,
     // else the only one
     readonly property var tabs: [
@@ -109,7 +116,7 @@ PanelView {
             "printer": [Icons.printer, "Printer"]
         })
     // The pairing prompt asks for a code to type here
-    readonly property bool codeOpen: answers.entry
+    readonly property bool codeOpen: pairOpen && PairKinds.entry.includes(Bluez.requestKind)
 
     // The open Wi-Fi row (a network's name); "" for none
     property string openFor: ""
@@ -247,6 +254,9 @@ PanelView {
     readonly property int cut: cardOpen && openIndex >= 0 ? openIndex + 1 : shownNetworks.length
     // The open row's height (its card's fill reaches up behind it)
     property real openRowHeight: 0
+    // A card's buttons and hints: under its fields, past their labels
+    // (FormRow)
+    readonly property int formIndent: Theme.gapSmall + Theme.formLabelWidth + Theme.rowPadding
 
     function hold(): void {
         if (!orderHeld)
@@ -446,30 +456,43 @@ PanelView {
             joinPhase2 = Network.phase2Methods[eap][0];
     }
 
-    function pairText(): string {
+    // The pairing prompt's title: who asks, and for what
+    function pairTitle(): string {
         const name = Bluez.requestName;
         switch (Bluez.requestKind) {
         case "confirm":
-            return `${name}: does it show ${Bluez.requestCode}?`;
-        case "displayPasskey":
-            return `Type ${Bluez.requestCode} on ${name}, then Enter` + (Bluez.requestEntered > 0 ? ` · ${Bluez.requestEntered} typed` : "");
-        case "displayPin":
-            return `Type ${Bluez.requestCode} on ${name}, then Enter`;
-        case "passkey":
-            return `Code shown on ${name}`;
-        case "pin":
-            return `PIN for ${name}`;
         case "authorize":
             return `${name} wants to pair`;
+        case "displayPasskey":
+        case "displayPin":
+            return `Type on ${name}`;
+        case "passkey":
+        case "pin":
+            return `Code for ${name}`;
         case "service":
-            return `${name} wants to use a service`;
+            return `${name} wants to connect`;
         }
         return "";
+    }
+
+    // The code to confirm, or to type on the device (the digits typed there
+    // lit, the rest dimmed); "" for none
+    function pairCode(): string {
+        const kind = Bluez.requestKind;
+        if (kind !== "confirm" && !PairKinds.display.includes(kind))
+            return "";
+        return PairKinds.code(Bluez.requestCode, kind === "displayPasskey" ? Bluez.requestEntered : 0, Theme.ink, Markup.escaped);
     }
 
     function codeValid(text: string): bool {
         // PIN: BlueZ counts bytes; printable ASCII keeps characters = bytes
         return Bluez.requestKind === "pin" ? /^[\x20-\x7e]{1,16}$/.test(text) : /^[0-9]{1,6}$/.test(text);
+    }
+
+    // The Code field's keys: a passkey refuses anything typed but digits
+    // (keys that edit or move, and shortcuts, go on)
+    function codeKeys(event: var): bool {
+        return Bluez.requestKind === "passkey" && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && /[^\x00-\x1f\x7f0-9]/.test(event.text);
     }
 
     function showRequest(): void {
@@ -724,10 +747,11 @@ PanelView {
         if (formOpen)
             Qt.callLater(focusForm);
     }
+    // The Code field shown (a new request, its tab picked again) gets the
+    // keyboard's focus
     onCodeOpenChanged: {
-        code.text = "";
         if (codeOpen)
-            code.forceActiveFocus();
+            Qt.callLater(code.forceActiveFocus);
     }
     Component.onCompleted: showRequest()
 
@@ -741,7 +765,9 @@ PanelView {
     Connections {
         target: Bluez
 
+        // A new request: its tab, an empty Code field
         function onRequestKindChanged(): void {
+            code.text = "";
             root.showRequest();
         }
     }
@@ -829,6 +855,96 @@ PanelView {
         }
     }
 
+    // The open pairing request at the top of the Bluetooth tab, the list
+    // under it: the request lit like an open row, its card under it with the
+    // code or the Code field, then the answers. Outside the list like the
+    // Wi-Fi form (a re-sorted row can't take the field with it).
+    Rectangle {
+        id: pairRow
+
+        Layout.fillWidth: true
+        implicitHeight: pairColumn.implicitHeight + Theme.rowPadding
+        visible: root.pairOpen
+        radius: Theme.openRowRadius
+        color: Theme.openRow
+
+        ColumnLayout {
+            id: pairColumn
+
+            width: parent.width
+            spacing: 0
+
+            // A service request names the service, when it is a known one
+            ItemRow {
+                selected: true
+                title: root.pairTitle()
+                subtitle: Bluez.requestKind === "service" ? PairKinds.serviceName(Bluez.requestUuid) : ""
+
+                lead: Icon {
+                    path: Icons.bluetooth
+                    color: Theme.accentInk
+                }
+            }
+
+            ColumnLayout {
+                id: pairBody
+
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.gap
+                Layout.rightMargin: Theme.gap
+                Layout.topMargin: Theme.gapMedium
+                spacing: Theme.gapMedium
+
+                Label {
+                    Layout.fillWidth: true
+                    leftPadding: Theme.gap
+                    visible: text !== ""
+                    text: root.pairCode()
+                    textFormat: Text.StyledText
+                    // The digits still to type on the device dimmed
+                    color: Bluez.requestKind === "displayPasskey" ? Theme.inkMuted : Theme.ink
+                    mono: true
+                    font.pixelSize: Theme.codeFontSize
+                    font.letterSpacing: Theme.codeSpacing
+                }
+
+                FormRow {
+                    label: "Code"
+                    visible: root.codeOpen
+
+                    Field {
+                        id: code
+
+                        boxed: true
+                        maximumLength: Bluez.requestKind === "passkey" ? 6 : 16
+                        keyFilter: event => root.codeKeys(event)
+                        onAccepted: Bluez.submit(code.text)
+                        onCancelled: Bluez.reject()
+                    }
+                }
+
+                // What is wrong with the code; then the answers
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: root.formIndent
+                    Layout.rightMargin: Theme.gapSmall
+                    spacing: Theme.gap
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: root.codeOpen && code.text !== "" && !root.codeValid(code.text) ? (Bluez.requestKind === "pin" ? "1–16 characters" : "Up to 6 digits") : ""
+                        color: Theme.warn
+                        font.pixelSize: Theme.smallFontSize
+                    }
+
+                    PairAnswers {
+                        typed: code.text
+                    }
+                }
+            }
+        }
+    }
+
     // Off, blocked, or nothing found yet (whatever card was open: it waits)
     EmptyState {
         visible: root.tab === "wifi" && (!root.wifiListOpen || root.shownNetworks.length === 0 && !root.cardOpen)
@@ -894,9 +1010,6 @@ PanelView {
 
                 ColumnLayout {
                     id: body
-
-                    // Under the fields, past their labels
-                    readonly property int indent: Theme.gapSmall + Theme.formLabelWidth + Theme.rowPadding
 
                     x: Theme.gap
                     y: Theme.gapMedium
@@ -1080,7 +1193,7 @@ PanelView {
                     // A hint, a failure or what is wrong; then the buttons
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.leftMargin: body.indent
+                        Layout.leftMargin: root.formIndent
                         Layout.rightMargin: Theme.gapSmall
                         spacing: Theme.gap
 
@@ -1122,7 +1235,7 @@ PanelView {
                     }
 
                     Button {
-                        Layout.leftMargin: body.indent
+                        Layout.leftMargin: root.formIndent
                         visible: root.showEap && !root.moreOpen
                         text: "More: domain, anonymous identity"
                         onClicked: {
@@ -1251,58 +1364,5 @@ PanelView {
             checked: Bluez.visible
             onToggled: Bluez.setVisible(!Bluez.visible)
         }
-    }
-
-    // The open pairing request, outside the list like the Wi-Fi form (a
-    // re-sorted row can't take the field with it), and shown on either tab
-    ColumnLayout {
-        id: pairRow
-
-        Layout.fillWidth: true
-        Layout.leftMargin: Theme.rowPadding
-        Layout.rightMargin: Theme.rowPadding
-        visible: root.pairOpen
-        spacing: Theme.gap
-
-        Label {
-            Layout.fillWidth: true
-            text: root.pairText()
-            color: Theme.inkDim
-            font.pixelSize: Theme.smallFontSize
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.rowPadding
-
-            Field {
-                id: code
-
-                visible: root.codeOpen
-                maximumLength: 16
-                onAccepted: Bluez.submit(code.text)
-                onCancelled: Bluez.reject()
-            }
-
-            Label {
-                visible: root.codeOpen && code.text !== "" && !root.codeValid(code.text)
-                text: Bluez.requestKind === "pin" ? "1–16 characters" : "Up to 6 digits"
-                color: Theme.inkMuted
-                font.pixelSize: Theme.smallFontSize
-            }
-
-            Item {
-                Layout.fillWidth: true
-                visible: !root.codeOpen
-            }
-
-            PairAnswers {
-                id: answers
-
-                typed: code.text
-            }
-        }
-
-        Hairline {}
     }
 }

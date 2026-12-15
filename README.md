@@ -427,6 +427,13 @@ in the network view until BlueZ gives up. A code typed here (a passkey or PIN, a
 opens the network view on its Bluetooth part instead (typing needs the keyboard), and so does any
 request while the bar or a panel is open.
 
+In the network view the request sits at the top of the Bluetooth tab, the devices under it: "Pixel 8
+wants to pair" with the code to confirm, "Type on Keychron K3" with the code to type there (the
+digits typed so far lit), "Code for Smart TV" with a Code field (a passkey takes digits only; a
+legacy PIN takes 1 to 16 letters, digits or signs, ASCII only), "Pixel 8 wants to connect" with
+the service it asks for (Audio, Calls, Contacts and other common ones; an unknown service has no
+line). Enter in the field answers, Esc rejects.
+
 ## Notifications
 
 Myelin is the notification server (org.freedesktop.Notifications). Only one server can own that

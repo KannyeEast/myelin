@@ -177,6 +177,10 @@ Singleton {
     readonly property int titleFontSize: px(unit + 1)
     // A count on a dock icon's badge
     readonly property int badgeFontSize: px(7)
+    // A pairing code in a panel (the design's 22 at unit 12), in the mono
+    // font, its letters spaced by 0.3 of the size
+    readonly property int codeFontSize: px(unit * 22 / 12)
+    readonly property real codeSpacing: Math.round(0.3 * codeFontSize)
     // The font unit: sizes that hold text are multiples of it (design
     // "Units"); the design's numbers are at 12. Before island.scale: a size
     // of k units is px(k * unit).

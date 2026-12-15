@@ -14,7 +14,7 @@ import qs.services
 // connected, paired, battery (0..1, absent: none), state ("", "connecting",
 // "disconnecting"), pairing }], request: { kind ("",
 // "confirm", "displayPasskey", "displayPin", "passkey", "pin", "authorize",
-// "service"), name, code, entered } }
+// "service"), name, code, entered, uuid (a service's) } }
 Singleton {
     id: root
 
@@ -44,6 +44,7 @@ Singleton {
     readonly property string requestName: request.name ?? ""
     readonly property string requestCode: request.code ?? ""
     readonly property int requestEntered: request.entered ?? 0
+    readonly property string requestUuid: request.uuid ?? ""
 
     function setEnabled(on: bool): void {
     }

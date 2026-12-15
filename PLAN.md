@@ -582,8 +582,10 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   pairings the other device starts and service requests. Covers numeric comparison (phones), passkey shown for
   typing on a keyboard, passkey and legacy PIN entry, incoming pairing and service authorization. With the
   island closed a request to confirm, authorize or show peeks with its answers (see "Pairing peek"); a code
-  to type, or any request while the island is open, opens the network view on its Bluetooth part with a
-  prompt row; `myelin ipc call bluetooth accept|reject|submit <code>` answers it too. A device that pairs from its side or asks for a service is trusted once
+  to type, or any request while the island is open, opens the network view on its Bluetooth tab with the
+  prompt at the top of the list, in the open-row shape (`PairKinds.code()` spaces a code for the peek and the
+  prompt alike; a passkey field takes digits only, a legacy PIN 1-16 printable ASCII characters, as BlueZ counts
+  bytes; a service request names its profile from `PairKinds.services`, none for an unknown UUID); `myelin ipc call bluetooth accept|reject|submit <code>` answers it too. A device that pairs from its side or asks for a service is trusted once
   accepted, so it reconnects without asking. One agent per process survives a hot reload and registers again
   when bluetoothd restarts. BlueZ doesn't say when a later agent takes over as default; that one then gets the
   pairings the other side starts.

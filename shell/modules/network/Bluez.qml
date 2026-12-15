@@ -52,13 +52,15 @@ Singleton {
     // requestCode?), "passkey" / "pin" (type the code, submit()),
     // "displayPasskey" / "displayPin" (type requestCode on the device,
     // requestEntered keys so far), "authorize" (pairs from its side), "service"
-    // (wants to use a service). Answered with accept(), reject(), submit().
+    // (wants to use the service requestUuid). Answered with accept(), reject(),
+    // submit().
     readonly property string requestKind: agent.kind
     readonly property var requestDevice: agent.kind === "" ? null : allDevices.find(d => d.dbusPath === agent.devicePath) ?? null
     // The device's name, else its address (from the D-Bus path)
     readonly property string requestName: requestDevice ? requestDevice.name : agent.devicePath.replace(/^.*\/dev_/, "").replace(/_/g, ":")
     readonly property string requestCode: agent.kind === "displayPin" ? agent.pin : String(agent.passkey).padStart(6, "0")
     readonly property int requestEntered: agent.entered
+    readonly property string requestUuid: agent.uuid
 
     // Just paired here: trust and connect once pairing is through
     property BluetoothDevice pairingDevice: null
