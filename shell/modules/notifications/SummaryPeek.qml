@@ -1,7 +1,7 @@
 import QtQuick
 
+import qs.island
 import qs.lib
-import qs.services
 
 // The summary peek's content (kind "summary"): the notifications waiting,
 // collapsed into one (NotificationPeeks.collapsible, counted live). "4 new ·

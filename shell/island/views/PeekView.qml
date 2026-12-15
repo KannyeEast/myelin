@@ -22,10 +22,10 @@ import qs.widgets
 // A wide peek (a wide kind of the registry), one shape, one slot: a lead
 // (NotificationIcon: a picture, else an app's icon, else a glyph for its
 // kind), two lines and a right slot, the only part that changes. Its
-// content (PeekContent, loaded from PeekSpec.content: NotificationPeek,
-// SummaryPeek, a module's) gives the lead and the two lines and fills the
-// right slot; controls there that take clicks are armed here (they wait
-// until the peek has been fully in for the content's armDelay).
+// content (PeekContent, loaded from PeekSpec.content: a module's, e.g. the
+// notifications module's NotificationPeek) gives the lead and the two lines
+// and fills the right slot; controls there that take clicks are armed here
+// (they wait until the peek has been fully in for the content's armDelay).
 //
 // The pointer: on it the peek waits (Island holds it) and never grows or
 // takes the focus. A click goes to the content (a notification's action);
@@ -133,7 +133,7 @@ IslandView {
     }
 
     // Ends the peek; a notification stays in the history (the summary's
-    // stay there too: NotificationSource.summaryDone)
+    // stay there too: the notifications module's NotificationSource)
     function dismissToHistory(): void {
         IslandState.closeWith("dismissed");
     }

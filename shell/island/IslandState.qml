@@ -55,7 +55,7 @@ Singleton {
     readonly property bool hoverOpened: expanded && mode !== "peek" && !pinned
 
     // What the peek shows: a kind of the registry (registry/PeekKinds.qml:
-    // "notification", "summary", the level and status kinds, the modules')
+    // the core's and the modules' level, status and wide kinds)
     // with its event's data
     property string peekKind: ""
     property var peekData: ({})
@@ -97,9 +97,9 @@ Singleton {
     property bool trayMenuOpen: false
 
     // The state a click on a peek opens (a notification's rules may name
-    // another: Notifications.clickTarget), by kind, from its PeekSpec; "":
-    // none, the click ends the peek. Peek kinds are no views; the core's
-    // targets are checked against the registry at start.
+    // another: the notifications module's clickTarget), by kind, from its
+    // PeekSpec; "": none, the click ends the peek. Peek kinds are no views;
+    // the core's targets are checked against the registry at start.
     readonly property var peekTargets: PeekKinds.all.reduce((targets, p) => {
         targets[p.kind] = p.opens;
         return targets;

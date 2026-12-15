@@ -9,9 +9,9 @@ import qs.services
 import qs.theme
 
 // Which event peeks, and when: the one place for the peek rules. IslandState
-// shows a peek; the peek sources (PeekSource, `sources`: the notifications
-// waiting, NotificationSource, and the modules' requests) keep what they have
-// waiting. Events come in through level() and status() (a key or a switch,
+// shows a peek; the peek sources (PeekSource, `sources`: the modules' queues
+// and requests, the notifications module's NotificationSource among them)
+// keep what they have waiting. Events come in through level() and status() (a key or a switch,
 // of a kind whose PeekSpec has that shape) and pickLater() (what a source
 // has waiting changed, the island is at rest again).
 //

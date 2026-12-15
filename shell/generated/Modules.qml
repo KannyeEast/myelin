@@ -10,6 +10,7 @@ import qs.registry
 import qs.modules.display as M_display
 import qs.modules.media as M_media
 import qs.modules.network as M_network
+import qs.modules.notifications as M_notifications
 import qs.modules.server as M_server
 import qs.modules.sound as M_sound
 import qs.modules.vpn as M_vpn
@@ -22,6 +23,7 @@ Singleton {
         M_display.Module {},
         M_media.Module {},
         M_network.Module {},
+        M_notifications.Module {},
         M_server.Module {},
         M_sound.Module {},
         M_vpn.Module {},

@@ -75,6 +75,13 @@ Singleton {
         return v;
     }
 
+    // What a module's fixture makes of the data of a ["peek", kind, data]
+    // step (the gallery's shell.qml), by kind: a function from the step's
+    // data to the peek's, registered by that fixture (the notifications'
+    // turns { entry: <index in the history> } into the entry). A kind
+    // without one peeks with the step's data as it is.
+    property var peekData: ({})
+
     // The fixed "now" of the world: every clock, age and "until" follows it
     readonly property date now: new Date(world.clock?.now ?? "2026-12-11T09:41:00")
 

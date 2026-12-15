@@ -17,28 +17,6 @@ Singleton {
     id: root
 
     readonly property list<PeekSpec> core: [
-        // A notification: { entry } (a NotificationEntry). Its source
-        // (island/NotificationSource.qml) ranks it and takes its fullscreen
-        // class by its own kind (critical, normal, low:
-        // NotificationPeeks.kindOf); the rank here is one's whose
-        // notification is gone.
-        PeekSpec {
-            kind: "notification"
-            shape: "wide"
-            rank: "normal"
-            opens: "notifications"
-            content: Qt.resolvedUrl("../island/NotificationPeek.qml")
-        },
-        // The notifications waiting, collapsed into one
-        // (NotificationSource): {}. Over a fullscreen window it follows the
-        // notifications it stands for.
-        PeekSpec {
-            kind: "summary"
-            shape: "wide"
-            rank: "normal"
-            opens: "notifications"
-            content: Qt.resolvedUrl("../island/SummaryPeek.qml")
-        },
         // The keyboard layout switched: { name }
         PeekSpec {
             kind: "layout"

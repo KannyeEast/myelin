@@ -16,7 +16,7 @@ QtObject {
     property string opens
     // Which peek.fullscreen class it follows over a fullscreen window:
     // "level", "critical", "normal", "low", "status" or "always"; empty
-    // for a kind whose source decides (NotificationSource)
+    // for a kind whose source decides (the notifications module's)
     property string fullscreen
     // A level or status peek's look from its event's data: data => ({ icon,
     // value, muted, text }). `icon` names an icon of theme/Icons.qml; a

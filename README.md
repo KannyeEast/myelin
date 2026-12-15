@@ -53,8 +53,11 @@ service `myelin` in `/etc/pam.d`, else through the one the shell brings (`pam_un
 The unit starts with `graphical-session.target`, which a niri session (`niri-session`) starts;
 Hyprland needs [uwsm](https://github.com/Vladimir-csp/uwsm) or another systemd session setup
 for it. The install brings no D-Bus activation file for `org.freedesktop.Notifications`: myelin
-holds the name while it runs. Remove other notification daemons (mako, dunst, swaync); their
-activation files would start them when a notification comes before myelin is up.
+holds the name while it runs with the notifications module on. Remove other notification daemons
+(mako, dunst, swaync); their activation files would start them when a notification comes before
+myelin is up. With the module off from the start (`notifications.enable: false`, or an
+`island.states` of an earlier version that leaves out `notifications`) myelin never takes the
+name, and another daemon can have it (see Notifications).
 
 ## Run
 
@@ -88,8 +91,10 @@ running system. It also turns on `hardware.i2c.enable` (access to `/dev/i2c-*` f
 Brightness; `hardware.i2c.enable = false;` opts out). It creates the PAM service `myelin` the lock
 screen checks passwords with (see Lock). It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other
 notification daemons (mako, dunst, swaync) including their D-Bus activation files
-(`services.dbus.packages`). Without the module, install `packages.default` and add
-`spawn-at-startup "myelin"` to niri.
+(`services.dbus.packages`). With `notifications.enable = false` in `programs.myelin.settings` it
+leaves the name alone (for another daemon); it reads that key only, so a system-wide `island.states`
+that leaves out `notifications` (which turns the module off in the shell) needs it set too. Without
+the module, install `packages.default` and add `spawn-at-startup "myelin"` to niri.
 
 Settings from Nix (see Settings for the keys and how the files layer): the NixOS module's
 `programs.myelin.settings` is the system-wide file, `/etc/xdg/myelin/settings.json`; the
@@ -183,7 +188,8 @@ names `tray.hide` takes (hidden items too).
 `myelin ipc call notifications <fn>`: `dismissLatest`, `invokeLatest` (its default action, else
 its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not disturb), `dndOn
 <minutes>` (0: until turned off), `dndOff`, `dndStatus`. "Latest" is the notification on the peek,
-else the newest in the history.
+else the newest in the history. The target exists only while the notifications module is on
+(`notifications.enable`).
 
 States for `open`: `bar` and the views listed in `shell/registry/Views.qml` and the modules'
 panels (`island views` prints them, also those that are off): `launcher`, `clipboard`, `network`,
@@ -495,6 +501,17 @@ gdbus call --session --dest org.freedesktop.Notifications --object-path /org/fre
 ```
 
 which should answer `('quickshell', 'quickshell', …)`.
+
+All of this is the notifications module (`notifications.enable`): the server, the notifications'
+peeks, the view with the dock's bell, the history and its files, the `notifications` IPC target,
+and the shell's own notifications (a launch that failed, a Wi-Fi join that failed with the network
+view closed). `notifications.enable: false` leaves notifications to another daemon (mako, dunst):
+the shell then never takes the name, and its own notifications go nowhere; a settings file of an
+earlier version whose `island.states` leaves out `notifications` turns it off too. The keys
+`peek.notifications`, `peek.whileOpen`, `peek.collapse` and `peek.fullscreenWait` (and the
+notifications' classes in `peek.fullscreen`) do nothing without it. Turned off while the shell
+runs, nothing reaches the shell any more, but the name stays the shell's until it restarts
+(Quickshell holds it once taken): notifications sent meanwhile are dropped.
 
 - A new notification peeks over the rest notch: its picture (or app icon, or a glyph), app,
   summary, one line of the body and a progress bar (the `value` hint). Which one peeks when, how it
@@ -1070,7 +1087,7 @@ The defaults:
   },
   "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
   "island": {
-    "states": ["launcher", "clipboard", "notifications", "power"],
+    "states": ["launcher", "clipboard", "power"],
     "hover": { "open": true, "openDelay": 120, "closeDelay": 350 }, "closeDelay": 3000,
     "restoreFocus": true, "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
     "scale": 1.15, "motion": "full", "speed": 1, "fullscreen": { "hide": true }
@@ -1089,17 +1106,6 @@ The defaults:
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
   "dock": { "sections": [], "items": [], "badges": true, "media": "always" },
   "tray": { "hide": [] }, "battery": { "low": 0.15 },
-  "notifications": {
-    "popups": "queue", "queueMax": 32, "respectAppTimeout": true,
-    "timeout": { "low": 2500, "normal": 5000, "critical": 0 }, "stickyNormal": "cap",
-    "repeekOnUpdate": "summary", "dedupeWindow": 3000, "stackTags": true, "progress": true,
-    "clickOpens": [{ "app": "niri", "summary": "Screenshot captured", "open": "clipboard" }],
-    "dnd": { "allowCritical": true, "morning": "08:00" },
-    "history": {
-      "keep": "dismissed", "persist": true, "max": 100, "maxAgeDays": 7, "transient": false,
-      "group": true
-    }
-  },
   "launcher": {
     "terminal": ["xdg-terminal-exec"], "scope": true, "calculator": "prefix", "qalc": true,
     "run": true, "tab": "mode", "maxResults": 50, "rows": 8, "frecency": 14, "history": 20,
@@ -1126,8 +1132,20 @@ The defaults:
   "display": { "enable": true, "step": 5, "min": 1, "ddc": true },
   "brightness": { "keys": "focused", "curve": "exponential", "exponent": 4, "poll": 1000 },
   "media": { "enable": true, "players": 3, "ignore": [] }, "network": { "enable": true },
-  "bluetooth": { "enable": true, "agent": true }, "server": { "enable": false },
-  "sound": { "enable": true, "step": 5, "max": 100, "mic": true }, "vpn": { "enable": false },
+  "bluetooth": { "enable": true, "agent": true },
+  "notifications": {
+    "enable": true, "popups": "queue", "queueMax": 32, "respectAppTimeout": true,
+    "timeout": { "low": 2500, "normal": 5000, "critical": 0 }, "stickyNormal": "cap",
+    "repeekOnUpdate": "summary", "dedupeWindow": 3000, "stackTags": true, "progress": true,
+    "clickOpens": [{ "app": "niri", "summary": "Screenshot captured", "open": "clipboard" }],
+    "dnd": { "allowCritical": true, "morning": "08:00" },
+    "history": {
+      "keep": "dismissed", "persist": true, "max": 100, "maxAgeDays": 7, "transient": false,
+      "group": true
+    }
+  },
+  "server": { "enable": false }, "sound": { "enable": true, "step": 5, "max": 100, "mic": true },
+  "vpn": { "enable": false },
   "wallpaper": {
     "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
     "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
@@ -1405,56 +1423,6 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `battery.low`: below this charge (0 to 1) on battery, the bar's battery turns red.
 <!-- keys: end -->
 
-#### notifications
-
-<!-- keys: notifications -->
-- `notifications.popups`: `"queue"` (one peek at a time, the others wait) or `"replace"` (a new one
-  replaces the one showing; a non-critical one never replaces a critical one).
-- `notifications.queueMax`: most peeks waiting (at least 1); when full, the oldest non-critical one
-  stays in the history only.
-- `notifications.respectAppTimeout`: an app's own timeout wins over `timeout` (not for critical
-  ones).
-- `notifications.timeout.low`: ms the peek of a low-urgency notification shows (2.5 s); 0: until
-  clicked or dismissed (only with `stickyNormal: "stay"`).
-- `notifications.timeout.normal`: ms the peek of a normal notification shows (5 s); 0: until clicked
-  or dismissed (only with `stickyNormal: "stay"`).
-- `notifications.timeout.critical`: ms the peek of a critical notification shows; 0 (the default):
-  until clicked or dismissed.
-- `notifications.stickyNormal`: a non-critical notification without a timeout (the app's 0, or
-  `timeout` 0): `"cap"` shows it for the normal timeout (5000 if that is 0), then it waits in the
-  history; `"stay"` keeps it on the peek.
-- `notifications.repeekOnUpdate`: an app updates a notification that already peeked: peek it again
-  when its summary changed (`"summary"`), on any change (`"always"`) or `"never"`. A change of the
-  progress alone never peeks again.
-- `notifications.dedupeWindow`: ms in which the same app, text and urgency again is dropped (the
-  peek showing it gets its time again); 0: off.
-- `notifications.stackTags`: the same stack tag from the same app replaces the earlier one.
-- `notifications.progress`: a progress bar from the `value` hint.
-- `notifications.clickOpens`: what a click on the peek of a notification without actions opens, as
-  rules `{ "app": …, "summary": …, "open": … }`. `app` is the app name the notification carries
-  (niri's own: `"niri"`), `summary` its title; each is compared as the whole text, any case, and one
-  left out matches anything (a rule needs at least one of them). The first rule that matches opens
-  its `open` state (a name as for `island open`); without a match the notifications view opens, and
-  so it does with a name that isn't a state (a warning in the log). A list you set replaces the
-  default list, so copy the default rule to keep it; an invalid rule (an unknown key, an empty or
-  non-text `app`/`summary`, no `open`) makes the whole list fall back to the default, with a
-  warning. `[]`: no rules.
-- `notifications.dnd.allowCritical`: critical ones still peek during Do not disturb.
-- `notifications.dnd.morning`: `HH:MM` where "until morning" ends (the next one).
-- `notifications.history.keep`: `"dismissed"` (an entry stays until dismissed or cleared) or
-  `"timeout"` (it goes when its peek times out, like mako; critical ones, ones without a timeout and
-  ones that never peeked stay).
-- `notifications.history.persist`: keep the history across restarts (see Notifications).
-- `notifications.history.max`: most entries in the history (at least 1); older entries go.
-- `notifications.history.maxCount`: the old name of `notifications.history.max`, still read: while
-  it is set (away from its default), it wins over `notifications.history.max`, with a warning in the
-  log.
-- `notifications.history.maxAgeDays`: days an entry stays in the history (0: no limit); older
-  entries go.
-- `notifications.history.transient`: keep transient notifications in the history too.
-- `notifications.history.group`: group the history by app.
-<!-- keys: end -->
-
 #### launcher
 
 <!-- keys: launcher -->
@@ -1587,6 +1555,59 @@ The modules' keys, by module:
   service requests). `false` for a system that runs its own agent (e.g. blueman); without any agent
   only devices that need no code pair. Also off while `bluetooth.enable` or the network module is
   off (the prompts live in the network view and the pairing peek). See Bluetooth pairing.
+
+#### notifications
+
+- `notifications.enable`: the shell is the notification server (org.freedesktop.Notifications): the
+  notifications' peeks, the Notifications panel with the dock's bell, the history, Do not disturb,
+  the `notifications` IPC target and the shell's own notifications (a launch or a Wi-Fi join that
+  failed). `false` leaves notifications to another daemon (mako, dunst); the NixOS module then
+  installs no D-Bus activation for the name. See Notifications.
+- `notifications.popups`: `"queue"` (one peek at a time, the others wait) or `"replace"` (a new one
+  replaces the one showing; a non-critical one never replaces a critical one).
+- `notifications.queueMax`: most peeks waiting (at least 1); when full, the oldest non-critical one
+  stays in the history only.
+- `notifications.respectAppTimeout`: an app's own timeout wins over `timeout` (not for critical
+  ones).
+- `notifications.timeout.low`: ms the peek of a low-urgency notification shows (2.5 s); 0: until
+  clicked or dismissed (only with `stickyNormal: "stay"`).
+- `notifications.timeout.normal`: ms the peek of a normal notification shows (5 s); 0: until clicked
+  or dismissed (only with `stickyNormal: "stay"`).
+- `notifications.timeout.critical`: ms the peek of a critical notification shows; 0 (the default):
+  until clicked or dismissed.
+- `notifications.stickyNormal`: a non-critical notification without a timeout (the app's 0, or
+  `timeout` 0): `"cap"` shows it for the normal timeout (5000 if that is 0), then it waits in the
+  history; `"stay"` keeps it on the peek.
+- `notifications.repeekOnUpdate`: an app updates a notification that already peeked: peek it again
+  when its summary changed (`"summary"`), on any change (`"always"`) or `"never"`. A change of the
+  progress alone never peeks again.
+- `notifications.dedupeWindow`: ms in which the same app, text and urgency again is dropped (the
+  peek showing it gets its time again); 0: off.
+- `notifications.stackTags`: the same stack tag from the same app replaces the earlier one.
+- `notifications.progress`: a progress bar from the `value` hint.
+- `notifications.clickOpens`: what a click on the peek of a notification without actions opens, as
+  rules `{ "app": …, "summary": …, "open": … }`. `app` is the app name the notification carries
+  (niri's own: `"niri"`), `summary` its title; each is compared as the whole text, any case, and one
+  left out matches anything (a rule needs at least one of them). The first rule that matches opens
+  its `open` state (a name as for `island open`); without a match the notifications view opens, and
+  so it does with a name that isn't a state (a warning in the log). A list you set replaces the
+  default list, so copy the default rule to keep it; an invalid rule (an unknown key, an empty or
+  non-text `app`/`summary`, no `open`) makes the whole list fall back to the default, with a
+  warning. `[]`: no rules.
+- `notifications.dnd.allowCritical`: critical ones still peek during Do not disturb.
+- `notifications.dnd.morning`: `HH:MM` where "until morning" ends (the next one).
+- `notifications.history.keep`: `"dismissed"` (an entry stays until dismissed or cleared) or
+  `"timeout"` (it goes when its peek times out, like mako; critical ones, ones without a timeout and
+  ones that never peeked stay).
+- `notifications.history.persist`: keep the history across restarts (see Notifications).
+- `notifications.history.max`: most entries in the history (at least 1); older entries go.
+- `notifications.history.maxCount`: the old name of `notifications.history.max`, still read: while
+  it is set (away from its default), it wins over `notifications.history.max`, with a warning in the
+  log.
+- `notifications.history.maxAgeDays`: days an entry stays in the history (0: no limit); older
+  entries go.
+- `notifications.history.transient`: keep transient notifications in the history too.
+- `notifications.history.group`: group the history by app.
 
 #### server
 
@@ -1760,14 +1781,12 @@ check `icons-current` fails while the committed files differ from a fresh genera
 ## Layout
 
 - `shell/shell.qml`: the lock screen (its first child), picks the main monitor, an idle dim per
-  monitor, IPC handler, feeds the core's events (the keyboard layout) to `Peeks`, the
-  notifications' peek source (`NotificationSource`), the modules' runtimes (`generated/Mains.qml`)
+  monitor, IPC handler, feeds the core's events (the keyboard layout) to `Peeks`, the modules'
+  runtimes (`generated/Mains.qml`)
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, the peek showing), `Peeks`
   (which event peeks and when: priorities, the fullscreen rule, whose turn it is), `PeekSource`
-  (a source of peeks waiting for their turn: `NotificationSource` is the notification queue's, with
-  the queue's peek rules and the while-open rule) and `PeekContent` (a wide peek kind's content:
-  `NotificationPeek` and `SummaryPeek` are the notifications', with `NotificationPeeks`, what
-  they and `NotificationSource` read of the queue), `Island`
+  (a source of peeks waiting for their turn, a module's) and `PeekContent` (a wide peek kind's
+  content, a module's), `Island`
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing island, Escape),
   `IslandShape` (its outline: edge sheet or floating bar, the dock's lip, the panel's frame
   and tab, the separator, the shadow), `Dock` and `DockItem` (the icons under the bar), `Caption`
@@ -1792,7 +1811,12 @@ check `icons-current` fails while the committed files differ from a fresh genera
   (`Media`, the MPRIS players and the current one; `Players.js`, the rules it, the view and its
   gallery fixture share; `MediaView`; `MediaProvider`, Bus's media provider), `wallpaper`
   (`Wallpapers`, the wallpaper folder and the picks; `WallpaperWindow`, the wallpaper surface of one monitor, not part of the island; `WallpaperView`,
-  the picker; `WallpaperProvider`, the wallpaper for `Bus`), `vpn` and `server`;
+  the picker; `WallpaperProvider`, the wallpaper for `Bus`), `notifications` (`Notifications`,
+  the notification server: queue, Do not disturb, mutes, history, with `NotificationEntry`, one
+  notification, and `NotificationStore`, its files and image cache; `NotificationsView`;
+  `NotificationSource`, the queue as a peek source with its peek rules and the while-open rule;
+  `NotificationPeek` and `SummaryPeek`, its peeks' contents, with `NotificationPeeks`, what they
+  and the source read of the queue), `vpn` and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, and `Mains.qml`, every module's `Main.qml`
   (all three by `nix/modules/gen.py`, which also checks the modules' rules; its allowlist
@@ -1820,17 +1844,15 @@ check `icons-current` fails while the committed files differ from a fresh genera
   letters); `Spectrum` runs cava (with `cava.conf`) for the synth;
   `Apps` is the launcher's
   search and ranking (with `Match.js`, the matching, and `AppUsage`, the frecency and command history files), `Launch` starts apps and commands in
-  their own scope (and watches the launcher's for a failed start), `Calculator` (with `Calc.js`) the launcher's calculator; `Notifications` is the
-  notification server (queue, Do not disturb, mutes, history), with `NotificationEntry` (one
-  notification) and `NotificationStore` (its files and image cache); `Clipboard` is the
+  their own scope (and watches the launcher's for a failed start), `Calculator` (with `Calc.js`) the launcher's calculator; `Clipboard` is the
   clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call);
   `Tools` looks up the commands of
   the dependency table once at start; `Lock`
   is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages; `GnomeTheme` reads
   GNOME's style and accent colour with dconf; `Bus` is what one part gives another without
   naming it: a provider (a `WallpaperSource`, `MediaSource` or `NotifySink`: the wallpaper module's
-  `WallpaperProvider` and the media module's `MediaProvider`, each created in its `Main.qml`, and
-  the one in `shell.qml` that hands notifications to `Notifications`) registers itself while it
+  `WallpaperProvider`, the media module's `MediaProvider` and the notifications module's
+  `NotifySink`, which hands notifications to `Notifications`, each created in its `Main.qml`) registers itself while it
   exists, and the lock screen (the wallpaper), `Idle` (a player playing) and the network view (a
   failed join's notification, `Bus.notify`) read only `Bus`
 - `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor, `Ring`) and

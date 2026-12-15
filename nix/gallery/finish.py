@@ -141,7 +141,7 @@ layout = {
     "island.opacity, island.radius, island.scale, island.separator, island.shadow": json.dumps([s["island"][k] for k in ("opacity", "radius", "scale", "separator", "shadow")]),
     "island.states": s["island"]["states"],
     "the modules' <name>.enable": json.dumps({k: value_at(s, k) for k in tokens["moduleEnables"]}),
-    "notifications.history.group": s["notifications"]["history"]["group"],
+    "notifications.history.group": value_at(s, "notifications.history.group"),
     "launcher.calculator, launcher.run, launcher.tab": json.dumps([s["launcher"]["calculator"], s["launcher"]["run"], s["launcher"]["tab"]]),
     "clipboard.onPick, clipboard.watch": json.dumps([s["clipboard"]["onPick"], s["clipboard"]["watch"]]),
     "lock.background, lock.clock": json.dumps([s["lock"]["background"], s["lock"]["clock"]]),

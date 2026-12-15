@@ -35,9 +35,12 @@ def edit(path, old, new, count=1):
     open(p, "w").write(s.replace(old, new))
 
 
-def find(name):
+def find(name, module=None):
     """The path of the one file called `name` in the shell, wherever it
-    lives (core or a module's folder)."""
+    lives (core or a module's folder). With `module`, a file of that module:
+    None while the shell has no such module folder (a build without it)."""
+    if module is not None and not os.path.isdir(os.path.join(out, "modules", module)):
+        return None
     hits = sorted(os.path.relpath(os.path.join(root, name), out) for root, dirs, files in os.walk(out) if name in files)
     assert len(hits) == 1, f"{name}: {len(hits)} files of that name, expected 1: {hits}"
     return hits[0]
@@ -67,19 +70,24 @@ for m in sorted(os.listdir(modules)) if os.path.isdir(modules) else []:
     shutil.rmtree(folder)
 
 # Backends only the replaced services used
-for f in ["Niri.qml", "HyprlandIpc.qml", "NotificationStore.qml"]:
+for f in ["Niri.qml", "HyprlandIpc.qml"]:
     os.remove(os.path.join(out, "services", f))
+store = find("NotificationStore.qml", "notifications")
+if store:
+    os.remove(os.path.join(out, store))
 
 # The fixture tray items are plain objects
 edit("widgets/TrayItem.qml", "    required property SystemTrayItem item", "    required property var item")
 edit("widgets/TrayItem.qml", "import Quickshell.Services.SystemTray\n", "")
 
 # Fixture notifications have actions without a live notification
-edit(
-    "services/NotificationEntry.qml",
-    "    readonly property var actions: notif ? notif.actions : []",
-    "    property var fixtureActions: []\n    readonly property var actions: notif ? notif.actions : fixtureActions",
-)
+entry = find("NotificationEntry.qml", "notifications")
+if entry:
+    edit(
+        entry,
+        "    readonly property var actions: notif ? notif.actions : []",
+        "    property var fixtureActions: []\n    readonly property var actions: notif ? notif.actions : fixtureActions",
+    )
 
 # The real Apps (search and ranking) over the fixture's desktop entries
 edit(

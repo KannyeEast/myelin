@@ -1,10 +1,11 @@
 import QtQuick
 import Quickshell
 
+import qs.island
 import qs.services
 
 // The notifications waiting (Notifications.queue, with Do not disturb, muted
-// apps and stack tags) as a peek source (shell.qml makes one): kinds
+// apps and stack tags) as a peek source (Main.qml makes one): kinds
 // notification and summary. The best waiting one (best()) ranks by its own
 // kind (critical, normal, low: NotificationPeeks.kindOf) and may show over a
 // fullscreen window by its own kind's class. They peek by priority, then in

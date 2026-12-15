@@ -81,8 +81,12 @@ in
 
     # The notification name is activated through myelin's unit, so a
     # notification sent before the session's target is up still lands here
-    # (and no other daemon's activation file takes the name)
-    services.dbus.packages = [
+    # (and no other daemon's activation file takes the name). Not with the
+    # notifications module off in these settings (notifications.enable
+    # false): the name is another daemon's then. An island.states that only
+    # leaves notifications out (a file of the first version) turns the module
+    # off too, but only in the running shell: this reads the key alone.
+    services.dbus.packages = lib.mkIf (cfg.settings.notifications.enable or true) [
       (pkgs.writeTextDir "share/dbus-1/services/org.myelin.Notifications.service" ''
         [D-BUS Service]
         Name=org.freedesktop.Notifications

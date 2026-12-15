@@ -5,16 +5,23 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
 
+import qs.services
+
 // The notification server (org.freedesktop.Notifications, through Quickshell's
 // NotificationServer): the history, the queue of peeks, Do not disturb and
 // muted apps. Quickshell only receives; timeouts, history, queue and rules
-// live here. The island picks which waiting one peeks and when (island/
-// NotificationSource.qml), takes it with take() and tells how its peek
+// live here. The notifications' peek source (NotificationSource) picks which
+// waiting one peeks and when, takes it with take() and tells how its peek
 // ended through peekDone().
 //
 // Only one server can own the bus name: another one (mako, dunst, or its D-Bus
 // activation file) must be gone first; Quickshell takes the name over when
-// the other one leaves.
+// the other one leaves. With the notifications module off at start
+// (notifications.enable) nothing creates this singleton: the shell never
+// takes the name. Turned off at run time, nothing reaches the shell any
+// more, but Quickshell keeps the name (its server is one per process, never
+// unregistered) until the shell restarts: notifications sent meanwhile are
+// accepted and dropped.
 Singleton {
     id: root
 
@@ -39,7 +46,7 @@ Singleton {
     // without a peek
     property list<string> mutedApps: []
     // Non-critical ones go to the history without a peek, and the waiting
-    // ones leave the queue (the island sets it: island/NotificationSource.qml)
+    // ones leave the queue (NotificationSource sets it)
     property bool routeToHistory: false
 
     // A notification was added (after the rules ran)
@@ -192,7 +199,7 @@ Singleton {
     }
 
     // A notification from the shell itself (a launch that failed, and what
-    // posts through Bus.notify, both wired in shell.qml): { appName, icon
+    // posts through Bus.notify, both wired in Main.qml): { appName, icon
     // (an icon name or an image file), summary, body, urgency, transient
     // (only peeks: not in the history, never saved) }. Otherwise it peeks and stays in the history like one that
     // came over D-Bus, made the way restored ones are (no link, no actions).
@@ -674,20 +681,24 @@ Singleton {
         NotificationEntry {}
     }
 
-    NotificationServer {
-        id: server
+    // Only while the module is on (the singleton outlives a module turned
+    // off at run time): nothing is received, queued or kept while it is off
+    LazyLoader {
+        active: Settings.moduleOn("notifications")
 
-        // The history file covers a reload; carrying the old generation's
-        // objects over too would give each of them a second entry
-        keepOnReload: false
-        actionsSupported: true
-        imageSupported: true
-        bodyMarkupSupported: true
-        // The history view's links open (http, https, mailto)
-        bodyHyperlinksSupported: true
-        // The history keeps them after the peek
-        persistenceSupported: true
+        NotificationServer {
+            // The history file covers a reload; carrying the old generation's
+            // objects over too would give each of them a second entry
+            keepOnReload: false
+            actionsSupported: true
+            imageSupported: true
+            bodyMarkupSupported: true
+            // The history view's links open (http, https, mailto)
+            bodyHyperlinksSupported: true
+            // The history keeps them after the peek
+            persistenceSupported: true
 
-        onNotification: n => root.receive(n)
+            onNotification: n => root.receive(n)
+        }
     }
 }

@@ -288,7 +288,6 @@
             "modules: modules: IPC target twin is declared more than once: modules/probe/Main.qml, modules/probe3/Main.qml"
             "modules: modules: IPC target idle is declared more than once: modules/probe4/Main.qml, shell.qml"
             "modules: modules: IPC target lock is declared more than once: modules/probe4/Main.qml, shell.qml"
-            "modules: modules: IPC target notifications is declared more than once: modules/probe4/Main.qml, shell.qml"
             "modules: modules: IPC target tray is declared more than once: modules/probe4/Main.qml, shell.qml"
           ];
         };

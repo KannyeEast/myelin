@@ -19,9 +19,6 @@ Scope {
         target: "idle"
     }
     IpcHandler {
-        target: "notifications"
-    }
-    IpcHandler {
         function tidy(s: string): string {
             return s.replace(/'/g, "");
         }

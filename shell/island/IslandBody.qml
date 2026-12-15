@@ -276,11 +276,6 @@ FocusScope {
                 viewId: "launcher"
                 active: root.panel === launcher
             }
-            NotificationsView {
-                id: notifications
-                viewId: "notifications"
-                active: root.panel === notifications
-            }
             ClipboardView {
                 id: clipboard
                 viewId: "clipboard"

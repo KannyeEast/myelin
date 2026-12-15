@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
 
-import qs.services
+import qs.island
 
 // What the notifications' peeks read of the queue (Notifications.queue):
 // a notification's kind and the ones a summary peek stands for. Values and

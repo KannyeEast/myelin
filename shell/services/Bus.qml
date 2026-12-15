@@ -28,7 +28,8 @@ Singleton {
     }
 
     // Posts a notification from the shell itself (the fields:
-    // Notifications.post); nothing without a provider
+    // the notifications module's Notifications.post); nothing without a
+    // provider (the notifications module off)
     function notify(d: var): void {
         if (notifications)
             notifications.post(d);

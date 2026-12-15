@@ -7,6 +7,7 @@ import qs.services
 import qs.modules.display as M_display
 import qs.modules.media as M_media
 import qs.modules.network as M_network
+import qs.modules.notifications as M_notifications
 import qs.modules.sound as M_sound
 import qs.modules.wallpaper as M_wallpaper
 
@@ -31,6 +32,12 @@ Scope {
         active: Settings.moduleOn("network")
 
         M_network.Main {}
+    }
+
+    LazyLoader {
+        active: Settings.moduleOn("notifications")
+
+        M_notifications.Main {}
     }
 
     LazyLoader {

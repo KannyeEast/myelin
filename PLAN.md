@@ -76,7 +76,8 @@ decided.
   version that is a module now and settings files of that version; each checks the IPC answers and the
   log. The first modules (2026-12-14): `vpn` and
   `server`, then `network` (Wi-Fi, Bluetooth, the pairing agent and its peek) and `media` (the MPRIS
-  players), moved out of the core with their behaviour unchanged.
+  players), moved out of the core with their behaviour unchanged; `notifications` (the server, its peeks,
+  view and history) too (2026-12-15); with it off at start the shell never takes the bus name.
 - **Native code only where Quickshell has no API (owner, 2026-12-11): `plugin/`**, C++, public QtDBus/QtQml
   API only, built by the top-level CMake (on Nix apart, `nix/plugin.nix`); the launcher puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
   user: `Myelin.Bluez`, the Bluetooth pairing agent (`modules/network/Bluez.qml`): BlueZ asks an agent over D-Bus and
@@ -359,7 +360,7 @@ decided.
   app name: battery, Bluetooth, bell), two lines, right slot (progress `Track`, `+n` `Pill` = the queue's
   length, or under the pointer the first two actions as `Button`s, default primary, empty label "Open";
   buttons grab the press, so the peek's own click never fires under them). `PeekView` draws the frame;
-  the contents `island/NotificationPeek.qml` and `island/SummaryPeek.qml` (`PeekContent`) give the lead,
+  the notifications module's contents `NotificationPeek.qml` and `SummaryPeek.qml` (`PeekContent`) give the lead,
   the lines and the right slot, and take the notification's click and right-click. Passing over takes no focus and
   never changes the size. Status peeks (`PeekSpec.shape` "status": output, layout) are level-sized:
   `LevelRow` with `text` in place of the slider and `valueText` ("WH-1000XM4" / "now playing here",
@@ -386,7 +387,8 @@ decided.
   the queue). A critical pushes it aside; with nothing left to stand for it ends.
 - **Which peek, when: one selector.** `island/Peeks.qml` holds the rules; IslandState shows a peek and
   times it, `Notifications` keeps the queue (with Do not disturb, mutes, stack tags, `queueMax`), the peek
-  sources keep theirs (the queue's is `island/NotificationSource.qml`, made in shell.qml), shell.qml and the
+  sources keep theirs (the queue's is the notifications module's `NotificationSource.qml`, made in its
+  `Main.qml`), shell.qml and the
   modules' `Main.qml` feed the events in. Priority: a key (volume, brightness, keyboard light)
   shows at once over any peek and never waits (dropped when it can't show); then critical, normal, low
   notifications, each in arrival order.
@@ -633,11 +635,18 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 
 ## Notifications
 
-- Built: `services/Notifications.qml` is the server, through Quickshell's NotificationServer (capabilities:
+- Built: the notifications module (`shell/modules/notifications/`, `notifications.enable`; off: another daemon
+  takes the name). `Notifications.qml` is the server, through Quickshell's NotificationServer (capabilities:
   actions, images, body markup and hyperlinks, persistence). Quickshell only receives; timeouts, queue, history,
   Do not disturb and mutes are the shell's. `keepOnReload` is off: the history file covers a reload, and carrying
   the old generation's objects over would add each one twice. mako has to be removed including its D-Bus
-  activation file, else it takes the name whenever myelin is down.
+  activation file, else it takes the name whenever myelin is down. The NotificationServer sits in a
+  `LazyLoader` active while the module is on (the singleton outlives a module turned off at run time);
+  Quickshell's server is one per process and never lets the name go, so turned off at run time the name
+  stays myelin's until a restart (notifications sent meanwhile are dropped). The NixOS module's D-Bus
+  activation file follows `notifications.enable` in its settings. `Main.qml` holds the source, the
+  `notifications` IPC target, the launch-failure hook and Bus's `NotifySink`; the `peek.*` keys stay the
+  core's (the peek engine's), those only notifications read do nothing without the module.
 - Each notification is a `NotificationEntry` (QtObject) with its own id (`<arrival ms>-<counter>`; the D-Bus id
   restarts at 1 each run). While the app's notification lives, the entry links to it and copies its in-place
   updates (replaces_id); the link turns null before the object goes away (a `closed()` handler never calls
@@ -658,7 +667,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   stops in suspend), per-app mute (state, not a setting), stack tags replace, repeats within a window are
   dropped, updates re-peek per `repeekOnUpdate`, progress from the `value` hint, transient ones stay out of
   the history.
-- `services/NotificationStore.qml`: the history file (written on the next event-loop turn, read on start, `history.persist`), the state
+- `NotificationStore.qml`: the history file (written on the next event-loop turn, read on start, `history.persist`), the state
   file (DND, mutes; kept regardless), the image cache. Folders 0700, files 600, made before FileView first
   touches them. Images are saved at arrival as 96 px PNGs: an Image in a 1x1 transparent layer surface, mapped
   only while images wait, and grabToImage (image-data URLs die with the notification, so it has to happen while
@@ -765,7 +774,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   every 100 ms for 2 s (`env` and `sleep` are coreutils' from the launcher's PATH, resolved once at
   start and passed in by path: the launched program's PATH could hold an `env` without the flag), takes its status with `wait` if it ended, else exits 0. systemd-run --scope
   execs the program, so the status is the program's. A status other than 0 emits `Launch.failed`;
-  shell.qml turns it into `Notifications.post` (a low entry made like restored ones, no D-Bus round
+  the notifications module's `Main.qml` turns it into `Notifications.post` (a low entry made like restored ones, no D-Bus round
   trip; no Launch <-> Notifications cycle): "Blender · couldn't start", "htop -d 5 · exited 1". A
   command's output goes to the journal through `systemd-cat -t myelin-run` when that is on PATH and
   it doesn't run in a terminal.

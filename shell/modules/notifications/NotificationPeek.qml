@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import qs.controls
+import qs.island
 import qs.lib
 import qs.services
 import qs.theme

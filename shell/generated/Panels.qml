@@ -9,6 +9,7 @@ import qs.services
 import qs.modules.display as M_display
 import qs.modules.media as M_media
 import qs.modules.network as M_network
+import qs.modules.notifications as M_notifications
 import qs.modules.server as M_server
 import qs.modules.sound as M_sound
 import qs.modules.vpn as M_vpn
@@ -60,12 +61,22 @@ Item {
     }
 
     Repeater {
+        model: Settings.moduleOn("notifications") ? 1 : 0
+
+        M_notifications.NotificationsView {
+            id: v3
+            viewId: "notifications"
+            active: root.current === v3
+        }
+    }
+
+    Repeater {
         model: Settings.moduleOn("server") ? 1 : 0
 
         M_server.ServerView {
-            id: v3
+            id: v4
             viewId: "server"
-            active: root.current === v3
+            active: root.current === v4
         }
     }
 
@@ -73,9 +84,9 @@ Item {
         model: Settings.moduleOn("sound") ? 1 : 0
 
         M_sound.SoundView {
-            id: v4
+            id: v5
             viewId: "sound"
-            active: root.current === v4
+            active: root.current === v5
         }
     }
 
@@ -83,9 +94,9 @@ Item {
         model: Settings.moduleOn("vpn") ? 1 : 0
 
         M_vpn.VpnView {
-            id: v5
+            id: v6
             viewId: "vpn"
-            active: root.current === v5
+            active: root.current === v6
         }
     }
 
@@ -93,9 +104,9 @@ Item {
         model: Settings.moduleOn("wallpaper") ? 1 : 0
 
         M_wallpaper.WallpaperView {
-            id: v6
+            id: v7
             viewId: "wallpaper"
-            active: root.current === v6
+            active: root.current === v7
         }
     }
 }

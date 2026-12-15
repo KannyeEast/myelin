@@ -38,6 +38,7 @@ import qs.widgets
 //   ["open", mode]                   IslandState.open
 //   ["peek", kind, data]             a held peek; for "notification" data is
 //                                    { entry: <index in the history> }
+//                                    (Fixture.peekData)
 //   ["call", view, fn, args...]      a function of a view (IslandBody.panels
 //                                    name, or "header")
 //   ["callWith", view, fn, prop, i]  view.fn(view.prop[i]) (a row object)
@@ -220,12 +221,8 @@ ShellRoot {
             return 30;
         }
         if (op === "peek") {
-            let data = st[2] ?? {};
-            if (st[1] === "notification")
-                data = {
-                    entry: Notifications.history[data.entry ?? 0] ?? null
-                };
-            IslandState.peek(st[1], data, 0, -1);
+            const make = Fixture.peekData[st[1]];
+            IslandState.peek(st[1], make ? make(st[2] ?? {}) : st[2] ?? {}, 0, -1);
             return 30;
         }
         if (op === "call") {

@@ -3,10 +3,13 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Gallery fixture for services/Notifications.qml: no notification server;
-// the world's history as real NotificationEntry objects (their actions set
-// through the gallery copy's `fixtureActions`), Do not disturb and mutes from
-// the world. The text helpers are the real ones'. Nothing is sent or saved.
+import qs.services
+
+// Gallery fixture for modules/notifications/Notifications.qml: no
+// notification server; the world's history as real NotificationEntry objects
+// (their actions set through the gallery copy's `fixtureActions`), Do not
+// disturb and mutes from the world. The text helpers are the real ones'.
+// Nothing is sent or saved.
 //
 // world.notifications: { dnd, dndMinutes (until now + that; 0: until turned
 // off), muted: [app key], history: [{ app, desktop, icon, summary, body,
@@ -38,7 +41,16 @@ Singleton {
 
     // New entries whenever the world changes
     onDataChanged: rebuild()
-    Component.onCompleted: rebuild()
+    Component.onCompleted: {
+        rebuild();
+        // A gallery peek step of kind notification names its entry by its
+        // index in the history
+        Fixture.peekData = Object.assign({}, Fixture.peekData, {
+            notification: d => ({
+                        entry: root.history[d.entry ?? 0] ?? null
+                    })
+        });
+    }
 
     function rebuild(): void {
         const old = Array.from(entries);
