@@ -26,7 +26,8 @@ QtObject {
     property string body
     // NotificationUrgency: 0 low, 1 normal, 2 critical
     property int urgency: 1
-    // Arrival in ms; an update that changes the text moves it to now
+    // Arrival in ms; an update that changes the text moves it to now, unless
+    // it carries a progress value
     property real time: 0
     // A copy of the image in the image cache, "" until saved (or never)
     property string imageFile

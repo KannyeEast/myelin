@@ -5,11 +5,14 @@ import Quickshell
 
 import qs.services
 
+import "History.js" as History
+
 // Gallery fixture for modules/notifications/Notifications.qml: no
 // notification server; the world's history as real NotificationEntry objects
 // (their actions set through the gallery copy's `fixtureActions`), Do not
-// disturb and mutes from the world. The text helpers are the real ones'.
-// Nothing is sent or saved.
+// disturb and mutes from the world. The text helpers are the real ones'; a
+// muted app's name and icon come from the world's history, else its apps
+// (never the machine's desktop entries). Nothing is sent or saved.
 //
 // world.notifications: { dnd, dndMinutes (until now + that; 0: until turned
 // off), muted: [app key], history: [{ app, desktop, icon, summary, body,
@@ -142,6 +145,10 @@ Singleton {
     }
 
     function unmuteApp(key: string): void {
+    }
+
+    function appInfo(key: string): var {
+        return History.appInfo(key, history, k => Fixture.apps.find(a => a.id.toLowerCase() === k.toLowerCase()) ?? null);
     }
 
     // Same as the real one

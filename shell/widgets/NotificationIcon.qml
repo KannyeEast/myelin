@@ -6,8 +6,9 @@ import qs.theme
 
 // A notification's picture: its image, else its app's themed icon, else a
 // glyph for its kind: a battery for power notifications (UPower, a power
-// daemon), Bluetooth's for Bluetooth ones, else a bell. Square, `size` px;
-// the picture's corners rounded by `radius`.
+// daemon), Bluetooth's for Bluetooth ones, else a bell. `fallback` false:
+// the image or nothing (the room stays). Square, `size` px; the picture's
+// corners rounded by `radius`.
 Item {
     id: root
 
@@ -17,7 +18,9 @@ Item {
     property string icon: ""
     // The app's name: picks the glyph
     property string app: ""
-    property int size: Theme.notificationIconSize
+    // Without an image: the app's icon or the glyph; false: nothing
+    property bool fallback: true
+    property int size: Theme.notificationPictureSize
     property int radius: 0
 
     readonly property string iconSource: icon !== "" ? Quickshell.iconPath(icon, true) : ""
@@ -52,14 +55,14 @@ Item {
 
     IconImage {
         anchors.fill: parent
-        visible: !root.pictureShown && root.iconSource !== ""
+        visible: root.fallback && !root.pictureShown && root.iconSource !== ""
         source: root.iconSource
         asynchronous: true
     }
 
     Icon {
         anchors.centerIn: parent
-        visible: !root.pictureShown && root.iconSource === ""
+        visible: root.fallback && !root.pictureShown && root.iconSource === ""
         path: root.glyph
     }
 }

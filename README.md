@@ -523,21 +523,28 @@ runs, nothing reaches the shell any more, but the name stays the shell's until i
   At most `notifications.queueMax` wait. Critical ones stay until clicked or dismissed.
 - Everything goes to the history (the notifications view), also while a peek isn't shown. The
   dock's bell counts what hasn't been seen; opening the view marks all as seen and drops the
-  peeks still waiting. The view groups by app (a group shows its newest entry until opened),
-  shows the text with its links (http, https, mailto open with `xdg-open`, started like a
-  launched app, see Launcher), age, progress, and while the app's
-  notification lives its actions; a click on an entry runs its default action. Per entry and
-  group: dismiss, mute the app. Clear all.
+  peeks still waiting. Clear all sits in a small row on the right. Critical notifications come
+  first, then the newest. The view groups by app (`notifications.history.group`): a header with
+  the app's icon and name, and with more than one entry ` · n` and a chevron that opens the
+  group; closed it shows the group's first entry. An entry shows the notification's picture (or
+  nothing: the app's icon is on the header), the summary on one line, two lines of the body with
+  its links (http, https, mailto open with `xdg-open`, started like a launched app, see
+  Launcher), a progress bar with its percent, its age, and while the app's notification lives
+  its actions; a click on an entry runs its default action. A critical one has a red edge. The
+  pointer on an entry shows × (dismiss) in place of its age, on a group header Mute and Clear
+  (the whole app). Not grouped, one list with the app's name before each summary.
 - Do not disturb (toggle in the view, or IPC): for 1 hour, until the morning
   (`notifications.dnd.morning`) or until turned off. No peeks meanwhile, critical ones excepted;
   the history still fills. A timed one ends on the next minute after its time, also after a
   suspend or a restart.
 - Muted apps (from the view, keyed by desktop entry, else app name) go to the history without a
-  peek, critical ones too; the view lists them with an unmute.
-- An app that updates its notification (replaces_id) updates it in place, on the peek too. A
-  notification with the same stack tag (`x-canonical-private-synchronous`, `x-dunst-stack-tag`)
-  from the same app replaces the earlier one. The same notification again within
-  `notifications.dedupeWindow` is dropped.
+  peek, critical ones too; the view's last row, "Muted · n apps", opens their list with Unmute
+  (each app's name and icon from its newest notification, else its desktop entry).
+- An app that updates its notification (replaces_id) updates it in place, on the peek too; new
+  text moves it to the top of the history, unless it carries a progress value (a download keeps
+  its place). A notification with the same stack tag (`x-canonical-private-synchronous`,
+  `x-dunst-stack-tag`) from the same app replaces the earlier one. The same notification again
+  within `notifications.dedupeWindow` is dropped.
 - Transient notifications peek but stay out of the history (`notifications.history.transient`).
 
 Files (they hold message texts: codes, chats). The folders are made 0700 and the files 600:

@@ -7,6 +7,8 @@ import Quickshell.Services.Notifications
 
 import qs.services
 
+import "History.js" as History
+
 // The notification server (org.freedesktop.Notifications, through Quickshell's
 // NotificationServer): the history, the queue of peeks, Do not disturb and
 // muted apps. Quickshell only receives; timeouts, history, queue and rules
@@ -27,8 +29,9 @@ Singleton {
 
     readonly property var config: Settings.notifications
 
-    // Every entry, newest first: the history and the transient ones that only
-    // peek (inHistory false)
+    // Every entry, newest first (an update keeps a progress notification in
+    // its place): the history and the transient ones that only peek
+    // (inHistory false)
     property list<NotificationEntry> entries: []
     readonly property list<NotificationEntry> history: entries.filter(e => e.inHistory)
     readonly property int unread: history.filter(e => !e.seen).length
@@ -297,6 +300,18 @@ Singleton {
         saveState();
     }
 
+    // A muted app's { name, icon, image } (History.appInfo): its newest
+    // entry's, else its desktop entry's, else its key
+    function appInfo(key: string): var {
+        return History.appInfo(key, history, k => {
+            const d = DesktopEntries.heuristicLookup(k);
+            return d ? {
+                name: d.name,
+                icon: d.icon
+            } : null;
+        });
+    }
+
     // Body markup for a StyledText label: line breaks kept, images out (an
     // <img> could load any file or URL)
     function styledText(markup: string): string {
@@ -527,7 +542,9 @@ Singleton {
         arrived(e);
     }
 
-    // The app changed it in place (replaces_id): new text, progress or image
+    // The app changed it in place (replaces_id): new text, progress or image.
+    // New text moves it to the top with a new time, except while it carries
+    // a progress value (a download counting up stays where it is).
     function update(e: NotificationEntry, changes: var): void {
         const n = e.notif;
         if (n === null)
@@ -538,12 +555,14 @@ Singleton {
         if (changes.image)
             saveImage(e);
         if (textChanged) {
-            e.time = Date.now();
             e.seen = false;
             // New text: its next peek gets its full time
             e.remaining = -1;
-            // Newest first again
-            entries = [e, ...entries.filter(x => x !== e)];
+            if (e.progress < 0) {
+                e.time = Date.now();
+                // Newest first again
+                entries = [e, ...entries.filter(x => x !== e)];
+            }
         }
         if (e === showing) {
             // Shown already: a new text gets the full time

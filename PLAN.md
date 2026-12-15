@@ -541,7 +541,8 @@ decided.
    streams are bound always (a link's state needs it); the outputs' and the app streams' properties
    only while the sound view is open (PwObjectTracker). The bar's tray mic glyph waits for the bar
    rebuild
-5. Notifications: Do not disturb, muted apps, the history grouped by app (see "Notifications")
+5. Notifications: Do not disturb, the history grouped by app (critical first, then newest), the muted apps
+   in a row at the bottom (see "Notifications")
 6. Clipboard: searchable history (cliphist) with pinned entries, pastes into the focused window; password
    manager copies skipped or removed by their clear (see "Clipboard")
 7. Wallpaper: a strip picker over the wallpaper folder (see "Wallpaper")
@@ -675,6 +676,14 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   stops in suspend), per-app mute (state, not a setting), stack tags replace, repeats within a window are
   dropped, updates re-peek per `repeekOnUpdate`, progress from the `value` hint, transient ones stay out of
   the history.
+- The view (design v2.1): `History.js` (pure, shared with the service and the gallery's fixture) orders
+  entries critical first, then newest, groups them by app key (a group by its first entry the same way) and
+  picks a muted app's name and icon (its newest entry, else its desktop entry, else the key). A group header
+  shows the app's icon, name and ` · n` with a chevron only for more than one entry; an entry its picture or
+  an empty box of the same size (the app's icon is on the header), the summary on one line, two body lines
+  with ` · n%` and a bar for progress, its age (× in its place under the pointer); a critical entry a red
+  edge. The muted apps are one closed row at the bottom, shown whenever an app is muted (also with an empty
+  history), closed each time the view opens. An update keeps a progress notification's time and place.
 - `NotificationStore.qml`: the history file (written on the next event-loop turn, read on start, `history.persist`), the state
   file (DND, mutes; kept regardless), the image cache. Folders 0700, files 600, made before FileView first
   touches them. Images are saved at arrival as 96 px PNGs: an Image in a 1x1 transparent layer surface, mapped

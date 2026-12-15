@@ -399,8 +399,8 @@ Singleton {
     readonly property int rowSlotWidth: px(32)
     readonly property int rowSlotInset: px(2)
     // An expanded row (ItemRow's expanded): the title wraps to this many
-    // lines at wrapLineHeight times the font's line height, with this inset
-    // above and below
+    // lines at wrapLineHeight times the font's line height (a notification's
+    // body too), with this inset above and below
     readonly property int rowExpandedLines: 3
     readonly property int rowExpandedInset: px(8)
     readonly property real wrapLineHeight: 1.5
@@ -411,6 +411,18 @@ Singleton {
     readonly property int sectionGapBelow: px(6)
     // The fade at a scrolled list's cut edge
     readonly property int scrollFade: px(16)
+    // The notifications view: an app's group header (its height, corners)
+    // and the muted apps' row (as high as a header, this far under the
+    // history, a hairline over it) and the rows it opens; a critical
+    // entry's edge (its width, inset from the entry's top and bottom); the
+    // empty history's height
+    readonly property int groupHeaderHeight: px(28)
+    readonly property int groupHeaderRadius: px(8 * radiusScale)
+    readonly property int mutedGap: px(10)
+    readonly property int mutedRowHeight: px(30)
+    readonly property int criticalEdge: px(2)
+    readonly property int criticalEdgeInset: px(10)
+    readonly property int emptyHeight: px(84)
 
     // Gaps inside a view, smallest first: lines of a text block, segments
     // and tiles side by side; a number by its icon, items of a list;
@@ -425,17 +437,17 @@ Singleton {
     readonly property int gapWide: px(14)
 
     // Icons (Icon's default size); a small one (in an icon button or a
-    // segment); a medium one (a field's glyph, a level row's icon, the kind
-    // glyph in a row's lead slot: the design's 13 px)
+    // segment, a chevron); a medium one (a field's glyph, a level row's icon,
+    // the kind glyph in a row's lead slot: the design's 13 px; an app's icon
+    // on a notification group or a muted app's row)
     readonly property int iconSize: px(16)
     // Taken from the icon button's box so they always share its parity and
     // sit centred on whole pixels (12 and 14 at scale 1)
     readonly property int iconSmall: iconButtonSize - 2 * px(5)
     readonly property int iconMedium: iconButtonSize - 2 * px(4)
-    // App icons: a notification's (and its group's); a launcher row's is
-    // rowIconSize
-    readonly property int notificationIconSize: px(28)
-    readonly property int groupIconSize: px(18)
+    // A notification's picture in the notifications view (its corners
+    // peekPictureRadius); a launcher row's app icon is rowIconSize
+    readonly property int notificationPictureSize: px(26)
     // A status dot (a row's state, e.g. a service's); the smaller one (a list's
     // current item, a chip's background-player dot)
     readonly property int statusDot: px(7)
