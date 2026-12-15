@@ -106,7 +106,8 @@ ModuleSpec {
             key: "wallpaper.perScreen"
             value: true
             label: "Per screen"
-            doc: "each monitor its own image; `false` sets every monitor at once (see Wallpaper)."
+            doc: "each monitor its own image, the picker with a screen control for more than one; "
+                + "`false` sets every monitor at once (see Wallpaper)."
         },
         Renamed {
             key: "wallpaper.perOutput"

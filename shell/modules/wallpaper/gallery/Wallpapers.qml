@@ -53,6 +53,10 @@ Singleton {
         return "ok";
     }
 
+    function setAll(p: string): string {
+        return "ok";
+    }
+
     function step(delta: int, output: string): void {
     }
 

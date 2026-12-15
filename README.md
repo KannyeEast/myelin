@@ -797,8 +797,13 @@ selection. Files added to the folder show up while the shell runs.
 - Left/Right, Up/Down and the mouse wheel move by one, PageUp/PageDown by 5, Home/End to the
   first and last; moving stops at the ends. A click on another image moves there. F1 or `?`
   lists the keys.
-- Enter, or a click on the middle image, keeps it (on the island's monitor, see
-  `wallpaper.perScreen`) and closes the island.
+- With more than one monitor (and `wallpaper.perScreen`), a screen control above the strip picks
+  which one the image is for: "All screens", then each monitor by its model (with the output
+  name when two have the same). It starts on the island's monitor; Tab and Shift+Tab (or a
+  click) go to the next and the previous one, ending the preview and selecting that monitor's
+  image.
+- Enter, or a click on the middle image, keeps it (on the chosen monitor; "All screens" sets
+  every monitor and drops their own picks) and closes the island.
 - The desktop shows the selected image after a short pause (`wallpaper.preview`; `false`: only
   after Enter). Esc, or closing the picker any other way than Enter (a click outside, the island
   closing on its own, another state), puts back the image before.
@@ -828,10 +833,10 @@ and the folder; `get` answers at once (empty before that).
   minutes, `"login"` once per login: the first start in a boot (a marker in
   `$XDG_RUNTIME_DIR/myelin/` with the boot id; a restart of the shell, or a new login in the same
   boot with lingering on, keeps the image).
-- `wallpaper.perScreen` (on by default) gives each monitor its own image: the picker and `set`,
-  `next`, `previous`, `random` and `get` act on the island's monitor, `setOutput <path> <output>`
-  on any (by output name, e.g. `DP-1`); a monitor without its own shows the shared one. Rotation
-  gives every monitor its own random image. `false` sets every monitor at once: every monitor
+- `wallpaper.perScreen` (on by default) gives each monitor its own image: the picker acts on the
+  monitor its screen control names, `set`, `next`, `previous`, `random` and `get` on the island's
+  monitor, `setOutput <path> <output>` on any (by output name, e.g. `DP-1`); a monitor without
+  its own shows the shared one. Rotation gives every monitor its own random image. `false` sets every monitor at once: every monitor
   shows the shared one; the monitors' own picks are kept for next time.
 - A `wallpaper.folder` that doesn't exist when the shell starts (or when the setting changes)
   lists nothing; created later, it shows up after a restart of the shell.
@@ -1652,8 +1657,8 @@ The modules' keys, by module:
   only after it.
 - `wallpaper.rotate`: `"off"`, `"timed"` (every `interval` minutes) or `"login"` (see Wallpaper).
 - `wallpaper.interval`: minutes between timed changes (1 to 10080, a week).
-- `wallpaper.perScreen`: each monitor its own image; `false` sets every monitor at once (see
-  Wallpaper).
+- `wallpaper.perScreen`: each monitor its own image, the picker with a screen control for more than
+  one; `false` sets every monitor at once (see Wallpaper).
 - `wallpaper.perOutput`: the old name of `wallpaper.perScreen`, still read: while it is set (away
   from its default), it wins over `wallpaper.perScreen`, with a warning in the log.
 <!-- keys: end -->

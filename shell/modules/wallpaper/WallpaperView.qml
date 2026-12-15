@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Widgets
 
+import qs.controls
 import qs.island
 import qs.patterns
 import qs.services
@@ -14,24 +15,31 @@ import qs.widgets
 // selected one large in the middle with the accent border, its neighbours
 // smaller and dimmed at its sides, every frame in the shape of the screen
 // it is for; under it the file name (elided in the middle, so the extension
-// stays) and "n / total". Opens on the image showing (with
-// wallpaper.perScreen: the island's monitor's). Left/Right, Up/Down and the
+// stays) and "n / total". With wallpaper.perScreen and more than one
+// monitor, a screen control above the strip picks which one it is for: "All
+// screens", then each monitor (Wallpapers.screens); it starts on the
+// island's. Opens on the image the screen shows. Left/Right, Up/Down and the
 // wheel move by one, PageUp/PageDown by 5, Home/End to the ends; moving
-// stops at the ends and slides the strip. Enter (or a click on the middle)
-// keeps it and closes the island; a click on another frame moves there; Esc
-// closes and puts back the image before. With wallpaper.preview the desktop
-// shows the selected image after a short pause, and closing without Enter
+// stops at the ends and slides the strip. Tab/Shift+Tab (or a click on the
+// control) go to the next/previous screen, round from the last to the
+// first: the preview ends and the selection goes to that screen's image.
+// Enter (or a click on the middle) keeps it and closes the island; "All
+// screens" sets every monitor and drops their own picks. A click on
+// another frame moves there; Esc closes and puts back the image before.
+// With wallpaper.preview the desktop shows the selected image after a short
+// pause (on every monitor for "All screens"), and closing without Enter
 // (Esc, a click outside, auto-close, another state) goes back. F1 or "?"
 // shows the keys (KeyHelp, from `keyList`); any key closes it.
 //
 // Thumbnails load only for the frames within `near` of the selection; the
 // others are plain tiles until they come near.
 //
-// No text field: the keys go to the view, which takes the focus inside
-// the island's focus scope while it is active (it stays visible while the
-// key help hides the strip). The pinned island has
-// the keyboard already, so the view doesn't ask for it (wantsKeyboard would
-// also stop the auto-close).
+// No text field: the keys go to the view, which takes the focus inside the
+// island's focus scope while it is active (it stays visible while the key
+// help hides the strip; the screen control never takes the focus, so the
+// arrows stay the strip's). The pinned island has the keyboard already, so
+// the view doesn't ask for it (wantsKeyboard would also stop the
+// auto-close).
 PanelView {
     id: root
 
@@ -48,11 +56,15 @@ PanelView {
     // The key help shows in place of the strip
     property alias helpOpen: help.open
 
-    // The output the picker sets (with perScreen: the island's; else every
-    // output, "")
-    readonly property string target: config.perScreen ? IslandState.output : ""
-    // Width over height of the target's screen
-    readonly property real aspect: (Wallpapers.screens.find(s => s.name === IslandState.output) ?? Wallpapers.screens[0])?.aspect ?? 16 / 9
+    // The output the picker sets; "": every output ("All screens", or
+    // perScreen off)
+    property string target: ""
+    // The screen control: with perScreen and more than one monitor; its
+    // targets in order
+    readonly property bool screenControl: config.perScreen && Wallpapers.screens.length > 1
+    readonly property var targets: [""].concat(Wallpapers.screens.map(s => s.name))
+    // Width over height of the target's screen (every screen: the island's)
+    readonly property real aspect: (Wallpapers.screens.find(s => s.name === (target !== "" ? target : IslandState.output)) ?? Wallpapers.screens[0])?.aspect ?? 16 / 9
 
     // Frame sizes: the middle one and the others; one decode size for all, at
     // twice the middle frame's, so moving finds them in Qt's cache
@@ -68,7 +80,12 @@ PanelView {
 
     // The keys and what they do; the key help lists them. Read with press()
     // below, which it describes.
-    readonly property var keyList: [
+    readonly property var keyList: (screenControl ? [
+            {
+                keys: "Tab · Shift+Tab",
+                text: "Next screen, previous screen"
+            }
+        ] : []).concat([
         {
             keys: "← → ↑ ↓ · wheel",
             text: "Move by one"
@@ -93,7 +110,7 @@ PanelView {
             keys: "Esc",
             text: "Put back the one before and close"
         }
-    ]
+    ])
 
     function select(i: int): void {
         if (items.length === 0)
@@ -120,6 +137,15 @@ PanelView {
         position = selected;
     }
 
+    // The picker for `name` ("": every screen): the preview ends, the
+    // selection goes to what it shows
+    function chooseScreen(name: string): void {
+        previewTimer.stop();
+        Wallpapers.stopPreview();
+        target = name;
+        jumpTo(Wallpapers.pathFor(name));
+    }
+
     // Keeps the selected image and closes
     function pick(): void {
         const it = items[selected];
@@ -130,7 +156,10 @@ PanelView {
         // flash back to the old one while the pick is checked and saved
         if (config.preview)
             Wallpapers.preview(it.path, target);
-        Wallpapers.set(it.path, target);
+        if (config.perScreen && target === "")
+            Wallpapers.setAll(it.path);
+        else
+            Wallpapers.set(it.path, target);
         IslandState.close();
     }
 
@@ -139,6 +168,15 @@ PanelView {
     function press(event: var): bool {
         if (help.keys(event, true))
             return true;
+        const tab = event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab;
+        if (tab && !(event.modifiers & Qt.ControlModifier)) {
+            if (!screenControl)
+                return false;
+            const n = targets.length;
+            const d = event.key === Qt.Key_Backtab || event.modifiers & Qt.ShiftModifier ? -1 : 1;
+            chooseScreen(targets[((targets.indexOf(target) + d) % n + n) % n]);
+            return true;
+        }
         const back = event.key === Qt.Key_Left || event.key === Qt.Key_Up;
         const fwd = event.key === Qt.Key_Right || event.key === Qt.Key_Down;
         if (back || fwd)
@@ -184,6 +222,9 @@ PanelView {
         if (active) {
             help.open = false;
             wheelSum = 0;
+            // The island's screen; "All screens" when the control doesn't
+            // list it
+            target = config.perScreen && (!screenControl || targets.includes(IslandState.output)) ? IslandState.output : "";
             jumpTo(Wallpapers.pathFor(target));
             forceActiveFocus();
         } else {
@@ -262,6 +303,21 @@ PanelView {
         TapHandler {
             onTapped: frame.middle ? root.pick() : root.select(frame.index)
         }
+    }
+
+    Segmented {
+        Layout.alignment: Qt.AlignHCenter
+        visible: root.screenControl && !root.helpOpen
+        model: [
+            {
+                label: "All screens"
+            }
+        ].concat(Wallpapers.screens.map(s => ({
+                    label: s.label,
+                    icon: Icons.monitor
+                })))
+        current: root.targets.indexOf(root.target)
+        onPicked: index => root.chooseScreen(root.targets[index])
     }
 
     Item {

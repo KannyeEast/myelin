@@ -926,9 +926,11 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   `wantsKeyboard` (the pinned island has the keyboard, and it would stop the auto-close). The strip's
   frames are placed from a fractional position that slides to the selection (contentMove, morphEasing),
   sized from the screen's aspect ratio; a frame loads its thumbnail only within 3 of the selection (one
-  decode size for all, so moving finds them in Qt's cache). With `wallpaper.preview` the selection is
-  shown on the desktop after 150 ms; the view going inactive (any close, another state) ends the preview;
-  after Enter the preview stays until the pick is checked, so the desktop doesn't flash back.
+  decode size for all, so moving finds them in Qt's cache). The screen control (`Segmented`, with
+  `wallpaper.perScreen` and more than one monitor, from `Wallpapers.screens`) never takes the focus: Tab
+  is the view's. With `wallpaper.preview` the selection is shown on the desktop after 150 ms; the view
+  going inactive (any close, another state) ends the preview; after Enter the preview stays until the
+  pick is checked, so the desktop doesn't flash back.
 - `wallpaper.perScreen`: picks per output name; the service takes output names as arguments (`Main.qml`
   passes the island's), it never reads IslandState. Rotation with it gives every connected output its own
   random image and changes the shared one too. A pick for every output (`setAll`) sets the shared one and
