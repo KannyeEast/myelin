@@ -223,10 +223,11 @@ that opens the outputs inline to switch the default to, and the apps playing aud
 (a browser's tabs share one) with its icon and its own volume; the pointer on a row turns the icon
 into the app's mute button, a muted app is dimmed. A right click on an app's row opens "Play on" under
 it, the outputs with the one the app plays on checked: a pick moves the app's streams there (as
-`pw-metadata <stream id> target.object <output>` does; WirePlumber remembers it for the app), the
-default output lets them follow the default again. Without `pw-metadata` or with one output there
-is no Play on; a stream that refuses to move (`node.dont-move`) stays where it is. While an app
-records from a microphone, "Microphone" shows under the chip with the apps' names ("in use by
+`pw-metadata <stream id> target.object <output's object.serial>` does; WirePlumber remembers it
+for the app), the default output lets them follow the default again. Without `pw-metadata` or with
+one output there is no Play on; a stream that refuses to move (`node.dont-move`) stays where it
+is. While an app records from a microphone (a level meter or a filter idling on it doesn't
+count), "Microphone" shows under the chip with the apps' names ("in use by
 Discord") and the default input's volume and mute button (`sound.mic`). The outputs and the apps
 scroll on their own within the panel's height. The output sliders go up to `sound.max` (above
 100 % boosts, with a mark at 100 %) and every slider moves by `sound.step` per wheel tick or arrow

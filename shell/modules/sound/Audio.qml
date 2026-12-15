@@ -59,12 +59,16 @@ Singleton {
     readonly property bool micReady: source !== null && source.ready && source.audio !== null
     readonly property real micVolume: micReady ? source.audio.volume : 0
     readonly property bool micMuted: micReady ? source.audio.muted : false
-    // Apps recording: the capture streams (media class Stream/Input/Audio)
-    // linked to an audio source (a microphone, Audio/Source). A reader of an
-    // output's monitor (the bar's synth: cava) reads from a sink, so it
-    // doesn't count. Links are known unbound; the streams' names (appName)
-    // only once bound (while `viewing` and micShown).
-    readonly property var recorders: [...new Set(links.filter(l => l.source && l.target && isMic(l.source) && l.target.isStream).map(l => l.target))]
+    // The links from an audio source (a microphone, Audio/Source) into a
+    // capture stream (media class Stream/Input/Audio), bound always (a
+    // link's state is real only then). A reader of an output's monitor (the
+    // bar's synth: cava) reads from a sink, so it isn't among them.
+    readonly property var micLinks: links.filter(l => l.source && l.target && isMic(l.source) && l.target.isStream)
+    // The streams of those links that carry sound (Active: not paused, not
+    // a filter idling on the mic), bound always too, for their properties
+    readonly property var capturing: [...new Set(micLinks.filter(l => l.state === PwLinkState.Active).map(l => l.target))]
+    // Apps recording: the capturing streams but level meters (isMeter)
+    readonly property var recorders: capturing.filter(n => !isMeter(n))
     readonly property var recordingApps: [...new Set(recorders.filter(n => n.ready).map(n => appName(n)))]
     // The microphone shows (Sinks.micShown)
     readonly property bool micShown: Sinks.micShown(Settings, recorders.length > 0)
@@ -186,6 +190,13 @@ Singleton {
         return !node.isSink && !node.isStream && node.audio !== null;
     }
 
+    // A stream that only measures a level (a mixer's peak meter: PipeWire's
+    // stream.monitor, or media.category Monitor or Manager); known once bound
+    function isMeter(node: var): bool {
+        const p = node.properties ?? {};
+        return String(p["stream.monitor"]) === "true" || ["Monitor", "Manager"].includes(p["media.category"]);
+    }
+
     // The default input's volume, within 0..1
     function setMicVolume(value: real): void {
         if (micReady)
@@ -296,26 +307,31 @@ Singleton {
     }
 
     // Moves the app's streams to an output, as `pw-metadata <stream id>
-    // target.object <output's node.name>` does: WirePlumber links them
-    // there and remembers it for the app. The default output deletes that
-    // key instead, so they follow the default again. A stream that doesn't
-    // move (node.dont-move) stays; an output gone meanwhile: WirePlumber
-    // uses the default.
+    // target.object <output's object.serial>` does: WirePlumber links them
+    // there and remembers it for the app (it stores a target only when the
+    // value is a serial; a node.name moves the stream but forgets it, the
+    // fallback while the output's properties aren't bound). The default
+    // output deletes that key instead, so they follow the default again. A
+    // stream that doesn't move (node.dont-move) stays; an output gone
+    // meanwhile: WirePlumber uses the default.
     function playOn(app: string, node: var): void {
         if (!canMove || !sinks.includes(node))
             return;
+        const serial = node.properties?.["object.serial"];
+        const target = serial !== undefined && serial !== "" ? String(serial) : node.name;
         for (const n of appStreams(app))
-            Quickshell.execDetached(node === sink ? ["pw-metadata", "-d", String(n.id), "target.object"] : ["pw-metadata", String(n.id), "target.object", node.name]);
+            Quickshell.execDetached(node === sink ? ["pw-metadata", "-d", String(n.id), "target.object"] : ["pw-metadata", String(n.id), "target.object", target]);
     }
 
-    // Binds the default sink; the tracker further down binds the other
-    // outputs and the apps' streams while `viewing` is set, and the apps
-    // recording and the default input while the microphone is shown too.
+    // Binds the default sink, the microphone's links and their capturing
+    // streams; the tracker further down binds the other outputs and the
+    // apps' streams while `viewing` is set, and the default input while the
+    // microphone is shown too.
     PwObjectTracker {
-        objects: root.sink ? [root.sink] : []
+        objects: (root.sink ? [root.sink] : []).concat(root.micLinks, root.capturing)
     }
 
     PwObjectTracker {
-        objects: root.viewing ? root.sinks.concat(root.streams, root.micShown ? root.recorders.concat([root.source]) : []) : []
+        objects: root.viewing ? root.sinks.concat(root.streams, root.micShown ? [root.source] : []) : []
     }
 }

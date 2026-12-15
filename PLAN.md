@@ -522,14 +522,17 @@ decided.
    Quickshell.Bluetooth by api.bluez5.address) and the apps playing audio with their own volume, the icon a
    mute button under the pointer (one row per app: all of a browser's tabs together), two lists that each
    scroll within the panel; a right click on an app opens Play on under it (`pw-metadata <stream id>
-   target.object <sink node.name>`, `-d` for the default: WirePlumber 0.5 re-links a running stream and
-   remembers it per app; wpctl can't move a stream, pactl needs pipewire-pulse). The microphone (default
+   target.object <sink object.serial>`, the node.name only while the serial isn't known, `-d` for the
+   default: WirePlumber 0.5 re-links a running stream and remembers it per app, but stores the target
+   only for a serial; wpctl can't move a stream, pactl needs pipewire-pulse). The microphone (default
    input) while an app records (`sound.mic`): the capture streams linked from an audio source, from
    `Pipewire.linkGroups` (not PwNodeLinkTracker: in Quickshell 0.3.2 its update gives up at the first
-   link to a monitoring stream, media.category Monitor or Manager, keeping a stale list); a sink's
-   monitor reader (cava) doesn't count. The outputs', the app streams' and the recorders' properties
-   are bound (PwObjectTracker) only while the sound view is open. The bar's tray mic glyph waits for
-   the bar rebuild
+   link to a monitoring stream, media.category Monitor or Manager, keeping a stale list), only through
+   an Active link (a filter idling on the mic is not recording) and not a peak meter (stream.monitor,
+   media.category Monitor or Manager); a sink's monitor reader (cava) doesn't count. Those links and
+   streams are bound always (a link's state needs it); the outputs' and the app streams' properties
+   only while the sound view is open (PwObjectTracker). The bar's tray mic glyph waits for the bar
+   rebuild
 5. Notifications: Do not disturb, muted apps, the history grouped by app (see "Notifications")
 6. Clipboard: searchable history (cliphist) with pinned entries, pastes into the focused window; password
    manager copies skipped or removed by their clear (see "Clipboard")
