@@ -2,7 +2,7 @@
   "sets": {
     "laptop": {
       "power": { "battery": { "level": 0.72, "charging": false } },
-      "brightness": { "displays": [{ "label": "eDP-1", "level": 0.55 }], "keyboard": { "level": 0.33 } }
+      "brightness": { "displays": [{ "label": "Built-in", "output": "GALLERY-1", "level": 0.55 }], "keyboard": { "level": 0.5, "max": 2 } }
     },
     "manyWorkspaces": {
       "compositor": { "workspaces": [{ "id": 1 }, { "id": 2 }, { "id": 3, "urgent": true }, { "id": 4 }, { "id": 5, "active": true }, { "id": 6 }, { "id": 7 }, { "id": 8 }, { "id": 9 }, { "id": 10 }] }
@@ -120,8 +120,12 @@
     },
     "manyDisplays": {
       "brightness": {
-        "displays": [{ "label": "eDP-1", "level": 0.55 }, { "label": "DELL U2720Q", "level": 0.7 }, { "label": "LG HDR 4K", "level": 0.3 }],
-        "keyboard": { "level": 0.66 }
+        "displays": [
+          { "label": "Built-in", "output": "eDP-1", "level": 0.55 },
+          { "label": "DELL U2720Q", "output": "GALLERY-1", "level": 0.7 },
+          { "label": "LG HDR 4K", "output": "DP-2", "level": 0.3 }
+        ],
+        "keyboard": null
       }
     },
     "manyNotifications": {
@@ -385,7 +389,7 @@
     { "name": "launcher/modes-off", "desc": "Calculator and run off: \"=\" is just text, searched like any other (no match).", "settings": { "launcher": { "calculator": "off", "run": false } }, "steps": [["open", "launcher"], ["type", "=5"]] },
     { "name": "launcher/context", "desc": "Full screen: the launcher over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "launcher"]] },
 
-    { "name": "sound/default", "desc": "Sound: volume with mute, one display's brightness, the apps playing (one). The panel sits in the lip's sunken frame, which rises into a tab around the sound icon (no hover disc, accent glyph).", "steps": [["open", "sound"]] },
+    { "name": "sound/default", "desc": "Sound: volume with mute, the apps playing (one). The panel sits in the lip's sunken frame, which rises into a tab around the sound icon (no hover disc, accent glyph).", "steps": [["open", "sound"]] },
     { "name": "sound/light", "desc": "The sound panel in GNOME's light style: sliders in the accent fill on dark tracks, the mute button, headings in dark ink.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "use": ["manySinks"], "steps": [["open", "sound"]] },
     { "name": "sound/muted", "desc": "Muted: \"Muted\" and the speaker with an x (also in the dock).", "world": { "audio": { "muted": true } }, "steps": [["open", "sound"]] },
     { "name": "sound/no-audio", "desc": "No default output (PipeWire not ready): volume 0, no mute button, no apps.", "world": { "audio": { "ready": false, "streams": [] } }, "steps": [["open", "sound"]] },
@@ -395,15 +399,25 @@
     { "name": "sound/apps-many-scrolled", "desc": "Twelve apps, scrolled to the end.", "use": ["manyStreams"], "steps": [["open", "sound"], ["settle"], ["scroll", "sound", "end"]] },
     { "name": "sound/sinks", "desc": "Several outputs: the Output list, the one in use in the selection fill.", "use": ["manySinks"], "steps": [["open", "sound"]] },
     { "name": "sound/sinks-hover", "desc": "Several outputs, the pointer on one.", "use": ["manySinks"], "steps": [["open", "sound"], ["settle"], ["hover", { "text": "Scarlett 2i2 USB" }]] },
-    { "name": "sound/brightness-none", "desc": "No display brightness (no backlight, no DDC monitor): no sliders.", "world": { "brightness": { "displays": [] } }, "steps": [["open", "sound"]] },
-    { "name": "sound/laptop", "desc": "Laptop: the panel's brightness and the keyboard light.", "use": ["laptop"], "steps": [["open", "sound"]] },
-    { "name": "sound/displays-three", "desc": "Three displays and the keyboard light: \"Brightness · name\" each.", "use": ["manyDisplays"], "steps": [["open", "sound"]] },
-    { "name": "sound/keyboard-only", "desc": "Only a keyboard light.", "world": { "brightness": { "displays": [], "keyboard": { "level": 1 } } }, "steps": [["open", "sound"]] },
-    { "name": "sound/everything", "desc": "Four outputs, twelve apps, three displays and keyboard: the lists share the rest of the height.", "use": ["manySinks", "manyStreams", "manyDisplays"], "steps": [["open", "sound"]] },
+    { "name": "sound/everything", "desc": "Four outputs and twelve apps: the lists share the rest of the height.", "use": ["manySinks", "manyStreams"], "steps": [["open", "sound"]] },
     { "name": "sound/look-default", "desc": "The default look, its values spelled out (theme.source \"gnome\", fonts.ui \"Adwaita Sans\", theme.labels \"heading\", island.separator \"hairline\", island.scale 1.15): Adwaita Sans at 14 px, 39 px rows, the clock and headings in real bold, section labels as sentence-case bold headings (Output, Apps), the hairline between bar and dock, Adwaita's shadow (0 4 14, black 45 %, a 1 px dark outline; the offscreen draft draws only the outline). Compare with sound/look-classic.", "use": ["manySinks"], "settings": { "theme": { "source": "gnome", "labels": "heading" }, "fonts": { "ui": "Adwaita Sans" }, "island": { "separator": "hairline", "scale": 1.15 } }, "steps": [["open", "sound"]] },
     { "name": "sound/look-classic", "desc": "The classic look (theme.source \"palette\", fonts.ui \"JetBrains Mono\", theme.labels \"caps\", island.separator \"groove\", island.scale 1): the design's size, small upper-case section labels, the groove between bar and dock, the classic shadow (0 8 18, black 55 %, no outline). Where JetBrains Mono isn't installed, fontconfig picks another font.", "use": ["manySinks"], "settings": { "theme": { "source": "palette", "labels": "caps" }, "fonts": { "ui": "JetBrains Mono" }, "island": { "separator": "groove", "scale": 1 } }, "steps": [["open", "sound"]] },
     { "name": "sound/labels-caps", "desc": "theme.labels \"caps\" alone: section labels small, upper case and letter-spaced (OUTPUT, APPS) in the default look.", "use": ["manySinks"], "settings": { "theme": { "labels": "caps" } }, "steps": [["open", "sound"]] },
     { "name": "sound/context", "desc": "Full screen: the sound panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "sound"]] },
+
+    { "name": "display/default", "desc": "Display: one external monitor, on the island's screen: one slider with the sun glyph, no name. The monitor icon in the look section of the dock, before the wallpaper's.", "steps": [["open", "display"]] },
+    { "name": "display/laptop", "desc": "Laptop: the built-in screen, then under \"Keyboard\" the keyboard light in its own steps (three levels: Off, Low, High; Low picked).", "use": ["laptop"], "steps": [["open", "display"]] },
+    { "name": "display/keyboard-off", "desc": "The keyboard light off: Off picked.", "use": ["laptop"], "world": { "brightness": { "keyboard": { "level": 0, "max": 2 } } }, "steps": [["open", "display"]] },
+    { "name": "display/keyboard-high", "desc": "The keyboard light at its highest: High picked.", "use": ["laptop"], "world": { "brightness": { "keyboard": { "level": 1, "max": 2 } } }, "steps": [["open", "display"]] },
+    { "name": "display/keyboard-two", "desc": "A keyboard light with two levels: Off and On.", "use": ["laptop"], "world": { "brightness": { "keyboard": { "level": 1, "max": 1 } } }, "steps": [["open", "display"]] },
+    { "name": "display/keyboard-many", "desc": "A keyboard light with many levels: a slider instead of steps.", "use": ["laptop"], "world": { "brightness": { "keyboard": { "level": 0.4, "max": 100 } } }, "steps": [["open", "display"]] },
+    { "name": "display/displays-three", "desc": "Three displays: the one on the island's screen first, named \"· this screen\"; under \"Other displays\" the others, each named with its output (\"Built-in · eDP-1\").", "use": ["manyDisplays"], "steps": [["open", "display"]] },
+    { "name": "display/other-screen", "desc": "The only display is on another screen than the island's (the laptop's panel, the island on an external monitor without DDC/CI): it is still the first row, named with its output.", "world": { "brightness": { "displays": [{ "label": "Built-in", "output": "eDP-1", "level": 0.55 }] } }, "steps": [["open", "display"]] },
+    { "name": "display/keyboard-only", "desc": "Only a keyboard light (many levels): it is the first row, without the \"Keyboard\" label.", "world": { "brightness": { "displays": [], "keyboard": { "level": 0.66, "max": 3 } } }, "steps": [["open", "display"]] },
+    { "name": "display/keyboard-only-steps", "desc": "Only a keyboard light with three levels: the steps as the first row.", "world": { "brightness": { "displays": [], "keyboard": { "level": 0.5, "max": 2 } } }, "steps": [["open", "display"]] },
+    { "name": "display/none", "desc": "Nothing to adjust (no backlight, no DDC/CI monitor, no keyboard light): \"No adjustable displays\" and why; the dock has no monitor icon, so only a keybind or IPC opens it.", "world": { "brightness": { "displays": [] } }, "steps": [["open", "display"]] },
+    { "name": "display/light", "desc": "The display panel in GNOME's light style: three displays and the keyboard light's steps.", "world": { "gnome": { "colorScheme": "prefer-light" }, "brightness": { "keyboard": { "level": 0.5, "max": 2 } } }, "use": ["manyDisplays"], "steps": [["open", "display"]] },
+    { "name": "display/context", "desc": "Full screen: the display panel over the wallpaper and a window.", "target": "screen", "context": true, "use": ["laptop"], "steps": [["open", "display"]] },
 
     { "name": "media/playing", "desc": "Media: cover, title, artist, seek bar, elapsed / total, previous/pause/next.", "steps": [["open", "media"]] },
     { "name": "media/paused", "desc": "Paused: the play icon.", "world": { "media": { "players": [{ "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "art": "@/images/art-1.png", "playing": false, "length": 485, "position": 143 }] } }, "steps": [["open", "media"]] },

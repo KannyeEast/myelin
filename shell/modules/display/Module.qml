@@ -1,7 +1,6 @@
 // Display: the brightness of the laptop's panel, external monitors (DDC/CI)
-// and the keyboard light (Brightness.qml), set by the brightness keys
-// (`brightness` IPC) with a level peek. No panel of its own: the sliders
-// are in the sound module's panel.
+// and the keyboard light (Brightness.qml) as a panel with a dock icon, set
+// by the brightness keys (`brightness` IPC) with a level peek.
 import QtQuick
 
 import qs.registry
@@ -16,8 +15,8 @@ ModuleSpec {
             value: true
             label: "Display"
             doc: "the display module: brightness of the laptop's panel, external monitors (DDC/CI) and the "
-                + "keyboard light, the brightness keys (`myelin ipc call brightness`) and their peeks, and the "
-                + "brightness sliders in the sound panel. `false` turns it off."
+                + "keyboard light, as the display panel and its dock icon, the brightness keys (`myelin ipc call "
+                + "brightness`) and their peeks. `false` turns it off."
         },
         Key {
             id: displayStep
@@ -30,6 +29,19 @@ ModuleSpec {
             unit: "%"
             label: "Step"
             doc: "percent per key press (1 to 50)."
+        },
+        Key {
+            id: displayMin
+
+            key: "display.min"
+            value: 1
+            min: 0
+            max: 100
+            integer: true
+            unit: "%"
+            label: "Lowest level"
+            doc: "the lowest level of the laptop's panel, in percent (0 to 100, through `brightness.curve`); "
+                + "never below one raw step, so the panel never goes black."
         },
         Key {
             id: displayDdc
@@ -63,13 +75,18 @@ ModuleSpec {
             label: "Exponent"
             doc: "the exponential curve's exponent (1 to 10; brightnessctl's `-e` is 4)."
         },
+        // An old key in the panel's raw units, not percent: nothing is
+        // written to display.min, Brightness asks Settings.resolved()
         Key {
             key: "brightness.min"
             value: 1
             min: 0
             integer: true
-            label: "Lowest level"
-            doc: "the lowest raw value the panel is set to (a whole number, 0 or more; 0 allows off)."
+            replacedBy: displayMin.key
+            resolve: old => old
+            doc: "an old key, still read: while it is set (away from 1), it wins over `display.min`, with a "
+                + "warning in the log: the lowest raw value the panel is set to (a whole number, 0 or more; 0 "
+                + "allows off)."
         },
         Renamed {
             key: "brightness.step"
@@ -93,15 +110,24 @@ ModuleSpec {
             advanced: true
         }
     ]
-    // A click on one opens the sound panel (the sliders); without the sound
-    // module it just ends the peek
+    panels: [
+        PanelSpec {
+            name: "display"
+            title: "Display"
+            icon: "monitor"
+            group: "look"
+            order: 5
+            view: Qt.resolvedUrl("DisplayView.qml")
+        }
+    ]
+    // A click on one opens the display panel
     peeks: [
         // A brightness key: { level }
         PeekSpec {
             kind: "brightness"
             shape: "level"
             rank: "level"
-            opens: "sound"
+            opens: "display"
             fullscreen: "level"
             present: d => ({
                     icon: "sun",
@@ -113,7 +139,7 @@ ModuleSpec {
             kind: "keyboard"
             shape: "level"
             rank: "level"
-            opens: "sound"
+            opens: "display"
             fullscreen: "level"
             present: d => ({
                     icon: "keyboard",

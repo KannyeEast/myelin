@@ -198,7 +198,7 @@ decided.
   sets the level and peeks; no brightnessctl. External monitors over DDC/CI (ddcutil) are included, a
   slider each; the keyboard light too. Keys change every display (`brightness.keys: "focused"` only the
   focused output's); the panel's curve is exponential like `brightnessctl -e` (`brightness.curve:
-  "linear"`), never below `brightness.min`. Changes made elsewhere move the sliders, never peek.
+  "linear"`), never below `display.min`. Changes made elsewhere move the sliders, never peek.
 - **Design v2 (owner, 2026-12-12)**, from the designer's v2 pages, built in phases (foundation first).
   Where it conflicts with earlier choices: a pinned panel still closes `island.closeDelay` after
   the pointer leaves (the design's "a click- or key-opened panel never closes on leave" becomes a
@@ -487,7 +487,7 @@ decided.
    the bar open, `bar.synth`, full motion. No media
    title under the clock (owner: distracting); it is in the media state. Under the bar hangs a compact dock
    with an icon per state in sections with dividers (launcher, clipboard | network, VPN, server | sound, media
-   | wallpaper | notifications, power: the registry's views (`island views`); `dock.sections`; VPN and
+   | display, wallpaper | notifications, power: the registry's views (`island views`); `dock.sections`; VPN and
    server only with `vpn.enable` / `server.enable`). Shown on hover; the keybind pins it. The centre is the
    island's only tooltip, the caption slot (design, `bar.caption`; `shell/island/Caption.qml`): 250 ms on a
    dock icon, a workspace dot ("Workspace 3 · 2 windows": `Compositor.windowCount`, niri from its window
@@ -496,8 +496,8 @@ decided.
    another item swaps at once, the clock returns 400 ms after the last hover, nothing resizes the bar
 3. Launcher: search apps, ranked by how well they match, then by frecency; their actions; a calculator (`=`) and
    a command runner (`$`, with Recent). See "Launcher"
-4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Sound: volume with mute, a brightness slider
-   per display and one for the keyboard light (see "Brightness");
+4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Display: a brightness slider per display and
+   the keyboard light (see "Brightness"). Sound: volume with mute;
    the outputs (default sink picker, with more than one) and the apps playing audio with their own volume
    and mute (one row per app: all of a browser's tabs together), both in one list that scrolls within the
    panel. App streams are bound (PwObjectTracker) only
@@ -886,8 +886,13 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 
 ## Brightness
 
-- Built: `modules/display/Brightness.qml` (the display module; its brightness sliders are in the sound
-  module's view, which `needs` it and reads it only while `display.enable` is on). Displays: one backlight from `/sys/class/backlight` (type firmware
+- Built: `modules/display/Brightness.qml` (the display module) and its panel `DisplayView` (design: its
+  own panel, a monitor in the dock's look section before the wallpaper, PanelSpec order 5, `docked`
+  false while nothing can be adjusted; the display on the island's output first, "<name> · this
+  screen" under it only with more than one display, the others under "Other displays" as
+  "<label> · <output>" in the order of the outputs, the keyboard light as Off/Low/High steps (Off/On)
+  with three levels or fewer, else a slider, the first row without its label when it is alone; the
+  backlight's label is "Built-in"; the brightness and keyboard peeks open it). Displays: one backlight from `/sys/class/backlight` (type firmware
   before platform before raw, max 0 and the ddcci driver's `ddcci*` skipped; its output is the first
   monitor named eDP*, LVDS* or DSI*) and every monitor `ddcutil detect --terse` lists as "Display N"
   (invalid, busy, phantom blocks skipped; output from the DRM connector minus `cardN-`). The keyboard
@@ -903,15 +908,21 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 - DDC jobs (getvcp, setvcp) run one at a time per bus, buses in parallel; `detect` waits for every bus
   to be idle and holds new jobs until it ends. A failed read keeps the display and its value, quietly
   (a monitor in standby doesn't answer); a failed write warns once per bus. Reads: at start, after a
-  detect, when the sound view opens, after a failed write; never polled (slow bus).
+  detect, when the display view opens, after a failed write; never polled (slow bus).
 - Reading sysfs: the file (`actual_brightness`, a LED's `brightness`) is watched (inotify; the kernel
   notifies `actual_brightness` on writes and hotkeys) and read every `brightness.poll` ms; FileView
   with `preload: false` and `blockAllReads`, so `reload()` + `text()` reads right then.
 - Curve: brightnessctl's formulas (`val_to_percent`, `percent_to_val`, relative steps through percent
-  space, a step that changes nothing moves one raw unit, then the clamp to `[min, max]`); compared
+  space, a step that changes nothing moves one raw unit, then the clamp to `[lowest, max]`); compared
   against its compiled C in the tests. Two deliberate differences: a negative percent stops at 0
   (brightnessctl raises it to an even power, so "down" near 0 can go up), and doubles instead of
   floats (±1 raw on maxima above ~10000). Only the backlight uses the curve.
+- Lowest (design: `display.min`, percent): the backlight's lowest raw value is `display.min` through
+  the curve and at least 1, so the panel never goes black (at 1 % the exponential curve lands on raw 1,
+  which reads about 6 to 9 % on a panel whose max is 20000 to 100000, 25 % at a max of 255). The old
+  `brightness.min` is in raw units, so it is no rename: an old key with `resolve` (nothing written to
+  `display.min`); while it is set, its raw value is the lowest, as before (0 allows off), with the
+  old-key warning.
 - Rescans: 2 s after `Quickshell.screens` changes, once more 10 s later while a monitor has no
   display, and when `display.ddc` changes. IPC `brightness` lives in the module's `Main.qml`,
   which turns what the service returns into the peek; the service never imports the island.

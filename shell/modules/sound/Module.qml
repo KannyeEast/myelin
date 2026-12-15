@@ -1,21 +1,19 @@
 // Sound: the default output's volume, the outputs and the apps playing
 // audio (Audio.qml, PipeWire) as a panel with a dock icon, with the volume
-// and output peeks. The panel also holds the display module's brightness
-// sliders (needs).
+// and output peeks.
 import QtQuick
 
 import qs.registry
 
 ModuleSpec {
     name: "sound"
-    needs: ["display"]
     settings: [
         Key {
             key: "sound.enable"
             value: true
             label: "Sound"
             doc: "the sound module (PipeWire): the sound panel and its dock icon, the volume and output "
-                + "peeks. `false` turns it off, the brightness sliders with its panel."
+                + "peeks. `false` turns it off."
         }
     ]
     panels: [

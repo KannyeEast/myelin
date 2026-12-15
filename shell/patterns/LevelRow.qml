@@ -12,6 +12,12 @@ import qs.widgets
 // go to the slider (a level that can pass 100 %, its mark at 100 %).
 // `animated`: a new value moves the slider's fill over a moment (a level
 // peek's repeat keys).
+// `titleInline`: the title sits between the icon and the slider (a named
+// row of a list: Theme.levelTitleShare of the row, so the sliders line up),
+// and the subtitle under the slider, from the title's edge.
+// `steps`: a level with a few steps only (a keyboard light), their names
+// from the lowest up: a segmented control in place of the slider and the
+// value; a pick emits `moved` with its step's level (index / (count - 1)).
 // With `text` a line of text takes the slider's place, valueText then says
 // what goes with it (a status peek: "WH-1000XM4", "now playing here").
 ColumnLayout {
@@ -19,6 +25,7 @@ ColumnLayout {
 
     property string title: ""
     property string subtitle: ""
+    property bool titleInline: false
     // An Icons path
     property string icon: ""
     property bool toggles: false
@@ -28,11 +35,21 @@ ColumnLayout {
     property bool tick: false
     property bool muted: false
     property bool animated: false
+    property var steps: []
     property string valueText: muted ? "Muted" : Format.percent(value)
     property string text: ""
 
+    readonly property bool stepped: steps.length > 1
+
     signal moved(value: real)
     signal toggled
+
+    // Title, subtitle: small, dim, elided
+    component Line: Label {
+        Layout.fillWidth: true
+        textFormat: Text.PlainText
+        font.pixelSize: Theme.smallFontSize
+    }
 
     Layout.fillWidth: true
     // Inset like an ItemRow's content, so it lines up with Section labels and
@@ -42,22 +59,16 @@ ColumnLayout {
     Layout.bottomMargin: Theme.rowGap
     spacing: Theme.gapTight
 
-    Label {
-        Layout.fillWidth: true
-        visible: root.title !== ""
+    Line {
+        visible: root.title !== "" && !root.titleInline
         text: root.title
-        textFormat: Text.PlainText
         color: Theme.inkDim
-        font.pixelSize: Theme.smallFontSize
     }
 
-    Label {
-        Layout.fillWidth: true
-        visible: root.subtitle !== ""
+    Line {
+        visible: root.subtitle !== "" && !root.titleInline
         text: root.subtitle
-        textFormat: Text.PlainText
         color: Theme.inkMuted
-        font.pixelSize: Theme.smallFontSize
     }
 
     RowLayout {
@@ -75,6 +86,8 @@ ColumnLayout {
 
         // The same box as the button, so plain and toggling rows line up
         Item {
+            id: iconBox
+
             visible: !root.toggles && root.icon !== ""
             implicitWidth: Theme.iconButtonSize
             implicitHeight: Theme.iconButtonSize
@@ -86,6 +99,17 @@ ColumnLayout {
                 path: root.icon !== "" ? root.icon : Icons.x
                 color: root.muted ? Theme.inkMuted : Theme.inkDim
             }
+        }
+
+        // Beside a slider its share of what the icon and the value leave;
+        // beside steps all that they leave
+        Label {
+            Layout.fillWidth: root.stepped
+            Layout.preferredWidth: root.stepped ? -1 : Math.max(0, row.width - (root.toggles || root.icon !== "" ? Theme.iconButtonSize + row.spacing : 0) - valueLabel.width - 2 * row.spacing) * Theme.levelTitleShare
+            visible: root.titleInline && root.title !== ""
+            text: root.title
+            textFormat: Text.PlainText
+            color: root.muted ? Theme.inkMuted : Theme.ink
         }
 
         Label {
@@ -100,7 +124,7 @@ ColumnLayout {
 
         Slider {
             Layout.fillWidth: true
-            visible: root.text === ""
+            visible: root.text === "" && !root.stepped
             value: root.value
             to: root.to
             tick: root.tick
@@ -109,11 +133,21 @@ ColumnLayout {
             onMoved: value => root.moved(value)
         }
 
+        Segmented {
+            visible: root.stepped
+            model: root.steps
+            current: Math.round(Math.max(0, Math.min(1, root.value)) * (root.steps.length - 1))
+            onPicked: index => root.moved(index / (root.steps.length - 1))
+        }
+
         // With `text` it takes what the text and the icon leave, at least
         // half the row, and elides past it
         Label {
+            id: valueLabel
+
             Layout.preferredWidth: Math.max(implicitWidth, widest.advanceWidth)
             Layout.maximumWidth: root.text !== "" ? Math.max(row.width / 2, row.width - Math.ceil(line.implicitWidth) - Theme.iconButtonSize - 2 * row.spacing) : Infinity
+            visible: !root.stepped
             horizontalAlignment: Text.AlignRight
             text: root.valueText
             elide: root.text !== "" ? Text.ElideRight : Text.ElideNone
@@ -132,5 +166,12 @@ ColumnLayout {
                 text: "Muted"
             }
         }
+    }
+
+    Line {
+        Layout.leftMargin: iconBox.visible ? Theme.iconButtonSize + row.spacing : 0
+        visible: root.subtitle !== "" && root.titleInline
+        text: root.subtitle
+        color: Theme.inkMuted
     }
 }

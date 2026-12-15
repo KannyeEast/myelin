@@ -49,7 +49,7 @@
     ]
   },
   "brightness": {
-    "displays": [{ "label": "DELL U2720Q", "level": 0.7 }],
+    "displays": [{ "label": "DELL U2720Q", "output": "GALLERY-1", "level": 0.7 }],
     "keyboard": null
   },
   "media": {

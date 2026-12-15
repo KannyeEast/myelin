@@ -638,10 +638,11 @@
             maxItems = 200;
             pasteKeys = "shift-insert";
           };
-          # Keys renamed to the design's names
+          # Keys renamed to the design's names, and the design's new display.min
           display = {
             step = 10;
             ddc = false;
+            min = 5;
           };
           wallpaper.folder = "~/Walls";
           notifications.history.max = 50;
@@ -660,6 +661,8 @@
           brightness = {
             step = 10;
             ddc = false;
+            # raw units, not display.min's percent: stands for it, nothing written
+            min = 0;
           };
           wallpaper.dir = "/srv/walls";
           notifications.history.maxCount = 50;

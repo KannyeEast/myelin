@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import qs.services
+import qs.modules.display as M_display
 import qs.modules.media as M_media
 import qs.modules.network as M_network
 import qs.modules.server as M_server
@@ -29,12 +30,22 @@ Item {
     anchors.fill: parent
 
     Repeater {
+        model: Settings.moduleOn("display") ? 1 : 0
+
+        M_display.DisplayView {
+            id: v0
+            viewId: "display"
+            active: root.current === v0
+        }
+    }
+
+    Repeater {
         model: Settings.moduleOn("media") ? 1 : 0
 
         M_media.MediaView {
-            id: v0
+            id: v1
             viewId: "media"
-            active: root.current === v0
+            active: root.current === v1
         }
     }
 
@@ -42,9 +53,9 @@ Item {
         model: Settings.moduleOn("network") ? 1 : 0
 
         M_network.NetworkView {
-            id: v1
+            id: v2
             viewId: "network"
-            active: root.current === v1
+            active: root.current === v2
         }
     }
 
@@ -52,9 +63,9 @@ Item {
         model: Settings.moduleOn("server") ? 1 : 0
 
         M_server.ServerView {
-            id: v2
+            id: v3
             viewId: "server"
-            active: root.current === v2
+            active: root.current === v3
         }
     }
 
@@ -62,9 +73,9 @@ Item {
         model: Settings.moduleOn("sound") ? 1 : 0
 
         M_sound.SoundView {
-            id: v3
+            id: v4
             viewId: "sound"
-            active: root.current === v3
+            active: root.current === v4
         }
     }
 
@@ -72,9 +83,9 @@ Item {
         model: Settings.moduleOn("vpn") ? 1 : 0
 
         M_vpn.VpnView {
-            id: v4
+            id: v5
             viewId: "vpn"
-            active: root.current === v4
+            active: root.current === v5
         }
     }
 
@@ -82,9 +93,9 @@ Item {
         model: Settings.moduleOn("wallpaper") ? 1 : 0
 
         M_wallpaper.WallpaperView {
-            id: v5
+            id: v6
             viewId: "wallpaper"
-            active: root.current === v5
+            active: root.current === v6
         }
     }
 }

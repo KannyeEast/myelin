@@ -31,8 +31,10 @@ import qs.services
 // is brightnessctl's -e (level = (raw/max)^(1/exponent)), "linear" raw/max.
 // DDC monitors and the keyboard light are always linear: a monitor's VCP 10
 // is its own perceptual scale, and a keyboard light has a few steps only.
-// Backlight writes never go below brightness.min (raw units), so the panel
-// never goes black. Steps (display.step percent) work like brightnessctl's
+// Backlight writes never go below display.min percent through the curve,
+// and never below one raw step, so the panel never goes black; while the
+// old brightness.min (raw units) is set, it is the lowest raw value
+// instead. Steps (display.step percent) work like brightnessctl's
 // relative ones: through the curve, and a step that would change nothing
 // moves one raw unit. A keyboard light with at most 10 steps moves one step.
 //
@@ -47,8 +49,8 @@ import qs.services
 //
 // Reading changes made elsewhere (other tools, firmware hotkeys): sysfs files
 // are watched and polled every brightness.poll ms (0: off; 1 to 199 count as
-// 200); DDC monitors are read at start, after a rescan, when the sound view
-// opens and after a failed write (the bus is slow, so not polled). Such
+// 200); DDC monitors are read at start, after a rescan, when the display
+// view opens and after a failed write (the bus is slow, so not polled). Such
 // changes move the sliders but never peek: only the key functions below
 // return a display to peek.
 //
@@ -56,7 +58,7 @@ import qs.services
 // later while a monitor still has no display: a monitor answers DDC a
 // while after it is plugged in), and when display.ddc changes.
 //
-// All of it only while the display module is on (`live`). The sound view
+// All of it only while the display module is on (`live`). The display view
 // and the module's Main.qml touch this singleton only then; still there
 // after the module turned off, it scans, detects and polls nothing and
 // drops its DDC monitors, and turned on again it rescans.
@@ -76,13 +78,18 @@ Singleton {
     property var ddcDevices: []
     readonly property var devices: sysDevices.concat(ddcDevices)
 
-    // What the sliders show: the backlight, then the DDC monitors that were
-    // read at least once (max known)
+    // What the display view shows: the backlight, then the DDC monitors
+    // that were read at least once (max known)
     readonly property var displays: devices.filter(d => d.kind !== "leds" && d.max > 0)
     readonly property var keyboard: sysDevices.find(d => d.kind === "leds" && d.max > 0) ?? null
 
-    // The sound view is open (SoundView sets it): DDC monitors are read again
+    // The display view is open (DisplayView sets it): DDC monitors are read
+    // again
     property bool viewing: false
+
+    // The old brightness.min (raw units) is set: it is the backlight's
+    // lowest value in place of display.min
+    readonly property bool rawMin: Settings.isSet(Settings.values, "brightness.min")
 
     // A detect is due: it starts once every bus is idle; new DDC jobs wait
     property bool detectWanted: false
@@ -102,6 +109,7 @@ Singleton {
         property string dir: ""
         // Wayland output name ("" when unknown)
         property string output: ""
+        // "Built-in", "Keyboard", or a monitor's model (else its output or bus)
         property string label: ""
         // 0 while unknown (a DDC monitor not read yet)
         property int max: 0
@@ -164,9 +172,13 @@ Singleton {
         return d.kind === "backlight" && config.curve === "exponential" ? config.exponent : 1;
     }
 
-    // The lowest raw value a write may set
+    // The lowest raw value a write may set: for the backlight
+    // brightness.min while it is set, else display.min through the curve
+    // and at least 1 (never black)
     function lowest(d: var): int {
-        return d.kind === "backlight" ? Math.min(config.min, d.max) : 0;
+        if (d.kind !== "backlight")
+            return 0;
+        return Math.min(rawMin ? Settings.resolved("brightness.min") : Math.max(1, curveRaw(d, Settings.display.min / 100)), d.max);
     }
 
     function clampRaw(d: var, v: int): int {
@@ -180,10 +192,14 @@ Singleton {
         return Math.pow(Math.max(0, Math.min(raw, d.max)) / d.max, 1 / exponentOf(d));
     }
 
-    // Level 0..1 -> raw value (brightnessctl's percent_to_val), clamped
+    // Level 0..1 -> raw value (brightnessctl's percent_to_val)
+    function curveRaw(d: var, level: real): int {
+        return Math.round(Math.pow(Math.max(0, Math.min(1, level)), exponentOf(d)) * d.max);
+    }
+
+    // The same, clamped to [lowest, max]
     function rawOf(d: var, level: real): int {
-        const l = Math.max(0, Math.min(1, level));
-        return clampRaw(d, Math.round(Math.pow(l, exponentOf(d)) * d.max));
+        return clampRaw(d, curveRaw(d, level));
     }
 
     // One step up (dir 1) or down (-1) from the value asked for last, else
@@ -482,7 +498,7 @@ Singleton {
             }
             d.max = w.max;
             d.output = w.kind === "backlight" ? output : "";
-            d.label = w.kind === "leds" ? "Keyboard" : output || "Built-in";
+            d.label = w.kind === "leds" ? "Keyboard" : "Built-in";
             next.push(d);
         }
         const gone = sysDevices.filter(d => !next.includes(d));
@@ -646,7 +662,7 @@ Singleton {
     }
 
     // The first scan ran. It waits a turn: created from another binding
-    // (the sound view's), this singleton's own bindings (config) may not
+    // (the display view's), this singleton's own bindings (config) may not
     // hold their values yet in onCompleted.
     property bool started: false
 

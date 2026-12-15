@@ -215,8 +215,7 @@ layout's full name; the battery's time left; the tray tooltip's first line; "6 m
 there in place of the clock, elided to the room between the side zones; moving to another item
 swaps it at once, and the clock returns 400 ms after the pointer left. The bar keeps its width.
 
-The sound view has the volume of the default output with a mute button, a brightness slider per
-display and one for the keyboard light (see Brightness), a list of
+The sound view has the volume of the default output with a mute button, a list of
 the outputs to switch the default to (with more than one) and the apps playing audio, one row
 per app (a browser's tabs share one) with its own volume and mute. The view, its dock icon and the
 volume and output peeks are the sound module (`sound.enable`); a settings file of an earlier
@@ -787,12 +786,17 @@ layout {
 
 ## Brightness
 
-The sound view has a brightness slider per display (the laptop's panel and every external monitor
-that answers DDC/CI; with more than one, each named) and one for the keyboard light, when there is
-one. The brightness keys call myelin, which sets the level and peeks it (replacing `brightnessctl`
-binds). All of it is the display module (`display.enable`): with it off the sound view has no
-brightness sliders and the `brightness` IPC target is gone; with the sound module off the keys
-still peek, and a click on that peek only ends it. niri:
+The display view (a monitor in the dock, before the wallpaper) has a brightness slider per display:
+the laptop's panel and every external monitor that answers DDC/CI. The display the island is on comes
+first, its name under it only when there is more than one display ("DELL U2720Q · this screen");
+the others follow under "Other displays", in the order of the outputs, each named with its output
+("Built-in · eDP-1"). Then the keyboard light, when there is one: with three levels or fewer as steps
+(Off, Low, High; Off and On with two), else a slider; without a display it is the first row. With
+nothing to adjust the view says so and the dock has no monitor icon (a keybind or `myelin ipc call
+island open display` still opens it). The brightness keys call myelin, which sets the level and peeks
+it (replacing `brightnessctl` binds); a click on that peek opens the display view. All of it is the
+display module (`display.enable`): with it off the view, its icon and the `brightness` IPC target
+are gone. niri:
 
 ```kdl
 binds {
@@ -822,8 +826,9 @@ each display's level and the keyboard light's (`Keyboard N%`).
   raw), set through logind (the system's `busctl`), so no udev rule or group is needed; this works
   only while your session is the one in the foreground. Its levels follow `brightness.curve`:
   `"exponential"` like `brightnessctl -e` (exponent 4: finer steps when dark) or `"linear"`. It
-  never goes below `brightness.min` (raw units; 1 like `brightnessctl -n`), so it never goes
-  black.
+  never goes below `display.min` percent (through the curve) nor below one raw step, so it never
+  goes black; with the exponential curve that lowest step can read a few percent. An old
+  `brightness.min` (raw units) still wins while it is set.
 - External monitors: DDC/CI through ddcutil (see Dependencies), linear (a monitor's own
   scale). They need read and write access to `/dev/i2c-*`: on NixOS `hardware.i2c.enable = true`,
   which the module sets (`nixos-rebuild switch` loads the `i2c-dev` module; if the slider is
@@ -836,7 +841,7 @@ each display's level and the keyboard light's (`Keyboard N%`).
   other. `display.ddc: false` leaves monitors alone.
 - Changes made elsewhere (another tool, a firmware key) move the sliders but don't peek: the
   panel's and the keyboard light's files are watched and read every `brightness.poll` ms,
-  monitors are read again when the sound view opens.
+  monitors are read again when the display view opens.
 
 ## Lock
 
@@ -1062,8 +1067,8 @@ The defaults:
     "lock": 900, "monitorsOff": 1200, "dim": 0, "dimOpacity": 0.6, "suspend": 0,
     "inhibitWhenPlaying": false
   },
-  "display": { "enable": true, "step": 5, "ddc": true },
-  "brightness": { "keys": "all", "curve": "exponential", "exponent": 4, "min": 1, "poll": 1000 },
+  "display": { "enable": true, "step": 5, "min": 1, "ddc": true },
+  "brightness": { "keys": "all", "curve": "exponential", "exponent": 4, "poll": 1000 },
   "media": { "enable": true }, "network": { "enable": true },
   "bluetooth": { "enable": true, "agent": true }, "server": { "enable": false },
   "sound": { "enable": true }, "vpn": { "enable": false },
@@ -1482,17 +1487,20 @@ The modules' keys, by module:
 #### display
 
 - `display.enable`: the display module: brightness of the laptop's panel, external monitors (DDC/CI)
-  and the keyboard light, the brightness keys (`myelin ipc call brightness`) and their peeks, and
-  the brightness sliders in the sound panel. `false` turns it off.
+  and the keyboard light, as the display panel and its dock icon, the brightness keys (`myelin ipc
+  call brightness`) and their peeks. `false` turns it off.
 - `display.step`: percent per key press (1 to 50).
+- `display.min`: the lowest level of the laptop's panel, in percent (0 to 100, through
+  `brightness.curve`); never below one raw step, so the panel never goes black.
 - `display.ddc`: external monitors over DDC/CI (ddcutil).
 - `brightness.keys`: what the brightness keys change: `"all"` displays or the one on the `"focused"`
   output (all when that output has none).
 - `brightness.curve`: the laptop panel's levels: `"exponential"` (like `brightnessctl -e`) or
   `"linear"`; external monitors and the keyboard light are always linear.
 - `brightness.exponent`: the exponential curve's exponent (1 to 10; brightnessctl's `-e` is 4).
-- `brightness.min`: the lowest raw value the panel is set to (a whole number, 0 or more; 0 allows
-  off).
+- `brightness.min`: an old key, still read: while it is set (away from 1), it wins over
+  `display.min`, with a warning in the log: the lowest raw value the panel is set to (a whole
+  number, 0 or more; 0 allows off).
 - `brightness.step`: the old name of `display.step`, still read: while it is set (away from its
   default), it wins over `display.step`, with a warning in the log.
 - `brightness.ddc`: the old name of `display.ddc`, still read: while it is set (away from its
@@ -1524,7 +1532,7 @@ The modules' keys, by module:
 #### sound
 
 - `sound.enable`: the sound module (PipeWire): the sound panel and its dock icon, the volume and
-  output peeks. `false` turns it off, the brightness sliders with its panel.
+  output peeks. `false` turns it off.
 
 #### vpn
 
@@ -1705,8 +1713,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `PairingPeek`, `PairKinds.js` and `PairAnswers`: the Bluetooth pairing request as a peek source,
   its peek's content, its kinds, and its buttons, shared by the network view and the pairing peek),
   `display` (`Brightness`: the panel's backlight, the keyboard light, both through logind, and
-  external monitors, ddcutil; no panel), `sound` (`Audio`, PipeWire; `SoundView`, which shows
-  display's sliders too), `media` (`Media`, the current MPRIS player; `MediaView`; `MediaProvider`,
+  external monitors, ddcutil; `DisplayView`), `sound` (`Audio`, PipeWire; `SoundView`), `media`
+  (`Media`, the current MPRIS player; `MediaView`; `MediaProvider`,
   Bus's media provider), `wallpaper` (`Wallpapers`, the wallpaper folder and the picks;
   `WallpaperWindow`, the wallpaper surface of one monitor, not part of the island; `WallpaperView`,
   the picker; `WallpaperProvider`, the wallpaper for `Bus`), `vpn` and `server`;

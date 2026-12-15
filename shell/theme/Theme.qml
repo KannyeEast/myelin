@@ -382,6 +382,10 @@ Singleton {
     // A row's detail (the launcher's generic name) shrinks before the title
     // does, down to this share of the row
     readonly property real rowDetailShare: 0.4
+    // A level row's title beside its slider (LevelRow's titleInline): its
+    // share of the room the icon and the value leave, so the sliders of a
+    // list start at one edge
+    readonly property real levelTitleShare: 0.35
     readonly property int rowRadius: px(10 * radiusScale)
     // An open row's card (the row and what opened under it)
     readonly property int openRowRadius: px(12 * radiusScale)
