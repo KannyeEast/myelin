@@ -37,7 +37,7 @@ PanelView {
     readonly property var keyboardLight: Brightness.keyboard
     readonly property bool adjustable: displays.length > 0 || keyboardLight !== null
     // The display on the island's output, else the first
-    readonly property var primary: displays.find(d => Outputs.onOutput(d, IslandState.output)) ?? displays[0] ?? null
+    readonly property var primary: Outputs.onOutputOrFirst(displays, IslandState.output)
     readonly property bool primaryHere: primary !== null && Outputs.onOutput(primary, IslandState.output)
     // The rest, in the order of the outputs; displays on no known output
     // after them, in Brightness' order
@@ -50,6 +50,9 @@ PanelView {
         return displays.filter(d => d !== root.primary).sort((a, b) => rank(a) - rank(b));
     }
     // A keyboard light with three levels or fewer: its steps' names
+    // Other displays shown: there are some, or the last one's row still
+    // fades out
+    readonly property bool othersShown: others.length > 0 || othersList.rows > 0
     readonly property var keyboardSteps: keyboardLight === null || keyboardLight.max > 2 ? [] : keyboardLight.max === 1 ? ["Off", "On"] : ["Off", "Low", "High"]
     // A slider's step for the wheel and the keys
     readonly property real step: Settings.display.step / 100
@@ -150,11 +153,11 @@ PanelView {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: root.others.length > 0 || root.keyboardLight !== null
+                visible: root.othersShown || root.keyboardLight !== null
                 spacing: Theme.rowGap
 
                 Section {
-                    visible: root.others.length > 0
+                    visible: root.othersShown
                     first: true
                     title: "Other displays"
                     trailing: Chip {
@@ -170,9 +173,14 @@ PanelView {
                 ListView {
                     id: othersList
 
+                    // Its rows (delegates), one still fading out included
+                    property int rows: 0
+
                     Layout.fillWidth: true
-                    Layout.preferredHeight: contentHeight
-                    visible: count > 0
+                    // As tall as its rows, a fading one too (contentHeight
+                    // drops at once)
+                    Layout.preferredHeight: Math.max(contentHeight, contentItem.childrenRect.height)
+                    visible: count > 0 || rows > 0
                     interactive: false
                     spacing: Theme.rowGap
                     model: ScriptModel {
@@ -216,6 +224,10 @@ PanelView {
                             })
 
                         width: othersList.width
+                        Component.onCompleted: othersList.rows++
+                        // (the view itself may go first, with the module)
+                        Component.onDestruction: if (othersList)
+                            othersList.rows--
                         implicitHeight: otherBox.implicitHeight
 
                         Binding {
@@ -257,7 +269,7 @@ PanelView {
 
                 Section {
                     visible: root.keyboardLight !== null && root.primary !== null
-                    first: root.others.length === 0
+                    first: !root.othersShown
                     title: "Keyboard"
                 }
 

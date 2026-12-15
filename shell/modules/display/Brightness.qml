@@ -59,12 +59,15 @@ import "Outputs.js" as Outputs
 // return a display to peek.
 //
 // Linked (the display view's chip, kept until myelin restarts): a display
-// moved through lead() moves every other one by the same amount, each
-// keeping its offset from the level it had when Linked turned on (a
-// display that came later from the level it had then), so a display held
-// at an end gets its offset back on the way back. The brightness keys
-// follow it too: with Linked on they move the display on their output
-// (else the first), and the others with it, whatever brightness.keys says.
+// moved through lead() moves every other one by as much as it moved
+// itself (within its own range: a lead at its floor or at 100 % moves
+// nobody further), each keeping its offset from the level it had when
+// Linked turned on (a display that came later from the level it had then),
+// so a display held at an end gets its offset back on the way back; one
+// held at an end that leads starts from where it is, its offset gone. The
+// brightness keys follow it too: with Linked on they move the display on
+// their output (else the first), and the others with it, whatever
+// brightness.keys says.
 //
 // Rescans: at start, 2 s after the monitors change (and once more 10 s
 // later while a monitor still has no display: a monitor answers DDC a
@@ -281,7 +284,8 @@ Singleton {
     }
 
     // The display view's first slider, and the keys while Linked is on: `d`
-    // to `level`, and with Linked every other display by as much
+    // to `level`, and with Linked every other display by as much as `d`
+    // moved
     function lead(d: var, level: real): void {
         if (!linked || !displays.includes(d)) {
             setLevel(d, level);
@@ -292,7 +296,13 @@ Singleton {
             if (o.linkLevel < 0)
                 o.linkLevel = o.level - linkShift;
         }
-        linkShift = level - d.linkLevel;
+        // The range `d` can show; held outside it, it starts from where it
+        // is (else the others would jump by what it was held back)
+        const low = levelOf(d, lowest(d));
+        const here = d.linkLevel + linkShift;
+        if (here < low || here > 1)
+            d.linkLevel = Math.max(low, Math.min(1, here)) - linkShift;
+        linkShift = Math.max(low, Math.min(1, level)) - d.linkLevel;
         for (const o of displays)
             setLevel(o, o.linkLevel + linkShift);
     }
@@ -313,7 +323,7 @@ Singleton {
     // `output` (else the first) leads, the others follow; it peeks.
     function change(output: string, f: var): var {
         if (linked) {
-            const d = displays.find(o => Outputs.onOutput(o, output)) ?? displays[0] ?? null;
+            const d = Outputs.onOutputOrFirst(displays, output);
             if (d !== null)
                 lead(d, levelOf(d, f(d)));
             return d;
@@ -328,7 +338,7 @@ Singleton {
                     focused = focused ?? d;
             }
         }
-        return focused ?? first ?? targets.find(d => Outputs.onOutput(d, output)) ?? targets[0] ?? null;
+        return focused ?? first ?? Outputs.onOutputOrFirst(targets, output);
     }
 
     // Brightness keys: one step; `output` is the focused one
