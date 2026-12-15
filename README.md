@@ -266,19 +266,22 @@ percent as the sliders do (no further than `sound.max`), `set <percent>` sets th
 volume.
 
 The media view is one card: the cover art (a click focuses the player's window and closes the
-island), the title (the pointer on a cut title shows it whole in the bar's caption slot), artist ·
-album, and a bar with the elapsed and total time (a click or drag seeks, when the player allows it;
-the pointer on it shows the time under it); a stream without a length shows a LIVE tag instead (a
-length that drops out for a moment holds 3 s). Under it the player's name and previous, play/pause
-and next; what the player can't do is dimmed. With more than one player the name gives way to a chip
-per player (`media.players` of them; the rest behind a `+n` chip that opens them as a list), which
-picks the one the view and `myelin ipc call media` control; a dot marks a player playing in the
-background. The current player is the one last used (picked, or an action from the view or the IPC
-target) or that last started playing. `media.ignore` hides players by name; playerctld, which only
-stands for another player, is never shown. On the open panel Space plays or pauses, Left and Right
-seek 5 s, Shift+Left and Shift+Right go to the previous and next track, and Tab makes the next player
-current. Media keys stay compositor binds: `playerctl play-pause` keeps playerctl's own choice of
-player, `myelin ipc call media toggle` follows the view's. niri:
+island), the title (while it doesn't fit it scrolls slowly to its end and back, pausing at each end;
+not with `island.motion` "reduced" or "off", where it is cut short and the pointer on it shows it
+whole in the bar's caption slot), artist · album, and a bar with the elapsed and total time (a click
+or drag seeks, when the player allows it; the pointer on it shows the time under it); a stream
+without a length shows a LIVE tag instead (a length that drops out for a moment holds 3 s), as does
+one that plays on past its length for 3 s (a radio that reports its running time as its length).
+Under it the player's name and previous, play/pause and next; what the player can't do is dimmed.
+With more than one player the name gives way to a chip per player (`media.players` of them; the rest
+behind a `+n` chip that opens them as a list), which picks the one the view and
+`myelin ipc call media` control; a dot marks a player playing in the background. The current player
+is the one last used (picked, or an action from the view or the IPC target) or that last started
+playing. `media.ignore` hides players by name; playerctld, which only stands for another player, is
+never shown. On the open panel Space plays or pauses, Left and Right seek 5 s, Shift+Left and
+Shift+Right go to the previous and next track, and Tab makes the next player current. Media keys stay
+compositor binds: `playerctl play-pause` keeps playerctl's own choice of player,
+`myelin ipc call media toggle` follows the view's. niri:
 
 ```kdl
 binds {
@@ -1298,8 +1301,9 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `island.motion`: how the island moves. `"full"`: the shape morphs (open 200 ms, close 150 ms,
   panel to panel 180 ms, peeks 180 ms in) and content fades in during the morph, rising 4 px or
   sliding 12 px (times `island.scale`) towards the new dock icon; `"reduced"`: the shape jumps,
-  content still fades, nothing rises, slides or pulses, and the bar has no synth; `"off"`: nothing
-  animates, states switch in one frame (no synth either).
+  content still fades, nothing rises, slides or pulses, text too long for its room (the media title)
+  doesn't scroll, and the bar has no synth; `"off"`: nothing animates, states switch in one frame
+  (no synth or scrolling either).
 - `island.speed`: divides every duration of the island's motion, 0.5 to 2: `2` is twice as fast,
   `0.5` half as fast (the design calls it a multiplier; a speed that slows down when raised reads
   backwards).
@@ -1774,8 +1778,9 @@ title, subtitle, tag, trailing and actions, `LevelRow`, `Section`, `EmptyState`,
 `ScrollFade`, `HoverSelect`, `KeyHelp`: a panel's keys, one line each, from one list the panel
 declares; it opens on F1 or `?` and closes on any key by itself), the island's shell (`shell/island/`) and the views (`shell/island/views/`). Views
 compose: they set no colour, size, radius or animation of their own (every size is a Theme token,
-which applies `island.scale` once through `Theme.px()`; `shell/widgets/` Icon, Label, Hairline,
-Picture and Swatch are primitives every layer may use); when one needs a new look, a
+which applies `island.scale` once through `Theme.px()`; `shell/widgets/` Icon, Label,
+ScrollingLabel (a line that scrolls while it doesn't fit), Hairline, Picture and Swatch are
+primitives every layer may use); when one needs a new look, a
 control or pattern grows a property. A row's actions show only while the pointer is on it or it is
 selected (`actionsOnSelect: false`: only under the pointer); `leadSlot` gives every row of a list
 the same lead box, `expanded` lets a row's title wrap and shows its `media` (a picture). A
@@ -1881,7 +1886,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   small libraries (`Format`, `Markup`, `Log`, `Paths`, `StateFile`, `Job`, `Supervised`, `RowFocus`,
   `Steps`, `WheelSteps`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
   are made of (see "Controls and patterns"); `shell/widgets/`: other shared pieces (icon, label,
-  tray item, synth, seek bar)
+  scrolling label, tray item, synth, seek bar)
 - `nix/icons.nix`, `nix/icons/`: `nix run .#update-icons` (the Lucide version, `names.txt`, `gen.py`)
 - `plugin/`: the native QML modules (C++), built by the top-level CMake (on Nix apart, by
   `nix/plugin.nix`): `Myelin.Bluez`, the Bluetooth pairing agent, used only by

@@ -236,7 +236,7 @@ decided.
   The generated `shell/theme/Icons.qml` is committed (no build step for `quickshell -p shell`,
   the lint, the gallery); the flake check `icons-current` catches drift.
 - **Five layers (design).** Theme (roles, sizes, motion, icons; with the primitives in
-  `shell/widgets/`: Icon, Label, Hairline, Picture, Swatch; beside it `shell/lib/`, small
+  `shell/widgets/`: Icon, Label, ScrollingLabel, Hairline, Picture, Swatch; beside it `shell/lib/`, small
   libraries that import only QtQuick, QtQml and Quickshell modules: Format, Markup, Log, Paths, StateFile, Job,
   Supervised, RowFocus, Steps, WheelSteps) -> controls (`shell/controls/`:
   Button with a `kind`, IconButton, Segmented, Chip, Switch, Slider, Field, Tile) -> patterns
@@ -542,19 +542,21 @@ decided.
 7. Wallpaper: a strip picker over the wallpaper folder (see "Wallpaper")
 8. Power: lock, sleep, restart, shut down, log out (each on the first click); a profile switcher (power saver,
    balanced, performance) above them when power-profiles-daemon runs
-9. Media: one card for now playing (MPRIS): cover art (72 px; a click raises the player's window) or a
-   tile with a music note, title (cut: whole in the caption slot on hover), artist · album, elapsed left
-   and total right under the seek bar (click jumps, a drag seeks once on release; the pointer shows the
-   time under it; only when the player can seek and reports a length; without a length a LIVE tag); a
-   footer with the player's name, or chips when there are several (a dot on one playing in the
-   background; past `media.players` a `+n` chip opens the rest as a list, each row with what it is on),
-   and previous, play/pause (34 px accent disc), next, dimmed where the player can't. Keys: Space plays or
-   pauses, Left and Right seek 5 s, Shift+Left/Right previous/next, Tab the next player. No volume (its app row in
-   Sound). The position is polled only while the view is open and playing. The current player is the one last used or last started (a pick, an action
-   from the view or IPC stamps it as used; a start of playback as started); before either, the one playing,
-   else the first. A chip or a list row picks it (`Media.select`). `media.ignore` hides players
-   by identity, desktop entry or bus name. IPC `media toggle|next|previous` acts on the current one, for
-   media keys that should follow the view
+9. Media: one card for now playing (MPRIS): cover art (72 px; a click focuses the player's window and
+   closes the island) or a tile with a music note, title (scrolls to its end and back while it doesn't
+   fit; with island.motion "reduced" or "off" cut, whole in the caption slot on hover), artist · album,
+   elapsed left and total right under the seek bar (click jumps, a drag seeks once on release; the
+   pointer shows the time under it; only when the player can seek and reports a length; without a
+   length, or for a stream that plays at its length for 3 s, a LIVE tag); a footer with the player's
+   name, or chips when there are several (a dot on one playing in the background; past `media.players`
+   a `+n` chip opens the rest as a list, each row with what it is on), and previous, play/pause (34 px
+   accent disc), next, dimmed where the player can't. Keys: Space plays or pauses, Left and Right seek
+   5 s, Shift+Left/Right previous/next, Tab the next player. No volume (its app row in Sound). The
+   position is polled only while the view is open and playing. The current player is the one last used
+   or last started (a pick, an action from the view or IPC stamps it as used; a start of playback as
+   started); before either, the one playing, else the first. A chip or a list row picks it
+   (`Media.select`). `media.ignore` hides players by identity, desktop entry or bus name. IPC `media
+   toggle|next|previous` acts on the current one, for media keys that should follow the view
 10. VPN (optional module): status, server switcher
 11. Server (optional module): status from a Prometheus URL, read-only
 

@@ -318,8 +318,9 @@ Singleton {
             doc: "how the island moves. `\"full\"`: the shape morphs (open 200 ms, close 150 ms, panel to "
                 + "panel 180 ms, peeks 180 ms in) and content fades in during the morph, rising 4 px or "
                 + "sliding 12 px (times `island.scale`) towards the new dock icon; `\"reduced\"`: the shape "
-                + "jumps, content still fades, nothing rises, slides or pulses, and the bar has no synth; "
-                + "`\"off\"`: nothing animates, states switch in one frame (no synth either)."
+                + "jumps, content still fades, nothing rises, slides or pulses, text too long for its room "
+                + "(the media title) doesn't scroll, and the bar has no synth; `\"off\"`: nothing "
+                + "animates, states switch in one frame (no synth or scrolling either)."
         },
         Key {
             key: "island.speed"

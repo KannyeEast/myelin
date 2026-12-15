@@ -540,8 +540,9 @@ Singleton {
 
     // Motion (design "Motion"), in ms with island.motion and island.speed
     // applied: every duration is divided by the speed; "reduced" makes the
-    // shape jump (geometry 0) and drops rise, slide and pulse; "off" drops
-    // the fades too. Animations use only these, never a literal.
+    // shape jump (geometry 0) and drops rise, slide, pulse and scrolling
+    // text; "off" drops the fades too. Animations use only these, never a
+    // literal.
     readonly property string motion: Settings.islandMotion
     readonly property real speed: Settings.islandSpeed
 
@@ -614,6 +615,12 @@ Singleton {
     readonly property int captionFade: geometry(100)
     readonly property int captionDelay: 250
     readonly property int captionReturn: 400
+    // A line of text too long for its room (ScrollingLabel) scrolls to its
+    // end and back, with full motion only (else it is cut short): it waits
+    // scrollPause at each end and moves scrollSpeed px a second
+    readonly property bool textScroll: motion === "full"
+    readonly property int scrollPause: geometry(1500)
+    readonly property real scrollSpeed: px(30) * speed
     // The bar's synth fades in when audio starts and out once it is silent
     // (it shows with full motion only)
     readonly property int synthFadeIn: fade(400)

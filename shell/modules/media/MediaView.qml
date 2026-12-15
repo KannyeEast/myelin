@@ -16,18 +16,20 @@ import "Players.js" as Players
 
 // Media: one card for the current player (Media.player): its cover art (a
 // plain tile with a music note without one; a click brings the player's
-// window up and closes the island), the title (the pointer on a cut title
+// window up and closes the island), the title (scrolls back and forth while
+// it doesn't fit; without full motion it is cut short, and the pointer on it
 // puts it whole in the bar's caption slot), artist · album, a seek bar with
 // the elapsed time left and the total right (the pointer on it shows the time
-// under it), or without a length a LIVE tag. Under it the player's name, or
-// with several players a chip each (the current one lit, a dot on one playing
-// in the background; a click makes it current); past media.players chips a
-// "+n" chip opens the rest as the Players list under the card, each row with
-// what it is on (a pick makes it current and closes the list). On the right
-// previous, play/pause (the accent disc) and next; what the player can't do
-// is dimmed and takes no clicks. Keys: Space plays or pauses, Left and Right
-// seek by seekStep, Shift+Left and Right go to the previous and next track,
-// Tab makes the next player current.
+// under it), or a LIVE tag without a length or for a stream playing at its
+// length (see atEnd). Under it the player's name, or with several players a
+// chip each (the current one lit, a dot on one playing in the background; a
+// click makes it current); past media.players chips a "+n" chip opens the
+// rest as the Players list under the card, each row with what it is on (a
+// pick makes it current and closes the list). On the right previous,
+// play/pause (the accent disc) and next; what the player can't do is dimmed
+// and takes no clicks. Keys: Space plays or pauses, Left and Right seek by
+// seekStep, Shift+Left and Right go to the previous and next track, Tab makes
+// the next player current.
 PanelView {
     id: root
 
@@ -45,7 +47,17 @@ PanelView {
     property real heldLength: 0
     property real heldElapsed: 0
     readonly property bool holding: !reports && holdTimer.running
-    readonly property bool timed: reports || holding
+    // A stream that reports its running time as its length (a radio in a
+    // browser) plays at or past its end: doing so for longer than lengthHold
+    // makes it a stream, LIVE until the track or the player changes. A
+    // track ends within a second of its end; one of 10 s or less never
+    // counts (a short clip looping in a browser sits near its end too).
+    readonly property bool atEnd: reports && player.isPlaying && player.length > 10 && player.position >= player.length - 2
+    readonly property string trackKey: player ? player.dbusName + "\n" + player.trackTitle : ""
+    // The trackKey found to be a stream; "" none
+    property string streamTrack: ""
+    readonly property bool stream: streamTrack !== "" && streamTrack === trackKey
+    readonly property bool timed: (reports || holding) && !stream
     // Seconds; 0 unless timed
     readonly property real length: reports ? player.length : holding ? heldLength : 0
     readonly property real elapsed: reports ? Math.min(player.position, player.length) : holding ? heldElapsed : 0
@@ -83,6 +95,16 @@ PanelView {
         holdTimer.stop();
         heldLength = 0;
         keep();
+    }
+
+    onAtEndChanged: atEnd ? endTimer.restart() : endTimer.stop()
+    onTrackKeyChanged: atEnd ? endTimer.restart() : endTimer.stop()
+
+    Timer {
+        id: endTimer
+
+        interval: root.lengthHold
+        onTriggered: root.streamTrack = root.trackKey
     }
 
     Timer {
@@ -236,7 +258,7 @@ PanelView {
             Layout.alignment: Qt.AlignVCenter
             spacing: Theme.gapTight
 
-            Label {
+            ScrollingLabel {
                 id: title
 
                 Layout.fillWidth: true
@@ -248,9 +270,10 @@ PanelView {
                     id: titleHover
                 }
 
-                // Cut short: the whole title in the caption slot
+                // Cut short where it can't scroll: the whole title in the
+                // caption slot
                 CaptionSource {
-                    hovered: titleHover.hovered && title.truncated
+                    hovered: titleHover.hovered && title.truncated && !Theme.textScroll
                     name: title.text
                 }
             }
@@ -296,7 +319,7 @@ PanelView {
                 }
             }
 
-            // No length (a stream): a LIVE tag in place of the bar
+            // No length, or a stream at its length: a LIVE tag in place of the bar
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: Theme.gap
