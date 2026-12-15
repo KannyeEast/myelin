@@ -375,7 +375,7 @@ decided.
 - **Summary peek.** At the pick (`Peeks.pick` at rest), more non-critical entries waiting than
   `peek.collapse` (3; 0 = never; never under `notifications.popups: "replace"`) peek as one "summary"
   peek instead of the best one. It doesn't take them off the queue (`NotificationPeeks.collapsible`, counted
-  live; with `newest` and a notification's kind, `kindOf`, read by the contents and `Peeks`),
+  live; with `newest` and a notification's kind, `kindOf`, read by the summary's content and `Peeks`),
   peeks as long as its newest would, and ends through `Peeks.summaryDone`: "replaced"/"opened" keep them
   waiting and its remaining time (`summaryLeft`); timeout, dismissed (scroll up, middle or right click,
   IPC) and clicked unqueue them (history only; a click opens notifications, whose `markSeen` empties

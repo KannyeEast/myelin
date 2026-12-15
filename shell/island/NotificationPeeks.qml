@@ -8,8 +8,8 @@ import qs.services
 
 // What the notifications' peeks read of the queue (Notifications.queue):
 // a notification's kind and the ones a summary peek stands for. Values and
-// functions only, nothing that acts on a change: the peek contents
-// (NotificationPeek, SummaryPeek) and Peeks read them.
+// functions only, nothing that acts on a change: the summary peek's content
+// (SummaryPeek) and Peeks read them.
 Singleton {
     // The notifications a summary peek stands for: the non-critical ones
     // waiting that may peek now (not low ones over a fullscreen window)
