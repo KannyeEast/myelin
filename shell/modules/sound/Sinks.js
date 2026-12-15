@@ -1,10 +1,16 @@
 .pragma library
 
-// An output (a PipeWire sink: Audio's nodes, or the gallery's Audio's plain
-// objects of the same shape: name, description, nickname, properties) for
-// Audio and the sound view alike. Its properties are there only while the
-// node is bound (Audio binds the default one always, the others while the
-// sound view is open).
+// Rules Audio, the sound view and the gallery's Audio share. An output is
+// a PipeWire sink: Audio's nodes, or the gallery's Audio's plain objects of
+// the same shape (name, description, nickname, properties). Its properties
+// are there only while the node is bound (Audio binds the default one
+// always, the others while the sound view is open).
+
+// The highest volume set from the shell, as a level: sound.max (100 to 150
+// percent) from `settings` (Settings); above 1 boosts
+function highest(settings) {
+    return settings.valueAt("sound.max") / 100;
+}
 
 // Its name for a list
 function name(node) {

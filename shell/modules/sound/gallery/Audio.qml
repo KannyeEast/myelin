@@ -5,6 +5,8 @@ import Quickshell
 
 import qs.services
 
+import "Sinks.js" as Sinks
+
 // Gallery fixture for modules/sound/Audio.qml: the world's outputs and app
 // streams (Fixture, in qs.services) as plain objects (no PipeWire, no
 // BlueZ); setters do nothing.
@@ -29,8 +31,7 @@ Singleton {
     readonly property bool ready: (data.ready ?? true) && sink !== null
     readonly property real volume: ready ? data.volume ?? 0 : 0
     readonly property bool muted: ready ? data.muted ?? false : false
-    // Same as the real one
-    readonly property real max: Settings.valueAt("sound.max") / 100
+    readonly property real max: Sinks.highest(Settings)
 
     readonly property var streams: (data.streams ?? []).map(s => ({
                 app: s.app,

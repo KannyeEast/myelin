@@ -147,8 +147,10 @@ PanelView {
 
     // A list that scrolls on its own (with the fade into `ground`, the
     // colour under it); a row coming or going fades in or out. `middleIn`:
-    // whether the middle of a row (its y and height) is in view; a row cut past it
-    // has no icons (the software renderer draws them past the clip).
+    // whether the middle of a row (its y and height) is in view; a row cut
+    // past it has no icons (the software renderer draws them past the clip).
+    // No key navigation of its own: Up and Down from a focused slider in it
+    // must reach the view (moveFocus), not move the list's currentIndex.
     component RowList: ListView {
         id: list
 
@@ -160,6 +162,7 @@ PanelView {
         }
 
         clip: true
+        keyNavigationEnabled: false
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
         spacing: Theme.rowGap

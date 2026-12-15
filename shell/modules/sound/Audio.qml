@@ -22,8 +22,8 @@ Singleton {
     // 0..1, above 1 when boosted (up to `max`, or further by another
     // mixer); 0 without a sink
     readonly property real volume: ready ? sink.audio.volume : 0
-    // The highest volume set here (sound.max, 1 to 1.5): above 1 boosts
-    readonly property real max: Settings.valueAt("sound.max") / 100
+    // The highest volume set here (Sinks.highest)
+    readonly property real max: Sinks.highest(Settings)
     readonly property bool muted: ready ? sink.audio.muted : false
 
     // qmllint disable missing-property
