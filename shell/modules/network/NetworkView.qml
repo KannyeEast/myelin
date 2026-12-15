@@ -735,11 +735,15 @@ PanelView {
     spacing: Theme.gapSmall
     wantsKeyboard: formOpen || codeOpen
     // Closing the panel closes the details; a form stays with its values
+    // Opening it with a pairing request open (a click on its peek, a code to
+    // type) shows the request's tab
     onActiveChanged: {
-        if (!active && form === "")
+        if (!active && form === "") {
             closeRow();
-        else if (active)
+        } else if (active) {
+            showRequest();
             Qt.callLater(focusForm);
+        }
     }
     // A form shown again (Wi-Fi back on, its tab picked again) gets the
     // keyboard's focus back

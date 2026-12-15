@@ -106,7 +106,8 @@ Singleton {
 
     // The Visible switch: visible for visibleTimer. BlueZ's
     // DiscoverableTimeout is left alone (it is saved across restarts); the
-    // shell turns visibility off itself.
+    // shell turns visibility off itself, and turns it on again when that
+    // timeout drops it during a search (the Connections below).
     function setVisible(on: bool): void {
         visibleForSearch = false;
         if (!adapter)
@@ -320,6 +321,18 @@ Singleton {
                 root.visibleForSearch = true;
             else
                 root.setVisible(false);
+        }
+    }
+
+    // BlueZ's DiscoverableTimeout ran out during a search the shell made
+    // the machine visible for (or that started with the Visible switch on):
+    // visible again until the search ends
+    Connections {
+        target: root.adapter
+
+        function onDiscoverableChanged(): void {
+            if (!root.adapter.discoverable && searchTimer.running && (root.visibleForSearch || visibleTimer.running))
+                root.adapter.discoverable = true;
         }
     }
 
