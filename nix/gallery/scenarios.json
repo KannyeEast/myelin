@@ -92,18 +92,18 @@
     "manyStreams": {
       "audio": {
         "streams": [
-          { "app": "Firefox", "media": "Lo-fi beats to relax to", "volume": 0.8 },
-          { "app": "Spotify", "media": "Weightless", "volume": 1 },
-          { "app": "mpv", "media": "holiday-2025.mkv", "volume": 0.6 },
-          { "app": "Discord", "media": "Voice", "volume": 0.9 },
-          { "app": "Steam", "media": "", "volume": 0.5 },
-          { "app": "Signal", "media": "Call", "volume": 1, "muted": true },
-          { "app": "Zoom", "media": "Meeting", "volume": 0.7 },
-          { "app": "OBS", "media": "Desktop Audio", "volume": 0.4 },
-          { "app": "Chromium", "media": "YouTube", "volume": 0.65 },
-          { "app": "VLC", "media": "podcast-episode-142.mp3", "volume": 0.55 },
-          { "app": "Thunderbird", "media": "", "volume": 0.3 },
-          { "app": "System sounds", "media": "", "volume": 0.2 }
+          { "app": "Firefox", "icon": "@/images/app-01.png", "volume": 0.8 },
+          { "app": "Spotify", "icon": "@/images/app-13.png", "volume": 1 },
+          { "app": "mpv", "icon": "@/images/app-12.png", "volume": 0.6 },
+          { "app": "Discord", "volume": 0.9 },
+          { "app": "Steam", "icon": "@/images/app-14.png", "volume": 0.5 },
+          { "app": "Signal", "icon": "@/images/app-05.png", "volume": 1, "muted": true },
+          { "app": "Zoom", "volume": 0.7 },
+          { "app": "OBS", "icon": "@/images/app-18.png", "volume": 0.4 },
+          { "app": "Chromium", "icon": "@/images/app-06.png", "volume": 0.65 },
+          { "app": "VLC", "icon": "@/images/app-21.png", "volume": 0.55 },
+          { "app": "Thunderbird", "icon": "@/images/app-04.png", "volume": 0.3 },
+          { "app": "System sounds", "volume": 0.2 }
         ]
       }
     },
@@ -111,10 +111,10 @@
       "audio": {
         "sink": 1,
         "sinks": [
-          { "name": "alsa_output.pci-0000_00_1f.3.analog-stereo", "description": "Built-in Audio Analog Stereo" },
-          { "name": "bluez_output.WH-1000XM4", "description": "WH-1000XM4" },
-          { "name": "alsa_output.usb-Focusrite", "description": "Scarlett 2i2 USB" },
-          { "name": "alsa_output.pci-0000_01_00.1.hdmi-stereo", "description": "GA102 High Definition Audio Controller Digital Stereo (HDMI)" }
+          { "name": "alsa_output.pci-0000_00_1f.3.analog-stereo", "description": "Built-in Audio Analog Stereo", "properties": { "device.form-factor": "internal" } },
+          { "name": "bluez_output.38_18_4C_00_11_22.1", "description": "WH-1000XM4", "properties": { "device.form-factor": "headphone", "api.bluez5.address": "38:18:4C:00:11:22" }, "battery": 0.8 },
+          { "name": "alsa_output.usb-Focusrite_Scarlett_2i2_USB-00.analog-stereo", "description": "Scarlett 2i2 USB" },
+          { "name": "alsa_output.pci-0000_01_00.1.hdmi-stereo", "description": "GA102 High Definition Audio Controller Digital Stereo (HDMI)", "properties": { "device.profile.name": "hdmi-stereo" } }
         ]
       }
     },
@@ -389,20 +389,25 @@
     { "name": "launcher/modes-off", "desc": "Calculator and run off: \"=\" is just text, searched like any other (no match).", "settings": { "launcher": { "calculator": "off", "run": false } }, "steps": [["open", "launcher"], ["type", "=5"]] },
     { "name": "launcher/context", "desc": "Full screen: the launcher over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "launcher"]] },
 
-    { "name": "sound/default", "desc": "Sound: volume with mute, the apps playing (one). The panel sits in the lip's sunken frame, which rises into a tab around the sound icon (no hover disc, accent glyph).", "steps": [["open", "sound"]] },
-    { "name": "sound/light", "desc": "The sound panel in GNOME's light style: sliders in the accent fill on dark tracks, the mute button, headings in dark ink.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "use": ["manySinks"], "steps": [["open", "sound"]] },
-    { "name": "sound/muted", "desc": "Muted: \"Muted\" and the speaker with an x (also in the dock).", "world": { "audio": { "muted": true } }, "steps": [["open", "sound"]] },
-    { "name": "sound/no-audio", "desc": "No default output (PipeWire not ready): volume 0, no mute button, no apps.", "world": { "audio": { "ready": false, "streams": [] } }, "steps": [["open", "sound"]] },
-    { "name": "sound/apps-none", "desc": "Nothing playing: no Apps list.", "world": { "audio": { "streams": [] } }, "steps": [["open", "sound"]] },
-    { "name": "sound/apps-few", "desc": "Three apps, one with two streams (\"2 streams\"), one muted.", "world": { "audio": { "streams": [{ "app": "Firefox", "media": "Lo-fi beats to relax to", "volume": 0.8 }, { "app": "Firefox", "media": "Podcast", "volume": 0.5 }, { "app": "Spotify", "media": "Weightless", "volume": 1 }, { "app": "Signal", "media": "Call", "volume": 1, "muted": true }] } }, "steps": [["open", "sound"]] },
-    { "name": "sound/apps-many", "desc": "Twelve apps: the list scrolls within the panel's height.", "use": ["manyStreams"], "steps": [["open", "sound"]] },
-    { "name": "sound/apps-many-scrolled", "desc": "Twelve apps, scrolled to the end.", "use": ["manyStreams"], "steps": [["open", "sound"], ["settle"], ["scroll", "sound", "end"]] },
-    { "name": "sound/sinks", "desc": "Several outputs: the Output list, the one in use in the selection fill.", "use": ["manySinks"], "steps": [["open", "sound"]] },
-    { "name": "sound/sinks-hover", "desc": "Several outputs, the pointer on one.", "use": ["manySinks"], "steps": [["open", "sound"], ["settle"], ["hover", { "text": "Scarlett 2i2 USB" }]] },
-    { "name": "sound/everything", "desc": "Four outputs and twelve apps: the lists share the rest of the height.", "use": ["manySinks", "manyStreams"], "steps": [["open", "sound"]] },
-    { "name": "sound/look-default", "desc": "The default look, its values spelled out (theme.source \"gnome\", fonts.ui \"Adwaita Sans\", theme.labels \"heading\", island.separator \"hairline\", island.scale 1.15): Adwaita Sans at 14 px, 39 px rows, the clock and headings in real bold, section labels as sentence-case bold headings (Output, Apps), the hairline between bar and dock, Adwaita's shadow (0 4 14, black 45 %, a 1 px dark outline; the offscreen draft draws only the outline). Compare with sound/look-classic.", "use": ["manySinks"], "settings": { "theme": { "source": "gnome", "labels": "heading" }, "fonts": { "ui": "Adwaita Sans" }, "island": { "separator": "hairline", "scale": 1.15 } }, "steps": [["open", "sound"]] },
+    { "name": "sound/default", "desc": "Sound: the volume with its mute button (no title), the output as a chip under it (the speaker's icon, its name, a chevron), the apps playing (one, with its icon). The panel sits in the lip's sunken frame, which rises into a tab around the sound icon (no hover disc, accent glyph).", "steps": [["open", "sound"]] },
+    { "name": "sound/light", "desc": "The sound panel in GNOME's light style: sliders in the accent fill on dark tracks, the mute button, the chip with a Bluetooth headset's battery, headings in dark ink.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "use": ["manySinks"], "steps": [["open", "sound"]] },
+    { "name": "sound/muted", "desc": "Muted: \"Muted\", the speaker struck out and a grey fill (also in the dock).", "world": { "audio": { "muted": true, "streams": [] } }, "steps": [["open", "sound"]] },
+    { "name": "sound/no-output", "desc": "No output (PipeWire not ready, nothing plugged in): the volume row greyed with a dash, no chip, \"No output\" and why.", "world": { "audio": { "ready": false, "streams": [] } }, "steps": [["open", "sound"]] },
+    { "name": "sound/apps-none", "desc": "Nothing playing: the volume and the chip only.", "world": { "audio": { "streams": [] } }, "steps": [["open", "sound"]] },
+    { "name": "sound/apps-few", "desc": "Three apps, one row each: Firefox (two streams, the louder one's level), Spotify, and Discord muted and dimmed (its glyph, the name and the slider grey, \"Muted\"); Discord has no icon: a glyph.", "world": { "audio": { "streams": [{ "app": "Firefox", "icon": "@/images/app-01.png", "volume": 0.8 }, { "app": "Firefox", "icon": "@/images/app-01.png", "volume": 0.5 }, { "app": "Spotify", "icon": "@/images/app-13.png", "volume": 0.55 }, { "app": "Discord", "volume": 0.4, "muted": true }] } }, "steps": [["open", "sound"]] },
+    { "name": "sound/apps-muted-icon", "desc": "A muted app with an icon: the icon faded, the name and the slider grey, \"Muted\".", "world": { "audio": { "streams": [{ "app": "Firefox", "icon": "@/images/app-01.png", "volume": 0.8 }, { "app": "Signal", "icon": "@/images/app-05.png", "volume": 0.7, "muted": true }] } }, "steps": [["open", "sound"]] },
+    { "name": "sound/apps-many", "desc": "Twelve apps: the list scrolls under the fixed volume, chip and Apps label, fading at its bottom edge.", "use": ["manyStreams"], "steps": [["open", "sound"]] },
+    { "name": "sound/apps-many-scrolled", "desc": "Twelve apps, scrolled to the end: the fade at the top.", "use": ["manyStreams"], "steps": [["open", "sound"], ["settle"], ["scroll", "sound", "end"]] },
+    { "name": "sound/bluetooth", "desc": "A Bluetooth headset as the output: the headphones icon, its name and its battery (80%, dimmer) in the chip.", "use": ["manySinks"], "steps": [["open", "sound"]] },
+    { "name": "sound/outputs-open", "desc": "The chip opened (lit, the battery moves to the row): the outputs inline in a card, each with its kind's icon (speaker, headphones, display), the one in use in the selection fill with its battery and a check; the long HDMI name elides.", "use": ["manySinks"], "steps": [["open", "sound"], ["set", "sound", "outputsOpen", true]] },
+    { "name": "sound/outputs-hover", "desc": "The outputs open, the pointer on one (hover fill).", "use": ["manySinks"], "steps": [["open", "sound"], ["set", "sound", "outputsOpen", true], ["settle"], ["hover", { "text": "Scarlett 2i2 USB" }]] },
+    { "name": "sound/boost", "desc": "sound.max 150 and the volume boosted to 132%: the track goes to 150 %, a tick marks 100 %.", "settings": { "sound": { "max": 150 } }, "world": { "audio": { "volume": 1.32, "streams": [] } }, "steps": [["open", "sound"]] },
+    { "name": "sound/app-hover", "desc": "The pointer on an app's row: the row's hover fill, its icon turned into the mute button.", "steps": [["open", "sound"], ["settle"], ["hover", { "text": "Firefox" }]] },
+    { "name": "sound/focus", "desc": "Keyboard focus (Down twice: the volume, then the first app): the focus ring around the app's slider.", "steps": [["open", "sound"], ["settle"], ["call", "sound", "moveFocus", 1], ["call", "sound", "moveFocus", 1]] },
+    { "name": "sound/everything", "desc": "The outputs open with four outputs and twelve apps: two lists, each scrolling on its own, sharing the rest of the panel's height.", "use": ["manySinks", "manyStreams"], "steps": [["open", "sound"], ["set", "sound", "outputsOpen", true]] },
+    { "name": "sound/look-default", "desc": "The default look, its values spelled out (theme.source \"gnome\", fonts.ui \"Adwaita Sans\", theme.labels \"heading\", island.separator \"hairline\", island.scale 1.15): Adwaita Sans at 14 px, 39 px rows, the clock and headings in real bold, section labels as sentence-case bold headings (Apps), the hairline between bar and dock, Adwaita's shadow (0 4 14, black 45 %, a 1 px dark outline; the offscreen draft draws only the outline). Compare with sound/look-classic.", "use": ["manySinks"], "settings": { "theme": { "source": "gnome", "labels": "heading" }, "fonts": { "ui": "Adwaita Sans" }, "island": { "separator": "hairline", "scale": 1.15 } }, "steps": [["open", "sound"]] },
     { "name": "sound/look-classic", "desc": "The classic look (theme.source \"palette\", fonts.ui \"JetBrains Mono\", theme.labels \"caps\", island.separator \"groove\", island.scale 1): the design's size, small upper-case section labels, the groove between bar and dock, the classic shadow (0 8 18, black 55 %, no outline). Where JetBrains Mono isn't installed, fontconfig picks another font.", "use": ["manySinks"], "settings": { "theme": { "source": "palette", "labels": "caps" }, "fonts": { "ui": "JetBrains Mono" }, "island": { "separator": "groove", "scale": 1 } }, "steps": [["open", "sound"]] },
-    { "name": "sound/labels-caps", "desc": "theme.labels \"caps\" alone: section labels small, upper case and letter-spaced (OUTPUT, APPS) in the default look.", "use": ["manySinks"], "settings": { "theme": { "labels": "caps" } }, "steps": [["open", "sound"]] },
+    { "name": "sound/labels-caps", "desc": "theme.labels \"caps\" alone: section labels small, upper case and letter-spaced (APPS) in the default look.", "use": ["manySinks"], "settings": { "theme": { "labels": "caps" } }, "steps": [["open", "sound"]] },
     { "name": "sound/context", "desc": "Full screen: the sound panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "sound"]] },
 
     { "name": "display/default", "desc": "Display: one external monitor, on the island's screen: one slider with the sun glyph, no name. The monitor icon in the look section of the dock, before the wallpaper's.", "steps": [["open", "display"]] },

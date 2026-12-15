@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Widgets
 
 import qs.controls
 import qs.lib
@@ -8,9 +9,15 @@ import qs.widgets
 
 // A level: an icon, a slider and the value ("62%", or "Muted"), with an
 // optional title (and a dimmer subtitle) above. With `toggles` the icon is
-// a button that emits `toggled` (mute); else a plain icon. `to` and `tick`
-// go to the slider (a level that can pass 100 %, its mark at 100 %), and
-// `step` (the wheel's and the Left and Right keys').
+// a button that emits `toggled` (mute); else a plain icon. `picture` (an
+// image source: an app's icon), else `glyph` (an Icons path), stands in the
+// icon's place, dimmed while `muted`; with `toggles` the button takes its
+// place only while the pointer is on the row (`hovered`; a list may widen it
+// to the row's whole place in the list). `to`, `tick` and `step` go to the
+// slider (a level that can pass 100 %, its mark at 100 %; the wheel's and
+// the Left and Right keys' step). `iconsShown` false hides the icon,
+// picture or button (a row cut by its list's edge past its middle: the
+// software renderer draws icons past a list's clip).
 // `animated`: a new value moves the slider's fill over a moment (a level
 // peek's repeat keys).
 // `titleInline`: the title sits between the icon and the slider (a named
@@ -31,6 +38,9 @@ ColumnLayout {
     property bool titleInline: false
     // An Icons path
     property string icon: ""
+    property string picture: ""
+    property string glyph: ""
+    property bool iconsShown: true
     property bool toggles: false
     property string toggleName: ""
     property real value: 0
@@ -45,6 +55,9 @@ ColumnLayout {
 
     readonly property bool stepped: steps.length > 1
     readonly property Item control: text !== "" ? null : stepped ? segmented : slider
+    property bool hovered: hover.hovered
+    readonly property bool hasLead: picture !== "" || glyph !== ""
+    readonly property bool showButton: toggles && (!hasLead || hovered)
 
     signal moved(value: real)
     signal toggled
@@ -63,6 +76,10 @@ ColumnLayout {
     Layout.rightMargin: Theme.rowPadding
     Layout.bottomMargin: Theme.rowGap
     spacing: Theme.gapTight
+
+    HoverHandler {
+        id: hover
+    }
 
     Line {
         visible: root.title !== "" && !root.titleInline
@@ -83,7 +100,8 @@ ColumnLayout {
         spacing: Theme.rowPadding
 
         IconButton {
-            visible: root.toggles
+            visible: root.showButton
+            opacity: root.iconsShown ? 1 : 0
             icon: root.icon
             name: root.toggleName
             onClicked: root.toggled()
@@ -93,15 +111,26 @@ ColumnLayout {
         Item {
             id: iconBox
 
-            visible: !root.toggles && root.icon !== ""
+            visible: !root.showButton && (root.hasLead || root.icon !== "")
+            opacity: root.iconsShown ? 1 : 0
             implicitWidth: Theme.iconButtonSize
             implicitHeight: Theme.iconButtonSize
 
+            IconImage {
+                anchors.centerIn: parent
+                visible: root.picture !== ""
+                implicitSize: Theme.rowIconSize
+                source: root.picture
+                asynchronous: true
+                opacity: root.muted ? Theme.disabledOpacity : 1
+            }
+
             Icon {
                 anchors.centerIn: parent
+                visible: root.picture === ""
                 width: Theme.iconMedium
                 height: Theme.iconMedium
-                path: root.icon !== "" ? root.icon : Icons.x
+                path: root.glyph || root.icon || Icons.x
                 color: root.muted ? Theme.inkMuted : Theme.inkDim
             }
         }
@@ -110,7 +139,7 @@ ColumnLayout {
         // beside steps all that they leave
         Label {
             Layout.fillWidth: root.stepped
-            Layout.preferredWidth: root.stepped ? -1 : Math.max(0, row.width - (root.toggles || root.icon !== "" ? Theme.iconButtonSize + row.spacing : 0) - valueLabel.width - 2 * row.spacing) * Theme.levelTitleShare
+            Layout.preferredWidth: root.stepped ? -1 : Math.max(0, root.width - (root.toggles || root.hasLead || root.icon !== "" ? Theme.iconButtonSize + row.spacing : 0) - valueLabel.Layout.preferredWidth - 2 * row.spacing) * Theme.levelTitleShare
             visible: root.titleInline && root.title !== ""
             text: root.title
             textFormat: Text.PlainText

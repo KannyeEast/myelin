@@ -175,7 +175,7 @@ Singleton {
             value: "heading"
             oneOf: ["heading", "caps"]
             label: "Section labels"
-            doc: "section labels (Output, Apps, Pinned, ...): `\"heading\"`, a bold heading in sentence "
+            doc: "section labels (Apps, Pinned, Other displays, ...): `\"heading\"`, a bold heading in sentence "
                 + "case at the text size, or `\"caps\"`, small, upper case and letter-spaced in the muted "
                 + "text colour."
         },

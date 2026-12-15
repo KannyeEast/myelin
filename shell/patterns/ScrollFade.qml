@@ -5,12 +5,15 @@ import qs.theme
 // Fades a scrolling list's cut edges into the panel: the top while it is
 // scrolled down, the bottom while more is below. Declare it inside the
 // Flickable or ListView and pass that as `flick`: it puts itself over the
-// list, not into the scrolling content. A plain gradient from the panel's
-// ground (a shader would draw nothing in the software renderer).
+// list, not into the scrolling content. A plain gradient from `ground`, the
+// colour under the list: the panel's ground, or for a list in a card the
+// card's colour over it (a shader would draw nothing in the software
+// renderer).
 Item {
     id: root
 
     required property Flickable flick
+    property color ground: Theme.sunken
 
     parent: flick
     anchors.fill: parent
@@ -24,7 +27,7 @@ Item {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: Theme.sunken
+                color: root.ground
             }
             GradientStop {
                 position: 1
@@ -45,7 +48,7 @@ Item {
             }
             GradientStop {
                 position: 1
-                color: Theme.sunken
+                color: root.ground
             }
         }
     }

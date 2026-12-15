@@ -215,9 +215,14 @@ layout's full name; the battery's time left; the tray tooltip's first line; "6 m
 there in place of the clock, elided to the room between the side zones; moving to another item
 swaps it at once, and the clock returns 400 ms after the pointer left. The bar keeps its width.
 
-The sound view has the volume of the default output with a mute button, a list of
-the outputs to switch the default to (with more than one) and the apps playing audio, one row
-per app (a browser's tabs share one) with its own volume and mute. The view, its dock icon and the
+The sound view has the volume of the default output with a mute button; under it the output as
+a chip (its kind: speakers, headphones or a display's; its name; a Bluetooth output's battery)
+that opens the outputs inline to switch the default to, and the apps playing audio, one row per app
+(a browser's tabs share one) with its icon and its own volume; the pointer on a row turns the icon
+into the app's mute button, a muted app is dimmed. The outputs and the apps scroll on their own
+within the panel's height. The sliders go up to `sound.max` (above 100 % boosts, with a mark at
+100 %) and move by `sound.step` per wheel tick or arrow key; on the open panel Up and Down move
+between the sliders, Left and Right change the focused one and `m` mutes it. The view, its dock icon and the
 volume and output peeks are the sound module (`sound.enable`); a settings file of an earlier
 version whose `island.states` leaves out `sound` turns all of them off, the peeks too. The media view shows the track with elapsed and total time; a click or
 drag on its bar seeks, when the player allows it. With more than one player, a list picks the one
@@ -1078,7 +1083,7 @@ The defaults:
   "brightness": { "keys": "focused", "curve": "exponential", "exponent": 4, "poll": 1000 },
   "media": { "enable": true }, "network": { "enable": true },
   "bluetooth": { "enable": true, "agent": true }, "server": { "enable": false },
-  "sound": { "enable": true }, "vpn": { "enable": false },
+  "sound": { "enable": true, "step": 5, "max": 100 }, "vpn": { "enable": false },
   "wallpaper": {
     "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
     "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
@@ -1175,7 +1180,7 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `theme.mode`: `"auto"` (GNOME's `color-scheme`), `"dark"` or `"light"`: GNOME's light or dark
   style whatever GNOME says. With `"palette"` it has no effect (the palette's own colours) and a
   value other than `"auto"` gets a warning.
-- `theme.labels`: section labels (Output, Apps, Pinned, ...): `"heading"`, a bold heading in
+- `theme.labels`: section labels (Apps, Pinned, Other displays, ...): `"heading"`, a bold heading in
   sentence case at the text size, or `"caps"`, small, upper case and letter-spaced in the muted text
   colour.
 <!-- keys: end -->
@@ -1542,6 +1547,9 @@ The modules' keys, by module:
 
 - `sound.enable`: the sound module (PipeWire): the sound panel and its dock icon, the volume and
   output peeks. `false` turns it off.
+- `sound.step`: percent per scroll tick and per arrow key on the sound panel's sliders (1 to 50).
+- `sound.max`: the highest volume set from the shell, in percent (100 to 150): above 100 boosts the
+  output past its own full level; the sliders then mark 100 %.
 
 #### vpn
 

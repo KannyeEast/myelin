@@ -2,38 +2,53 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
+
+import qs.services
+
+import "Sinks.js" as Sinks
 
 // Volume of the default output (sink), the outputs to pick from, the apps
 // playing audio and the default output switching to another device, over
-// PipeWire.
+// PipeWire. A Bluetooth output's battery comes from BlueZ (Quickshell's
+// Bluetooth), an app's icon from its stream or its desktop entry.
 Singleton {
     id: root
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
     // A node's audio properties stay empty until it is tracked (bound)
     readonly property bool ready: sink !== null && sink.ready && sink.audio !== null
-    // 0..1, or above 1 when something else boosted it; 0 without a sink
+    // 0..1, above 1 when boosted (up to `max`, or further by another
+    // mixer); 0 without a sink
     readonly property real volume: ready ? sink.audio.volume : 0
+    // The highest volume set here (sound.max, 1 to 1.5): above 1 boosts
+    readonly property real max: Settings.valueAt("sound.max") / 100
     readonly property bool muted: ready ? sink.audio.muted : false
 
     // qmllint disable missing-property
     readonly property var nodes: Pipewire.nodes.values
     // qmllint enable missing-property
     // Outputs (hardware or virtual sinks, media class Audio/Sink or
-    // Audio/Duplex); `sink` is the one in use. Their names need no binding.
+    // Audio/Duplex); `sink` is the one in use. Their names need no binding,
+    // their properties (Sinks.kind) do; see viewing.
     readonly property var sinks: nodes.filter(n => n.isSink && !n.isStream && n.audio !== null)
     // Apps playing audio (media class Stream/Output/Audio). Their volume and
-    // properties are only real once bound; see streamsWanted.
+    // properties are only real once bound; see viewing.
     readonly property var streams: nodes.filter(n => n.isSink && n.isStream && n.audio !== null)
     // The streams that are bound, so their names and levels can be shown
     readonly property var readyStreams: streams.filter(n => n.ready)
     // One entry per app (owner: a browser's tabs are one row, not one each),
     // by appName(); the functions below take such a name
     readonly property var apps: [...new Set(readyStreams.map(n => appName(n)))]
-    // Set while a view shows the streams; only then are they bound, so idle
-    // streams cost nothing while the sound view is closed
-    property bool streamsWanted: false
+    // Set while a view shows the outputs and the streams; only then are they
+    // bound, so they cost nothing while the sound view is closed
+    property bool viewing: false
+    // The desktop entries, for the apps' icons (read so an icon looked up
+    // before the first scan finished is looked up again)
+    // qmllint disable missing-property
+    readonly property var entries: DesktopEntries.applications.values
+    // qmllint enable missing-property
 
     // Volume or mute of the same sink changed (keys, another mixer, the
     // slider). Not sent for the first value of a sink: at startup, after a
@@ -101,7 +116,7 @@ Singleton {
         const mine = sink === picked;
         picked = null;
         if (before !== null && before !== sink && nodes.includes(before) && !mine)
-            switched(sinkName(sink), ["headphone", "headset"].includes(sink.properties["device.form-factor"]));
+            switched(Sinks.name(sink), Sinks.kind(sink) === "headphones");
     }
 
     Timer {
@@ -111,9 +126,10 @@ Singleton {
         onTriggered: root.settle()
     }
 
+    // Within 0..max
     function setVolume(value: real): void {
         if (ready)
-            sink.audio.volume = Math.max(0, Math.min(1, value));
+            sink.audio.volume = Math.max(0, Math.min(max, value));
     }
 
     function setMuted(value: bool): void {
@@ -125,9 +141,17 @@ Singleton {
         setMuted(!muted);
     }
 
-    // An output's name for a list
-    function sinkName(node: var): string {
-        return node.description || node.nickname || node.name;
+    // A Bluetooth output's battery (0..1), -1 when it isn't one or its
+    // device doesn't report one: the BlueZ device with the sink's address
+    // (BlueZ is asked only for a Bluetooth output)
+    function sinkBattery(node: var): real {
+        const address = (node?.properties?.["api.bluez5.address"] ?? "").toUpperCase();
+        if (address === "")
+            return -1;
+        // qmllint disable missing-property
+        const device = Bluetooth.devices.values.find(d => d.address.toUpperCase() === address);
+        // qmllint enable missing-property
+        return device && device.batteryAvailable ? device.battery : -1;
     }
 
     // Makes an output the default, as `wpctl set-default` does: WirePlumber
@@ -151,13 +175,34 @@ Singleton {
         return readyStreams.filter(n => appName(n) === app);
     }
 
-    // What the app is playing (a tab's or a track's title) while it has one
-    // stream, else how many it has; "" if it doesn't say
-    function appDetail(app: string): string {
-        const streams = appStreams(app);
-        if (streams.length > 1)
-            return streams.length + " streams";
-        return streams.length === 1 ? streams[0].properties["media.name"] ?? "" : "";
+    // The app's icon as an image source, "" for none: the icon its stream
+    // names, else the icon of its desktop entry (by the app's id, its
+    // program or its name)
+    function appIcon(app: string): string {
+        for (const n of appStreams(app)) {
+            const p = n.properties;
+            const named = p["application.icon-name"] || p["application.icon_name"];
+            const source = named ? iconSource(named) : "";
+            if (source !== "")
+                return source;
+        }
+        if (entries.length === 0)
+            return "";
+        for (const n of appStreams(app)) {
+            const p = n.properties;
+            for (const id of [p["application.id"], p["pipewire.access.portal.app_id"], p["application.process.binary"], app]) {
+                const entry = id ? DesktopEntries.heuristicLookup(id) : null;
+                if (entry && entry.icon)
+                    return iconSource(entry.icon);
+            }
+        }
+        return "";
+    }
+
+    // A themed icon's name (or a file's path) as an image source, "" when
+    // the theme has no such icon
+    function iconSource(icon: string): string {
+        return icon.startsWith("/") ? "file://" + icon : Quickshell.iconPath(icon, true);
     }
 
     // The loudest of the app's streams
@@ -171,9 +216,9 @@ Singleton {
         return streams.length > 0 && streams.every(n => n.audio.muted);
     }
 
-    // Sets every stream of the app to the same level
+    // Sets every stream of the app to the same level, within 0..max
     function setAppVolume(app: string, value: real): void {
-        const v = Math.max(0, Math.min(1, value));
+        const v = Math.max(0, Math.min(max, value));
         for (const n of appStreams(app))
             n.audio.volume = v;
     }
@@ -183,13 +228,13 @@ Singleton {
             n.audio.muted = value;
     }
 
-    // Binds the default sink; the tracker further down binds the apps'
-    // streams while streamsWanted is set.
+    // Binds the default sink; the tracker further down binds the other
+    // outputs and the apps' streams while `viewing` is set.
     PwObjectTracker {
         objects: root.sink ? [root.sink] : []
     }
 
     PwObjectTracker {
-        objects: root.streamsWanted ? root.streams : []
+        objects: root.viewing ? root.sinks.concat(root.streams) : []
     }
 }

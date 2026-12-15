@@ -14,6 +14,27 @@ ModuleSpec {
             label: "Sound"
             doc: "the sound module (PipeWire): the sound panel and its dock icon, the volume and output "
                 + "peeks. `false` turns it off."
+        },
+        Key {
+            key: "sound.step"
+            value: 5
+            min: 1
+            max: 50
+            integer: true
+            unit: "%"
+            label: "Step"
+            doc: "percent per scroll tick and per arrow key on the sound panel's sliders (1 to 50)."
+        },
+        Key {
+            key: "sound.max"
+            value: 100
+            min: 100
+            max: 150
+            integer: true
+            unit: "%"
+            label: "Highest volume"
+            doc: "the highest volume set from the shell, in percent (100 to 150): above 100 boosts the "
+                + "output past its own full level; the sliders then mark 100 %."
         }
     ]
     panels: [

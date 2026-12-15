@@ -4,8 +4,9 @@ import qs.theme
 import qs.widgets
 
 // A value that opens a choice or names a mode (an output device, Linked): a
-// pill with an optional icon, the value as `text` and, with `opens`, a
-// chevron after it (a click opens a list). `active`: lit in the accent while
+// pill with an optional icon, the value as `text`, an optional dimmer
+// `detail` after it (a Bluetooth output's battery) and, with `opens`, a
+// chevron (a click opens a list). `active`: lit in the accent while
 // the thing it names is on (or its list is open); the view sets it. A click,
 // Enter or Space emits `clicked` (a held key once). Keyboard focus (a view
 // gives it) shows the focus ring until the pointer clicks it. Disabled:
@@ -15,6 +16,7 @@ Rectangle {
     id: root
 
     property string text
+    property string detail: ""
     // An Icons path; "" for none
     property string icon: ""
     property bool opens: false
@@ -91,6 +93,16 @@ Rectangle {
             text: root.text
             elide: Text.ElideNone
             color: root.active ? Theme.accentInk : Theme.inkDim
+            font.pixelSize: Theme.smallFontSize
+        }
+
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.detail !== ""
+            text: root.detail
+            elide: Text.ElideNone
+            color: root.active ? Theme.accentInk : Theme.inkMuted
+            tabular: true
             font.pixelSize: Theme.smallFontSize
         }
 

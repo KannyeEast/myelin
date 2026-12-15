@@ -502,10 +502,11 @@ decided.
 3. Launcher: search apps, ranked by how well they match, then by frecency; their actions; a calculator (`=`) and
    a command runner (`$`, with Recent). See "Launcher"
 4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Display: a brightness slider per display and
-   the keyboard light (see "Brightness"). Sound: volume with mute;
-   the outputs (default sink picker, with more than one) and the apps playing audio with their own volume
-   and mute (one row per app: all of a browser's tabs together), both in one list that scrolls within the
-   panel. App streams are bound (PwObjectTracker) only
+   the keyboard light (see "Brightness"). Sound: volume with mute (up to sound.max, boost above 100 %);
+   the output as a chip opening the outputs inline (default sink picker; kind icon, Bluetooth battery from
+   Quickshell.Bluetooth by api.bluez5.address) and the apps playing audio with their own volume, the icon a
+   mute button under the pointer (one row per app: all of a browser's tabs together), two lists that each
+   scroll within the panel. The outputs' and the app streams' properties are bound (PwObjectTracker) only
    while the sound view is open
 5. Notifications: Do not disturb, muted apps, the history grouped by app (see "Notifications")
 6. Clipboard: searchable history (cliphist) with pinned entries, pastes into the focused window; password
