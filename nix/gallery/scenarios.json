@@ -191,14 +191,14 @@
     "manyPlayers": {
       "media": {
         "players": [
-          { "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "art": "@/images/art-1.png", "playing": true, "length": 485, "position": 143 },
-          { "identity": "Firefox", "title": "Lo-fi beats to relax to", "artist": "YouTube", "art": "@/images/art-2.png", "playing": false, "length": 0, "position": 0 },
-          { "identity": "mpv", "title": "holiday-2025.mkv", "artist": "", "playing": false, "length": 3725, "position": 1201 },
-          { "identity": "mpv", "title": "talk-recording.webm", "artist": "", "playing": false, "length": 2400, "position": 60 },
-          { "identity": "VLC", "title": "podcast-episode-142.mp3", "artist": "Some Podcast", "art": "@/images/art-3.png", "playing": false, "length": 5400, "position": 300 },
-          { "identity": "Chromium", "title": "", "artist": "", "playing": false },
-          { "identity": "Rhythmbox", "title": "Clair de Lune", "artist": "Debussy", "playing": false, "length": 300, "position": 10 },
-          { "identity": "Strawberry", "title": "Song 2", "artist": "Blur", "playing": false, "length": 122, "position": 30 }
+          { "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "album": "Ambient Transmissions", "art": "@/images/art-1.png", "playing": true, "length": 485, "position": 143, "stamp": 2 },
+          { "identity": "Firefox", "title": "Lo-fi beats to relax to", "artist": "Lofi Girl", "art": "@/images/art-2.png", "playing": false, "length": 0 },
+          { "identity": "mpv", "title": "holiday-2025.mkv", "playing": false, "length": 3725, "position": 1201 },
+          { "identity": "Chromium", "title": "YouTube", "playing": true, "length": 0, "stamp": 1 },
+          { "identity": "Signal", "title": "voice note", "playing": true, "length": 42, "position": 12 },
+          { "identity": "Celluloid", "title": "talk-recording.webm", "playing": false, "length": 2400, "position": 60 },
+          { "identity": "Rhythmbox", "title": "Clair de Lune", "artist": "Debussy", "playing": false, "playbackState": "stopped", "length": 300 },
+          { "identity": "Totem", "title": "", "playing": false, "playbackState": "stopped" }
         ]
       }
     },
@@ -427,16 +427,17 @@
     { "name": "display/light", "desc": "The display panel in GNOME's light style: three displays and the keyboard light's steps.", "world": { "gnome": { "colorScheme": "prefer-light" }, "brightness": { "keyboard": { "level": 0.5, "max": 2 } } }, "use": ["manyDisplays"], "steps": [["open", "display"]] },
     { "name": "display/context", "desc": "Full screen: the display panel over the wallpaper and a window.", "target": "screen", "context": true, "use": ["laptop"], "steps": [["open", "display"]] },
 
-    { "name": "media/playing", "desc": "Media: cover, title, artist, seek bar, elapsed / total, previous/pause/next.", "steps": [["open", "media"]] },
-    { "name": "media/paused", "desc": "Paused: the play icon.", "world": { "media": { "players": [{ "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "art": "@/images/art-1.png", "playing": false, "length": 485, "position": 143 }] } }, "steps": [["open", "media"]] },
+    { "name": "media/playing", "desc": "Media: the card (cover, title, artist · album, seek bar, elapsed left and total right), the player's name, previous, pause (the accent disc), next.", "steps": [["open", "media"]] },
+    { "name": "media/paused", "desc": "Paused: the play icon in the accent disc, nothing else changes.", "world": { "media": { "players": [{ "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "album": "Ambient Transmissions", "art": "@/images/art-1.png", "playing": false, "length": 485, "position": 143 }] } }, "steps": [["open", "media"]] },
     { "name": "media/none", "desc": "No player: \"Nothing playing\", a plain tile.", "world": { "media": { "players": [] } }, "steps": [["open", "media"]] },
     { "name": "media/none-auto", "desc": "dock.media \"auto\", no player, the media panel opened by keybind: the open panel keeps its dock icon (in its tab) until it closes.", "settings": { "dock": { "media": "auto" } }, "world": { "media": { "players": [] } }, "steps": [["open", "media"]] },
-    { "name": "media/no-art", "desc": "No cover art: the plain tile.", "world": { "media": { "players": [{ "identity": "mpv", "title": "holiday-2025.mkv", "artist": "", "playing": true, "length": 3725, "position": 1201 }] } }, "steps": [["open", "media"]] },
+    { "name": "media/no-art", "desc": "No cover art: the plain tile with a music note; no artist, no album: no second line.", "world": { "media": { "players": [{ "identity": "mpv", "title": "holiday-2025.mkv", "artist": "", "playing": true, "length": 3725, "position": 1201 }] } }, "steps": [["open", "media"]] },
     { "name": "media/long-title", "desc": "Long title and artist elide; a track over an hour (h:mm:ss).", "world": { "media": { "players": [{ "identity": "VLC", "title": "Symphony No. 9 in D minor, Op. 125 'Choral': IV. Presto – Allegro assai – Presto (Live at the Concert Hall)", "artist": "A Philharmonic Orchestra and a Chorus with a long name", "art": "@/images/art-3.png", "playing": true, "length": 4200, "position": 3790 }] } }, "steps": [["open", "media"]] },
     { "name": "media/no-length", "desc": "A stream without a length: no time line, the bar empty and not seekable.", "world": { "media": { "players": [{ "identity": "Firefox", "title": "Live radio", "artist": "Radio Station", "art": "@/images/art-2.png", "playing": true, "length": 0, "position": 0 }] } }, "steps": [["open", "media"]] },
-    { "name": "media/players-two", "desc": "Two players: the Players list, the current one in the selection fill.", "world": { "media": { "players": [{ "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "art": "@/images/art-1.png", "playing": true, "length": 485, "position": 143 }, { "identity": "Firefox", "title": "Lo-fi beats to relax to", "artist": "YouTube", "art": "@/images/art-2.png", "playing": false, "length": 0 }] } }, "steps": [["open", "media"]] },
-    { "name": "media/players-many", "desc": "Eight players: the list scrolls.", "use": ["manyPlayers"], "steps": [["open", "media"]] },
-    { "name": "media/players-hover", "desc": "Two players, the pointer on the other one.", "world": { "media": { "players": [{ "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "art": "@/images/art-1.png", "playing": true, "length": 485, "position": 143 }, { "identity": "Firefox", "title": "Lo-fi beats to relax to", "artist": "YouTube", "art": "@/images/art-2.png", "playing": false, "length": 0 }] } }, "steps": [["open", "media"], ["settle"], ["hover", { "text": "Firefox · Lo-fi beats to relax to" }]] },
+    { "name": "media/chips-dot", "desc": "Two players: a chip each, the current one (last used) lit; a dot on Firefox, playing in the background.", "world": { "media": { "players": [{ "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "album": "Ambient Transmissions", "art": "@/images/art-1.png", "playing": true, "length": 485, "position": 143, "stamp": 2 }, { "identity": "Firefox", "title": "Lo-fi beats to relax to", "artist": "Lofi Girl", "art": "@/images/art-2.png", "playing": true, "length": 0, "stamp": 1 }] } }, "steps": [["open", "media"]] },
+    { "name": "media/more", "desc": "Eight players, media.players 3: three chips and \"+5\"; its dot: Chromium and Signal play behind it.", "use": ["manyPlayers"], "steps": [["open", "media"]] },
+    { "name": "media/more-open-hover", "desc": "\"+5\" opened: the Players list under the card, each row with what it is on (the track while playing, else paused or stopped); the pointer on Signal.", "use": ["manyPlayers"], "steps": [["open", "media"], ["set", "media", "moreOpen", true], ["settle"], ["hover", { "text": "Signal" }]] },
+    { "name": "media/ignore", "desc": "media.ignore [\"firefox\"] (any case): of the two players only Spotify shows, by its name, no chips.", "settings": { "media": { "ignore": ["firefox"] } }, "world": { "media": { "players": [{ "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "album": "Ambient Transmissions", "art": "@/images/art-1.png", "playing": true, "length": 485, "position": 143, "stamp": 2 }, { "identity": "Firefox", "title": "Lo-fi beats to relax to", "artist": "Lofi Girl", "art": "@/images/art-2.png", "playing": true, "length": 0, "stamp": 1 }] } }, "steps": [["open", "media"]] },
     { "name": "media/context", "desc": "Full screen: the media panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "media"]] },
 
     { "name": "network/default", "desc": "Network: the Wi-Fi and Bluetooth tabs, then the Wi-Fi switch; the list (connected first in the selection fill, then saved, then by signal; signal arcs, the lock after a secured name, a second line only for Connected, Saved, Enterprise), the \"Other network\" button under it.", "steps": [["open", "network"]] },

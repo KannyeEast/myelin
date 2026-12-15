@@ -525,11 +525,14 @@ decided.
 7. Wallpaper: a carousel picker over the wallpaper folder (see "Wallpaper")
 8. Power: lock, sleep, restart, shut down, log out (each on the first click); a profile switcher (power saver,
    balanced, performance) above them when power-profiles-daemon runs
-9. Media: now playing (MPRIS), elapsed/total time, seek on the bar (click jumps, a drag seeks once on
-   release; only when the player can seek and reports a length). The position is polled only while the
+9. Media: one card for now playing (MPRIS): cover art (72 px) or a tile with a music note, title,
+   artist · album, elapsed left and total right under the seek bar (click jumps, a drag seeks once on
+   release; only when the player can seek and reports a length); a footer with the player's name, or chips
+   when there are several (a dot on one playing in the background; past `media.players` a `+n` chip opens
+   the rest as a list, each row with what it is on), and previous, play/pause (34 px accent disc), next. The position is polled only while the
    view is open and playing. The current player is the one last used or last started (a pick, an action
    from the view or IPC stamps it as used; a start of playback as started); before either, the one playing,
-   else the first. With more than one player a list picks it (`Media.select`). `media.ignore` hides players
+   else the first. A chip or a list row picks it (`Media.select`). `media.ignore` hides players
    by identity, desktop entry or bus name. IPC `media toggle|next|previous` acts on the current one, for
    media keys that should follow the view
 10. VPN (optional module): status, server switcher

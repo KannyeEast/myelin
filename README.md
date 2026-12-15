@@ -224,11 +224,14 @@ within the panel's height. The sliders go up to `sound.max` (above 100 % boosts,
 100 %) and move by `sound.step` per wheel tick or arrow key; on the open panel Up and Down move
 between the sliders, Left and Right change the focused one and `m` mutes it. The view, its dock icon and the
 volume and output peeks are the sound module (`sound.enable`); a settings file of an earlier
-version whose `island.states` leaves out `sound` turns all of them off, the peeks too. The media view shows the track with elapsed and total time; a click or
-drag on its bar seeks, when the player allows it. With more than one player, a list picks the one
-the view and `myelin ipc call media` control. The current player is the one last used (picked, or
-an action from the view or the IPC target) or that last started playing. `media.ignore` hides
-players by name. Media keys stay compositor binds: `playerctl play-pause` keeps playerctl's own
+version whose `island.states` leaves out `sound` turns all of them off, the peeks too. The media view is one card: the
+cover art, the title, artist · album, and a bar with the elapsed and total time (a click or drag
+seeks, when the player allows it); under it the player's name and previous, play/pause and next.
+With more than one player the name gives way to a chip per player (`media.players` of them; the
+rest behind a `+n` chip that opens them as a list), which picks the one the view and `myelin ipc
+call media` control; a dot marks a player playing in the background. The current player is the one
+last used (picked, or an action from the view or the IPC target) or that last started playing.
+`media.ignore` hides players by name. Media keys stay compositor binds: `playerctl play-pause` keeps playerctl's own
 choice of player, `myelin ipc call media toggle` follows the view's. niri:
 
 ```kdl

@@ -442,7 +442,7 @@ Singleton {
     // its border included) and its corners; a colour sample in a lead slot
     // and its corners; the wallpaper carousel's middle and side frames and
     // the gap between them
-    readonly property int coverSize: px(64)
+    readonly property int coverSize: px(72)
     readonly property int thumbWidth: px(32)
     readonly property int thumbHeight: px(22)
     readonly property int thumbRadius: px(4 * radiusScale)
@@ -496,6 +496,8 @@ Singleton {
     // Album art, wallpaper thumbnails
     readonly property int pictureRadius: px(10 * radiusScale)
     readonly property int iconButtonSize: px(22)
+    // The media panel's play/pause: an accent disc
+    readonly property int playButtonSize: px(34)
     // A chip (a value that opens a choice): its height, the room either
     // side, the gap between its icon, text and chevron
     readonly property int chipHeight: px(26)

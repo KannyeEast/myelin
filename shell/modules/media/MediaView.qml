@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 
+import qs.controls
 import qs.island
 import qs.patterns
 import qs.services
@@ -13,9 +14,14 @@ import qs.widgets
 
 import "Players.js" as Players
 
-// Media: now playing, with elapsed and total time and a bar to seek on (when
-// the player allows it). With more than one player, a list under it picks the
-// one this view and its buttons control.
+// Media: one card for the current player (Media.player): its cover art (a
+// plain tile with a music note without one), the title, artist · album, a
+// seek bar with the elapsed time left and the total right. Under it the
+// player's name, or with several players a chip each (the current one lit,
+// a dot on one playing in the background; a click makes it current); past
+// media.players chips a "+n" chip opens the rest as the Players list under
+// the card, each row with what it is on (a pick makes it current and closes
+// the list). On the right previous, play/pause (the accent disc) and next.
 PanelView {
     id: root
 
@@ -28,10 +34,15 @@ PanelView {
     // Seconds; 0 unless timed
     readonly property real length: timed ? player.length : 0
     readonly property real elapsed: timed ? Math.min(player.position, player.length) : 0
-    readonly property bool showPlayers: Media.players.length > 1
-    // Height for the player list: the panel's maximum less the row above it
-    // and its label, one gap each
-    readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - nowPlaying.implicitHeight - playersLabel.implicitHeight - 2 * spacing
+    readonly property var can: Players.can(player)
+    // The players as chips and the rest behind "+n"
+    readonly property var split: Players.split(Media.players, player, Settings.valueAt("media.players"))
+    // The Players list is open (closed whenever the view opens)
+    property bool moreOpen: false
+    readonly property bool showMore: moreOpen && split.more.length > 0
+    // Height for the Players list: the panel's maximum less the card, the
+    // footer and the list's label, one gap each
+    readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - card.implicitHeight - footer.implicitHeight - playersLabel.implicitHeight - 2 * spacing
 
     // m:ss, or h:mm:ss from an hour on
     function clock(seconds: real): string {
@@ -49,20 +60,79 @@ PanelView {
         value: root.active
     }
 
+    onActiveChanged: if (active)
+        moreOpen = false
+
+    // A footer button: previous, play/pause (`primary`: the accent disc) or
+    // next
+    component Transport: Rectangle {
+        id: button
+
+        required property string icon
+        property string name: ""
+        property bool primary: false
+
+        signal clicked
+
+        implicitWidth: primary ? Theme.playButtonSize : Theme.iconButtonSize
+        implicitHeight: implicitWidth
+        radius: width / 2
+        color: primary ? Theme.accent : "transparent"
+
+        Accessible.role: Accessible.Button
+        Accessible.name: name
+
+        HoverFill {
+            radius: button.radius
+            color: tap.pressed ? Theme.pressShade : Theme.lift
+            shown: hover.hovered || tap.pressed
+        }
+
+        HoverHandler {
+            id: hover
+        }
+
+        TapHandler {
+            id: tap
+
+            gesturePolicy: TapHandler.WithinBounds
+            onTapped: button.clicked()
+        }
+
+        // The same box for every icon, so play/pause doesn't shift
+        Icon {
+            anchors.centerIn: parent
+            width: Theme.iconMedium
+            height: Theme.iconMedium
+            path: button.icon
+            color: button.primary ? Theme.inkOnAccent : hover.hovered ? Theme.ink : Theme.inkDim
+        }
+    }
+
     RowLayout {
-        id: nowPlaying
+        id: card
 
         Layout.fillWidth: true
-        spacing: Theme.gapWide
+        spacing: Theme.gapLarge
 
-        // Cover art; a plain tile while there is none or it is still loading
+        // Cover art; the plain tile with a music note while there is none or
+        // it is still loading
         ClippingRectangle {
             implicitWidth: Theme.coverSize
             implicitHeight: Theme.coverSize
             radius: Theme.pictureRadius
             color: Theme.hover
 
+            Icon {
+                anchors.centerIn: parent
+                visible: !art.visible
+                path: Icons.music
+                color: Theme.inkMuted
+            }
+
             Image {
+                id: art
+
                 anchors.fill: parent
                 source: root.player ? root.player.trackArtUrl : ""
                 fillMode: Image.PreserveAspectCrop
@@ -75,18 +145,20 @@ PanelView {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: Theme.gap
+            Layout.alignment: Qt.AlignVCenter
+            spacing: Theme.gapTight
 
             Label {
                 Layout.fillWidth: true
                 text: root.player ? root.player.trackTitle : "Nothing playing"
                 font.pixelSize: Theme.titleFontSize
-                font.weight: Font.DemiBold
+                font.weight: root.player ? Font.Medium : Font.Normal
             }
 
             Label {
                 Layout.fillWidth: true
-                text: root.player ? root.player.trackArtist : ""
+                visible: text !== ""
+                text: root.player ? [root.player.trackArtist, root.player.trackAlbum].filter(t => t).join(" · ") : ""
                 color: Theme.inkDim
                 font.pixelSize: Theme.smallFontSize
             }
@@ -95,81 +167,152 @@ PanelView {
                 id: seekBar
 
                 Layout.fillWidth: true
+                Layout.topMargin: Theme.gap
+                visible: root.player !== null
                 value: root.timed ? root.elapsed / root.length : 0
-                seekable: Players.can(root.player).seek
+                seekable: root.can.seek
                 onSeeked: value => Media.seek(value * root.length)
             }
 
-            // Elapsed / total; while dragging, where the drag would land
-            Label {
+            // Elapsed (while dragging, where the drag would land) and total
+            RowLayout {
                 Layout.fillWidth: true
                 visible: root.timed
-                text: root.clock(seekBar.dragging ? seekBar.shown * root.length : root.elapsed) + " / " + root.clock(root.length)
-                color: Theme.inkMuted
-                tabular: true
-                font.pixelSize: Theme.smallFontSize
-            }
-        }
 
-        RowLayout {
-            spacing: Theme.gapLarge
+                Label {
+                    Layout.fillWidth: true
+                    text: root.clock(seekBar.dragging ? seekBar.shown * root.length : root.elapsed)
+                    color: Theme.inkMuted
+                    tabular: true
+                    font.pixelSize: Theme.tinyFontSize
+                }
 
-            Icon {
-                path: Icons.skipBack
-                TapHandler {
-                    onTapped: Media.previous()
-                }
-            }
-            Icon {
-                // The same box for both, so the toggle does not shift
-                path: root.player?.isPlaying ? Icons.pause : Icons.play
-                color: Theme.ink
-                TapHandler {
-                    onTapped: Media.togglePlaying()
-                }
-            }
-            Icon {
-                path: Icons.skipForward
-                TapHandler {
-                    onTapped: Media.next()
+                Label {
+                    text: root.clock(root.length)
+                    color: Theme.inkMuted
+                    tabular: true
+                    font.pixelSize: Theme.tinyFontSize
                 }
             }
         }
     }
 
-    Section {
-        id: playersLabel
-
-        visible: root.showPlayers
-        title: "Players"
-    }
-
-    // The current one has the selection fill; a click makes another the current one
-    ListView {
-        id: playerList
+    RowLayout {
+        id: footer
 
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
-        visible: root.showPlayers
-        clip: true
-        spacing: Theme.rowGap
-        boundsBehavior: Flickable.StopAtBounds
+        visible: root.player !== null
+        spacing: Theme.gap
 
-        model: ScriptModel {
-            values: root.showPlayers ? Media.players : []
+        // One player: its name
+        Label {
+            Layout.fillWidth: true
+            visible: Media.players.length === 1
+            text: root.player ? root.player.identity : ""
+            color: Theme.inkDim
+            font.pixelSize: Theme.smallFontSize
         }
 
-        ScrollFade {
-            flick: playerList
+        // Several: the chips, and "+n" for the rest
+        Item {
+            Layout.fillWidth: true
+            implicitHeight: chips.implicitHeight
+            visible: Media.players.length > 1
+            clip: true
+
+            Row {
+                id: chips
+
+                spacing: Theme.gap
+
+                Repeater {
+                    // A ScriptModel keeps the players themselves (a plain
+                    // array hands the gallery's objects over as copies)
+                    model: ScriptModel {
+                        values: root.split.chips
+                    }
+
+                    Chip {
+                        required property var modelData
+
+                        text: modelData.identity
+                        active: modelData === root.player
+                        dot: Players.background(modelData, root.player)
+                        onClicked: Media.select(modelData)
+                    }
+                }
+
+                Chip {
+                    visible: root.split.more.length > 0
+                    text: "+" + root.split.more.length
+                    active: root.moreOpen
+                    dot: root.split.more.some(p => Players.background(p, root.player))
+                    onClicked: root.moreOpen = !root.moreOpen
+                }
+            }
         }
 
-        delegate: ItemRow {
-            required property var modelData
+        Transport {
+            icon: Icons.skipBack
+            name: "Previous"
+            onClicked: Media.previous()
+        }
 
-            width: playerList.width
-            title: modelData.trackTitle ? modelData.identity + " · " + modelData.trackTitle : modelData.identity
-            selected: modelData === Media.player
-            onClicked: Media.select(modelData)
+        Transport {
+            icon: root.player?.isPlaying ? Icons.pause : Icons.play
+            name: root.player?.isPlaying ? "Pause" : "Play"
+            primary: true
+            onClicked: Media.togglePlaying()
+        }
+
+        Transport {
+            icon: Icons.skipForward
+            name: "Next"
+            onClicked: Media.next()
+        }
+    }
+
+    // The label right over its list (no panel gap between them)
+    ColumnLayout {
+        Layout.fillWidth: true
+        visible: root.showMore
+        spacing: 0
+
+        Section {
+            id: playersLabel
+
+            title: "Players"
+        }
+
+        ListView {
+            id: moreList
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
+            clip: true
+            spacing: Theme.rowGap
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+
+            model: ScriptModel {
+                values: root.showMore ? root.split.more : []
+            }
+
+            ScrollFade {
+                flick: moreList
+            }
+
+            delegate: ItemRow {
+                required property var modelData
+
+                width: moreList.width
+                title: modelData.identity
+                detail: Players.detail(modelData, Media.stopped(modelData))
+                onClicked: {
+                    Media.select(modelData);
+                    root.moreOpen = false;
+                }
+            }
         }
     }
 }

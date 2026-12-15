@@ -92,7 +92,7 @@
     { "view": "display", "branch": "light style; on the desktop", "scenarios": ["display/light", "display/context"] },
     { "view": "media", "branch": "playing, paused, nothing", "scenarios": ["media/playing", "media/paused", "media/none"] },
     { "view": "media", "branch": "no art, long title, over an hour, no length", "scenarios": ["media/no-art", "media/long-title", "media/no-length"] },
-    { "view": "media", "branch": "players: two, many, hover", "scenarios": ["media/players-two", "media/players-many", "media/players-hover"] },
+    { "view": "media", "branch": "players: chips with a background dot, +n, +n opened with the pointer on a row, media.ignore", "scenarios": ["media/chips-dot", "media/more", "media/more-open-hover", "media/ignore"] },
     { "view": "media", "branch": "seek bar while dragging", "unreachable": "needs a pointer drag; it shows where the drag would land in the time line" },
     { "view": "media", "branch": "on the desktop", "scenarios": ["media/context"] },
     { "view": "network", "branch": "tabs + switch, Wi-Fi list, scanning, off, blocked", "scenarios": ["network/default", "network/scanning", "network/wifi-off", "network/wifi-hardware-off"] },
