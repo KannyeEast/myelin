@@ -4,6 +4,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import Quickshell.Wayland
 
 import qs.services
 
@@ -88,11 +89,20 @@ Singleton {
             seek(player.position + seconds);
     }
 
-    // Brings the current player's window up
+    // The open windows (Wayland toplevels), to find a player's own
+    // qmllint disable missing-property
+    readonly property var windows: ToplevelManager.toplevels.values
+    // qmllint enable missing-property
+
+    // Brings the current player's window up: the player is asked, and its
+    // window (Players.windowOf) is focused, as a compositor such as niri
+    // lets no app focus itself (the ask only marks it urgent)
     function raise(): void {
-        if (Players.can(player).raise) {
+        if (Players.can(player, windows).raise) {
             stamp(player);
-            player.raise();
+            if (player.canRaise)
+                player.raise();
+            Players.windowOf(player, windows)?.activate();
         }
     }
 

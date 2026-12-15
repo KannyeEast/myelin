@@ -506,8 +506,9 @@ Singleton {
     // The media panel's play/pause: an accent disc
     readonly property int playButtonSize: px(34)
     // The media panel's LIVE tag (red, a stream without a length): the room
-    // either side of its letters, its corners
-    readonly property int liveTagPadding: px(6)
+    // either side of its letters and above and below them, its corners
+    readonly property int liveTagPadding: px(5)
+    readonly property int liveTagPaddingY: px(3)
     readonly property int liveTagRadius: px(4 * radiusScale)
     // A chip (a value that opens a choice): its height, the room either
     // side, the gap between its icon, text and chevron

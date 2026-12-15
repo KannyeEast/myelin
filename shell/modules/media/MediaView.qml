@@ -15,19 +15,19 @@ import qs.widgets
 import "Players.js" as Players
 
 // Media: one card for the current player (Media.player): its cover art (a
-// plain tile with a music note without one; a click raises the player's
-// window), the title (the pointer on a cut title puts it whole in the bar's
-// caption slot), artist · album, a seek bar with the elapsed time left and
-// the total right (the pointer on it shows the time under it), or without
-// a length a LIVE tag. Under it the player's name, or with
-// several players a chip each (the current one lit, a dot on one playing in
-// the background; a click makes it current); past media.players chips a
-// "+n" chip opens the rest as the Players list under the card, each row
-// with what it is on (a pick makes it current and closes the list). On the
-// right previous, play/pause (the accent disc) and next; what the player
-// can't do is dimmed and takes no clicks. Keys: Space plays or pauses,
-// Left and Right seek by seekStep, Shift+Left and Right go to the previous
-// and next track, Tab makes the next player current.
+// plain tile with a music note without one; a click brings the player's
+// window up and closes the island), the title (the pointer on a cut title
+// puts it whole in the bar's caption slot), artist · album, a seek bar with
+// the elapsed time left and the total right (the pointer on it shows the time
+// under it), or without a length a LIVE tag. Under it the player's name, or
+// with several players a chip each (the current one lit, a dot on one playing
+// in the background; a click makes it current); past media.players chips a
+// "+n" chip opens the rest as the Players list under the card, each row with
+// what it is on (a pick makes it current and closes the list). On the right
+// previous, play/pause (the accent disc) and next; what the player can't do
+// is dimmed and takes no clicks. Keys: Space plays or pauses, Left and Right
+// seek by seekStep, Shift+Left and Right go to the previous and next track,
+// Tab makes the next player current.
 PanelView {
     id: root
 
@@ -49,13 +49,19 @@ PanelView {
     // Seconds; 0 unless timed
     readonly property real length: reports ? player.length : holding ? heldLength : 0
     readonly property real elapsed: reports ? Math.min(player.position, player.length) : holding ? heldElapsed : 0
-    readonly property var can: Players.can(player)
+    readonly property var can: Players.can(player, Media.windows)
     // The players as chips and the rest behind "+n"
     readonly property var split: Players.split(Media.players, player, Settings.valueAt("media.players"))
     // The Players list is open (closed whenever the view opens, and when no
     // player is left behind "+n")
     property bool moreOpen: false
     onSplitChanged: if (split.more.length === 0) moreOpen = false
+    readonly property bool showMore: moreOpen && split.more.length > 0
+    // Seconds the arrow keys seek
+    readonly property int seekStep: 5
+    // Height for the Players list: the panel's maximum less the card, the
+    // footer and the list's label, one gap each
+    readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - card.implicitHeight - footer.implicitHeight - playersLabel.implicitHeight - 2 * spacing
 
     // What the player reports, kept while it reports (a length dropping to
     // 0 is no report, so it never overwrites the one to hold)
@@ -85,12 +91,6 @@ PanelView {
         interval: root.lengthHold
         onTriggered: root.heldLength = 0
     }
-    readonly property bool showMore: moreOpen && split.more.length > 0
-    // Seconds the arrow keys seek
-    readonly property int seekStep: 5
-    // Height for the Players list: the panel's maximum less the card, the
-    // footer and the list's label, one gap each
-    readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - card.implicitHeight - footer.implicitHeight - playersLabel.implicitHeight - 2 * spacing
 
     // m:ss, or h:mm:ss from an hour on
     function clock(seconds: real): string {
@@ -200,9 +200,15 @@ PanelView {
             radius: Theme.pictureRadius
             color: Theme.hover
 
+            // The window comes up and the island closes, its keyboard
+            // focus going to that window, not back where it came from
             TapHandler {
                 enabled: root.can.raise
-                onTapped: Media.raise()
+                onTapped: {
+                    Media.raise();
+                    Focus.focusReturn = "";
+                    IslandState.close();
+                }
             }
 
             Icon {
@@ -302,7 +308,7 @@ PanelView {
                 // have no descenders and letter spacing trails the last one
                 Rectangle {
                     implicitWidth: Math.ceil(liveInk.tightBoundingRect.width) + 2 * Theme.liveTagPadding
-                    implicitHeight: Math.ceil(liveInk.tightBoundingRect.height) + 2 * Theme.gapSmall
+                    implicitHeight: Math.ceil(liveInk.tightBoundingRect.height) + 2 * Theme.liveTagPaddingY
                     radius: Theme.liveTagRadius
                     color: Theme.badFill
 
@@ -319,7 +325,7 @@ PanelView {
                         x: Theme.liveTagPadding - liveInk.tightBoundingRect.x
                         // The baseline sits the capitals' height below the
                         // top padding
-                        y: Theme.gapSmall - liveInk.tightBoundingRect.y - baselineOffset
+                        y: Theme.liveTagPaddingY - liveInk.tightBoundingRect.y - baselineOffset
                         text: "LIVE"
                         color: "#ffffff"
                         font.pixelSize: Theme.tinyFontSize

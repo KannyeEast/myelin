@@ -89,15 +89,32 @@ function timed(p) {
     return p !== null && p.positionSupported && p.lengthSupported && p.length > 0;
 }
 
+// Its window among `windows` (Wayland toplevels: appId, title): one whose
+// app id is its desktop entry, or that with a suffix ("zen" runs as
+// "zen-beta"), in any case; of several, the one whose title holds the
+// track's title, else the first; null without one
+function windowOf(p, windows) {
+    const entry = (p?.desktopEntry ?? "").toLowerCase();
+    if (entry === "")
+        return null;
+    const own = (windows ?? []).filter(w => {
+        const id = (w.appId ?? "").toLowerCase();
+        return id === entry || id.startsWith(entry + "-");
+    });
+    const title = p.trackTitle ?? "";
+    return own.find(w => title !== "" && (w.title ?? "").includes(title)) ?? own[0] ?? null;
+}
+
 // What it can do now: play/pause, the previous and next track, seek (only
-// in a track of known length) and raise its window
-function can(p) {
+// in a track of known length) and bring its window up (it can raise itself,
+// or it has a window among `windows`)
+function can(p, windows) {
     return {
         toggle: p !== null && p.canTogglePlaying,
         previous: p !== null && p.canGoPrevious,
         next: p !== null && p.canGoNext,
         seek: timed(p) && p.canSeek,
-        raise: p !== null && p.canRaise
+        raise: p !== null && (p.canRaise || windowOf(p, windows) !== null)
     };
 }
 

@@ -46,6 +46,8 @@ Singleton {
     readonly property var player: Players.current(players, p => p.stamp)
     readonly property var playingPlayer: Players.playing(players)
     readonly property bool available: player !== null
+    // No windows: a player raises only itself (canRaise)
+    readonly property var windows: []
 
     property bool watchPosition: false
 
