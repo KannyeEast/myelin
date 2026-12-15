@@ -136,10 +136,12 @@ ColumnLayout {
         }
 
         // Beside a slider its share of what the icon and the value leave;
-        // beside steps all that they leave
+        // beside steps all that they leave. A hidden row isn't sized by its
+        // layout (its width is its implicit width), so it takes none: the
+        // share of its own width would loop
         Label {
             Layout.fillWidth: root.stepped
-            Layout.preferredWidth: root.stepped ? -1 : Math.max(0, root.width - (root.toggles || root.hasLead || root.icon !== "" ? Theme.iconButtonSize + row.spacing : 0) - valueLabel.Layout.preferredWidth - 2 * row.spacing) * Theme.levelTitleShare
+            Layout.preferredWidth: root.stepped || !root.visible ? -1 :Math.max(0, root.width - (root.toggles || root.hasLead || root.icon !== "" ? Theme.iconButtonSize + row.spacing : 0) - valueLabel.Layout.preferredWidth - 2 * row.spacing) * Theme.levelTitleShare
             visible: root.titleInline && root.title !== ""
             text: root.title
             textFormat: Text.PlainText
