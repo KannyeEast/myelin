@@ -12,7 +12,7 @@ import qs.widgets
 // Wallpaper picker: a carousel over the images of wallpaper.folder, the selected
 // one large in the middle, the previous and next smaller at its sides, its
 // name and "n / total" under it. Opens on the image showing (with
-// wallpaper.perOutput: the island's monitor's). Left/Right, Up/Down and
+// wallpaper.perScreen: the island's monitor's). Left/Right, Up/Down and
 // Tab/Shift+Tab move by one, PageUp/PageDown by 5, Home/End to the ends;
 // moving wraps around. Enter (or a click on the middle) picks it and closes
 // the island; a click on a side moves there; Esc closes without a change.

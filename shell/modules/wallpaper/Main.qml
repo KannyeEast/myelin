@@ -25,7 +25,7 @@ Scope {
     WallpaperProvider {}
 
     // myelin ipc call wallpaper set ~/Pictures/Wallpapers/a.jpg
-    // With wallpaper.perOutput, set, next, previous, random and get act on
+    // With wallpaper.perScreen, set, next, previous, random and get act on
     // the island's monitor (setOutput names one); otherwise on every monitor.
     // set and setOutput answer "ok" or what is wrong with the path; a file
     // that turns out not to load gets a warning in the log and changes nothing.
@@ -36,8 +36,8 @@ Scope {
             return Wallpapers.set(path, IslandState.output);
         }
         function setOutput(path: string, output: string): string {
-            if (!Settings.wallpaper.perOutput)
-                return "wallpaper.perOutput is off: use set";
+            if (!Settings.wallpaper.perScreen)
+                return "wallpaper.perScreen is off: use set";
             if (!Focus.hasOutput(output))
                 return `no output named ${output}`;
             return Wallpapers.set(path, output);

@@ -39,12 +39,26 @@ ModuleSpec {
                 + "start); `\"\"`: only the colour."
         },
         Key {
+            id: wallpaperFill
+
+            key: "wallpaper.fill"
+            value: "cover"
+            oneOf: ["cover", "contain", "center"]
+            label: "Fill"
+            doc: "for images of another shape than the monitor: `\"cover\"` (covers it, cropping), "
+                + "`\"contain\"` (the whole image, bars in the colour) or `\"center\"` (native size)."
+        },
+        // Old key: "fit" reads as "contain", "center" stays; "stretch" and
+        // "tile" have no new value: ignored with a warning
+        Key {
             key: "wallpaper.fit"
             value: "fill"
             oneOf: ["fill", "fit", "stretch", "center", "tile"]
-            label: "Fit"
-            doc: "`\"fill\"` (cover the monitor, cropping), `\"fit\"` (the whole image, bars in the "
-                + "colour), `\"stretch\"`, `\"center\"` (native size) or `\"tile\"`."
+            replacedBy: wallpaperFill.key
+            map: old => old === "fit" ? "contain" : old
+            doc: "an old key, still read: while it is set (away from `\"fill\"`), it wins over "
+                + "`wallpaper.fill` (`\"fit\"` reads as `\"contain\"`), with a warning in the log; "
+                + "`\"stretch\"` and `\"tile\"` are ignored (`wallpaper.fill` stays)."
         },
         Key {
             key: "wallpaper.color"
@@ -87,10 +101,16 @@ ModuleSpec {
             doc: "minutes between timed changes (1 to 10080, a week)."
         },
         Key {
+            id: wallpaperPerScreen
+
+            key: "wallpaper.perScreen"
+            value: true
+            label: "Per screen"
+            doc: "each monitor its own image; `false` sets every monitor at once (see Wallpaper)."
+        },
+        Renamed {
             key: "wallpaper.perOutput"
-            value: false
-            label: "Per monitor"
-            doc: "each monitor its own image (see Wallpaper)."
+            to: wallpaperPerScreen
         }
     ]
     panels: [

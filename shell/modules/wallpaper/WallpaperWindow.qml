@@ -14,8 +14,9 @@ import qs.services
 // - A new image loads in the hidden one of two Images and crossfades in once
 //   it is ready (wallpaper.transition ms; none for the window's first image);
 //   then the old one is emptied, so a monitor holds one full-size image.
-// - fill, fit and stretch decode at the window's size in device pixels (an 8K
-//   file is not decoded at full size); center and tile need the native size.
+// - wallpaper.fill "cover" and "contain" decode at the window's size in device
+//   pixels (an 8K file is not decoded at full size); "center" needs the
+//   native size.
 // - An image that fails to load (gone, broken, over Qt's 256 MB image limit)
 //   gets one warning per path. The image shown stays; with none shown yet the
 //   window tries wallpaper.default, then shows only the colour.
@@ -43,14 +44,12 @@ PanelWindow {
     // During a crossfade: the Image fading out
     property Image leaving: null
 
-    readonly property bool scaled: ["fill", "fit", "stretch"].includes(config.fit)
+    readonly property bool scaled: config.fill !== "center"
     readonly property int fill: ({
-            fill: Image.PreserveAspectCrop,
-            fit: Image.PreserveAspectFit,
-            stretch: Image.Stretch,
-            center: Image.Pad,
-            tile: Image.Tile
-        })[config.fit] ?? Image.PreserveAspectCrop
+            cover: Image.PreserveAspectCrop,
+            contain: Image.PreserveAspectFit,
+            center: Image.Pad
+        })[config.fill] ?? Image.PreserveAspectCrop
 
     anchors.top: true
     anchors.bottom: true

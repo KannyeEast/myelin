@@ -26,7 +26,7 @@ import qs.services
 //   never written.
 // - A pick (picker, IPC, rotation) is decoded small first; only one that
 //   loads is saved. One that doesn't gets a warning and changes nothing.
-// - pathFor(output): with wallpaper.perOutput the output's own pick, else
+// - pathFor(output): with wallpaper.perScreen the output's own pick, else
 //   the shared one. A file that is gone (or can't be decoded) is the
 //   renderer's business: it keeps what it shows, or falls back to
 //   wallpaper.default, then to the colour.
@@ -34,7 +34,7 @@ import qs.services
 //   wallpaper.interval minutes, "login" once per session (a marker in
 //   $XDG_RUNTIME_DIR/myelin holding the boot id, so neither a restart of the
 //   shell nor, with lingering, a new login in the same boot picks again).
-//   With perOutput every connected monitor gets its own random image, and the
+//   With perScreen every connected monitor gets its own random image, and the
 //   shared one changes too. Fewer than two images: nothing happens.
 //
 // Rotation, the login pick and the actions below wait until the file was read
@@ -136,9 +136,9 @@ Singleton {
     }
 
     // The image `output` shows (without a preview): its own pick with
-    // perOutput, else the shared one
+    // perScreen, else the shared one
     function pathFor(output: string): string {
-        if (config.perOutput && output !== "" && (outputs[output] ?? "") !== "")
+        if (config.perScreen && output !== "" && (outputs[output] ?? "") !== "")
             return outputs[output];
         return path;
     }
@@ -150,17 +150,27 @@ Singleton {
         return pathFor(output);
     }
 
-    // Picks `p` for `output` (with perOutput; else for every output). Returns
+    // Picks `p` for `output` (with perScreen; else for every output). Returns
     // "ok" or what is wrong with the path; whether the file loads is checked
     // afterwards (a warning when it doesn't).
     function set(p: string, output: string): string {
+        return put(p, output, false);
+    }
+
+    // Picks `p` for every output, their own picks dropped (the picker's
+    // "All screens"); answers like set()
+    function setAll(p: string): string {
+        return put(p, "", true);
+    }
+
+    function put(p: string, output: string, clear: bool): string {
         const file = expand(p);
         const wrong = problem(file);
         if (wrong !== "") {
             console.warn("wallpaper:", wrong);
             return wrong;
         }
-        probe(file, () => whenReady(() => commit(file, output)));
+        probe(file, () => whenReady(() => commit(file, output, clear)));
         return "ok";
     }
 
@@ -193,13 +203,13 @@ Singleton {
         return others[Math.floor(Math.random() * others.length)].path;
     }
 
-    // Rotation: a new shared image, and with perOutput one per connected output
+    // Rotation: a new shared image, and with perScreen one per connected output
     function rotate(): void {
         const shared = randomOther(path);
         if (shared === "")
             return;
         set(shared, "");
-        if (!config.perOutput)
+        if (!config.perScreen)
             return;
         for (const s of Quickshell.screens) {
             const p = s.name !== "" ? randomOther(pathFor(s.name)) : "";
@@ -212,7 +222,7 @@ Singleton {
     function preview(p: string, output: string): void {
         previewHeld = false;
         previewPath = p;
-        previewOutput = config.perOutput ? output : "";
+        previewOutput = config.perScreen ? output : "";
     }
 
     // Ends the preview: the picked image again. A preview being picked right
@@ -243,13 +253,16 @@ Singleton {
             f();
     }
 
-    function commit(file: string, output: string): void {
-        if (config.perOutput && output !== "") {
+    // `clear`: the outputs' own picks go too
+    function commit(file: string, output: string, clear: bool): void {
+        if (config.perScreen && output !== "") {
             const next = Object.assign({}, outputs);
             next[output] = file;
             outputs = next;
         } else {
             path = file;
+            if (clear)
+                outputs = {};
         }
         save();
     }

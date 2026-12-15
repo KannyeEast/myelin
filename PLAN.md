@@ -192,9 +192,9 @@ decided.
   in two steps; no footer, count or pinned marker. The keys (owner, 2026-12-13): Delete removes the entry,
   Esc follows `launcher.escape`, F1 and `?` show the keys.
 - **Wallpaper drawn by the shell (owner, 2026-12-11):** no swaybg; a background layer surface per monitor.
-  Picker: a carousel; a pick applies on Enter; no rotation; the same image on every monitor. The other ways
-  are settings: `wallpaper.preview`, `wallpaper.rotate` (timed, login), `wallpaper.perOutput`. A grid
-  picker is left for the design pass.
+  Picker: a carousel; a pick applies on Enter; no rotation. Design v2.1 (2026-12-15): each monitor its own
+  image (`wallpaper.perScreen` on; `false` sets every monitor at once, the earlier default). The other ways
+  are settings: `wallpaper.preview`, `wallpaper.rotate` (timed, login).
 - **Brightness keys call myelin (owner, 2026-12-11):** `myelin ipc call brightness up|down|kbdUp|kbdDown`
   sets the level and peeks; no brightnessctl. External monitors over DDC/CI (ddcutil) are included, a
   slider each; the keyboard light too. Keys change the focused output's display (design v2.1: the one under
@@ -918,17 +918,18 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   island): background layer, namespace `myelin-wallpaper`, all edges, no exclusive zone, no keyboard,
   empty input mask, `wallpaper.color` behind. Two Images: the new one loads hidden and crossfades in
   (`wallpaper.transition`; none for the first image), then the old one's source is emptied, so a monitor
-  holds one full-size image. fill/fit/stretch decode at the window's size in device pixels, center and
-  tile at the image's own. A failed load keeps what is shown; with nothing shown yet it tries
+  holds one full-size image. `wallpaper.fill` cover/contain decode at the window's size in device pixels,
+  center at the image's own. A failed load keeps what is shown; with nothing shown yet it tries
   `wallpaper.default`, then leaves the colour; one warning per path.
 - Picker (`WallpaperView.qml`): keys through a focused item in the island's focus scope; no
   `wantsKeyboard` (the pinned island has the keyboard, and it would stop the auto-close). With
   `wallpaper.preview` the selection is shown on the desktop after 150 ms; the view going inactive (any
   close, another state) ends the preview; after Enter the preview stays until the pick is checked, so the
   desktop doesn't flash back.
-- `wallpaper.perOutput`: picks per output name; the service takes output names as arguments (`Main.qml`
+- `wallpaper.perScreen`: picks per output name; the service takes output names as arguments (`Main.qml`
   passes the island's), it never reads IslandState. Rotation with it gives every connected output its own
-  random image and changes the shared one too. `"login"` rotation: a marker with the boot id in
+  random image and changes the shared one too. A pick for every output (`setAll`) sets the shared one and
+  drops the outputs' own picks. `"login"` rotation: a marker with the boot id in
   `$XDG_RUNTIME_DIR/myelin/`, so a restart or (with lingering) a new login in the same boot keeps the image.
 - niri's overview backdrop: myelin can't set it; README gives the layer rule plus the transparent workspace
   background it needs.

@@ -178,7 +178,7 @@ target exists only while the sound module is on (`sound.enable`).
 `myelin ipc call brightness <fn>`: `up`, `down`, `set <percent>`, `kbdUp`, `kbdDown`, `get`; see
 Brightness. The target exists only while the display module is on (`display.enable`).
 `myelin ipc call wallpaper <fn>`: `set <path>`, `next`, `previous`, `random`, `get` (the image's
-path), `setOutput <path> <output>` (only with `wallpaper.perOutput`); see Wallpaper. The target
+path), `setOutput <path> <output>` (only with `wallpaper.perScreen`); see Wallpaper. The target
 exists only while the wallpaper module is on (`wallpaper.enable`).
 `myelin ipc call lock <fn>`: `lock`, `isLocked`; there is no unlock (see Lock).
 `myelin ipc call tray list`: one line per tray item, its id and title separated by a tab, the
@@ -795,19 +795,19 @@ folder show up while the shell runs.
 
 - Left/Right, Up/Down, Tab/Shift+Tab move by one, PageUp/PageDown by 5, Home/End to the first
   and last; moving wraps around. A click on a side image moves there.
-- Enter, or a click on the middle image, sets it on every monitor and closes the island. Esc
-  closes without a change.
+- Enter, or a click on the middle image, sets it (on the island's monitor, see
+  `wallpaper.perScreen`) and closes the island. Esc closes without a change.
 - With `wallpaper.preview` on, the desktop shows the selected image after a short pause; closing
   the picker any other way than Enter (Esc, a click outside, the island closing on its own,
   another state) goes back to the image before.
 
 Readable formats: jpg, png, webp, bmp, gif (its first frame), tiff, avif, jxl, heic/heif, svg
 (any case in the file name); others aren't listed. A new image fades in over
-`wallpaper.transition` ms. `fill` (the default) covers the monitor like `swaybg -m fill`; images
-are decoded at the monitor's size, except for `center` and `tile`, which need the image's own
-size. An image that can't be loaded (gone, broken, or a PNG above Qt's 256 MB image limit) gets a
-warning in the log; the monitor keeps what it shows, or at start shows `wallpaper.default`, else
-only `wallpaper.color`.
+`wallpaper.transition` ms. `wallpaper.fill` `"cover"` (the default) covers the monitor like
+`swaybg -m fill`; images are decoded at the monitor's size, except for `"center"`, which needs the
+image's own size. An image that can't be loaded (gone, broken, or a PNG above Qt's 256 MB image
+limit) gets a warning in the log; the monitor keeps what it shows, or at start shows
+`wallpaper.default`, else only `wallpaper.color`.
 
 The pick is kept in `$XDG_STATE_HOME/myelin/wallpaper.json` (else `~/.local/state/myelin/`;
 folder 0700, file 600) and comes back after a restart; the settings file is never written. A
@@ -826,11 +826,11 @@ and the folder; `get` answers at once (empty before that).
   minutes, `"login"` once per login: the first start in a boot (a marker in
   `$XDG_RUNTIME_DIR/myelin/` with the boot id; a restart of the shell, or a new login in the same
   boot with lingering on, keeps the image).
-- `wallpaper.perOutput: true` gives each monitor its own image: the picker and `set`, `next`,
-  `previous`, `random` and `get` act on the island's monitor, `setOutput <path> <output>` on
-  any (by output name, e.g. `DP-1`); a monitor without its own shows the shared one. Rotation
-  then gives every monitor its own random image. Turned off again, every monitor shows the
-  shared one; the monitors' own picks are kept for next time.
+- `wallpaper.perScreen` (on by default) gives each monitor its own image: the picker and `set`,
+  `next`, `previous`, `random` and `get` act on the island's monitor, `setOutput <path> <output>`
+  on any (by output name, e.g. `DP-1`); a monitor without its own shows the shared one. Rotation
+  gives every monitor its own random image. `false` sets every monitor at once: every monitor
+  shows the shared one; the monitors' own picks are kept for next time.
 - A `wallpaper.folder` that doesn't exist when the shell starts (or when the setting changes)
   lists nothing; created later, it shows up after a restart of the shell.
 
@@ -1147,9 +1147,9 @@ The defaults:
   "server": { "enable": false }, "sound": { "enable": true, "step": 5, "max": 100, "mic": true },
   "vpn": { "enable": false },
   "wallpaper": {
-    "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fit": "fill",
+    "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fill": "cover",
     "color": "#000000", "transition": 400, "preview": false, "rotate": "off", "interval": 30,
-    "perOutput": false
+    "perScreen": true
   }
 }
 ```
@@ -1639,14 +1639,20 @@ The modules' keys, by module:
   default), it wins over `wallpaper.folder`, with a warning in the log.
 - `wallpaper.default`: the image shown while nothing has been picked (and when the pick can't be
   loaded at start); `""`: only the colour.
-- `wallpaper.fit`: `"fill"` (cover the monitor, cropping), `"fit"` (the whole image, bars in the
-  colour), `"stretch"`, `"center"` (native size) or `"tile"`.
+- `wallpaper.fill`: for images of another shape than the monitor: `"cover"` (covers it, cropping),
+  `"contain"` (the whole image, bars in the colour) or `"center"` (native size).
+- `wallpaper.fit`: an old key, still read: while it is set (away from `"fill"`), it wins over
+  `wallpaper.fill` (`"fit"` reads as `"contain"`), with a warning in the log; `"stretch"` and
+  `"tile"` are ignored (`wallpaper.fill` stays).
 - `wallpaper.color`: behind the image, and alone while there is none.
 - `wallpaper.transition`: ms of the crossfade to a new image (0 to 5000; 0: at once).
 - `wallpaper.preview`: the desktop shows the image selected in the picker before Enter.
 - `wallpaper.rotate`: `"off"`, `"timed"` (every `interval` minutes) or `"login"` (see Wallpaper).
 - `wallpaper.interval`: minutes between timed changes (1 to 10080, a week).
-- `wallpaper.perOutput`: each monitor its own image (see Wallpaper).
+- `wallpaper.perScreen`: each monitor its own image; `false` sets every monitor at once (see
+  Wallpaper).
+- `wallpaper.perOutput`: the old name of `wallpaper.perScreen`, still read: while it is set (away
+  from its default), it wins over `wallpaper.perScreen`, with a warning in the log.
 <!-- keys: end -->
 
 ## Develop
