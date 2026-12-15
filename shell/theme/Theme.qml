@@ -482,8 +482,10 @@ Singleton {
     readonly property int sliderHeight: px(30)
     readonly property int sliderTickWidth: 1
     readonly property int sliderTickHeight: px(10)
-    // A seek bar's height (its pointer target)
+    // A seek bar's height (its pointer target); the line where the pointer
+    // is on it
     readonly property int seekHeight: px(14)
+    readonly property int seekCursorWidth: px(2)
     // Slider, seek and progress tracks; a track that can't be moved
     readonly property int trackHeight: px(4)
     readonly property int trackHeightThin: px(3)

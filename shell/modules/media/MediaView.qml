@@ -15,13 +15,19 @@ import qs.widgets
 import "Players.js" as Players
 
 // Media: one card for the current player (Media.player): its cover art (a
-// plain tile with a music note without one), the title, artist · album, a
-// seek bar with the elapsed time left and the total right. Under it the
-// player's name, or with several players a chip each (the current one lit,
-// a dot on one playing in the background; a click makes it current); past
-// media.players chips a "+n" chip opens the rest as the Players list under
-// the card, each row with what it is on (a pick makes it current and closes
-// the list). On the right previous, play/pause (the accent disc) and next.
+// plain tile with a music note without one; a click raises the player's
+// window), the title (the pointer on a cut title puts it whole in the bar's
+// caption slot), artist · album, a seek bar with the elapsed time left and
+// the total right (the pointer on it shows the time under it), or without
+// a length a LIVE tag and "can't seek". Under it the player's name, or with
+// several players a chip each (the current one lit, a dot on one playing in
+// the background; a click makes it current); past media.players chips a
+// "+n" chip opens the rest as the Players list under the card, each row
+// with what it is on (a pick makes it current and closes the list). On the
+// right previous, play/pause (the accent disc) and next; what the player
+// can't do is dimmed and takes no clicks. Keys: Space plays or pauses,
+// Left and Right seek by seekStep, Shift+Left and Right go to the previous
+// and next track, Tab makes the next player current.
 PanelView {
     id: root
 
@@ -40,6 +46,8 @@ PanelView {
     // The Players list is open (closed whenever the view opens)
     property bool moreOpen: false
     readonly property bool showMore: moreOpen && split.more.length > 0
+    // Seconds the arrow keys seek
+    readonly property int seekStep: 5
     // Height for the Players list: the panel's maximum less the card, the
     // footer and the list's label, one gap each
     readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - card.implicitHeight - footer.implicitHeight - playersLabel.implicitHeight - 2 * spacing
@@ -60,8 +68,35 @@ PanelView {
         value: root.active
     }
 
-    onActiveChanged: if (active)
-        moreOpen = false
+    // The view takes the keyboard focus, for the keys below
+    onActiveChanged: {
+        if (active) {
+            moreOpen = false;
+            forceActiveFocus();
+        }
+    }
+
+    Keys.onPressed: event => {
+        if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+            return;
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        const arrow = event.key === Qt.Key_Left || event.key === Qt.Key_Right;
+        if (!arrow && !(event.key === Qt.Key_Space || event.key === Qt.Key_Tab) || shift && !arrow)
+            return;
+        event.accepted = true;
+        // A held key seeks on; anything else happens once
+        if (event.isAutoRepeat && !(arrow && !shift))
+            return;
+        const forward = event.key === Qt.Key_Right;
+        if (event.key === Qt.Key_Space)
+            Media.togglePlaying();
+        else if (event.key === Qt.Key_Tab)
+            Media.selectNext();
+        else if (shift)
+            forward ? Media.next() : Media.previous();
+        else
+            Media.seekBy(forward ? seekStep : -seekStep);
+    }
 
     // A footer button: previous, play/pause (`primary`: the accent disc) or
     // next
@@ -78,6 +113,8 @@ PanelView {
         implicitHeight: implicitWidth
         radius: width / 2
         color: primary ? Theme.accent : "transparent"
+        // What the player can't do (the view sets enabled)
+        opacity: enabled ? 1 : Theme.disabledOpacity
 
         Accessible.role: Accessible.Button
         Accessible.name: name
@@ -123,6 +160,11 @@ PanelView {
             radius: Theme.pictureRadius
             color: Theme.hover
 
+            TapHandler {
+                enabled: root.can.raise
+                onTapped: Media.raise()
+            }
+
             Icon {
                 anchors.centerIn: parent
                 visible: !art.visible
@@ -149,10 +191,22 @@ PanelView {
             spacing: Theme.gapTight
 
             Label {
+                id: title
+
                 Layout.fillWidth: true
                 text: root.player ? root.player.trackTitle : "Nothing playing"
                 font.pixelSize: Theme.titleFontSize
                 font.weight: root.player ? Font.Medium : Font.Normal
+
+                HoverHandler {
+                    id: titleHover
+                }
+
+                // Cut short: the whole title in the caption slot
+                CaptionSource {
+                    hovered: titleHover.hovered && title.truncated
+                    name: title.text
+                }
             }
 
             Label {
@@ -168,9 +222,10 @@ PanelView {
 
                 Layout.fillWidth: true
                 Layout.topMargin: Theme.gap
-                visible: root.player !== null
+                visible: root.timed
                 value: root.timed ? root.elapsed / root.length : 0
                 seekable: root.can.seek
+                bubbleText: pointerValue >= 0 ? root.clock(pointerValue * root.length) : ""
                 onSeeked: value => Media.seek(value * root.length)
             }
 
@@ -192,6 +247,41 @@ PanelView {
                     color: Theme.inkMuted
                     tabular: true
                     font.pixelSize: Theme.tinyFontSize
+                }
+            }
+
+            // No length (a stream): a LIVE tag in place of the bar
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.gap
+                visible: root.player !== null && !root.timed
+                spacing: Theme.gap
+
+                Rectangle {
+                    implicitWidth: live.implicitWidth + 2 * Theme.gapSmall
+                    implicitHeight: live.implicitHeight + Theme.gapTight
+                    radius: Theme.trackRadius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Theme.border
+
+                    Label {
+                        id: live
+
+                        anchors.centerIn: parent
+                        text: "LIVE"
+                        color: Theme.inkDim
+                        font.pixelSize: Theme.tinyFontSize
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.12 * Theme.tinyFontSize
+                    }
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: "no length · can't seek"
+                    color: Theme.inkMuted
+                    font.pixelSize: Theme.smallFontSize
                 }
             }
         }
@@ -253,6 +343,7 @@ PanelView {
         }
 
         Transport {
+            enabled: root.can.previous
             icon: Icons.skipBack
             name: "Previous"
             onClicked: Media.previous()
@@ -262,10 +353,12 @@ PanelView {
             icon: root.player?.isPlaying ? Icons.pause : Icons.play
             name: root.player?.isPlaying ? "Pause" : "Play"
             primary: true
+            enabled: root.can.toggle
             onClicked: Media.togglePlaying()
         }
 
         Transport {
+            enabled: root.can.next
             icon: Icons.skipForward
             name: "Next"
             onClicked: Media.next()
