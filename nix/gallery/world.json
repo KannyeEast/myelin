@@ -54,7 +54,7 @@
   },
   "media": {
     "players": [
-      { "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "art": "@/images/art-1.png", "playing": true, "length": 485, "position": 143, "canSeek": true }
+      { "identity": "Spotify", "title": "Weightless", "artist": "Marconi Union", "album": "Ambient Transmissions", "art": "@/images/art-1.png", "playing": true, "length": 485, "position": 143 }
     ]
   },
   "network": {

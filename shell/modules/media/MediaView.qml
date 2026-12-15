@@ -11,6 +11,8 @@ import qs.services
 import qs.theme
 import qs.widgets
 
+import "Players.js" as Players
+
 // Media: now playing, with elapsed and total time and a bar to seek on (when
 // the player allows it). With more than one player, a list under it picks the
 // one this view and its buttons control.
@@ -21,6 +23,11 @@ PanelView {
     // or this panel is open (it keeps its icon)
     docked: Settings.dock.media === "always" || Media.available || IslandState.mode === "media"
 
+    readonly property var player: Media.player
+    readonly property bool timed: Players.timed(player)
+    // Seconds; 0 unless timed
+    readonly property real length: timed ? player.length : 0
+    readonly property real elapsed: timed ? Math.min(player.position, player.length) : 0
     readonly property bool showPlayers: Media.players.length > 1
     // Height for the player list: the panel's maximum less the row above it
     // and its label, one gap each
@@ -57,7 +64,7 @@ PanelView {
 
             Image {
                 anchors.fill: parent
-                source: Media.artUrl
+                source: root.player ? root.player.trackArtUrl : ""
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: 2 * Theme.coverSize
                 sourceSize.height: 2 * Theme.coverSize
@@ -72,14 +79,14 @@ PanelView {
 
             Label {
                 Layout.fillWidth: true
-                text: Media.available ? Media.title : "Nothing playing"
+                text: root.player ? root.player.trackTitle : "Nothing playing"
                 font.pixelSize: Theme.titleFontSize
                 font.weight: Font.DemiBold
             }
 
             Label {
                 Layout.fillWidth: true
-                text: Media.artist
+                text: root.player ? root.player.trackArtist : ""
                 color: Theme.inkDim
                 font.pixelSize: Theme.smallFontSize
             }
@@ -88,16 +95,16 @@ PanelView {
                 id: seekBar
 
                 Layout.fillWidth: true
-                value: Media.position
-                seekable: Media.canSeek
-                onSeeked: value => Media.seek(value * Media.length)
+                value: root.timed ? root.elapsed / root.length : 0
+                seekable: Players.can(root.player).seek
+                onSeeked: value => Media.seek(value * root.length)
             }
 
             // Elapsed / total; while dragging, where the drag would land
             Label {
                 Layout.fillWidth: true
-                visible: Media.timed
-                text: root.clock(seekBar.dragging ? seekBar.shown * Media.length : Media.elapsed) + " / " + root.clock(Media.length)
+                visible: root.timed
+                text: root.clock(seekBar.dragging ? seekBar.shown * root.length : root.elapsed) + " / " + root.clock(root.length)
                 color: Theme.inkMuted
                 tabular: true
                 font.pixelSize: Theme.smallFontSize
@@ -115,7 +122,7 @@ PanelView {
             }
             Icon {
                 // The same box for both, so the toggle does not shift
-                path: Media.playing ? Icons.pause : Icons.play
+                path: root.player?.isPlaying ? Icons.pause : Icons.play
                 color: Theme.ink
                 TapHandler {
                     onTapped: Media.togglePlaying()
@@ -160,7 +167,7 @@ PanelView {
             required property var modelData
 
             width: playerList.width
-            title: Media.playerLabel(modelData)
+            title: modelData.trackTitle ? modelData.identity + " · " + modelData.trackTitle : modelData.identity
             selected: modelData === Media.player
             onClicked: Media.select(modelData)
         }

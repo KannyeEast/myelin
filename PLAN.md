@@ -527,9 +527,11 @@ decided.
    balanced, performance) above them when power-profiles-daemon runs
 9. Media: now playing (MPRIS), elapsed/total time, seek on the bar (click jumps, a drag seeks once on
    release; only when the player can seek and reports a length). The position is polled only while the
-   view is open and playing. With more than one player a list picks the current one (`Media.select`); it
-   wins over the automatic choice (playing, else last played, else first) until that player goes away. IPC
-   `media toggle|next|previous` acts on it, for media keys that should follow the pick
+   view is open and playing. The current player is the one last used or last started (a pick, an action
+   from the view or IPC stamps it as used; a start of playback as started); before either, the one playing,
+   else the first. With more than one player a list picks it (`Media.select`). `media.ignore` hides players
+   by identity, desktop entry or bus name. IPC `media toggle|next|previous` acts on the current one, for
+   media keys that should follow the view
 10. VPN (optional module): status, server switcher
 11. Server (optional module): status from a Prometheus URL, read-only
 

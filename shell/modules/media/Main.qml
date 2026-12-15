@@ -8,8 +8,9 @@ Scope {
     MediaProvider {}
 
     // myelin ipc call media toggle
-    // Acts on the media view's current player (Media.player, the chooser's
-    // pick), for media keys that should follow it; playerctl keeps its own.
+    // Acts on the current player (Media.player: the one last used or
+    // started), for media keys that should follow the media view; each call
+    // is a use. playerctl keeps its own choice.
     IpcHandler {
         target: "media"
 

@@ -226,9 +226,10 @@ between the sliders, Left and Right change the focused one and `m` mutes it. The
 volume and output peeks are the sound module (`sound.enable`); a settings file of an earlier
 version whose `island.states` leaves out `sound` turns all of them off, the peeks too. The media view shows the track with elapsed and total time; a click or
 drag on its bar seeks, when the player allows it. With more than one player, a list picks the one
-the view and `myelin ipc call media` control; it stays picked until that player goes away. Media
-keys stay compositor binds: `playerctl play-pause` keeps playerctl's own choice of player,
-`myelin ipc call media toggle` follows the view's. niri:
+the view and `myelin ipc call media` control. The current player is the one last used (picked, or
+an action from the view or the IPC target) or that last started playing. `media.ignore` hides
+players by name. Media keys stay compositor binds: `playerctl play-pause` keeps playerctl's own
+choice of player, `myelin ipc call media toggle` follows the view's. niri:
 
 ```kdl
 binds {
@@ -1081,7 +1082,7 @@ The defaults:
   },
   "display": { "enable": true, "step": 5, "min": 1, "ddc": true },
   "brightness": { "keys": "focused", "curve": "exponential", "exponent": 4, "poll": 1000 },
-  "media": { "enable": true }, "network": { "enable": true },
+  "media": { "enable": true, "players": 3, "ignore": [] }, "network": { "enable": true },
   "bluetooth": { "enable": true, "agent": true }, "server": { "enable": false },
   "sound": { "enable": true, "step": 5, "max": 100 }, "vpn": { "enable": false },
   "wallpaper": {
@@ -1526,6 +1527,12 @@ The modules' keys, by module:
 
 - `media.enable`: MPRIS: the Media panel and its dock icon, the `media` IPC target, and a playing
   player holding the idle stages off (`idle.inhibitWhenPlaying`). `false` turns them off.
+- `media.players`: how many players the media panel shows as chips (1 to 20); with more, a `+n` chip
+  opens the rest as a list.
+- `media.ignore`: players never shown, by name in any case: an MPRIS player's identity (`Firefox`),
+  desktop entry or bus name (`kdeconnect` for org.mpris.MediaPlayer2.kdeconnect.*). An ignored
+  player is no current player for the `media` IPC target, keeps no media dock icon under
+  `dock.media` `"auto"` and doesn't hold the idle stages off.
 
 #### network
 
@@ -1735,9 +1742,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
   its peek's content, its kinds, and its buttons, shared by the network view and the pairing peek),
   `display` (`Brightness`: the panel's backlight, the keyboard light, both through logind, and
   external monitors, ddcutil; `DisplayView`), `sound` (`Audio`, PipeWire; `SoundView`), `media`
-  (`Media`, the current MPRIS player; `MediaView`; `MediaProvider`,
-  Bus's media provider), `wallpaper` (`Wallpapers`, the wallpaper folder and the picks;
-  `WallpaperWindow`, the wallpaper surface of one monitor, not part of the island; `WallpaperView`,
+  (`Media`, the MPRIS players and the current one; `Players.js`, the rules it, the view and its
+  gallery fixture share; `MediaView`; `MediaProvider`, Bus's media provider), `wallpaper`
+  (`Wallpapers`, the wallpaper folder and the picks; `WallpaperWindow`, the wallpaper surface of one monitor, not part of the island; `WallpaperView`,
   the picker; `WallpaperProvider`, the wallpaper for `Bus`), `vpn` and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, and `Mains.qml`, every module's `Main.qml`

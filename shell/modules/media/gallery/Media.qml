@@ -5,43 +5,53 @@ import Quickshell
 
 import qs.services
 
+import "Players.js" as Players
+
 // Gallery fixture for modules/media/Media.qml: the world's players (Fixture,
-// in qs.services) as plain objects shaped like MprisPlayer; the buttons do
-// nothing.
+// in qs.services) as plain objects shaped like MprisPlayer, media.ignore
+// applied; the current one by their stamps (Players.current). The buttons
+// do nothing.
 //
-// world.media: { players: [{ identity, title, artist, art, playing, length,
-// position, canSeek }], selected (index; else the playing one, else the
-// first) }
+// world.media: { players: [{ identity, desktopEntry, dbusName, title,
+// artist, album, art, playing, playbackState ("paused" or "stopped" while
+// not playing), length (0: none), position, canSeek, canGoNext,
+// canGoPrevious, canRaise (each true when left out), stamp (when it was
+// last used or started; 0 or left out: never) }] }
 Singleton {
     id: root
 
     readonly property var data: Fixture.world.media ?? {}
 
-    readonly property var players: (data.players ?? []).map(p => ({
-                identity: p.identity ?? "",
-                trackTitle: p.title ?? "",
-                trackArtist: p.artist ?? "",
-                trackArtUrl: p.art ? "file://" + p.art : "",
-                isPlaying: p.playing ?? false,
-                length: p.length ?? 0,
-                position: p.position ?? 0,
-                canSeek: p.canSeek ?? true
-            }))
-    readonly property var playingPlayer: players.find(p => p.isPlaying) ?? null
-    readonly property var player: data.selected !== undefined ? players[data.selected] ?? null : playingPlayer ?? players[0] ?? null
-
+    readonly property var players: Players.shown((data.players ?? []).map(p => ({
+                    identity: p.identity ?? "",
+                    desktopEntry: p.desktopEntry ?? "",
+                    dbusName: p.dbusName ?? "",
+                    trackTitle: p.title ?? "",
+                    trackArtist: p.artist ?? "",
+                    trackAlbum: p.album ?? "",
+                    trackArtUrl: p.art ? "file://" + p.art : "",
+                    isPlaying: p.playing ?? false,
+                    playbackState: p.playbackState ?? "paused",
+                    length: p.length ?? 0,
+                    position: p.position ?? 0,
+                    positionSupported: true,
+                    lengthSupported: true,
+                    canTogglePlaying: true,
+                    canSeek: p.canSeek ?? true,
+                    canGoNext: p.canGoNext ?? true,
+                    canGoPrevious: p.canGoPrevious ?? true,
+                    canRaise: p.canRaise ?? true,
+                    stamp: p.stamp ?? 0
+                })), Settings.valueAt("media.ignore"))
+    readonly property var player: Players.current(players, p => p.stamp)
+    readonly property var playingPlayer: Players.playing(players)
     readonly property bool available: player !== null
-    readonly property string title: player ? player.trackTitle : ""
-    readonly property string artist: player ? player.trackArtist : ""
-    readonly property string artUrl: player ? player.trackArtUrl : ""
-    readonly property bool playing: player ? player.isPlaying : false
-    readonly property bool timed: player !== null && player.length > 0
-    readonly property real length: timed ? player.length : 0
-    readonly property real elapsed: timed ? Math.min(player.position, player.length) : 0
-    readonly property real position: timed ? Math.min(1, player.position / player.length) : 0
-    readonly property bool canSeek: timed && player.canSeek
 
     property bool watchPosition: false
+
+    function stopped(p: var): bool {
+        return p.playbackState === "stopped";
+    }
 
     function togglePlaying(): void {
     }
@@ -55,11 +65,15 @@ Singleton {
     function seek(seconds: real): void {
     }
 
+    function seekBy(seconds: real): void {
+    }
+
+    function raise(): void {
+    }
+
     function select(p: var): void {
     }
 
-    // Same as the real one
-    function playerLabel(p: var): string {
-        return p.trackTitle ? p.identity + " · " + p.trackTitle : p.identity;
+    function selectNext(): void {
     }
 }
