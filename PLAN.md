@@ -372,17 +372,18 @@ decided.
   after `go("peek", swap)` set the motion: `"swap"` when both are as wide (`IslandState.widePeeks`), and
   `IslandView` then cross-fades both views at once over `Theme.crossFadeDuration` without rise or delay;
   else `"peek"` and the shape morphs.
-- **Summary peek.** At the pick (`Peeks.pick` at rest), more non-critical entries waiting than
+- **Summary peek.** At the notifications' turn at rest (`NotificationSource.turn`), more non-critical entries waiting than
   `peek.collapse` (3; 0 = never; never under `notifications.popups: "replace"`) peek as one "summary"
   peek instead of the best one. It doesn't take them off the queue (`NotificationPeeks.collapsible`, counted
-  live; with `newest` and a notification's kind, `kindOf`, read by the summary's content and `Peeks`),
-  peeks as long as its newest would, and ends through `Peeks.summaryDone`: "replaced"/"opened" keep them
-  waiting and its remaining time (`summaryLeft`); timeout, dismissed (scroll up, middle or right click,
-  IPC) and clicked unqueue them (history only; a click opens notifications, whose `markSeen` empties
+  live; with `newest` and a notification's kind, `kindOf`, read by the summary's content and
+  `NotificationSource`), peeks as long as its newest would, and ends through `NotificationSource.summaryDone`:
+  "replaced"/"opened" keep them waiting and its remaining time (`summaryLeft`, reset once too few are left);
+  timeout, dismissed (scroll up, middle or right click, IPC) and clicked unqueue them (history only; a click opens notifications, whose `markSeen` empties
   the queue). A critical pushes it aside; with nothing left to stand for it ends.
 - **Which peek, when: one selector.** `island/Peeks.qml` holds the rules; IslandState shows a peek and
   times it, `Notifications` keeps the queue (with Do not disturb, mutes, stack tags, `queueMax`), the peek
-  sources keep theirs, shell.qml and the modules' `Main.qml` feed the events in. Priority: a key (volume, brightness, keyboard light)
+  sources keep theirs (the queue's is `island/NotificationSource.qml`, made in shell.qml), shell.qml and the
+  modules' `Main.qml` feed the events in. Priority: a key (volume, brightness, keyboard light)
   shows at once over any peek and never waits (dropped when it can't show); then critical, normal, low
   notifications, each in arrival order.
   A higher one pushes the one showing aside: `IslandState.endPeek` measures the time it had left (the whole
@@ -393,22 +394,32 @@ decided.
   names): level 0, prompt 1 (a request waiting for an answer), critical 2, status 3, normal 4, low 5. A
   status change (`Peeks.status`) never waits: it shows at rest or over a level, status, normal or low peek
   (a notification goes back to the queue), else it is dropped.
-- **Peek sources.** A peek that waits outside the notification queue comes from a source
+- **Peek sources.** A peek that waits for its turn (the notification queue's too) comes from a source
   (`island/PeekSource.qml`, not a singleton): it registers itself with `Peeks.sources` while it exists
   (a new list on every change) and takes its peek with it when it goes (`Peeks.removeSource`: "dismissed").
   It gives `kinds`, `bestRank` (the rank of its peek waiting, -1 none), `next()` (`{kind, data, duration,
   first}` for `IslandState.peek`), `holdsIsland` (a pinned island doesn't close on its own meanwhile:
-  `Peeks.holdsIsland`) and handles `ended` (its kinds' `IslandState.peekEnded`). `Peeks.pick` asks the
-  sources first: the lowest `bestRank` below the best waiting notification's rank, whose kind may show over
-  a fullscreen window (`PeekSpec.fullscreen`, a class of `peek.fullscreen`; `"always"`: whatever it says), shows at rest
-  or over a peek ranked below it, never over a peek the pointer holds (`IslandState.peekHeld`; shell.qml
-  picks again when it turns false); nothing else picks while one waits. Do not disturb doesn't hold it
-  back. Its kinds are `PeekSpec`s, the modules' `ModuleSpec.peeks` (`registry/PeekKinds.qml` lists
+  `Peeks.holdsIsland`) and handles `ended` (its kinds' `IslandState.peekEnded`). `Peeks.pick` gives the
+  turn to the source with the lowest `bestRank` (the first registered of the same rank) whose `mayShow()`
+  holds, and calls its `turn()`; with none while a peek shows, the source of the peek's kind gets `turn()`
+  (a summary with nothing left ends). Every trigger (a source's change, the island back at rest, the
+  pointer leaving a peek, a fullscreen window coming or going) calls `Peeks.pickLater`, one `Qt.callLater`,
+  so the triggers of one moment pick once. The defaults read the kind's `PeekSpec`: `rankOf(kind, data)`
+  (what `Peeks.shownPriority` asks the source of the peek showing; a level or status peek has no source and
+  takes its spec's rank) is the spec's rank; `mayShow()` is the fullscreen rule for `next()`'s kind
+  (`PeekSpec.fullscreen`, a class of `peek.fullscreen`; `"always"`: whatever it says); `turn()` shows
+  `next()` at rest or over a peek ranked below it, never over a peek the pointer holds
+  (`IslandState.peekHeld`; Peeks picks again when it turns false). `NotificationSource` gives its own:
+  `rankOf` by the notification's kind (the spec's rank, normal, for the summary and a gone notification),
+  `mayShow` true (`best()` takes only the ones that may show over a fullscreen window, by their own kind),
+  `turn` the queue's rules (the summary, push-aside by priority, `notifications.popups` "replace"; the
+  pointer holding the peek doesn't hold it back). Do not disturb doesn't hold the pairing request back.
+  Its kinds are `PeekSpec`s, the modules' `ModuleSpec.peeks` (`registry/PeekKinds.qml` lists
   them after its `core` ones: notification, summary, layout): `IslandState.levelPeeks`,
   `widePeeks` and `peekTargets` take the level and wide kinds and `opens` from there, `Peeks` a kind's
   rank and its fullscreen class (`Peeks.level`/`status` too; a level kind without an old
-  `island.peek.<kind>` key holds `peek.hold.level`); `Peeks` still ranks a notification by its own kind
-  and names the summary. A wide
+  `island.peek.<kind>` key holds `peek.hold.level`; notification and summary have no fullscreen class,
+  their source decides). A wide
   kind's `content` (a `PeekContent`, whose file lists its members) is loaded by `PeekView` into its right
   slot (a synchronous Loader cast `as PeekContent`, left out of the row unless `present` and `slotShown`:
   an empty one would still take a spacing); the frame hands it the peek's data and the pointer, a click
@@ -445,8 +456,8 @@ decided.
   `device.form-factor` headphone or headset.
 - **Nothing peeks while the bar or a panel is open.** A notification goes to the history (the bell's badge
   pulses on `Notifications.arrived`); opening the island sends the waiting ones and one on the peek to the
-  history too; critical ones still peek after. Mechanism: shell.qml binds `Notifications.routeToHistory`
-  to `Peeks.routeToHistory`, which the service's `mayPeek()` reads (it also covers `peek.notifications:
+  history too; critical ones still peek after. Mechanism: `NotificationSource` binds `Notifications.routeToHistory`
+  to its own `routeToHistory`, which the service's `mayPeek()` reads (it also covers `peek.notifications:
   false`); turning it on drops the waiting non-critical ones like turning Do not disturb on does. `peek.whileOpen:
   "after"` keeps them waiting and peeks them once the island closes. Do not disturb still silences
   notifications only.
@@ -609,7 +620,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   restarts at 1 each run). While the app's notification lives, the entry links to it and copies its in-place
   updates (replaces_id); the link turns null before the object goes away (a `closed()` handler never calls
   dismiss() or expire(): the id is still mapped then).
-- Peeks queue (`notifications.popups`: queue or replace). `Peeks.pick()` takes the best waiting entry
+- Peeks queue (`notifications.popups`: queue or replace). `NotificationSource`, at its turn from `Peeks.pick()`, takes the best waiting entry
   (see "Which peek, when") whenever it may show and peeks it with the entry's own time (`notifications.timeout.*`, the app's timeout when
   `respectAppTimeout`; critical ones keep the critical timeout, 0: until clicked; one pushed aside its
   remaining time). `IslandState.peekEnded`

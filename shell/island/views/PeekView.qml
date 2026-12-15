@@ -133,7 +133,7 @@ IslandView {
     }
 
     // Ends the peek; a notification stays in the history (the summary's
-    // stay there too: Peeks.summaryDone)
+    // stay there too: NotificationSource.summaryDone)
     function dismissToHistory(): void {
         IslandState.closeWith("dismissed");
     }

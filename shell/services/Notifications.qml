@@ -9,8 +9,8 @@ import Quickshell.Services.Notifications
 // NotificationServer): the history, the queue of peeks, Do not disturb and
 // muted apps. Quickshell only receives; timeouts, history, queue and rules
 // live here. The island picks which waiting one peeks and when (island/
-// Peeks.qml), takes it with take() and tells how its peek ended through
-// peekDone().
+// NotificationSource.qml), takes it with take() and tells how its peek
+// ended through peekDone().
 //
 // Only one server can own the bus name: another one (mako, dunst, or its D-Bus
 // activation file) must be gone first; Quickshell takes the name over when
@@ -39,7 +39,7 @@ Singleton {
     // without a peek
     property list<string> mutedApps: []
     // Non-critical ones go to the history without a peek, and the waiting
-    // ones leave the queue (the island sets it: island/Peeks.qml)
+    // ones leave the queue (the island sets it: island/NotificationSource.qml)
     property bool routeToHistory: false
 
     // A notification was added (after the rules ran)

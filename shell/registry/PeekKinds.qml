@@ -7,8 +7,8 @@ import qs.generated
 
 // The peek kinds declared as a PeekSpec: the core's (`core`) and each
 // module's (ModuleSpec.peeks, through generated/Modules.qml). IslandState
-// takes the level and wide kinds and what a click opens from them, Peeks a
-// kind's rank and its fullscreen class, PeekView a level or status kind's
+// takes the level and wide kinds and what a click opens from them, Peeks and
+// the peek sources a kind's rank and its fullscreen class, PeekView a level or status kind's
 // look and a wide kind's content.
 // Imports only QtQuick, Quickshell and the generated module list, like
 // Views.qml: Settings imports this folder, also in the Nix build's settings
@@ -17,25 +17,26 @@ Singleton {
     id: root
 
     readonly property list<PeekSpec> core: [
-        // A notification: { entry } (a NotificationEntry). Peeks ranks it
-        // and takes its fullscreen class by its own kind (critical, normal,
-        // low: NotificationPeeks.kindOf); rank and fullscreen here name a
-        // normal one's.
+        // A notification: { entry } (a NotificationEntry). Its source
+        // (island/NotificationSource.qml) ranks it and takes its fullscreen
+        // class by its own kind (critical, normal, low:
+        // NotificationPeeks.kindOf); the rank here is one's whose
+        // notification is gone.
         PeekSpec {
             kind: "notification"
             shape: "wide"
             rank: "normal"
             opens: "notifications"
-            fullscreen: "normal"
             content: Qt.resolvedUrl("../island/NotificationPeek.qml")
         },
-        // The notifications waiting, collapsed into one (Peeks): {}
+        // The notifications waiting, collapsed into one
+        // (NotificationSource): {}. Over a fullscreen window it follows the
+        // notifications it stands for.
         PeekSpec {
             kind: "summary"
             shape: "wide"
             rank: "normal"
             opens: "notifications"
-            fullscreen: "normal"
             content: Qt.resolvedUrl("../island/SummaryPeek.qml")
         },
         // The keyboard layout switched: { name }

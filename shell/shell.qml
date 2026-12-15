@@ -150,39 +150,8 @@ ShellRoot {
         }
     }
 
-    // The peek sources' peeks and notifications peek whenever Peeks lets
-    // one: the queue changed, the island is back at rest, a fullscreen
-    // window went away
-    function peekNext(): void {
-        Peeks.pick();
-    }
-
-    // While the bar or a panel is open (peek.whileOpen "history") or
-    // peek.notifications is off, non-critical ones go to the history
-    Binding {
-        target: Notifications
-        property: "routeToHistory"
-        value: Peeks.routeToHistory
-    }
-
-    // Also keeps the Notifications singleton (the server) loaded from the start
-    Connections {
-        target: Notifications
-
-        // Any change: a critical one may arrive behind waiting ones
-        function onQueueChanged(): void {
-            Qt.callLater(root.peekNext);
-        }
-        // Dismissed, withdrawn by its app or replaced by a stack tag
-        function onWithdrawn(entry: NotificationEntry): void {
-            if (IslandState.mode === "peek" && IslandState.peekKind === "notification" && IslandState.peekData.entry === entry)
-                IslandState.closeWith("dismissed");
-        }
-        function onRepeated(entry: NotificationEntry): void {
-            if (IslandState.mode === "peek" && IslandState.peekData.entry === entry)
-                IslandState.restartPeek();
-        }
-    }
+    // The notifications waiting peek through their source
+    NotificationSource {}
 
     // An app or a command started from the launcher ended with an error
     // within its first seconds: a low notification says so ("Blender ·
@@ -212,40 +181,6 @@ ShellRoot {
         }
 
         Component.onCompleted: Bus.notifications = notifySink
-    }
-
-    Connections {
-        target: IslandState
-
-        // The pointer left the peek: a source's peek held back meanwhile may
-        // take its place now
-        function onPeekHeldChanged(): void {
-            if (!IslandState.peekHeld)
-                Qt.callLater(root.peekNext);
-        }
-        function onModeChanged(): void {
-            if (IslandState.mode === "rest")
-                Qt.callLater(root.peekNext);
-            else if (IslandState.mode === "notifications")
-                Notifications.markSeen();
-        }
-        // The fullscreen window went away: what waited not too long peeks now
-        function onFullscreenWindowChanged(): void {
-            if (!IslandState.fullscreenWindow)
-                Peeks.leftFullscreen();
-            Qt.callLater(root.peekNext);
-        }
-        // A notification peek pushed away by another peek or an opened state
-        // comes back later with the time it had left (Notifications.peekDone);
-        // the summary's notifications leave the queue or keep waiting
-        // (Peeks.summaryDone); a source's peek ends through its source
-        // (PeekSource.ended)
-        function onPeekEnded(kind: string, data: var, reason: string, remaining: int): void {
-            if (kind === "notification")
-                Notifications.peekDone(data.entry ?? null, reason, remaining);
-            else if (kind === "summary")
-                Peeks.summaryDone(reason, remaining);
-        }
     }
 
     // myelin ipc call tray list

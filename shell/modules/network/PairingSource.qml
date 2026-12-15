@@ -49,7 +49,7 @@ PeekSource {
     }
 
     // The request changed: one that can be answered on the peek peeks
-    // (Peeks.pick); with the bar or a panel open the network view opens on
+    // (Peeks.pickLater); with the bar or a panel open the network view opens on
     // it, as it does for a code to type; one that ended takes its peek with
     // it
     Connections {
@@ -62,7 +62,7 @@ PeekSource {
                 if (IslandState.mode === "peek" && root.kinds.includes(IslandState.peekKind))
                     IslandState.closeWith("dismissed");
             } else if (!PairKinds.entry.includes(kind) && !Peeks.open) {
-                Peeks.pick();
+                Peeks.pickLater();
             } else {
                 IslandState.open(root.spec.opens, false);
             }

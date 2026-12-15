@@ -1706,13 +1706,14 @@ check `icons-current` fails while the committed files differ from a fresh genera
 ## Layout
 
 - `shell/shell.qml`: the lock screen (its first child), picks the main monitor, an idle dim per
-  monitor, IPC handler, feeds the core's events (the keyboard layout, the notification queue) to
-  `Peeks`, the modules' runtimes (`generated/Mains.qml`)
+  monitor, IPC handler, feeds the core's events (the keyboard layout) to `Peeks`, the
+  notifications' peek source (`NotificationSource`), the modules' runtimes (`generated/Mains.qml`)
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, the peek showing), `Peeks`
-  (which event peeks and when: priorities, the fullscreen and while-open rules), `PeekSource`
-  (a source of peeks waiting for their turn) and `PeekContent` (a wide peek kind's content:
+  (which event peeks and when: priorities, the fullscreen rule, whose turn it is), `PeekSource`
+  (a source of peeks waiting for their turn: `NotificationSource` is the notification queue's, with
+  the queue's peek rules and the while-open rule) and `PeekContent` (a wide peek kind's content:
   `NotificationPeek` and `SummaryPeek` are the notifications', with `NotificationPeeks`, what
-  they and `Peeks` read of the queue), `Island`
+  they and `NotificationSource` read of the queue), `Island`
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing island, Escape),
   `IslandShape` (its outline: edge sheet or floating bar, the dock's lip, the panel's frame
   and tab, the separator, the shadow), `Dock` and `DockItem` (the icons under the bar), `Caption`
@@ -1837,7 +1838,7 @@ state is the view's `dockLive`; a view whose icon should go for a while sets `do
 Adding a peek that waits for its turn (a request open until it is answered): a `PeekSpec` (`kind`,
 `shape: "wide"`, `rank`, `opens`, `fullscreen`, `content: Qt.resolvedUrl("XPeek.qml")`, a file
 beside the manifest that extends `PeekContent`) in a module's manifest, and a `PeekSource` subtype for its kinds (`bestRank`, `next()`,
-`holdsIsland`, `onEnded`) where it should live, in the module's `Main.qml`: it registers itself
+`holdsIsland`, `onEnded`; `rankOf()`, `mayShow()` and `turn()` follow the spec unless it gives its own) where it should live, in the module's `Main.qml`: it registers itself
 with `Peeks` while it exists. The network module's `PairingSource.qml` and `PairingPeek.qml` are
 one. A peek of one event (a key, a switch) is a `PeekSpec` with `shape: "level"` or `"status"`
 and `present` in place of `content`: a function from the event's data to its look

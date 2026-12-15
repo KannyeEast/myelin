@@ -15,7 +15,7 @@ import qs.widgets
 // An entry shows its text, age, progress and, while the app's notification
 // lives, its actions; a click on it runs its "default" action. Everything
 // scrolls within the panel's height. Opening this view marks all as seen
-// (shell.qml).
+// (NotificationSource).
 PanelView {
     id: root
 
