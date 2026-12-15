@@ -8,6 +8,7 @@ import Myelin.Bluez
 
 import qs.services
 
+import "BtState.js" as BtState
 import "PairKinds.js" as PairKinds
 
 // BlueZ through Quickshell.Bluetooth: adapter on/off, visible, devices,
@@ -125,23 +126,25 @@ Singleton {
         return d.pairing || agent.kind !== "" && agent.kind !== "service" && agent.devicePath === d.dbusPath;
     }
 
-    // Pairing, connecting or disconnecting: no Connect or Disconnect
-    function busy(d: var): bool {
-        return isPairing(d) || d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting;
+    // A device's flags for BtState
+    function flags(d: var): var {
+        return {
+            pairing: isPairing(d),
+            connecting: d.state === BluetoothDeviceState.Connecting,
+            disconnecting: d.state === BluetoothDeviceState.Disconnecting,
+            connected: d.connected,
+            paired: d.paired
+        };
     }
 
-    // Progress, Connected or Paired; "" for a device not paired (the view
-    // shows its type there)
+    // Pairing, connecting or disconnecting: no Connect or Disconnect
+    function busy(d: var): bool {
+        return BtState.busy(flags(d));
+    }
+
+    // Progress, Connected or Paired (BtState.stateText)
     function stateText(d: var): string {
-        if (isPairing(d))
-            return "Pairing…";
-        if (d.state === BluetoothDeviceState.Connecting)
-            return "Connecting…";
-        if (d.state === BluetoothDeviceState.Disconnecting)
-            return "Disconnecting…";
-        if (d.connected)
-            return "Connected";
-        return d.paired ? "Paired" : "";
+        return BtState.stateText(flags(d));
     }
 
     // Connecting a connected or connecting device (and the like) only logs an
@@ -310,7 +313,14 @@ Singleton {
         id: visibleTimer
 
         interval: 180000
-        onTriggered: root.setVisible(false)
+        // A search running then (Visible was on before it) ends the
+        // visibility with it
+        onTriggered: {
+            if (searchTimer.running)
+                root.visibleForSearch = true;
+            else
+                root.setVisible(false);
+        }
     }
 
     Timer {

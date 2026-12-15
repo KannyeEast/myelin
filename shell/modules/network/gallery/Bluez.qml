@@ -5,6 +5,9 @@ import Quickshell
 
 import qs.services
 
+// In the gallery's config this file stands in modules/network/
+import "BtState.js" as BtState
+
 // Gallery fixture for modules/network/Bluez.qml: the world's adapter,
 // devices and pairing request (Fixture, in qs.services) as plain objects (no
 // BlueZ, no agent); nothing pairs.
@@ -61,21 +64,23 @@ Singleton {
         return d.pairing || requestKind !== "" && requestKind !== "service" && requestName === d.name;
     }
 
-    // Same as the real ones: pairing, connecting or disconnecting
+    // A device's flags for BtState, as the real one maps them
+    function flags(d: var): var {
+        return {
+            pairing: isPairing(d),
+            connecting: d.state === "connecting",
+            disconnecting: d.state === "disconnecting",
+            connected: d.connected,
+            paired: d.paired
+        };
+    }
+
     function busy(d: var): bool {
-        return isPairing(d) || d.state === "connecting" || d.state === "disconnecting";
+        return BtState.busy(flags(d));
     }
 
     function stateText(d: var): string {
-        if (isPairing(d))
-            return "Pairing…";
-        if (d.state === "connecting")
-            return "Connecting…";
-        if (d.state === "disconnecting")
-            return "Disconnecting…";
-        if (d.connected)
-            return "Connected";
-        return d.paired ? "Paired" : "";
+        return BtState.stateText(flags(d));
     }
 
     function toggle(d: var): void {

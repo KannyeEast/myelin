@@ -28,8 +28,8 @@ import "PairKinds.js" as PairKinds
 // there lit), or a Code field (a passkey takes digits only), and the
 // answers.
 //
-// The Bluetooth tab lists the paired devices, then under Nearby the ones a
-// search found ("Paired" labels the first part only then): each with its
+// The Bluetooth tab lists the paired devices, then under Nearby the devices
+// not paired that BlueZ knows ("Paired" labels the first part only then): each with its
 // type's icon, its state (a device not paired: its type), battery and a
 // green dot while connected; under the pointer Forget (a paired one) and
 // Connect, or Disconnect. Under the list "Pair new device" searches, the adapter

@@ -572,8 +572,9 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   join is there one, nmcli's, for that one `connection up`. The shell as secret agent can come later.
 - Bluetooth through Quickshell.Bluetooth (`modules/network/Bluez.qml`): on/off, devices, connect, pair, cancel a
   pairing, forget, "Pair new device" (discovery for up to 60 s, the adapter visible meanwhile) and "Visible"
-  (discoverable for 3 minutes, so a phone can find the machine and pair from its side). The Bluetooth tab lists the
-  paired devices, then under Nearby the ones found ("Paired" labels the first part only then); a row leads with its
+  (discoverable for 3 minutes, so a phone can find the machine and pair from its side; a search running then ends it
+  with the search). The Bluetooth tab lists the
+  paired devices, then under Nearby the devices not paired that BlueZ knows ("Paired" labels the first part only then); a row leads with its
   type's icon (BlueZ's device icon name; an unknown type gets the Bluetooth glyph), a device not paired has its type
   as second line, the connected one is lit with its battery and a green dot; under the pointer Forget (a paired one)
   and Connect, or Disconnect. Devices without a name of their own stay out of the list (BLE adverts would flood it).
