@@ -192,10 +192,14 @@ decided.
   in two steps; no footer, count or pinned marker. The keys (owner, 2026-12-13): Delete removes the entry,
   Esc follows `launcher.escape`, F1 and `?` show the keys.
 - **Wallpaper drawn by the shell (owner, 2026-12-11):** no swaybg; a background layer surface per monitor.
-  Picker: a pick applies on Enter; no rotation. Design v2.1 (2026-12-15): a strip, and the desktop follows
-  the selection while picking (`wallpaper.preview` on; `false`: only on Enter); each monitor its own image
+  Picker: no rotation. Design v2.1 (2026-12-15): a strip; each monitor its own image
   (`wallpaper.perScreen` on; `false` sets every monitor at once, the earlier default). The other way is a
-  setting: `wallpaper.rotate` (timed, login).
+  setting: `wallpaper.rotate` (timed, login). Moving sets the image (owner, 2026-12-15): each move, after
+  a short pause, on the chosen monitor, on "All screens" every monitor; Enter and Esc only close. The
+  earlier way (moving previews with `wallpaper.preview`, Enter keeps, Esc puts back) is
+  `wallpaper.confirm: true`. The picker opens on "All screens" (owner, 2026-12-15); the island's monitor is
+  `wallpaper.openOn: "island"`. An upright monitor's frames are the landscape ones turned (owner,
+  2026-12-15): the long side as wide as a landscape frame.
 - **Brightness keys call myelin (owner, 2026-12-11):** `myelin ipc call brightness up|down|kbdUp|kbdDown`
   sets the level and peeks; no brightnessctl. External monitors over DDC/CI (ddcutil) are included, a
   slider each; the keyboard light too. Keys change the focused output's display (design v2.1: the one under
@@ -209,8 +213,9 @@ decided.
 - **Design v2 (owner, 2026-12-12)**, from the designer's v2 pages, built in phases (foundation first).
   Where it conflicts with earlier choices: a pinned panel still closes `island.closeDelay` after
   the pointer leaves (the design's "a click- or key-opened panel never closes on leave" becomes a
-  setting, `island.closeDelay: 0`; the hover-opened bar takes the design's hover intent, 120/350 ms); the wallpaper still
-  applies on Enter (the desktop shows the selection before, `wallpaper.preview`); the bar gains clicks (battery opens
+  setting, `island.closeDelay: 0`; the hover-opened bar takes the design's hover intent, 120/350 ms); the wallpaper
+  applied on Enter (the desktop showing the selection before, `wallpaper.preview`), now
+  `wallpaper.confirm: true` (moving sets it by default, see Wallpaper drawn by the shell); the bar gains clicks (battery opens
   Power, `+n` the tray list, the layout name switches on a click or scroll).
 - **Clipboard paste key (owner, 2026-12-13):** a paste sends Shift+Insert (`clipboard.pasteKeys`
   `"shift-insert"`), which works in terminals and other programs alike. Since many terminals (Alacritty,
@@ -930,9 +935,14 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   sized from the screen's aspect ratio; a frame loads its thumbnail only within 3 of the selection (one
   decode size for all, so moving finds them in Qt's cache). The screen control (`Segmented`, with
   `wallpaper.perScreen` and more than one monitor, from `Wallpapers.screens`) never takes the focus: Tab
-  is the view's. With `wallpaper.preview` the selection is shown on the desktop after 150 ms; the view
-  going inactive (any close, another state) ends the preview; after Enter the preview stays until the
-  pick is checked, so the desktop doesn't flash back.
+  is the view's; it starts on "All screens" (`wallpaper.openOn`). A tall screen's frames are the landscape
+  ones turned (`frameScale` at most the aspect ratio), smaller still where they don't fit the panel's
+  maximum height. Without `wallpaper.confirm` a move records `pending` ({ path, target }) and sets it
+  after 150 ms (`setAll` on "All screens"); going to another screen and the view going inactive (any
+  close, another state) set a waiting one first, and nothing is set without a move (Enter right after
+  opening on "All screens" must not drop every monitor's own pick); no preview. With it, `wallpaper.preview` shows the selection on the desktop after
+  150 ms; the view going inactive ends the preview; after Enter the preview stays until the pick is
+  checked, so the desktop doesn't flash back.
 - `wallpaper.perScreen`: picks per output name; the service takes output names as arguments (`Main.qml`
   passes the island's), it never reads IslandState. Rotation with it gives every connected output its own
   random image and changes the shared one too. A pick for every output (`setAll`) sets the shared one and

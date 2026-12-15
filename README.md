@@ -795,22 +795,27 @@ that leaves out `wallpaper` turns it off too, the wallpaper with it (see `island
 `myelin ipc call island open wallpaper` (or the dock's picture icon) opens the picker over the
 images in `wallpaper.folder` (`~/Pictures/Wallpapers`; not its subfolders): a strip with the
 selected one large in the middle and its neighbours smaller at its sides, every frame in the shape
-of the screen it is for, its name and number under it. Thumbnails load as they come near the
-selection. Files added to the folder show up while the shell runs.
+of the screen it is for (an upright monitor's frames are the landscape ones turned), its name and
+number under it. Thumbnails load as they come near the selection. Files added to the folder show
+up while the shell runs.
 
 - Left/Right, Up/Down and the mouse wheel move by one, PageUp/PageDown by 5, Home/End to the
   first and last; moving stops at the ends. A click on another image moves there. F1 or `?`
   lists the keys.
 - With more than one monitor (and `wallpaper.perScreen`), a screen control above the strip picks
   which one the image is for: "All screens", then each monitor by its model (with the output
-  name when two have the same). It starts on the island's monitor; Tab and Shift+Tab (or a
-  click) go to the next and the previous one, ending the preview and selecting that monitor's
-  image.
-- Enter, or a click on the middle image, keeps it (on the chosen monitor; "All screens" sets
-  every monitor and drops their own picks) and closes the island.
-- The desktop shows the selected image after a short pause (`wallpaper.preview`; `false`: only
-  after Enter). Esc, or closing the picker any other way than Enter (a click outside, the island
-  closing on its own, another state), puts back the image before.
+  name when two have the same). It starts on "All screens" (`wallpaper.openOn: "island"`: on the
+  island's monitor); Tab and Shift+Tab (or a click) go to the next and the previous one,
+  selecting that monitor's image.
+- Moving sets the image after a short pause: on the chosen monitor; on "All screens" a move sets
+  every monitor and drops their own picks. Enter, a click on the middle image, Esc or any other
+  close (a click outside, the island closing on its own, another state) closes the island; a
+  move still waiting for its pause is set first; without a move nothing is set.
+- `wallpaper.confirm: true` sets only on Enter: moving selects, and the desktop shows the
+  selected image after the pause (`wallpaper.preview`; `false`: only after Enter). Enter, or a
+  click on the middle image, keeps it (on the chosen monitor; "All screens" sets every monitor
+  and drops their own picks) and closes the island. Esc, or closing the picker any other way than
+  Enter, puts back the image before; going to another monitor ends the preview.
 
 Readable formats: jpg, png, webp, bmp, gif (its first frame), tiff, avif, jxl, heic/heif, svg
 (any case in the file name); others aren't listed. A new image fades in over
@@ -1159,8 +1164,8 @@ The defaults:
   "vpn": { "enable": false },
   "wallpaper": {
     "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fill": "cover",
-    "color": "#000000", "transition": 400, "preview": true, "rotate": "off", "interval": 30,
-    "perScreen": true
+    "color": "#000000", "transition": 400, "confirm": false, "preview": true, "openOn": "all",
+    "rotate": "off", "interval": 30, "perScreen": true
   }
 }
 ```
@@ -1658,8 +1663,13 @@ The modules' keys, by module:
   `"tile"` are ignored (`wallpaper.fill` stays).
 - `wallpaper.color`: behind the image, and alone while there is none.
 - `wallpaper.transition`: ms of the crossfade to a new image (0 to 5000; 0: at once).
-- `wallpaper.preview`: the desktop shows the image selected in the picker before Enter; `false`:
-  only after it.
+- `wallpaper.confirm`: `false`: moving in the picker sets the image after a short pause (on All
+  screens every monitor's), Enter and Esc close it; `true`: moving only selects, Enter keeps the
+  image and Esc puts back the one before (see `wallpaper.preview`).
+- `wallpaper.preview`: with `wallpaper.confirm`: the desktop shows the image selected in the picker
+  before Enter; `false`: only after it.
+- `wallpaper.openOn`: where the picker's screen control starts (more than one monitor,
+  `wallpaper.perScreen`): `"all"` (All screens) or `"island"` (the island's monitor).
 - `wallpaper.rotate`: `"off"`, `"timed"` (every `interval` minutes) or `"login"` (see Wallpaper).
 - `wallpaper.interval`: minutes between timed changes (1 to 10080, a week).
 - `wallpaper.perScreen`: each monitor its own image, the picker with a screen control for more than

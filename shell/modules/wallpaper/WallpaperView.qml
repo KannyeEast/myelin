@@ -15,23 +15,32 @@ import qs.widgets
 // Wallpaper picker: a strip over the images of wallpaper.folder, the
 // selected one large in the middle with the accent border, its neighbours
 // smaller and dimmed at its sides, every frame in the shape of the screen
-// it is for (all smaller for a screen too tall to fit the panel's maximum
-// height); under it the file name (elided in the middle, so the extension
-// stays) and "n / total". With wallpaper.perScreen and more than one
-// monitor, a screen control above the strip picks which one it is for: "All
-// screens", then each monitor (Wallpapers.screens); it starts on the
-// island's. Opens on the image the screen shows. Left/Right, Up/Down and the
-// wheel move by one, PageUp/PageDown by 5, Home/End to the ends; moving
-// stops at the ends and slides the strip. Tab/Shift+Tab (or a click on the
-// control) go to the next/previous screen, round from the last to the
-// first: the preview ends and the selection goes to that screen's image.
-// Enter (or a click on the middle) keeps it and closes the island; "All
-// screens" sets every monitor and drops their own picks. A click on
-// another frame moves there; Esc closes and puts back the image before.
-// With wallpaper.preview the desktop shows the selected image after a short
-// pause (on every monitor for "All screens"), and closing without Enter
-// (Esc, a click outside, auto-close, another state) goes back. F1 or "?"
+// it is for (a tall screen's are the landscape ones turned, the long side
+// as wide as a landscape frame; smaller still where that doesn't fit the
+// panel's maximum height); under it the file name (elided in the middle, so
+// the extension stays) and "n / total". With wallpaper.perScreen and more
+// than one monitor, a screen control above the strip picks which one it is
+// for: "All screens", then each monitor (Wallpapers.screens); it starts on
+// "All screens" (wallpaper.openOn "island": on the island's monitor). Opens
+// on the image the screen shows. Left/Right, Up/Down and the wheel move by
+// one, PageUp/PageDown by 5, Home/End to the ends, a click on another frame
+// moves there; moving stops at the ends and slides the strip. Tab/Shift+Tab
+// (or a click on the control) go to the next/previous screen, round from the
+// last to the first: the selection goes to that screen's image. F1 or "?"
 // shows the keys (KeyHelp, from `keyList`); any key closes it.
+//
+// What a move does, by wallpaper.confirm:
+// - false: the selected image is set after a short pause (one set per pause,
+//   not per key while a key repeats), on "All screens" for every monitor
+//   (their own picks dropped). Enter (or a click on the middle) closes the
+//   island; Esc and every other close just close. A set still waiting for
+//   its pause is made before the picker closes or goes to another screen.
+// - true: with wallpaper.preview the desktop shows the selected image after
+//   the pause (on every monitor for "All screens"); Enter (or a click on the
+//   middle) keeps it and closes ("All screens" sets every monitor and drops
+//   their own picks); Esc, and closing without Enter (a click outside,
+//   auto-close, another state), puts back the image before. Going to
+//   another screen ends the preview.
 //
 // Thumbnails load only for the frames within `near` of the selection; the
 // others are plain tiles until they come near.
@@ -58,6 +67,11 @@ PanelView {
     // The output the picker sets; "": every output ("All screens", or
     // perScreen off)
     property string target: ""
+    // Without wallpaper.confirm: the move waiting for its pause, { path,
+    // target }, else null; and the last one set while open, which the
+    // selection on another screen follows while Wallpapers still checks it
+    property var pending: null
+    property var lastSet: null
     // The screen control: with perScreen and more than one monitor; its
     // targets in order
     readonly property bool screenControl: config.perScreen && Wallpapers.screens.length > 1
@@ -68,9 +82,10 @@ PanelView {
     // Height for the middle frame: the panel's maximum less the footer, the
     // screen control and the gaps
     readonly property real frameRoom: Theme.panelMaxHeight - 2 * padding - footer.implicitHeight - spacing - 2 * Theme.gapSmall - (screenControl ? screenPicker.implicitHeight + spacing : 0)
-    // The frames at their sizes, smaller (the shape kept) where a tall
-    // screen's middle frame would not fit the room
-    readonly property real frameScale: Math.min(1, frameRoom * aspect / Theme.wallpaperFrameWidth)
+    // The frames at their sizes; a tall screen's turned (the middle one's
+    // height the landscape width), smaller still (the shape kept) where the
+    // middle frame would not fit the room
+    readonly property real frameScale: Math.min(1, aspect, frameRoom * aspect / Theme.wallpaperFrameWidth)
     // Frame sizes: the middle one and the others; one decode size for all, at
     // twice the middle frame's, so moving finds them in Qt's cache
     readonly property int frameWidth: Math.round(Theme.wallpaperFrameWidth * frameScale)
@@ -93,7 +108,7 @@ PanelView {
         ] : []).concat([
         {
             keys: "← → ↑ ↓ · wheel",
-            text: "Move by one"
+            text: config.confirm ? "Move by one" : screenControl ? "Move by one and set it (All screens: every monitor)" : "Move by one and set it"
         },
         {
             keys: "PgUp · PgDn",
@@ -105,27 +120,37 @@ PanelView {
         },
         {
             keys: "Enter",
-            text: "Keep it and close"
+            text: config.confirm ? "Keep it and close" : "Close"
         },
         {
             keys: "click",
-            text: "Move to an image; on the middle one: keep it"
+            text: config.confirm ? "Move to an image; on the middle one: keep it" : "Move to an image; on the middle one: close"
         },
         {
             keys: "Esc",
-            text: "Put back the one before and close"
+            text: config.confirm ? "Put back the one before and close" : "Close"
         }
     ])
 
     function select(i: int): void {
         if (items.length === 0)
             return;
-        selected = Math.max(0, Math.min(items.length - 1, i));
+        // A key past an end changes nothing, so it sets nothing either (on
+        // "All screens" a set would drop every monitor's own pick)
+        const next = Math.max(0, Math.min(items.length - 1, i));
+        if (next === selected && items[next].path === selectedPath)
+            return;
+        selected = next;
         selectedPath = items[selected].path;
         slide.stop();
         slide.to = selected;
         slide.start();
-        previewTimer.restart();
+        if (!config.confirm)
+            pending = {
+                path: selectedPath,
+                target: target
+            };
+        pause.restart();
     }
 
     // By `delta`, stopping at the ends
@@ -133,38 +158,78 @@ PanelView {
         select(selected + delta);
     }
 
-    // The selection on `path` (else the first image), the strip there at once
+    // The selection on `path` (else the first image), the strip there at
+    // once; a waiting set of another image is dropped (one the folder lost)
     function jumpTo(path: string): void {
         slide.stop();
         const i = items.findIndex(it => it.path === path);
         selected = Math.max(0, i);
         selectedPath = items.length > 0 ? items[selected].path : "";
         position = selected;
+        if (pending !== null && pending.path !== selectedPath)
+            pending = null;
     }
 
-    // The picker for `name` ("": every screen): the preview ends, the
-    // selection goes to what it shows
+    // Sets `path` for `output`: "All screens" (perScreen, "") sets every
+    // monitor and drops their own picks
+    function put(path: string, output: string): void {
+        if (config.perScreen && output === "")
+            Wallpapers.setAll(path);
+        else
+            Wallpapers.set(path, output);
+        lastSet = {
+            path: path,
+            target: output
+        };
+    }
+
+    // Makes the set waiting for its pause now
+    function flush(): void {
+        const p = pending;
+        pending = null;
+        if (p !== null)
+            put(p.path, p.target);
+    }
+
+    // What `name` shows: the last image set from here while Wallpapers is
+    // still checking it (its probe waits), else its pick
+    function shownOn(name: string): string {
+        const s = lastSet;
+        if (s !== null && (s.target === name || config.perScreen && s.target === "") && Wallpapers.probes.some(pr => pr.file === Wallpapers.expand(s.path)))
+            return s.path;
+        return Wallpapers.pathFor(name);
+    }
+
+    // The picker for `name` ("": every screen): a waiting set is made for
+    // the screen it was for, the preview ends, the selection goes to what
+    // the new one shows
     function chooseScreen(name: string): void {
-        previewTimer.stop();
+        pause.stop();
+        flush();
         Wallpapers.stopPreview();
         target = name;
-        jumpTo(Wallpapers.pathFor(name));
+        jumpTo(shownOn(name));
     }
 
-    // Keeps the selected image and closes
+    // Enter: with wallpaper.confirm keeps the selected image, else makes a
+    // waiting set (never one without a move: the picker opens on "All
+    // screens", and closing it with Enter must not drop every monitor's own
+    // pick); then closes
     function pick(): void {
         const it = items[selected];
         if (!it)
             return;
-        previewTimer.stop();
-        // The held preview becomes the picked image, so the desktop doesn't
-        // flash back to the old one while the pick is checked and saved
-        if (config.preview)
-            Wallpapers.preview(it.path, target);
-        if (config.perScreen && target === "")
-            Wallpapers.setAll(it.path);
-        else
-            Wallpapers.set(it.path, target);
+        pause.stop();
+        if (config.confirm) {
+            // The held preview becomes the picked image, so the desktop
+            // doesn't flash back to the old one while the pick is checked
+            // and saved
+            if (config.preview)
+                Wallpapers.preview(it.path, target);
+            put(it.path, target);
+        } else {
+            flush();
+        }
         IslandState.close();
     }
 
@@ -214,19 +279,24 @@ PanelView {
         return Math.sign(t) * (a <= 1 ? a * firstStep : firstStep + (a - 1) * step);
     }
 
-    // Every way the view closes ends a preview: Esc, Enter (the pick shows
-    // once it loaded), a click outside, the auto-close, another state
+    // Every way the view closes makes a waiting set and ends a preview: Esc,
+    // Enter (the pick shows once it loaded), a click outside, the
+    // auto-close, another state
     onActiveChanged: {
         if (active) {
             help.open = false;
             wheelSteps.sum = 0;
-            // The island's screen; "All screens" when the control doesn't
-            // list it
-            target = config.perScreen && (!screenControl || targets.includes(IslandState.output)) ? IslandState.output : "";
+            pending = null;
+            lastSet = null;
+            // With the control "All screens" (openOn "island": the island's
+            // screen, "All screens" when the control doesn't list it);
+            // without it the island's screen
+            target = config.perScreen && (!screenControl || config.openOn === "island" && targets.includes(IslandState.output)) ? IslandState.output : "";
             jumpTo(Wallpapers.pathFor(target));
             forceActiveFocus();
         } else {
-            previewTimer.stop();
+            pause.stop();
+            flush();
             Wallpapers.stopPreview();
         }
     }
@@ -243,12 +313,17 @@ PanelView {
         jumpTo(items[i >= 0 ? i : Math.min(selected, items.length - 1)].path);
     }
 
-    // The preview follows the selection after a pause, not every key press
+    // The set (wallpaper.confirm: the preview) follows the selection after a
+    // pause, not every key press
     Timer {
-        id: previewTimer
+        id: pause
 
         interval: 150
         onTriggered: {
+            if (!root.config.confirm) {
+                root.flush();
+                return;
+            }
             const it = root.items[root.selected];
             if (root.active && root.config.preview && it)
                 Wallpapers.preview(it.path, root.target);

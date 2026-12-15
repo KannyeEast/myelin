@@ -26,6 +26,8 @@ Singleton {
             })) : []
     readonly property string path: items[data.current ?? 0]?.path ?? ""
     readonly property var screens: data.screens ?? []
+    // No picks being checked: a set does nothing here
+    readonly property var probes: []
 
     function expand(p: string): string {
         return p;
