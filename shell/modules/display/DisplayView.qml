@@ -8,6 +8,8 @@ import qs.island
 import qs.patterns
 import qs.theme
 
+import "Outputs.js" as Outputs
+
 // Display: the brightness of the display on the island's output first (the
 // primary row, without a name unless there is more than one display), then
 // every other display under "Other displays", named, in the order of the
@@ -23,7 +25,8 @@ PanelView {
     readonly property var keyboardLight: Brightness.keyboard
     readonly property bool adjustable: displays.length > 0 || keyboardLight !== null
     // The display on the island's output, else the first
-    readonly property var primary: displays.find(d => root.here(d)) ?? displays[0] ?? null
+    readonly property var primary: displays.find(d => Outputs.onOutput(d, IslandState.output)) ?? displays[0] ?? null
+    readonly property bool primaryHere: primary !== null && Outputs.onOutput(primary, IslandState.output)
     // The rest, in the order of the outputs; displays on no known output
     // after them, in Brightness' order
     readonly property var others: {
@@ -51,13 +54,9 @@ PanelView {
         return Array.from(screens).map(s => s.name);
     }
 
-    function here(d: var): bool {
-        return d.output !== "" && d.output === IslandState.output;
-    }
-
     // A display's name: its label and, when known and other, its output
     function nameOf(d: var): string {
-        return d.output !== "" && d.output !== d.label ? d.label + " · " + d.output : d.label;
+        return Outputs.nameOf(d, " · ", "");
     }
 
     LevelRow {
@@ -66,7 +65,7 @@ PanelView {
         icon: Icons.sun
         // Named when there is more than one display, or when it is on
         // another output than the island's
-        subtitle: root.primary === null || root.displays.length === 1 && root.here(root.primary) ? "" : root.here(root.primary) ? root.primary.label + " · this screen" : root.nameOf(root.primary)
+        subtitle: root.primary === null || root.displays.length === 1 && root.primaryHere ? "" : root.primaryHere ? root.primary.label + " · this screen" : root.nameOf(root.primary)
         value: root.primary?.level ?? 0
         onMoved: value => Brightness.setLevel(root.primary, value)
     }

@@ -8,6 +8,8 @@ import Quickshell.Io
 import qs.lib
 import qs.services
 
+import "Outputs.js" as Outputs
+
 // Brightness of the displays and of the keyboard light.
 //
 // - Built-in panel: one backlight from /sys/class/backlight (type firmware
@@ -244,7 +246,7 @@ Singleton {
     function keyTargets(output: string): var {
         if (config.keys !== "focused")
             return displays;
-        const there = displays.filter(d => d.output !== "" && d.output === output);
+        const there = displays.filter(d => Outputs.onOutput(d, output));
         return there.length > 0 ? there : displays;
     }
 
@@ -259,11 +261,11 @@ Singleton {
         for (const d of targets) {
             if (setRaw(d, f(d))) {
                 first = first ?? d;
-                if (output !== "" && d.output === output)
+                if (Outputs.onOutput(d, output))
                     focused = focused ?? d;
             }
         }
-        return focused ?? first ?? targets.find(d => output !== "" && d.output === output) ?? targets[0] ?? null;
+        return focused ?? first ?? targets.find(d => Outputs.onOutput(d, output)) ?? targets[0] ?? null;
     }
 
     // Brightness keys: one step; `output` is the focused one
@@ -289,7 +291,7 @@ Singleton {
 
     // One line per display and the keyboard light: "<label> <percent>%"
     function describe(): string {
-        const lines = displays.map(d => `${d.label}${d.output !== "" && d.output !== d.label ? " (" + d.output + ")" : ""} ${Format.percent(d.level)}`);
+        const lines = displays.map(d => `${Outputs.nameOf(d, " (", ")")} ${Format.percent(d.level)}`);
         if (keyboard !== null)
             lines.push(`Keyboard ${Format.percent(keyboard.level)}`);
         return lines.join("\n");

@@ -788,9 +788,9 @@ layout {
 
 The display view (a monitor in the dock, before the wallpaper) has a brightness slider per display:
 the laptop's panel and every external monitor that answers DDC/CI. The display the island is on comes
-first, its name under it only when there is more than one display ("DELL U2720Q · this screen");
-the others follow under "Other displays", in the order of the outputs, each named with its output
-("Built-in · eDP-1"). Then the keyboard light, when there is one: with three levels or fewer as steps
+first, its name under it only when there is more than one display ("DELL U2720Q · this screen")
+or when it is on another screen ("Built-in · eDP-1"); the others follow under "Other displays", in
+the order of the outputs, each named with its output ("LG HDR 4K · DP-2"). Then the keyboard light, when there is one: with three levels or fewer as steps
 (Off, Low, High; Off and On with two), else a slider; without a display it is the first row. With
 nothing to adjust the view says so and the dock has no monitor icon (a keybind or `myelin ipc call
 island open display` still opens it). The brightness keys call myelin, which sets the level and peeks
@@ -1315,11 +1315,11 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   at most. A state that is off has no icon whatever this says, and a section left without icons
   drops with its divider. Empty (the default): the registry's groups, each view in its group at its
   `order`: find (`launcher`, `clipboard`), connect (`network`, `vpn`, `server`), listen (`sound`,
-  `media`), look (`wallpaper`), system (`notifications`, `power`). An unknown name is left out; an
-  unknown key or a name listed twice drops the list to the layers below. The design writes the
-  sections as the `dock` object itself (`"dock": { "find": [...] }`); here they are a list under
-  `dock.sections`, because a list keeps its order through the settings layers and Nix, and `dock`
-  keeps room for other keys.
+  `media`), look (`display`, `wallpaper`), system (`notifications`, `power`). An unknown name is
+  left out; an unknown key or a name listed twice drops the list to the layers below. The design
+  writes the sections as the `dock` object itself (`"dock": { "find": [...] }`); here they are a
+  list under `dock.sections`, because a list keeps its order through the settings layers and Nix,
+  and `dock` keeps room for other keys.
   ```json
   "dock": { "sections": [
     { "name": "find", "items": ["launcher", "clipboard"] },
