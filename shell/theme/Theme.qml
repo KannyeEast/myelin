@@ -131,6 +131,9 @@ Singleton {
     readonly property color good: gnome ? standalone(adwaita.success, !light) : Settings.palette.green
     readonly property color warn: gnome ? standalone(adwaita.warning, !light) : Settings.palette.yellow
     readonly property color bad: gnome ? standalone(adwaita.error, !light) : Settings.palette.urgent
+    // The red as a fill under white text (the media panel's LIVE tag):
+    // libadwaita's error fill, not the lighter colour for text
+    readonly property color badFill: gnome ? adwaita.error : Settings.palette.urgent
     // Overlays are ink at a fixed alpha, so they turn from white to black on
     // a light palette by themselves: buttons and chips, slider tracks,
     // separators, idle workspace dots
@@ -502,6 +505,10 @@ Singleton {
     readonly property int iconButtonSize: px(22)
     // The media panel's play/pause: an accent disc
     readonly property int playButtonSize: px(34)
+    // The media panel's LIVE tag (red, a stream without a length): the room
+    // either side of its letters, its corners
+    readonly property int liveTagPadding: px(6)
+    readonly property int liveTagRadius: px(4 * radiusScale)
     // A chip (a value that opens a choice): its height, the room either
     // side, the gap between its icon, text and chevron
     readonly property int chipHeight: px(26)

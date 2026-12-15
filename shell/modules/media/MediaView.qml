@@ -19,7 +19,7 @@ import "Players.js" as Players
 // window), the title (the pointer on a cut title puts it whole in the bar's
 // caption slot), artist · album, a seek bar with the elapsed time left and
 // the total right (the pointer on it shows the time under it), or without
-// a length a LIVE tag and "can't seek". Under it the player's name, or with
+// a length a LIVE tag. Under it the player's name, or with
 // several players a chip each (the current one lit, a dot on one playing in
 // the background; a click makes it current); past media.players chips a
 // "+n" chip opens the rest as the Players list under the card, each row
@@ -36,10 +36,19 @@ PanelView {
     docked: Settings.dock.media === "always" || Media.available || IslandState.mode === "media"
 
     readonly property var player: Media.player
-    readonly property bool timed: Players.timed(player)
+    // The player reports a length now
+    readonly property bool reports: Players.timed(player)
+    // A player's metadata can drop out for a moment (a browser on a stream
+    // does every few seconds: no length, position 0); the length and place
+    // last reported hold for lengthHold ms before it counts as without one
+    readonly property int lengthHold: 3000
+    property real heldLength: 0
+    property real heldElapsed: 0
+    readonly property bool holding: !reports && holdTimer.running
+    readonly property bool timed: reports || holding
     // Seconds; 0 unless timed
-    readonly property real length: timed ? player.length : 0
-    readonly property real elapsed: timed ? Math.min(player.position, player.length) : 0
+    readonly property real length: reports ? player.length : holding ? heldLength : 0
+    readonly property real elapsed: reports ? Math.min(player.position, player.length) : holding ? heldElapsed : 0
     readonly property var can: Players.can(player)
     // The players as chips and the rest behind "+n"
     readonly property var split: Players.split(Media.players, player, Settings.valueAt("media.players"))
@@ -47,6 +56,35 @@ PanelView {
     // player is left behind "+n")
     property bool moreOpen: false
     onSplitChanged: if (split.more.length === 0) moreOpen = false
+
+    // What the player reports, kept while it reports (a length dropping to
+    // 0 is no report, so it never overwrites the one to hold)
+    function keep(): void {
+        if (reports) {
+            heldLength = length;
+            heldElapsed = elapsed;
+        }
+    }
+    onLengthChanged: keep()
+    onElapsedChanged: keep()
+    onReportsChanged: {
+        if (!reports && heldLength > 0)
+            holdTimer.restart();
+        keep();
+    }
+    // Another player: nothing of the last one holds
+    onPlayerChanged: {
+        holdTimer.stop();
+        heldLength = 0;
+        keep();
+    }
+
+    Timer {
+        id: holdTimer
+
+        interval: root.lengthHold
+        onTriggered: root.heldLength = 0
+    }
     readonly property bool showMore: moreOpen && split.more.length > 0
     // Seconds the arrow keys seek
     readonly property int seekStep: 5
@@ -259,31 +297,35 @@ PanelView {
                 visible: root.player !== null && !root.timed
                 spacing: Theme.gap
 
+                // Red with white capitals, sized and centred on the letters'
+                // ink (tightBoundingRect), not on the line box: capitals
+                // have no descenders and letter spacing trails the last one
                 Rectangle {
-                    implicitWidth: live.implicitWidth + 2 * Theme.gapSmall
-                    implicitHeight: live.implicitHeight + Theme.gapTight
-                    radius: Theme.trackRadius
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Theme.border
+                    implicitWidth: Math.ceil(liveInk.tightBoundingRect.width) + 2 * Theme.liveTagPadding
+                    implicitHeight: Math.ceil(liveInk.tightBoundingRect.height) + 2 * Theme.gapSmall
+                    radius: Theme.liveTagRadius
+                    color: Theme.badFill
+
+                    TextMetrics {
+                        id: liveInk
+
+                        font: live.font
+                        text: live.text
+                    }
 
                     Label {
                         id: live
 
-                        anchors.centerIn: parent
+                        x: Theme.liveTagPadding - liveInk.tightBoundingRect.x
+                        // The baseline sits the capitals' height below the
+                        // top padding
+                        y: Theme.gapSmall - liveInk.tightBoundingRect.y - baselineOffset
                         text: "LIVE"
-                        color: Theme.inkDim
+                        color: "#ffffff"
                         font.pixelSize: Theme.tinyFontSize
-                        font.weight: Font.DemiBold
-                        font.letterSpacing: 0.12 * Theme.tinyFontSize
+                        font.weight: Font.Bold
+                        font.letterSpacing: 0.08 * Theme.tinyFontSize
                     }
-                }
-
-                Label {
-                    Layout.fillWidth: true
-                    text: "no length · can't seek"
-                    color: Theme.inkMuted
-                    font.pixelSize: Theme.smallFontSize
                 }
             }
         }
