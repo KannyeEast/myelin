@@ -191,10 +191,10 @@ Singleton {
         return true;
     }
 
-    // A notification from the shell itself (a launch that failed, wired in
-    // shell.qml): { appName, icon (an icon name or an image file), summary,
-    // body, urgency, transient (only peeks: not in the history, never
-    // saved) }. Otherwise it peeks and stays in the history like one that
+    // A notification from the shell itself (a launch that failed, and what
+    // posts through Bus.notify, both wired in shell.qml): { appName, icon
+    // (an icon name or an image file), summary, body, urgency, transient
+    // (only peeks: not in the history, never saved) }. Otherwise it peeks and stays in the history like one that
     // came over D-Bus, made the way restored ones are (no link, no actions).
     function post(d: var): void {
         const now = Date.now();

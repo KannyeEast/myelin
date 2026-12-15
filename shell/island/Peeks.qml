@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Services.Notifications
 
 import qs.lib
 import qs.registry
@@ -59,11 +58,8 @@ Singleton {
     // One of them waits for the user: a pinned island stays open
     readonly property bool holdsIsland: sources.some(s => s.holdsIsland)
 
-    // The notifications a summary peek stands for: the non-critical ones
-    // waiting that may peek now (not low ones over a fullscreen window)
-    readonly property list<NotificationEntry> collapsible: Notifications.queue.filter(e => !e.critical && allowed(kindOf(e)))
-    // ... and the newest of them (null without any)
-    readonly property NotificationEntry newest: collapsible.reduce((a, e) => a === null || e.time > a.time ? e : a, null)
+    // The notifications a summary peek stands for (NotificationPeeks)
+    readonly property list<NotificationEntry> collapsible: NotificationPeeks.collapsible
     // ms the summary had left when it was pushed aside; -1: none. Gone once
     // too few are left to collapse: the next summary is a new one.
     property int summaryLeft: -1
@@ -87,11 +83,6 @@ Singleton {
     // peek.notifications is off, or something is open under peek.whileOpen
     // "history" (shell.qml binds Notifications.routeToHistory to it)
     readonly property bool routeToHistory: !Settings.peek.notifications || Settings.peek.whileOpen === "history" && open
-
-    // A notification's kind: critical, normal or low
-    function kindOf(e: NotificationEntry): string {
-        return e.critical ? "critical" : e.urgency === NotificationUrgency.Low ? "low" : "normal";
-    }
 
     // A kind may peek now (the fullscreen rule): `kind` is a class of
     // fullscreenKinds, or "always"
@@ -126,7 +117,7 @@ Singleton {
             return -1;
         const kind = IslandState.peekKind;
         if (kind === "notification")
-            return priorities[IslandState.peekData.entry ? kindOf(IslandState.peekData.entry) : "normal"];
+            return priorities[IslandState.peekData.entry ? NotificationPeeks.kindOf(IslandState.peekData.entry) : "normal"];
         return priorities[kind === "summary" ? "normal" : PeekKinds.byKind(kind)?.rank];
     }
 
@@ -172,7 +163,7 @@ Singleton {
     function best(): NotificationEntry {
         let pick = null;
         for (const e of Notifications.queue) {
-            if (allowed(kindOf(e)) && (pick === null || priorities[kindOf(e)] < priorities[kindOf(pick)]))
+            if (allowed(NotificationPeeks.kindOf(e)) && (pick === null || priorities[NotificationPeeks.kindOf(e)] < priorities[NotificationPeeks.kindOf(pick)]))
                 pick = e;
         }
         return pick;
@@ -193,7 +184,7 @@ Singleton {
         if (mode !== "rest" && mode !== "peek")
             return;
         const e = best();
-        const s = source(e === null ? priorities.low + 1 : priorities[kindOf(e)]);
+        const s = source(e === null ? priorities.low + 1 : priorities[NotificationPeeks.kindOf(e)]);
         if (s !== null) {
             if (mode === "rest" || shownPriority() > s.bestRank && !IslandState.peekHeld) {
                 const p = s.next();
@@ -231,7 +222,7 @@ Singleton {
             IslandState.peek("notification", {
                 entry: e
             }, Notifications.peekDuration(e), first > 0 ? first : -1);
-        } else if (priorities[kindOf(e)] < priorities[kindOf(shown)]) {
+        } else if (priorities[NotificationPeeks.kindOf(e)] < priorities[NotificationPeeks.kindOf(shown)]) {
             show(e);
         }
     }
@@ -246,7 +237,7 @@ Singleton {
     // The summary peek, for as long as its newest notification would peek
     // (or what it had left when it was pushed aside)
     function showSummary(): void {
-        IslandState.peek("summary", {}, Notifications.peekDuration(newest), summaryLeft);
+        IslandState.peek("summary", {}, Notifications.peekDuration(NotificationPeeks.newest), summaryLeft);
         summaryLeft = -1;
     }
 

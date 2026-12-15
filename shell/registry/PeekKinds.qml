@@ -9,8 +9,7 @@ import qs.generated
 // module's (ModuleSpec.peeks, through generated/Modules.qml). IslandState
 // takes the level and wide kinds and what a click opens from them, Peeks a
 // kind's rank and its fullscreen class, PeekView a level or status kind's
-// look and a wide kind's content. The notifications' kinds are not declared
-// here: IslandState and Peeks name them.
+// look and a wide kind's content.
 // Imports only QtQuick, Quickshell and the generated module list, like
 // Views.qml: Settings imports this folder, also in the Nix build's settings
 // check.
@@ -18,6 +17,27 @@ Singleton {
     id: root
 
     readonly property list<PeekSpec> core: [
+        // A notification: { entry } (a NotificationEntry). Peeks ranks it
+        // and takes its fullscreen class by its own kind (critical, normal,
+        // low: NotificationPeeks.kindOf); rank and fullscreen here name a
+        // normal one's.
+        PeekSpec {
+            kind: "notification"
+            shape: "wide"
+            rank: "normal"
+            opens: "notifications"
+            fullscreen: "normal"
+            content: Qt.resolvedUrl("../island/NotificationPeek.qml")
+        },
+        // The notifications waiting, collapsed into one (Peeks): {}
+        PeekSpec {
+            kind: "summary"
+            shape: "wide"
+            rank: "normal"
+            opens: "notifications"
+            fullscreen: "normal"
+            content: Qt.resolvedUrl("../island/SummaryPeek.qml")
+        },
         // The keyboard layout switched: { name }
         PeekSpec {
             kind: "layout"

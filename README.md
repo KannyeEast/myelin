@@ -1692,7 +1692,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `Peeks`, the modules' runtimes (`generated/Mains.qml`)
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, the peek showing), `Peeks`
   (which event peeks and when: priorities, the fullscreen and while-open rules), `PeekSource`
-  (a source of peeks waiting for their turn) and `PeekContent` (a wide peek kind's content), `Island`
+  (a source of peeks waiting for their turn) and `PeekContent` (a wide peek kind's content:
+  `NotificationPeek` and `SummaryPeek` are the notifications', with `NotificationPeeks`, what
+  they and `Peeks` read of the queue), `Island`
   (layer surface, input mask, hover, auto-close), `IslandBody` (the morphing island, Escape),
   `IslandShape` (its outline: edge sheet or floating bar, the dock's lip, the panel's frame
   and tab, the separator, the shadow), `Dock` and `DockItem` (the icons under the bar), `Caption`
@@ -1753,10 +1755,11 @@ check `icons-current` fails while the committed files differ from a fresh genera
   the dependency table once at start; `Lock`
   is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages; `GnomeTheme` reads
   GNOME's style and accent colour with dconf; `Bus` is what one part gives another without
-  naming it: a provider (a `WallpaperSource` or `MediaSource`: the wallpaper module's
-  `WallpaperProvider` and the media module's `MediaProvider`, each created in its `Main.qml`)
-  registers itself while it exists, and the lock screen
-  (the wallpaper) and `Idle` (a player playing) read only `Bus`
+  naming it: a provider (a `WallpaperSource`, `MediaSource` or `NotifySink`: the wallpaper module's
+  `WallpaperProvider` and the media module's `MediaProvider`, each created in its `Main.qml`, and
+  the one in `shell.qml` that hands notifications to `Notifications`) registers itself while it
+  exists, and the lock screen (the wallpaper), `Idle` (a player playing) and the network view (a
+  failed join's notification, `Bus.notify`) read only `Bus`
 - `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor, `Ring`) and
   `DimWindow` (the idle dim); not part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's

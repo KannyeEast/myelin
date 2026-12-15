@@ -4,16 +4,19 @@ import QtQuick
 import Quickshell
 
 // What one part of the shell gives another without either naming the
-// other. A provider (an instance of WallpaperSource or MediaSource)
-// registers itself when it is created (Component.onCompleted: Bus.wallpaper
-// = <it>); when it is destroyed the property turns null by itself and what
-// reads it follows. Readers ask Bus only. Without a provider the answers are
-// empty: no wallpaper, nothing playing.
+// other. A provider (an instance of WallpaperSource, MediaSource or
+// NotifySink) registers itself when it is created (Component.onCompleted:
+// Bus.wallpaper = <it>); when it is destroyed the property turns null by
+// itself and what reads it follows. Readers ask Bus only. Without a
+// provider the answers are empty: no wallpaper, nothing playing, and a
+// notification posted goes nowhere.
 Singleton {
     // The wallpaper's provider, or null
     property WallpaperSource wallpaper: null
     // The media players' provider, or null
     property MediaSource media: null
+    // The notifications' provider, or null
+    property NotifySink notifications: null
 
     // A media player plays
     readonly property bool mediaPlaying: media !== null && media.playing
@@ -22,5 +25,12 @@ Singleton {
     // none
     function wallpaperFor(output: string): string {
         return wallpaper ? wallpaper.urlFor(output) : "";
+    }
+
+    // Posts a notification from the shell itself (the fields:
+    // Notifications.post); nothing without a provider
+    function notify(d: var): void {
+        if (notifications)
+            notifications.post(d);
     }
 }

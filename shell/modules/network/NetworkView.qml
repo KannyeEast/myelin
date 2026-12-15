@@ -435,13 +435,14 @@ PanelView {
     }
 
     // A join from the open form failed: the field selected, or with the
-    // panel closed a low notification
+    // panel closed a low notification (Bus.notify: none without a
+    // notifications provider)
     function failed(name: string, why: string): void {
         if (active) {
             focusForm();
             return;
         }
-        Notifications.post({
+        Bus.notify({
             appName: "Network",
             icon: "network-wireless",
             summary: `Couldn't join ${name}`,

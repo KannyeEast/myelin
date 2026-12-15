@@ -353,7 +353,9 @@ decided.
   summary): lead (`NotificationIcon`: picture with rounded corners, else the theme icon, else a glyph by
   app name: battery, Bluetooth, bell), two lines, right slot (progress `Track`, `+n` `Pill` = the queue's
   length, or under the pointer the first two actions as `Button`s, default primary, empty label "Open";
-  buttons grab the press, so the peek's own click never fires under them). Passing over takes no focus and
+  buttons grab the press, so the peek's own click never fires under them). `PeekView` draws the frame;
+  the contents `island/NotificationPeek.qml` and `island/SummaryPeek.qml` (`PeekContent`) give the lead,
+  the lines and the right slot, and take the notification's click and right-click. Passing over takes no focus and
   never changes the size. Status peeks (`PeekSpec.shape` "status": output, layout) are level-sized:
   `LevelRow` with `text` in place of the slider and `valueText` ("WH-1000XM4" / "now playing here",
   "Keyboard layout" / the layout's name). A level or status kind's `PeekSpec.present` turns its event's
@@ -371,7 +373,8 @@ decided.
   else `"peek"` and the shape morphs.
 - **Summary peek.** At the pick (`Peeks.pick` at rest), more non-critical entries waiting than
   `peek.collapse` (3; 0 = never; never under `notifications.popups: "replace"`) peek as one "summary"
-  peek instead of the best one. It doesn't take them off the queue (`Peeks.collapsible`, counted live),
+  peek instead of the best one. It doesn't take them off the queue (`NotificationPeeks.collapsible`, counted
+  live; with `newest` and a notification's kind, `kindOf`, read by the contents and `Peeks`),
   peeks as long as its newest would, and ends through `Peeks.summaryDone`: "replaced"/"opened" keep them
   waiting and its remaining time (`summaryLeft`); timeout, dismissed (scroll up, middle or right click,
   IPC) and clicked unqueue them (history only; a click opens notifications, whose `markSeen` empties
@@ -400,15 +403,16 @@ decided.
   or over a peek ranked below it, never over a peek the pointer holds (`IslandState.peekHeld`; shell.qml
   picks again when it turns false); nothing else picks while one waits. Do not disturb doesn't hold it
   back. Its kinds are `PeekSpec`s, the modules' `ModuleSpec.peeks` (`registry/PeekKinds.qml` lists
-  them after its `core` ones, today only layout): `IslandState.levelPeeks`,
+  them after its `core` ones: notification, summary, layout): `IslandState.levelPeeks`,
   `widePeeks` and `peekTargets` take the level and wide kinds and `opens` from there, `Peeks` a kind's
   rank and its fullscreen class (`Peeks.level`/`status` too; a level kind without an old
-  `island.peek.<kind>` key holds `peek.hold.level`); only the notifications' kinds stay named in
-  IslandState and Peeks. A wide
-  kind's `content` (a `PeekContent`: `title`, `line`, `richLine`, `tabular`, `leadApp`, `present`,
-  `takesClicks`, `armKey`, `armDelay`) is loaded by `PeekView` into its right slot (a synchronous Loader
-  cast `as PeekContent`, visible while `present`); the frame draws the lead and the two lines from it and
-  keeps the arming: content that `takesClicks` is disabled (and the peek's own click ignored) until the
+  `island.peek.<kind>` key holds `peek.hold.level`); `Peeks` still ranks a notification by its own kind
+  and names the summary. A wide
+  kind's `content` (a `PeekContent`, whose file lists its members) is loaded by `PeekView` into its right
+  slot (a synchronous Loader cast `as PeekContent`, left out of the row unless `present` and `slotShown`:
+  an empty one would still take a spacing); the frame hands it the peek's data and the pointer, a click
+  (it returns true when it handled it, else the frame opens the spec's `opens`) and a right-click, draws
+  the lead and the two lines from it and keeps the arming: content that `takesClicks` is disabled (and the peek's own click ignored) until the
   view has been fully in for its `armDelay` with the same `armKey` (`PeekView.armedFor`), so a click aimed
   at a notification's action buttons, which sit in the same right slot of a same-size swap, never lands on
   its controls. gen.py checks that a manifest's `content` is `Qt.resolvedUrl("<Name>.qml")` of a file
@@ -559,7 +563,8 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   (EAP-TLS), dynamic WEP and LEAP stay unsupported. Every form is one item outside the rows: a scan that
   re-sorts the list or drops its network keeps what is typed and the focus (the dropped row stays while it is
   open). A form keeps its values while the panel is closed or Wi-Fi is off, and a join keeps running; a
-  failure shows in red with the password selected, or, with the panel closed, as a low notification.
+  failure shows in red with the password selected, or, with the panel closed, as a low notification
+  (`Bus.notify`: the view never names `Notifications`).
 - How a join runs: `nmcli connection add` with a preset UUID and autoconnect off (else NetworkManager tries the
   profile without secrets and races the next step), then `nmcli connection up uuid <U> passwd-file /dev/stdin`
   with the secrets written to its stdin, which is closed after them; then autoconnect on. Secrets never go on a

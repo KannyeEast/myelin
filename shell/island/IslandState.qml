@@ -54,18 +54,17 @@ Singleton {
     property bool pinned: false
     readonly property bool hoverOpened: expanded && mode !== "peek" && !pinned
 
-    // What the peek shows: "notification" { entry } (a NotificationEntry,
-    // live while it shows), "summary" {} (the notifications waiting,
-    // collapsed into one: Peeks), and the kinds of the registry
-    // (registry/PeekKinds.qml) with their event's data
+    // What the peek shows: a kind of the registry (registry/PeekKinds.qml:
+    // "notification", "summary", the level and status kinds, the modules')
+    // with its event's data
     property string peekKind: ""
     property var peekData: ({})
     // The level peeks (the registry's level kinds: a repeat key updates one
-    // in place) and the wide ones (two lines: the notifications' and the
-    // registry's wide kinds); a peek of the same width as the one showing
-    // swaps its content in place, another one morphs the shape
+    // in place) and the wide ones (two lines: the registry's wide kinds); a
+    // peek of the same width as the one showing swaps its content in place,
+    // another one morphs the shape
     readonly property var levelPeeks: PeekKinds.all.filter(p => p.shape === "level").map(p => p.kind)
-    readonly property var widePeeks: ["notification", "summary"].concat(PeekKinds.all.filter(p => p.shape === "wide").map(p => p.kind))
+    readonly property var widePeeks: PeekKinds.all.filter(p => p.shape === "wide").map(p => p.kind)
     // Which of IslandBody's two peek views shows the peek (0 or 1): a peek
     // taking another's place goes to the other one, so the old content
     // fades out while the new one comes in
@@ -98,16 +97,13 @@ Singleton {
     property bool trayMenuOpen: false
 
     // The state a click on a peek opens (a notification's rules may name
-    // another: Notifications.clickTarget), by kind, a registry kind's from
-    // its PeekSpec; "": none, the click ends the peek. Peek kinds are no
-    // views; the core's targets are checked against the registry at start.
+    // another: Notifications.clickTarget), by kind, from its PeekSpec; "":
+    // none, the click ends the peek. Peek kinds are no views; the core's
+    // targets are checked against the registry at start.
     readonly property var peekTargets: PeekKinds.all.reduce((targets, p) => {
         targets[p.kind] = p.opens;
         return targets;
-    }, {
-        notification: "notifications",
-        summary: "notifications"
-    })
+    }, {})
 
     // The island's output name (shell.qml sets it)
     property string output: ""

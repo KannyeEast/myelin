@@ -3,12 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-import qs.controls
 import qs.island
-import qs.lib
 import qs.patterns
 import qs.registry
-import qs.services
 import qs.theme
 import qs.widgets
 
@@ -22,28 +19,21 @@ import qs.widgets
 // playing here"). Its PeekSpec's `present` gives the icon, the level or the
 // text and the value from the event's data.
 //
-// A wide peek, one shape, one slot: a lead (the notification's picture, else
-// its app's icon, else a glyph for its kind), two lines ("App · Summary", one
-// line of the body) and a right slot, the only part that changes: progress,
-// `+n` for the peeks waiting, or under the pointer the first two actions as
-// buttons (the default one primary). The summary peek (more notifications
-// waiting than peek.collapse) is the same shape: "4 new · App, App" and the
-// newest one's line. A wide kind of the registry (registry/PeekKinds.qml)
-// too: its content (PeekContent, loaded from PeekSpec.content) gives the
-// lead's glyph and the two lines and fills the right slot; controls there
-// that take clicks are armed here (they wait until the peek has been fully
-// in for the content's armDelay).
+// A wide peek (a wide kind of the registry), one shape, one slot: a lead
+// (NotificationIcon: a picture, else an app's icon, else a glyph for its
+// kind), two lines and a right slot, the only part that changes. Its
+// content (PeekContent, loaded from PeekSpec.content: NotificationPeek,
+// SummaryPeek, a module's) gives the lead and the two lines and fills the
+// right slot; controls there that take clicks are armed here (they wait
+// until the peek has been fully in for the content's armDelay).
 //
 // The pointer: on it the peek waits (Island holds it) and never grows or
-// takes the focus. A click opens the full state behind it; on a
-// notification with actions it runs the default (else the first) action
-// instead (peek.click "action"), one without actions (or with peek.click
-// "panel") opens the state its notifications.clickOpens rule names (else
-// the history); the summary opens the history, a registry kind what its
-// PeekSpec opens (before its content is armed the click does nothing; one
-// that opens nothing ends). Scrolling up or a middle click dismisses
-// it to the history; scrolling down does nothing. A right-click dismisses a
-// notification (out of the history too).
+// takes the focus. A click goes to the content (a notification's action);
+// one it leaves opens what the kind's PeekSpec opens (before the content is
+// armed the click does nothing; one that opens nothing ends). Scrolling up
+// or a middle click dismisses it to the history; scrolling down does
+// nothing. A right-click goes to the content (a notification is dismissed,
+// out of the history too), then ends the peek.
 //
 // IslandBody has two of these (IslandState.peekSlot): this one follows
 // IslandState's peek while its slot is the one in use, and keeps what it
@@ -75,7 +65,7 @@ IslandView {
         restoreMode: Binding.RestoreNone
     }
 
-    // Its kind's PeekSpec (null for the notifications' kinds)
+    // Its kind's PeekSpec
     readonly property PeekSpec spec: PeekKinds.byKind(kind)
     readonly property bool isLevel: spec?.shape === "level"
     readonly property bool isStatus: spec?.shape === "status"
@@ -83,18 +73,10 @@ IslandView {
     // A level or status peek's look: what its PeekSpec.present makes of the
     // data (the fields: see there)
     readonly property var look: isLevel || isStatus ? PeekKinds.look(kind, info) : ({})
-    // The notification on the peek; follows the app's updates while it shows,
-    // null once it is gone
-    readonly property NotificationEntry entry: kind === "notification" ? info.entry ?? null : null
-    // The summary's notifications, and the newest of them
-    readonly property var collapsed: kind === "summary" ? Peeks.collapsible : []
-    readonly property NotificationEntry newest: kind === "summary" ? Peeks.newest : null
-    // The actions under the pointer: the first two
-    readonly property var actions: hover.hovered && entry ? Array.from(entry.actions).slice(0, 2) : []
     // Left and right of the row
     readonly property int padding: wide ? Theme.notificationPeekPadding : Theme.peekPadding
 
-    // A registry kind's content (PeekSpec.content), null for the others
+    // A wide kind's content (PeekSpec.content), null for the others
     readonly property PeekContent content: contentLoader.item as PeekContent
     // Its controls take clicks: the peek has been fully in for the
     // content's armDelay with the same armKey (a new key or kind starts the
@@ -125,26 +107,14 @@ IslandView {
         return typeof path === "string" ? path : "";
     }
 
-    // The first line: "App · Summary", or the summary's "4 new · App, App",
-    // or the content's (empty for a notification gone while its peek fades
+    // The two lines: the content's (empty for one gone while its peek fades
     // out)
     function title(): string {
-        if (content)
-            return content.title;
-        if (kind !== "summary")
-            return entry ? [entry.appName, entry.summary].filter(t => t !== "").join(" · ") : "";
-        const apps = collapsed.map(e => e.appName).filter((a, i, all) => a !== "" && all.indexOf(a) === i);
-        return [collapsed.length + " new"].concat(apps.length > 0 ? [apps.join(", ")] : []).join(" · ");
+        return content ? content.title : "";
     }
 
-    // The second line: the body as one line; the summary's newest
-    // "Summary: body"; the content's
     function line(): string {
-        if (content)
-            return content.line;
-        if (kind !== "summary")
-            return entry ? Markup.plain(entry.body) : "";
-        return newest ? [newest.summary, Markup.plain(newest.body)].filter(t => t !== "").join(": ") : "";
+        return content ? content.line : "";
     }
 
     // A click before the content's controls are armed was meant for what was
@@ -152,21 +122,13 @@ IslandView {
     function clicked(): void {
         if ((content?.takesClicks ?? false) && !armed)
             return;
-        if (kind === "notification" && Settings.peek.click === "action" && Notifications.invoke(entry, ""))
-            IslandState.closeWith("clicked");
-        else
-            IslandState.openPeekTarget(kind === "notification" ? Notifications.clickTarget(entry) : "");
-    }
-
-    // One of its actions (a button under the pointer)
-    function act(id: string): void {
-        if (Notifications.invoke(entry, id))
-            IslandState.closeWith("clicked");
+        if (content === null || !content.clicked())
+            IslandState.openPeekTarget("");
     }
 
     function rightClicked(): void {
-        if (kind === "notification")
-            Notifications.dismiss(entry);
+        if (content)
+            content.rightClicked();
         IslandState.closeWith("dismissed");
     }
 
@@ -247,7 +209,7 @@ IslandView {
         when: root.isStatus
     }
 
-    // Notification, summary, a registry kind: lead, two lines, right slot
+    // A wide kind: lead, two lines, right slot
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: root.padding
@@ -256,14 +218,13 @@ IslandView {
         spacing: Theme.rowPadding
 
         NotificationIcon {
-            // Not the bell for a notification or content gone while its peek
-            // fades out
-            opacity: root.entry !== null || root.kind === "summary" || (root.content?.present ?? false) ? 1 : 0
+            // Not the bell for content gone while its peek fades out
+            opacity: root.content?.present ?? false ? 1 : 0
             size: Theme.peekIconSize
             radius: Theme.peekPictureRadius
-            image: root.entry?.image ?? ""
-            icon: root.entry?.appIcon ?? ""
-            app: root.content ? root.content.leadApp : root.entry?.appName ?? ""
+            image: root.content?.leadImage ?? ""
+            icon: root.content?.leadIcon ?? ""
+            app: root.content?.leadApp ?? ""
         }
 
         ColumnLayout {
@@ -273,8 +234,8 @@ IslandView {
             Label {
                 Layout.fillWidth: true
                 text: root.title()
-                color: root.entry?.critical ? Theme.bad : Theme.ink
-                tabular: root.kind === "summary"
+                color: root.content?.titleColor ?? Theme.ink
+                tabular: root.content?.tabularTitle ?? false
                 font.pixelSize: Theme.smallFontSize
                 font.weight: Font.DemiBold
                 textFormat: Text.PlainText
@@ -291,41 +252,27 @@ IslandView {
             }
         }
 
-        // The right slot: progress and the count waiting; the actions while
-        // the pointer is on it; the content's controls (armed: see above)
-        Track {
-            visible: root.actions.length === 0 && (root.entry?.progress ?? -1) >= 0
-            implicitWidth: Theme.peekProgressWidth
-            color: Theme.hover
-            value: (root.entry?.progress ?? 0) / 100
-        }
-
-        Pill {
-            visible: root.actions.length === 0 && root.kind === "notification" && Notifications.queue.length > 0
-            text: "+" + Notifications.queue.length
-        }
-
-        // Synchronous: the content is there as soon as the kind is
+        // The right slot: the content's controls (armed: see above), left
+        // out while it has nothing to show. Synchronous: the content is
+        // there as soon as the kind is.
         Loader {
             id: contentLoader
 
             source: root.spec?.content ?? ""
-            visible: root.content?.present ?? false
+            visible: (root.content?.present ?? false) && root.content.slotShown
             enabled: !(root.content?.takesClicks ?? false) || root.armed
         }
+    }
 
-        Repeater {
-            model: root.actions
-
-            Button {
-                required property var modelData
-
-                readonly property bool isDefault: modelData.identifier === "default"
-
-                kind: isDefault ? "primary" : "secondary"
-                text: isDefault && modelData.text === "" ? "Open" : modelData.text
-                onClicked: root.act(modelData.identifier)
-            }
-        }
+    // What the content shows, and the pointer on the peek
+    Binding {
+        target: root.content
+        property: "info"
+        value: root.info
+    }
+    Binding {
+        target: root.content
+        property: "hovered"
+        value: hover.hovered
     }
 }

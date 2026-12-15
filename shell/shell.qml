@@ -202,6 +202,18 @@ ShellRoot {
         }
     }
 
+    // Gives Bus the notifications: what posts through Bus.notify (a Wi-Fi
+    // join that failed) lands in Notifications
+    NotifySink {
+        id: notifySink
+
+        function post(d: var): void {
+            Notifications.post(d);
+        }
+
+        Component.onCompleted: Bus.notifications = notifySink
+    }
+
     Connections {
         target: IslandState
 
