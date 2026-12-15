@@ -581,6 +581,9 @@ Singleton {
     // Small things inside a view: dots, toggles, row highlights, the lit
     // dock icon, a level peek's fill moving on a repeat key
     readonly property int quickDuration: fade(100)
+    // A list row coming or going (a display plugged in or out) fades over
+    // quickDuration; the rows after it move over rowMove
+    readonly property int rowMove: geometry(100)
     // A row lit for a moment to confirm its action (the launcher's result
     // copied) before the island closes
     readonly property int flashDuration: fade(100)

@@ -4,8 +4,11 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 
+import qs.controls
 import qs.island
+import qs.lib
 import qs.patterns
+import qs.services
 import qs.theme
 
 import "Outputs.js" as Outputs
@@ -16,8 +19,17 @@ import "Outputs.js" as Outputs
 // outputs, and the keyboard light under "Keyboard": with three levels or
 // fewer as steps (Off / Low / High, Off / On), else a slider; with no
 // display it is the primary row, without the label. Nothing to adjust: an
-// empty state, and no dock icon. A drag is sent as fast as the display
-// takes it (Brightness coalesces).
+// empty state, and no dock icon.
+//
+// The Linked chip on "Other displays" (Brightness.linked): the primary row
+// leads, every other display follows it keeping its offset; moving another
+// row alone turns it off. A DDC monitor's value reads "…" until it took
+// the change (Brightness writes it once the slider stops). A display
+// plugged in or out fades its row in or out, the rows after it move.
+//
+// Keys: Up and Down move the keyboard focus between the rows (and the
+// chip), from the first; Left and Right step the focused row by
+// display.step, with none focused the first one.
 PanelView {
     id: root
 
@@ -39,8 +51,52 @@ PanelView {
     }
     // A keyboard light with three levels or fewer: its steps' names
     readonly property var keyboardSteps: keyboardLight === null || keyboardLight.max > 2 ? [] : keyboardLight.max === 1 ? ["Off", "On"] : ["Off", "Low", "High"]
+    // A slider's step for the wheel and the keys
+    readonly property real step: Settings.display.step / 100
 
     docked: adjustable
+
+    // Opened: the keys come here, no row focused yet
+    onActiveChanged: {
+        for (const c of stops())
+            c.focus = false;
+        if (active)
+            keys.forceActiveFocus();
+    }
+
+    // What the keys move between, top to bottom: the rows' controls and the
+    // chip
+    function stops(): var {
+        const list = [primaryRow.control, linkChip];
+        for (let i = 0; i < othersList.count; i++)
+            list.push(othersList.itemAtIndex(i)?.control ?? null);
+        list.push(keyboardRow.control);
+        return list.filter(c => c !== null && c.visible);
+    }
+
+    // Up and Down: the focus `delta` stops on (to the first when none has it)
+    function moveFocus(delta: int): void {
+        const list = stops();
+        if (list.length === 0)
+            return;
+        const i = list.findIndex(c => c.activeFocus);
+        list[i < 0 ? 0 : Math.max(0, Math.min(list.length - 1, i + delta))].forceActiveFocus();
+    }
+
+    // Left and Right that no focused control took: with none focused, the
+    // first row takes the focus and the step
+    function stepFirst(dir: int): void {
+        const list = stops();
+        if (list.length === 0 || list.some(c => c.activeFocus))
+            return;
+        list[0].forceActiveFocus();
+        list[0].stepBy(dir);
+    }
+
+    // A display's value: "…" while a monitor hasn't taken it yet
+    function valueOf(level: real, waiting: bool): string {
+        return waiting ? "…" : Format.percent(level);
+    }
 
     // DDC monitors are read again when the view opens (they aren't polled)
     Binding {
@@ -59,66 +115,171 @@ PanelView {
         return Outputs.nameOf(d, " · ", "");
     }
 
-    LevelRow {
-        visible: root.primary !== null
-        titleInline: true
-        icon: Icons.sun
-        // Named when there is more than one display, or when it is on
-        // another output than the island's
-        subtitle: root.primary === null || root.displays.length === 1 && root.primaryHere ? "" : root.primaryHere ? root.primary.label + " · this screen" : root.nameOf(root.primary)
-        value: root.primary?.level ?? 0
-        onMoved: value => Brightness.setLevel(root.primary, value)
-    }
+    // Holds the keys while no control has them (a focused row that went
+    // away leaves them here)
+    FocusScope {
+        id: keys
 
-    ColumnLayout {
         Layout.fillWidth: true
-        visible: root.others.length > 0 || root.keyboardLight !== null
-        spacing: Theme.rowGap
+        implicitHeight: content.implicitHeight
+        Keys.onUpPressed: root.moveFocus(-1)
+        Keys.onDownPressed: root.moveFocus(1)
+        Keys.onLeftPressed: root.stepFirst(-1)
+        Keys.onRightPressed: root.stepFirst(1)
 
-        Section {
-            visible: root.others.length > 0
-            first: true
-            title: "Other displays"
-        }
+        ColumnLayout {
+            id: content
 
-        Repeater {
-            model: ScriptModel {
-                values: root.others
-            }
+            width: parent.width
+            spacing: Theme.panelGap
 
             LevelRow {
-                id: other
+                id: primaryRow
 
-                required property var modelData
-
+                visible: root.primary !== null
                 titleInline: true
                 icon: Icons.sun
-                title: root.nameOf(modelData)
-                value: modelData.level
-                onMoved: value => Brightness.setLevel(other.modelData, value)
+                step: root.step
+                // Named when there is more than one display, or when it is on
+                // another output than the island's
+                subtitle: root.primary === null || root.displays.length === 1 && root.primaryHere ? "" : root.primaryHere ? root.primary.label + " · this screen" : root.nameOf(root.primary)
+                value: root.primary?.level ?? 0
+                valueText: root.valueOf(value, root.primary?.waiting ?? false)
+                onMoved: value => Brightness.lead(root.primary, value)
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: root.others.length > 0 || root.keyboardLight !== null
+                spacing: Theme.rowGap
+
+                Section {
+                    visible: root.others.length > 0
+                    first: true
+                    title: "Other displays"
+                    trailing: Chip {
+                        id: linkChip
+
+                        icon: Icons.link
+                        text: "Linked"
+                        active: Brightness.linked
+                        onClicked: Brightness.linked = !Brightness.linked
+                    }
+                }
+
+                ListView {
+                    id: othersList
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: contentHeight
+                    visible: count > 0
+                    interactive: false
+                    spacing: Theme.rowGap
+                    model: ScriptModel {
+                        values: root.others
+                    }
+
+                    add: Transition {
+                        NumberAnimation {
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: Theme.quickDuration
+                        }
+                    }
+                    remove: Transition {
+                        NumberAnimation {
+                            property: "opacity"
+                            to: 0
+                            duration: Theme.quickDuration
+                        }
+                    }
+                    displaced: Transition {
+                        NumberAnimation {
+                            property: "y"
+                            duration: Theme.rowMove
+                            easing.type: Theme.morphEasing
+                        }
+                    }
+
+                    delegate: Item {
+                        id: other
+
+                        required property var modelData
+                        readonly property Item control: otherRow.control
+                        // What the row shows; a display that went away keeps it
+                        // while its row fades out
+                        property var shown: ({
+                                name: "",
+                                level: 0,
+                                waiting: false
+                            })
+
+                        width: othersList.width
+                        implicitHeight: otherBox.implicitHeight
+
+                        Binding {
+                            target: other
+                            property: "shown"
+                            when: !!other.modelData
+                            value: other.modelData ? {
+                                name: root.nameOf(other.modelData),
+                                level: other.modelData.level,
+                                waiting: other.modelData.waiting
+                            } : null
+                            restoreMode: Binding.RestoreNone
+                        }
+
+                        ColumnLayout {
+                            id: otherBox
+
+                            width: parent.width
+                            spacing: 0
+
+                            LevelRow {
+                                id: otherRow
+
+                                titleInline: true
+                                icon: Icons.sun
+                                step: root.step
+                                title: other.shown.name
+                                value: other.shown.level
+                                valueText: root.valueOf(value, other.shown.waiting)
+                                // Alone: Linked goes off
+                                onMoved: value => {
+                                    Brightness.linked = false;
+                                    Brightness.setLevel(other.modelData, value);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    visible: root.keyboardLight !== null && root.primary !== null
+                    first: root.others.length === 0
+                    title: "Keyboard"
+                }
+
+                LevelRow {
+                    id: keyboardRow
+
+                    visible: root.keyboardLight !== null
+                    titleInline: true
+                    icon: Icons.keyboard
+                    step: root.step
+                    title: "Keyboard light"
+                    steps: root.keyboardSteps
+                    value: root.keyboardLight?.level ?? 0
+                    onMoved: value => Brightness.setLevel(root.keyboardLight, value)
+                }
+            }
+
+            EmptyState {
+                visible: !root.adjustable
+                text: "No adjustable displays"
+                reason: "Needs a backlight or a DDC/CI monitor"
             }
         }
-
-        Section {
-            visible: root.keyboardLight !== null && root.primary !== null
-            first: root.others.length === 0
-            title: "Keyboard"
-        }
-
-        LevelRow {
-            visible: root.keyboardLight !== null
-            titleInline: true
-            icon: Icons.keyboard
-            title: "Keyboard light"
-            steps: root.keyboardSteps
-            value: root.keyboardLight?.level ?? 0
-            onMoved: value => Brightness.setLevel(root.keyboardLight, value)
-        }
-    }
-
-    EmptyState {
-        visible: !root.adjustable
-        text: "No adjustable displays"
-        reason: "Needs a backlight or a DDC/CI monitor"
     }
 }

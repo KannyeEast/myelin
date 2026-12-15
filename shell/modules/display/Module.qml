@@ -28,7 +28,8 @@ ModuleSpec {
             integer: true
             unit: "%"
             label: "Step"
-            doc: "percent per key press (1 to 50)."
+            doc: "percent per brightness key, and per scroll tick or Left/Right key on the display panel's "
+                + "sliders (1 to 50)."
         },
         Key {
             id: displayMin
@@ -53,11 +54,12 @@ ModuleSpec {
         },
         Key {
             key: "brightness.keys"
-            value: "all"
+            value: "focused"
             oneOf: ["all", "focused"]
             label: "Keys change"
-            doc: "what the brightness keys change: `\"all\"` displays or the one on the `\"focused\"` "
-                + "output (all when that output has none)."
+            doc: "what the brightness keys change: the display on the `\"focused\"` output (all when that "
+                + "output has none) or `\"all\"` displays; with the display panel's Linked on, the others "
+                + "follow the focused one either way."
         },
         Key {
             key: "brightness.curve"

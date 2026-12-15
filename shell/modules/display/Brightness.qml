@@ -41,8 +41,10 @@ import "Outputs.js" as Outputs
 // moves one raw unit. A keyboard light with at most 10 steps moves one step.
 //
 // Writes: one per device at a time; while one runs, only the newest value
-// waits (a slider drag sends what is current when the bus is free). The
-// value asked for (`wanted`) shows at once. Reads (sysfs watch and poll,
+// waits. The value asked for (`wanted`) shows at once. A DDC monitor (100 ms
+// or more per write) is written ddcSettle ms after the last change (a drag
+// sends one value once it stops), and `waiting` holds until it answered.
+// Reads (sysfs watch and poll,
 // DDC getvcp) are dropped while a write runs or waits, and so is a read
 // that started before the last change (`generation`). A failed write drops
 // `wanted` and reads the device again. DDC jobs (getvcp, setvcp) of one bus
@@ -55,6 +57,14 @@ import "Outputs.js" as Outputs
 // view opens and after a failed write (the bus is slow, so not polled). Such
 // changes move the sliders but never peek: only the key functions below
 // return a display to peek.
+//
+// Linked (the display view's chip, kept until myelin restarts): a display
+// moved through lead() moves every other one by the same amount, each
+// keeping its offset from the level it had when Linked turned on (a
+// display that came later from the level it had then), so a display held
+// at an end gets its offset back on the way back. The brightness keys
+// follow it too: with Linked on they move the display on their output
+// (else the first), and the others with it, whatever brightness.keys says.
 //
 // Rescans: at start, 2 s after the monitors change (and once more 10 s
 // later while a monitor still has no display: a monitor answers DDC a
@@ -93,6 +103,20 @@ Singleton {
     // lowest value in place of display.min
     readonly property bool rawMin: Settings.isSet(Settings.values, "brightness.min")
 
+    // A DDC write waits this long after the last change (a drag's end)
+    readonly property int ddcSettle: 250
+
+    // Every display moves with the one led (lead()); the view's chip
+    property bool linked: false
+    // How far the linked displays moved since Linked turned on (a level)
+    property real linkShift: 0
+
+    onLinkedChanged: {
+        linkShift = 0;
+        for (const d of displays)
+            d.linkLevel = linked ? d.level : -1;
+    }
+
     // A detect is due: it starts once every bus is idle; new DDC jobs wait
     property bool detectWanted: false
     // The monitors changed: after that rescan, check for monitors without a
@@ -123,12 +147,18 @@ Singleton {
         property int pending: -1
         // DDC: a getvcp is due
         property bool readWanted: false
+        // Linked: its level when Linked turned on (or when it joined); -1
+        // while it hasn't
+        property real linkLevel: -1
         // Bumped by every change asked for; a read started before it is stale
         property int generation: 0
 
         readonly property int target: wanted >= 0 ? wanted : raw
         readonly property real level: root.levelOf(device, target)
         readonly property bool busy: job.running
+        // DDC: a value asked for that the monitor hasn't taken yet (the
+        // view shows "…")
+        readonly property bool waiting: kind === "ddc" && wanted >= 0
 
         // The running job: "set" or "get", its value and the generation it
         // started at
@@ -149,6 +179,12 @@ Singleton {
             onExited: code => device.jobCode = code
             onRunningChanged: if (!running)
                 root.jobDone(device)
+        }
+
+        // DDC: the write waits until the changes stop
+        property Timer settle: Timer {
+            interval: root.ddcSettle
+            onTriggered: root.kick(device)
         }
 
         // Read on demand (readSysfs): reload() then text() reads the file
@@ -231,14 +267,34 @@ Singleton {
         d.wanted = v;
         d.pending = v;
         d.generation++;
-        kick(d);
+        if (d.kind === "ddc")
+            d.settle.restart();
+        else
+            kick(d);
         return true;
     }
 
-    // The slider
+    // A slider (Linked aside)
     function setLevel(d: var, level: real): void {
         if (alive(d) && d.max > 0)
             setRaw(d, rawOf(d, level));
+    }
+
+    // The display view's first slider, and the keys while Linked is on: `d`
+    // to `level`, and with Linked every other display by as much
+    function lead(d: var, level: real): void {
+        if (!linked || !displays.includes(d)) {
+            setLevel(d, level);
+            return;
+        }
+        // A display that came after Linked turned on joins at its level
+        for (const o of displays) {
+            if (o.linkLevel < 0)
+                o.linkLevel = o.level - linkShift;
+        }
+        linkShift = level - d.linkLevel;
+        for (const o of displays)
+            setLevel(o, o.linkLevel + linkShift);
     }
 
     // The displays the keys change: all, or with brightness.keys "focused"
@@ -253,8 +309,15 @@ Singleton {
     // Applies `f(display)` (a raw value) to the key targets. Returns the
     // display to peek: the one on `output` if it changed, else the first that
     // changed; when none changed (already at the end), the one on `output`,
-    // else the first. null without displays.
+    // else the first. null without displays. With Linked on: the display on
+    // `output` (else the first) leads, the others follow; it peeks.
     function change(output: string, f: var): var {
+        if (linked) {
+            const d = displays.find(o => Outputs.onOutput(o, output)) ?? displays[0] ?? null;
+            if (d !== null)
+                lead(d, levelOf(d, f(d)));
+            return d;
+        }
         const targets = keyTargets(output);
         let first = null;
         let focused = null;
@@ -303,9 +366,10 @@ Singleton {
     }
 
     // Starts the device's next job when it is free: the waiting write, else
-    // (DDC) a due read. DDC jobs wait while a detect is due or running.
+    // (DDC) a due read. DDC jobs wait while a detect is due or running, and
+    // while the changes asked for still settle.
     function kick(d: var): void {
-        if (!alive(d) || d.job.running)
+        if (!alive(d) || d.job.running || d.settle.running)
             return;
         if (d.kind === "ddc" && (detectWanted || detect.running))
             return;

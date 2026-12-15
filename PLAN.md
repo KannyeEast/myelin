@@ -196,8 +196,9 @@ decided.
   picker is left for the design pass.
 - **Brightness keys call myelin (owner, 2026-12-11):** `myelin ipc call brightness up|down|kbdUp|kbdDown`
   sets the level and peeks; no brightnessctl. External monitors over DDC/CI (ddcutil) are included, a
-  slider each; the keyboard light too. Keys change every display (`brightness.keys: "focused"` only the
-  focused output's); the panel's curve is exponential like `brightnessctl -e` (`brightness.curve:
+  slider each; the keyboard light too. Keys change the focused output's display (design v2.1: the one under
+  the pointer, which niri can't tell; `brightness.keys: "all"` every display; with the panel's Linked on the
+  others follow it); the panel's curve is exponential like `brightnessctl -e` (`brightness.curve:
   "linear"`), never below `display.min`. Changes made elsewhere move the sliders, never peek.
 - **Design v2 (owner, 2026-12-12)**, from the designer's v2 pages, built in phases (foundation first).
   Where it conflicts with earlier choices: a pinned panel still closes `island.closeDelay` after

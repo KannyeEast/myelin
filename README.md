@@ -793,10 +793,15 @@ or when it is on another screen ("Built-in · eDP-1"); the others follow under "
 the order of the outputs, each named with its output ("LG HDR 4K · DP-2"). Then the keyboard light, when there is one: with three levels or fewer as steps
 (Off, Low, High; Off and On with two), else a slider; without a display it is the first row. With
 nothing to adjust the view says so and the dock has no monitor icon (a keybind or `myelin ipc call
-island open display` still opens it). The brightness keys call myelin, which sets the level and peeks
-it (replacing `brightnessctl` binds); a click on that peek opens the display view. All of it is the
-display module (`display.enable`): with it off the view, its icon and the `brightness` IPC target
-are gone. niri:
+island open display` still opens it). The Linked chip on "Other displays" makes every display move
+with the first one, each keeping its offset (one held at 0 or 100 % gets it back on the way back);
+moving another display alone turns it off, and it stays as it is until myelin restarts. A monitor
+plugged in or out fades its row in or out. In the open view Up and Down move between the rows (and
+the chip), Left and Right step the focused row by `display.step` (the first row while none has the
+focus); the wheel on a slider steps the same. The brightness keys call myelin, which sets the level
+and peeks it (replacing `brightnessctl` binds); a click on that peek opens the display view. All of
+it is the display module (`display.enable`): with it off the view, its icon and the `brightness`
+IPC target are gone. niri:
 
 ```kdl
 binds {
@@ -817,8 +822,9 @@ bindel = , XF86KbdBrightnessDown, exec, myelin ipc call brightness kbdDown
 ```
 
 IPC (`myelin ipc call brightness <fn>`): `up` and `down` step by `display.step` percent, `set
-<percent>` sets a level; they change every display, or with `brightness.keys: "focused"` only the
-one on the focused output (every display when that output has none). `kbdUp` and `kbdDown` step the
+<percent>` sets a level; they change the display on the focused output (every display when that
+output has none), or with `brightness.keys: "all"` every display. With Linked on, the display on
+the focused output (else the first) moves and the others follow it. `kbdUp` and `kbdDown` step the
 keyboard light (one step when it has at most 10, else `display.step` percent). `get` prints
 each display's level and the keyboard light's (`Keyboard N%`).
 
@@ -834,8 +840,9 @@ each display's level and the keyboard light's (`Keyboard N%`).
   which the module sets (`nixos-rebuild switch` loads the `i2c-dev` module; if the slider is
   still missing after a switch, reboot); without it the log says so once and
   monitors get no slider. A monitor whose DDC/CI is off in its menu, or one that doesn't answer,
-  gets none either. DDC is slow (a tenth of a second or more per change): a drag sends the newest
-  value whenever the monitor is free. A monitor plugged in shows up about 2 s later (one more
+  gets none either. DDC is slow (a tenth of a second or more per change): the slider follows the
+  pointer at once, the change is sent 250 ms after it stops, and the value reads "…" until the
+  monitor took it. A monitor plugged in shows up about 2 s later (one more
   look after 10 s). The `ddcci` kernel driver (ddcci-driver-linux) holds the monitors' DDC
   address: ddcutil then sees them busy, and myelin skips that driver's backlights; use one or the
   other. `display.ddc: false` leaves monitors alone.
@@ -1068,7 +1075,7 @@ The defaults:
     "inhibitWhenPlaying": false
   },
   "display": { "enable": true, "step": 5, "min": 1, "ddc": true },
-  "brightness": { "keys": "all", "curve": "exponential", "exponent": 4, "poll": 1000 },
+  "brightness": { "keys": "focused", "curve": "exponential", "exponent": 4, "poll": 1000 },
   "media": { "enable": true }, "network": { "enable": true },
   "bluetooth": { "enable": true, "agent": true }, "server": { "enable": false },
   "sound": { "enable": true }, "vpn": { "enable": false },
@@ -1489,12 +1496,14 @@ The modules' keys, by module:
 - `display.enable`: the display module: brightness of the laptop's panel, external monitors (DDC/CI)
   and the keyboard light, as the display panel and its dock icon, the brightness keys (`myelin ipc
   call brightness`) and their peeks. `false` turns it off.
-- `display.step`: percent per key press (1 to 50).
+- `display.step`: percent per brightness key, and per scroll tick or Left/Right key on the display
+  panel's sliders (1 to 50).
 - `display.min`: the lowest level of the laptop's panel, in percent (0 to 100, through
   `brightness.curve`); never below one raw step, so the panel never goes black.
 - `display.ddc`: external monitors over DDC/CI (ddcutil).
-- `brightness.keys`: what the brightness keys change: `"all"` displays or the one on the `"focused"`
-  output (all when that output has none).
+- `brightness.keys`: what the brightness keys change: the display on the `"focused"` output (all
+  when that output has none) or `"all"` displays; with the display panel's Linked on, the others
+  follow the focused one either way.
 - `brightness.curve`: the laptop panel's levels: `"exponential"` (like `brightnessctl -e`) or
   `"linear"`; external monitors and the keyboard light are always linear.
 - `brightness.exponent`: the exponential curve's exponent (1 to 10; brightnessctl's `-e` is 4).

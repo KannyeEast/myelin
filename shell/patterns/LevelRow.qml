@@ -9,7 +9,8 @@ import qs.widgets
 // A level: an icon, a slider and the value ("62%", or "Muted"), with an
 // optional title (and a dimmer subtitle) above. With `toggles` the icon is
 // a button that emits `toggled` (mute); else a plain icon. `to` and `tick`
-// go to the slider (a level that can pass 100 %, its mark at 100 %).
+// go to the slider (a level that can pass 100 %, its mark at 100 %), and
+// `step` (the wheel's and the Left and Right keys').
 // `animated`: a new value moves the slider's fill over a moment (a level
 // peek's repeat keys).
 // `titleInline`: the title sits between the icon and the slider (a named
@@ -20,6 +21,8 @@ import qs.widgets
 // value; a pick emits `moved` with its step's level (index / (count - 1)).
 // With `text` a line of text takes the slider's place, valueText then says
 // what goes with it (a status peek: "WH-1000XM4", "now playing here").
+// `control`: the slider or the steps (null with `text`), for a view that
+// moves the keyboard focus between rows.
 ColumnLayout {
     id: root
 
@@ -38,8 +41,10 @@ ColumnLayout {
     property var steps: []
     property string valueText: muted ? "Muted" : Format.percent(value)
     property string text: ""
+    property alias step: slider.step
 
     readonly property bool stepped: steps.length > 1
+    readonly property Item control: text !== "" ? null : stepped ? segmented : slider
 
     signal moved(value: real)
     signal toggled
@@ -123,6 +128,8 @@ ColumnLayout {
         }
 
         Slider {
+            id: slider
+
             Layout.fillWidth: true
             visible: root.text === "" && !root.stepped
             value: root.value
@@ -134,6 +141,8 @@ ColumnLayout {
         }
 
         Segmented {
+            id: segmented
+
             visible: root.stepped
             model: root.steps
             current: Math.round(Math.max(0, Math.min(1, root.value)) * (root.steps.length - 1))
