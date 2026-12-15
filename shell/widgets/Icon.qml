@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 
 import qs.theme
 
@@ -7,6 +6,11 @@ import qs.theme
 // the item's size (Theme.iconSize unless set) and stroked in color. The stroke scales
 // with it: 2 on the grid is 1.33 px at 16. The box stays the same whatever
 // the path, so swapping paths (play/pause) never moves a layout.
+//
+// Drawn by Qt's SVG renderer at the item's pixel size, as one stroked path:
+// a translucent colour blends once (a stroke drawn in pieces blends twice
+// where they overlap, and every corner shows as a brighter dot), and the
+// software renderer (the gallery) draws it the same way.
 Item {
     id: root
 
@@ -19,25 +23,13 @@ Item {
     implicitWidth: Theme.iconSize
     implicitHeight: Theme.iconSize
 
-    Shape {
-        width: 24
-        height: 24
-        preferredRendererType: Shape.CurveRenderer
-        transform: Scale {
-            xScale: root.width / 24
-            yScale: root.height / 24
-        }
-
-        ShapePath {
-            strokeColor: root.color
-            strokeWidth: root.strokeWidth
-            fillColor: "transparent"
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
-
-            PathSvg {
-                path: root.path
-            }
-        }
+    Image {
+        anchors.fill: parent
+        visible: root.path !== ""
+        // In device pixels: drawn for the screen, never stretched
+        sourceSize.width: Math.ceil(root.width * Screen.devicePixelRatio)
+        sourceSize.height: Math.ceil(root.height * Screen.devicePixelRatio)
+        smooth: true
+        source: root.path === "" ? "" : "data:image/svg+xml;base64," + Qt.btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${Qt.rgba(root.color.r, root.color.g, root.color.b, 1)}" stroke-opacity="${root.color.a}" stroke-width="${root.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"><path d="${root.path}"/></svg>`)
     }
 }
