@@ -82,15 +82,14 @@ PanelView {
         const list = stops();
         if (list.length === 0)
             return;
-        const i = list.findIndex(c => c.activeFocus);
-        list[i < 0 ? 0 : Math.max(0, Math.min(list.length - 1, i + delta))].forceActiveFocus();
+        list[RowFocus.next(RowFocus.focused(list), delta, list.length)].forceActiveFocus();
     }
 
     // Left and Right that no focused control took: with none focused, the
     // first row takes the focus and the step
     function stepFirst(dir: int): void {
         const list = stops();
-        if (list.length === 0 || list.some(c => c.activeFocus))
+        if (list.length === 0 || RowFocus.focused(list) >= 0)
             return;
         list[0].forceActiveFocus();
         list[0].stepBy(dir);

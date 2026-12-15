@@ -90,11 +90,12 @@ PanelView {
             moveFocus(event.key === Qt.Key_Down ? 1 : -1);
         } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
             // A focused slider takes these itself: here none is, so the volume
-            if (!focusSlider(0))
+            if (!Audio.ready || !focusAt(0))
                 return;
             (volumeRow.control as Slider).stepBy(event.key === Qt.Key_Right ? 1 : -1);
         } else if (event.key === Qt.Key_M) {
-            const row = rowAt(Math.max(0, focusedIndex()));
+            const i = RowFocus.focused(controls());
+            const row = i >= 0 ? rows()[i] : Audio.ready ? volumeRow : null;
             if (!row || !row.toggles)
                 return;
             row.toggled();
@@ -104,51 +105,50 @@ PanelView {
         event.accepted = true;
     }
 
-    // The rows with a slider, top down: 0 the volume (while there is an
-    // output), then the apps; null for none
-    function rowAt(i: int): var {
-        if (i === 0)
-            return Audio.ready ? volumeRow : null;
-        const item = appList.itemAtIndex(i - 1);
-        // An app delegate's row (itemAtIndex is typed Item)
-        // qmllint disable missing-property
-        return item ? item.row : null;
-        // qmllint enable missing-property
+    // The rows with a slider, top down: the volume (while there is an
+    // output), then the apps; null for an app's row the list hasn't made
+    function rows(): var {
+        const list = Audio.ready ? [volumeRow] : [];
+        for (let i = 0; i < appList.count; i++) {
+            const item = appList.itemAtIndex(i);
+            // An app delegate's row (itemAtIndex is typed Item)
+            // qmllint disable missing-property
+            list.push(item ? item.row : null);
+            // qmllint enable missing-property
+        }
+        return list;
     }
 
-    // The row whose slider has the keyboard focus, -1 for none
-    function focusedIndex(): int {
-        for (let i = 0; i <= appList.count; i++) {
-            const row = rowAt(i);
-            if (row && row.control.activeFocus)
-                return i;
-        }
-        return -1;
+    // Their sliders, the stops of RowFocus
+    function controls(): var {
+        return rows().map(r => r ? r.control : null);
     }
 
     // Gives row i's slider the keyboard focus, the apps' list scrolled to
-    // it; false when there is no such row
-    function focusSlider(i: int): bool {
-        if (i > 0)
-            appList.positionViewAtIndex(i - 1, ListView.Contain);
-        const row = rowAt(i);
+    // it first (which makes its row); false when there is no such row
+    function focusAt(i: int): bool {
+        const appsFrom = Audio.ready ? 1 : 0;
+        if (i >= appsFrom)
+            appList.positionViewAtIndex(i - appsFrom, ListView.Contain);
+        const row = rows()[i] ?? null;
         if (!row)
             return false;
         row.control.forceActiveFocus();
         return true;
     }
 
-    // The focus `delta` rows down (up), from none to the first; past the
-    // first or the last row there is no row, so it stays
+    // The focus `delta` rows down (up); from none to the first
     function moveFocus(delta: int): void {
-        const from = focusedIndex();
-        focusSlider(from < 0 ? (Audio.ready ? 0 : 1) : from + delta);
+        const count = rows().length;
+        if (count > 0)
+            focusAt(RowFocus.next(RowFocus.focused(controls()), delta, count));
     }
 
     // A list that scrolls on its own (with the fade into `ground`, the
-    // colour under it); a row coming or going fades in or out. `middleIn`:
-    // whether the middle of a row (its y and height) is in view; a row cut
-    // past it has no icons (the software renderer draws them past the clip).
+    // colour under it); a row coming or going fades in or out, the rows
+    // after it move (Theme.rowMove). `middleIn`: whether the middle of a row
+    // (its y and height) is in view; a row cut past it has no icons (the
+    // software renderer draws them past the clip).
     // No key navigation of its own: Up and Down from a focused slider in it
     // must reach the view (moveFocus), not move the list's currentIndex.
     component RowList: ListView {
@@ -185,7 +185,8 @@ PanelView {
         displaced: Transition {
             NumberAnimation {
                 property: "y"
-                duration: Theme.quickDuration
+                duration: Theme.rowMove
+                easing.type: Theme.morphEasing
             }
         }
 

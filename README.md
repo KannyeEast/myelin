@@ -1673,7 +1673,8 @@ a folder (0700) and its files (empty, 600) where missing, before they are read; 
 file read once and written whole (the user gives `parse`, `serialize` and `loaded`; nothing is
 written before it was read, never when `parse` refused it, and saves in one turn write once); the
 types `Job`, a one-shot command, and `Supervised`, a long-running one restarted after a crash with a
-backoff; they import only QtQuick, QtQml and Quickshell modules, a rule
+backoff; `RowFocus`, the keyboard focus moving between a panel's rows on Up and Down; they import
+only QtQuick, QtQml and Quickshell modules, a rule
 `nix/modules/gen.py` checks; Settings and the registry don't use them, since the settings check
 loads those two without `lib/`), `shell/controls/` (module `qs.controls`:
 `Button` with `kind` primary / secondary / danger, `IconButton`, `Segmented`, `Chip`, `Switch`,
@@ -1781,7 +1782,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `DimWindow` (the idle dim); not part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's
   standalone colours (`Oklab.js`), the icons (`Icons`, generated, with `LUCIDE-LICENSE`); `shell/lib/`:
-  small libraries (`Format`, `Markup`, `Log`, `Paths`, `StateFile`, `Job`, `Supervised`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
+  small libraries (`Format`, `Markup`, `Log`, `Paths`, `StateFile`, `Job`, `Supervised`, `RowFocus`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
   are made of (see "Controls and patterns"); `shell/widgets/`: other shared pieces (icon, label,
   tray item, synth, seek bar)
 - `nix/icons.nix`, `nix/icons/`: `nix run .#update-icons` (the Lucide version, `names.txt`, `gen.py`)
