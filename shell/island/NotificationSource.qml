@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 
-import qs.registry
 import qs.services
 
 // The notifications waiting (Notifications.queue, with Do not disturb, muted
@@ -39,7 +38,7 @@ PeekSource {
     // A notification peek ranks by its notification's kind; one whose
     // notification is gone and the summary by their PeekSpec's rank
     function rankOf(kind: string, data: var): int {
-        return Peeks.priorities[kind === "notification" && data.entry ? NotificationPeeks.kindOf(data.entry) : PeekKinds.byKind(kind)?.rank];
+        return kind === "notification" && data.entry ? Peeks.priorities[NotificationPeeks.kindOf(data.entry)] : Peeks.specRank(kind);
     }
 
     // best() takes only the ones that may peek now

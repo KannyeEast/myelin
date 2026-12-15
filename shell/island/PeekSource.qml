@@ -34,7 +34,7 @@ Scope {
     // The rank (Peeks.priorities) of its peek of `kind` showing with `data`:
     // its PeekSpec's
     function rankOf(kind: string, data: var): int {
-        return Peeks.priorities[PeekKinds.byKind(kind)?.rank];
+        return Peeks.specRank(kind);
     }
 
     // Its peek waiting may show now: the fullscreen rule for its PeekSpec's
@@ -47,7 +47,8 @@ Scope {
     // ranked below it, but not while the pointer holds that one (a click
     // meant for it must not land on the new one: Peeks picks again when the
     // pointer leaves). Also called while a peek of its kinds shows and no
-    // source's peek waits.
+    // source's peek may show now (one held back by a fullscreen window still
+    // waits: hence the bestRank check).
     function turn(): void {
         if (bestRank >= 0 && (IslandState.mode === "rest" || Peeks.shownPriority() > bestRank && !IslandState.peekHeld)) {
             const p = next();

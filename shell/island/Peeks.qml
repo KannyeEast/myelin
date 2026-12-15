@@ -92,7 +92,12 @@ Singleton {
             return -1;
         const kind = IslandState.peekKind;
         const owner = sources.find(s => s.kinds.includes(kind)) ?? null;
-        return owner !== null ? owner.rankOf(kind, IslandState.peekData) : priorities[PeekKinds.byKind(kind)?.rank];
+        return owner !== null ? owner.rankOf(kind, IslandState.peekData) : specRank(kind);
+    }
+
+    // The priority of `kind`'s PeekSpec rank
+    function specRank(kind: string): int {
+        return priorities[PeekKinds.byKind(kind)?.rank];
     }
 
     // A status change: `kind` a status kind of the registry (PeekKinds),
