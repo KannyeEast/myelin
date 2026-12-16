@@ -17,6 +17,14 @@ ModuleSpec {
             doc: "the Power panel and its dock icon: the battery's line, the session's actions and the "
                 + "power profile of power-profiles-daemon (not asked while off). `false` turns it off; the "
                 + "bar's battery stays."
+        },
+        Key {
+            key: "power.actions"
+            value: ["awake", "lock", "sleep", "restart", "shutdown", "logout"]
+            label: "Actions"
+            doc: "the panel's action tiles by name, in their order: `awake`, `lock`, `sleep`, `restart`, "
+                + "`shutdown`, `logout` (the default names all six; leave a name out to drop its tile). An "
+                + "unknown name is left out with a warning; `[]` leaves the panel without tiles."
         }
     ]
     panels: [

@@ -596,6 +596,7 @@
     { "name": "power/low", "desc": "Below battery.low on battery: \"8%\" in red, \"about 12 min left\"; Saver picked by the user (never switched for them).", "use": ["laptop"], "world": { "power": { "profile": "saver", "battery": { "level": 0.08, "charging": false, "timeToEmpty": 720 } } }, "steps": [["open", "power"]] },
     { "name": "power/awake", "desc": "Awake on (Idle.keepAwake): its tile lit, the accent at 28 % under the coffee glyph and label in the accent ink.", "world": { "idle": { "keepAwake": true } }, "steps": [["open", "power"]] },
     { "name": "power/awake-hover", "desc": "The pointer on Awake while on: the selection fill in place of the lit one, the accent ink kept; the bar's caption slot says \"Keep awake · on\" with the coffee glyph.", "world": { "idle": { "keepAwake": true } }, "steps": [["open", "power"], ["settle"], ["hover", { "text": "Awake" }], ["wait", 300]] },
+    { "name": "power/actions", "desc": "power.actions [\"lock\", \"sleep\", \"shutdown\"]: three tiles in that order, wider columns; no Awake.", "settings": { "power": { "actions": ["lock", "sleep", "shutdown"] } }, "steps": [["open", "power"]] },
     { "name": "power/context", "desc": "Full screen: the power panel over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "power"]] },
 
     { "name": "vpn/connected", "desc": "VPN (sample data until its module exists): status, kill switch, servers.", "settings": { "vpn": { "enable": true } }, "steps": [["open", "vpn"]] },

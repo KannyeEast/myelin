@@ -299,11 +299,12 @@ The power view has the battery's line on top while a battery is present (a lapto
 level, red below `battery.low` on battery, and UPower's estimate, "about 3 h 10 min left" or
 "charging · full in about 40 min" (without one nothing on battery, "on AC" plugged in). Under it
 the power profiles of power-profiles-daemon (Saver, Balanced, Performance, each with its glyph; a
-profile the machine lacks drops out, without the daemon there is no switcher), then six tiles:
-Awake, Lock, Sleep, Restart, Shut down, Log out. Awake is `myelin ipc call idle toggle`: lit
-while on, it holds every idle stage off (see Idle) until it is switched off or the shell restarts;
-the panel stays open, and the pointer on it shows "Keep awake · on" (or off) in the bar's caption
-slot. A click on any other tile closes the island and runs it at once.
+profile the machine lacks drops out, without the daemon there is no switcher), then the tiles
+`power.actions` names, in its order (by default all six: Awake, Lock, Sleep, Restart, Shut down,
+Log out; `[]` leaves no row). Awake is `myelin ipc call idle toggle`: lit while on, it holds every
+idle stage off (see Idle) until it is switched off or the shell restarts; the panel stays open, and
+the pointer on it shows "Keep awake · on" (or off) in the bar's caption slot. A click on any other
+tile closes the island and runs it at once.
 
 A state opened by IPC or a click is pinned: it takes the keyboard, closes on Escape or a click
 anywhere outside it, and closes on its own `island.closeDelay` after the pointer left it, unless a
@@ -1208,8 +1209,11 @@ The defaults:
       "group": true, "criticalFirst": false, "click": "select", "markOnOpen": false
     }
   },
-  "power": { "enable": true }, "server": { "enable": false },
-  "sound": { "enable": true, "step": 5, "max": 100, "mic": true }, "vpn": { "enable": false },
+  "power": {
+    "enable": true, "actions": ["awake", "lock", "sleep", "restart", "shutdown", "logout"]
+  },
+  "server": { "enable": false }, "sound": { "enable": true, "step": 5, "max": 100, "mic": true },
+  "vpn": { "enable": false },
   "wallpaper": {
     "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fill": "cover",
     "color": "#000000", "transition": 400, "confirm": false, "preview": true, "openOn": "all",
@@ -1710,6 +1714,9 @@ The modules' keys, by module:
 - `power.enable`: the Power panel and its dock icon: the battery's line, the session's actions and
   the power profile of power-profiles-daemon (not asked while off). `false` turns it off; the bar's
   battery stays.
+- `power.actions`: the panel's action tiles by name, in their order: `awake`, `lock`, `sleep`,
+  `restart`, `shutdown`, `logout` (the default names all six; leave a name out to drop its tile). An
+  unknown name is left out with a warning; `[]` leaves the panel without tiles.
 
 #### server
 

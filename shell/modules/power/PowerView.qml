@@ -13,9 +13,9 @@ import qs.widgets
 
 // Power: the battery line (a battery present: its level, red below
 // battery.low on battery, and UPower's time left or until full), the profile
-// switcher (when power-profiles-daemon runs), the actions as tiles. Awake
-// (Idle.keepAwake) is a toggle, lit while on, and keeps the panel open; a
-// click on any other runs it.
+// switcher (when power-profiles-daemon runs), the actions power.actions
+// names as tiles, in its order. Awake (Idle.keepAwake) is a toggle, lit
+// while on, and keeps the panel open; a click on any other runs it.
 PanelView {
     id: root
 
@@ -96,8 +96,10 @@ PanelView {
         }
     }
 
+    // The tiles power.actions names; none, no row
     RowLayout {
         Layout.fillWidth: true
+        visible: Power.actions.length > 0
         spacing: Theme.gap
 
         Repeater {

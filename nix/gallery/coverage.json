@@ -144,6 +144,7 @@
     { "view": "power", "branch": "profiles with glyphs, none, no performance (saver selected), hover", "scenarios": ["power/default", "power/no-profiles", "power/no-performance", "power/hover"] },
     { "view": "power", "branch": "battery line: on battery (time left), charging (until full), on AC without an estimate, low (percent in red); none on a desktop", "scenarios": ["power/laptop", "power/charging", "power/ac", "power/low", "power/default"] },
     { "view": "power", "branch": "Awake: lit while on; the pointer on it (selection fill, caption Keep awake · on)", "scenarios": ["power/awake", "power/awake-hover"] },
+    { "view": "power", "branch": "power.actions: a few tiles in the listed order", "scenarios": ["power/actions"] },
     { "view": "power", "branch": "on the desktop", "scenarios": ["power/context"] },
     { "view": "vpn", "branch": "connected, disconnected, hover", "scenarios": ["vpn/connected", "vpn/disconnected", "vpn/hover"] },
     { "view": "server", "branch": "reachable, unreachable", "scenarios": ["server/default", "server/unreachable"] },
