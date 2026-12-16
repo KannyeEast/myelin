@@ -416,14 +416,16 @@ Singleton {
     // The notifications view: an app's card (its corners, the padding
     // inside it, the gap between two cards; filled with fillSubtle), the
     // corners of its header's hover fill and its entries' selection inside
-    // it, its header's height; the muted apps' row (as high as a header,
-    // this far under the history, a hairline over it) and the rows it opens;
-    // the empty history's height
+    // it, its header's height (an icon button with the card's padding above,
+    // below and at its right, inside the header's hover fill); the muted
+    // apps' row (its height, this far under the history, a hairline over
+    // it) and the rows it opens; the empty history's height
     readonly property int groupRadius: px(12 * radiusScale)
     readonly property int groupPadding: px(4)
     readonly property int groupGap: px(6)
     readonly property int groupInnerRadius: Math.max(0, groupRadius - groupPadding)
-    readonly property int groupHeaderHeight: px(24)
+    readonly property int groupHeaderHeight: iconButtonSize + 2 * groupPadding
+    readonly property int mutedHeaderHeight: px(24)
     readonly property int mutedGap: px(10)
     readonly property int mutedRowHeight: px(30)
     readonly property int emptyHeight: px(84)

@@ -15,40 +15,45 @@ import "History.js" as History
 // Notifications: Do not disturb, the history and the muted apps. The Do not
 // disturb row says its state ("Off", "On until HH:mm", "On until turned
 // off"); its switch toggles it (Notifications.toggleDnd: on for
-// notifications.dnd.duration, 0 until turned off). Under it a button per
-// notifications.dnd.steps ("+1h": that much more, Notifications.addDnd), with
-// notifications.dnd.morning "Until HH:MM", and ∞ (on until turned off;
-// primary while it is), Clear all at the row's right end (one click, nothing
-// asks first). While it is on the dock's bell shows a moon (its count
-// stays). The history goes newest first (History.js; with
-// notifications.history.criticalFirst critical ones first), grouped by app
-// (notifications.history.group): each app a card, its header with the app's
-// icon and name, and with more than one entry " · n" and a chevron that
-// opens the group; closed it shows its first entry. An entry: its picture or
-// nothing (the app's icon is on the header), the summary on one line (red
-// for a critical one), two lines of the body, a progress bar with its
-// percent, its age at the right. The pointer swaps an entry's age for ×, a
-// header's chevron for Mute and Clear. Not grouped: one list without cards,
-// the app's name before each summary. The muted apps: one closed row at the
-// bottom, opened it lists them with Unmute. Everything scrolls within the
-// panel's height. Opening this view marks all as seen (NotificationSource).
+// notifications.dnd.duration, 0 until turned off). Under it "−1h" (the
+// first notifications.dnd.steps entry less, Notifications.subtractDnd;
+// dimmed unless it is on with an end), a button per step ("+1h": that much
+// more, Notifications.addDnd), with notifications.dnd.morning "Until HH:MM",
+// and ∞ (on until turned off; primary while it is), Clear all at the row's
+// right end (one click, nothing asks first). While it is on the dock's bell
+// shows a moon (its count stays). The history goes newest first
+// (History.js; with notifications.history.criticalFirst critical ones
+// first), grouped by app (notifications.history.group): each app a card, its
+// header with the app's icon and name, and with more than one entry " · n"
+// and a chevron that opens the group; closed it shows its first entry. An
+// entry: its picture or nothing (the app's icon is on the header), the
+// summary on one line (red for a critical one), two lines of the body, a
+// progress bar with its percent, its age at the right. The pointer swaps an
+// entry's age for ×, and shows Mute (bell-off) and Clear (×) on a header,
+// before its chevron. Not grouped: one list without cards, the app's name
+// before each summary. The muted apps: one closed row at the bottom, opened
+// it lists them with Unmute. Everything scrolls within the panel's height.
+// Opening this view marks all as seen (NotificationSource).
 //
 // One entry is selected: the first on opening, or the one whose peek was
 // clicked (Notifications.focusId; its group opens); the pointer selects
-// nothing by passing. The selected entry has the selection fill, four lines
-// of the body and, while the app's notification lives, its actions as
-// buttons (the default one primary). Up/Down move over the entries shown
-// (stopping at the ends), Right/Left open or close the selected entry's
-// group (closing selects its first), Enter runs the default action (without
-// one: the state its notifications.clickOpens rule names, else nothing),
-// Delete dismisses it, Shift+Delete clears its app, m mutes its app. A click
-// on an entry selects it, a click on the selected one acts as Enter
-// (notifications.history.click "action": the first click acts); a click on
-// a link in its text only opens the link. The selection stays on its entry
-// while others come and go (an arrival that would hide it in its closed
-// group opens the group); one dismissed passes it to the next entry (the
-// last: the one before), a group the user closes to the group's first. Only
-// a key, a click or a peek click scrolls the list to the selection.
+// nothing by passing. The selected entry has four lines of the body and,
+// while the app's notification lives, its actions as buttons (the default
+// one primary); the selection fill only once a key or a click on an entry
+// came (`fillShown`; notifications.history.markOnOpen: from the start).
+// Up/Down move over the entries shown (stopping at the ends; the first one
+// while the fill is hidden only shows it), Right/Left open or close the
+// selected entry's group (closing selects its first), Enter runs the
+// default action (without one: the state its notifications.clickOpens rule
+// names, else nothing), Delete dismisses it, Shift+Delete clears its app, m
+// mutes its app. A click on an entry selects it, a click on the selected
+// one acts as Enter once its fill shows (without it the click only shows
+// it; notifications.history.click "action": the first click acts); a click
+// on a link in its text only opens the link. The selection stays on its
+// entry while others come and go (an arrival that would hide it in its
+// closed group opens the group); one dismissed passes it to the next entry
+// (the last: the one before), a group the user closes to the group's first.
+// Only a key, a click or a peek click scrolls the list to the selection.
 // F1 or "?" shows the keys (KeyHelp, from `keyList`); any key closes it.
 // Esc and the rest go on to the island. No text field: the view takes the
 // focus inside the island's focus scope while it is active.
@@ -104,6 +109,10 @@ PanelView {
     property bool revealPending: false
     // The group the user just closed (setGroup); follow() reads it once
     property string closedKey: ""
+    // The selected entry shows the selection fill: false on opening and
+    // after a peek click (unless notifications.history.markOnOpen), true
+    // once a key or a click on an entry came
+    property bool fillShown: false
 
     // The keys and what they do; the key help lists them. Read with press()
     // below, which it describes.
@@ -176,6 +185,7 @@ PanelView {
     function opened(): void {
         help.open = false;
         mutedOpen = false;
+        fillShown = Settings.notifications.history.markOnOpen;
         selectAt(0);
         if (Notifications.focusId !== "")
             takeFocusId();
@@ -187,6 +197,7 @@ PanelView {
     function takeFocusId(): void {
         const id = Notifications.focusId;
         Notifications.focusId = "";
+        fillShown = Settings.notifications.history.markOnOpen;
         const g = grouped ? groups.find(x => x.entries.some(e => e.entryId === id)) : null;
         if (g && g.entries[0].entryId !== id)
             setGroup(g.key, true);
@@ -313,24 +324,28 @@ PanelView {
     }
 
     // A click on an entry (not on a link or a button): selects it; acts on
-    // the selected one, or at once with history.click "action"
+    // the selected one once its fill shows (a click on it without the fill
+    // only shows it), or at once with history.click "action"
     function clicked(e: var): void {
-        const acts = e.entryId === selectedId || Settings.notifications.history.click === "action";
+        const acts = (fillShown && e.entryId === selectedId) || Settings.notifications.history.click === "action";
+        fillShown = true;
         selectId(e.entryId);
         if (acts)
             activate(e);
     }
 
-    // The view's keys (keyList), each bringing the selection into view; the
-    // rest goes on to the island. With the key help open any key only
-    // closes it.
+    // The view's keys (keyList), each bringing the selection into view and
+    // showing its fill; the rest goes on to the island. With the key help
+    // open any key only closes it.
     function press(event: var): bool {
         const helpWasOpen = help.open;
         if (help.keys(event, true) || helpWasOpen)
             return true;
         const handled = handleKey(event);
-        if (handled)
+        if (handled) {
+            fillShown = true;
             revealSoon();
+        }
         return handled;
     }
 
@@ -342,7 +357,9 @@ PanelView {
         switch (event.key) {
         case Qt.Key_Up:
         case Qt.Key_Down:
-            selectAt(selectedIndex + (event.key === Qt.Key_Up ? -1 : 1));
+            // The fill hidden: this one only shows it (press())
+            if (fillShown)
+                selectAt(selectedIndex + (event.key === Qt.Key_Up ? -1 : 1));
             return true;
         case Qt.Key_Right:
         case Qt.Key_Left:
@@ -375,8 +392,8 @@ PanelView {
 
     // An app's header, at the top of its card: its icon and name; with more
     // than one entry " · n" and a chevron (right closed, down open), and a
-    // click opens or closes the group. Under the pointer Mute and Clear take
-    // the chevron's place.
+    // click opens or closes the group. Under the pointer Mute and Clear show
+    // before the chevron. The card's padding above, below and right of them.
     component GroupHeader: Item {
         id: header
 
@@ -407,7 +424,7 @@ PanelView {
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: Theme.gapMedium
-            anchors.rightMargin: Theme.gap
+            anchors.rightMargin: Theme.groupPadding
             spacing: Theme.gapMedium
 
             NotificationIcon {
@@ -448,26 +465,37 @@ PanelView {
                 }
             }
 
-            Icon {
-                visible: header.count > 1 && !hover.hovered
-                implicitWidth: Theme.iconSmall
-                implicitHeight: Theme.iconSmall
-                path: header.open ? Icons.chevronDown : Icons.chevronRight
-                color: Theme.inkMuted
-            }
-
             RowLayout {
-                visible: hover.hovered
                 spacing: Theme.gapSmall
 
-                Button {
-                    text: "Mute"
+                IconButton {
+                    visible: hover.hovered
+                    icon: Icons.bellOff
+                    name: "Mute " + header.group.appName
                     onClicked: Notifications.muteApp(header.group.key)
                 }
 
-                Button {
-                    text: "Clear"
+                IconButton {
+                    visible: hover.hovered
+                    icon: Icons.x
+                    name: "Clear " + header.group.appName
                     onClicked: Notifications.dismissGroup(header.group.key)
+                }
+
+                // In a box as big as the buttons, so they and the chevron
+                // line up from card to card
+                Item {
+                    visible: header.count > 1
+                    implicitWidth: Theme.iconButtonSize
+                    implicitHeight: Theme.iconButtonSize
+
+                    Icon {
+                        anchors.centerIn: parent
+                        width: Theme.iconSmall
+                        height: Theme.iconSmall
+                        path: header.open ? Icons.chevronDown : Icons.chevronRight
+                        color: Theme.inkMuted
+                    }
                 }
             }
         }
@@ -504,7 +532,7 @@ PanelView {
 
         SelectionFill {
             radius: root.grouped ? Theme.groupInnerRadius : Theme.rowRadius
-            selected: row.selected
+            selected: row.selected && root.fillShown
             hovered: hover.hovered
         }
 
@@ -662,7 +690,9 @@ PanelView {
                 }
             }
 
-            // Under it the buttons that set its time, Clear all at the right
+            // Under it the buttons that set its time, Clear all at the right.
+            // The minus stays in place while it can't act, so the others
+            // never move.
             RowLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.rowPadding
@@ -670,6 +700,15 @@ PanelView {
                 Layout.topMargin: Theme.gapSmall
                 Layout.bottomMargin: Theme.gap
                 spacing: Theme.gap
+
+                Button {
+                    readonly property int step: Settings.notifications.dnd.steps[0] ?? 0
+
+                    visible: step > 0
+                    enabled: Notifications.dnd && Notifications.dndUntil > 0
+                    text: "−" + History.stepLabel(step).slice(1)
+                    onClicked: Notifications.subtractDnd(step)
+                }
 
                 Repeater {
                     model: Settings.notifications.dnd.steps
@@ -779,7 +818,7 @@ PanelView {
 
                 Item {
                     Layout.fillWidth: true
-                    implicitHeight: Theme.groupHeaderHeight
+                    implicitHeight: Theme.mutedHeaderHeight
 
                     TapHandler {
                         onTapped: root.toggleMuted()

@@ -146,6 +146,9 @@ Singleton {
     function addDnd(minutes: int): void {
     }
 
+    function subtractDnd(minutes: int): void {
+    }
+
     function setDndUntilMorning(): void {
     }
 

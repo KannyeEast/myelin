@@ -163,8 +163,10 @@ ModuleSpec {
             each: m => Number.isInteger(m) && m >= 1 ? "" : "should be a whole number of minutes, at least 1"
             label: "Time buttons"
             doc: "minutes of the buttons under Do not disturb in the notifications view (\"+1h\", \"+3h\"): "
-                + "each adds its minutes to the end (from now while it is off or on until turned off); the "
-                + "∞ button after them keeps it on until turned off. `[]`: only ∞."
+                + "each adds its minutes to the end (from now while it is off or on until turned off); "
+                + "\"−1h\" before them takes the first one's minutes off the end (only while it is on with an "
+                + "end; an end at or before now turns it off); the ∞ button after them keeps it on until "
+                + "turned off. `[]`: only ∞."
         },
         Key {
             key: "notifications.dnd.morning"
@@ -239,6 +241,14 @@ ModuleSpec {
             doc: "a click on an entry in the notifications view: `\"select\"` selects it (four lines of the body, its "
                 + "actions), a click on the selected one runs its default action; `\"action\"` runs it at once "
                 + "(and selects it)."
+        },
+        Key {
+            key: "notifications.history.markOnOpen"
+            value: false
+            label: "Mark the selection on opening"
+            doc: "the selection fill in the notifications view: `false` shows it only after a key or a click on "
+                + "an entry (the entry selected on opening or by a peek click has none; the first Up or Down, "
+                + "or a click on that entry, then only shows it); `true` shows it from the start, as after a key."
         }
     ]
     panels: [

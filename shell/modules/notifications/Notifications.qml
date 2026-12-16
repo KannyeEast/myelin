@@ -279,6 +279,18 @@ Singleton {
         dndUntilTime(true, from + minutes * 60000);
     }
 
+    // The view's minus button (the first notifications.dnd.steps entry), on
+    // with an end only: `minutes` less; an end at or before now turns it off
+    function subtractDnd(minutes: int): void {
+        if (!dnd || dndUntil <= 0)
+            return;
+        const until = dndUntil - minutes * 60000;
+        if (until <= Date.now())
+            setDnd(false, 0);
+        else
+            dndUntilTime(true, until);
+    }
+
     // Until the next notifications.dnd.morning (HH:MM; the view's "Until
     // HH:MM" button while it is set)
     function setDndUntilMorning(): void {

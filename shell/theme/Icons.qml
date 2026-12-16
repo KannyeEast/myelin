@@ -158,6 +158,9 @@ Singleton {
     // history
     readonly property string history: "M 3,12 A 9,9 0 1,0 12,3 A 9.75,9.75 0 0,0 5.26,5.74 L 3,8 M 3,3 L 3,8 L 8,8 M 12,7 L 12,12 L 16,14"
 
+    // bell-off
+    readonly property string bellOff: "M 10.268,21 A 2,2 0 0,0 13.732,21 M 17,17 L 4,17 A 1,1 0 0,1 3.26,15.327 C 4.59,13.956 6,12.499 6,8 A 6,6 0 0,1 6.258,6.258 M 2,2 L 22,22 M 8.668,3.01 A 6,6 0 0,1 18,8 C 18,10.687 18.77,12.653 19.707,14.05"
+
     // languages
     readonly property string languages: "M 5,8 L 11,14 M 4,14 L 10,8 L 12,5 M 2,5 L 14,5 M 7,2 L 8,2 M 22,22 L 17,12 L 12,22 M 14,18 L 20,18"
 

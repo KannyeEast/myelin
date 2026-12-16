@@ -550,25 +550,30 @@ runs, nothing reaches the shell any more, but the name stays the shell's until i
   nothing: the app's icon is on the header), the summary on one line (red for a critical one),
   two lines of the body with its links (http, https, mailto open with `xdg-open`, started like a
   launched app, see Launcher), a progress bar with its percent and its age. The pointer on an
-  entry shows × (dismiss) in place of its age, on a group header Mute and Clear (the whole app).
+  entry shows × (dismiss) in place of its age, on a group header the buttons Mute (a struck bell)
+  and Clear (×, the whole app) before its chevron.
   Not grouped, one list without cards, with the app's name before each summary.
 - One entry is selected: the first when the view opens, or the one whose peek was clicked (its
   group opens). It shows four lines of the body and, while the app's notification lives, its
-  actions as buttons (the default one primary). Up and Down move the selection, Right and Left
-  open or close its group, Enter runs its default action (without one: what its
+  actions as buttons (the default one primary). The selection fill shows once a key or a click on
+  an entry came: the first Up or Down, or a click on that entry, only shows it
+  (`notifications.history.markOnOpen`: from the start). Up and Down move the selection, Right and
+  Left open or close its group, Enter runs its default action (without one: what its
   `notifications.clickOpens` rule names), Delete dismisses it, Shift+Delete clears its app, `m`
-  mutes its app, F1 or `?` shows the keys. A click selects an entry and a click on the selected
-  one acts like Enter (`notifications.history.click: "action"`: the first click acts); a link in
-  its text opens without either. The selection stays on its entry while others arrive; a
-  dismissed one passes it to the next.
+  mutes its app, F1 or `?` shows the keys. A click selects an entry and a click on the selected one
+  (once its fill shows) acts like Enter (`notifications.history.click: "action"`: the first click
+  acts); a link in its text opens without either. The selection stays
+  on its entry while others arrive; a dismissed one passes it to the next.
 - Do not disturb is the view's first row (or IPC `dnd`): it says its state ("Off", "On until
   10:41", "On until turned off"), its switch turns it on until turned off, or for
   `notifications.dnd.duration` minutes when that is set. Under it a button per
   `notifications.dnd.steps` ("+1h", "+3h") adds that time to its end (from now while it is off
-  or on until turned off), with `notifications.dnd.morning` set "Until 08:00" turns it on until
-  the next such time, and ∞ keeps it on until turned off. While it is on the dock's bell shows a
-  moon (its count stays). No peeks meanwhile, critical ones excepted; the history still fills. A
-  timed one ends on the next minute after its time, also after a suspend or a restart.
+  or on until turned off), "−1h" before them takes the first step off the end (only while it is
+  on with an end; an end at or before now turns it off), with `notifications.dnd.morning` set
+  "Until 08:00" turns it on until the next such time, and ∞ keeps it on until turned off. While
+  it is on the dock's bell shows a moon (its count stays). No peeks meanwhile, critical ones
+  excepted; the history still fills. A timed one ends on the next minute after its time, also
+  after a suspend or a restart.
 - Muted apps (from the view, keyed by desktop entry, else app name) go to the history without a
   peek, critical ones too; the view's last row, "Muted · n apps", opens their list with Unmute
   (each app's name and icon from its newest notification, else its desktop entry).
@@ -1200,7 +1205,7 @@ The defaults:
     "dnd": { "allowCritical": true, "duration": 0, "steps": [60, 180], "morning": "" },
     "history": {
       "keep": "dismissed", "persist": true, "max": 200, "maxAgeDays": 7, "transient": false,
-      "group": true, "criticalFirst": false, "click": "select"
+      "group": true, "criticalFirst": false, "click": "select", "markOnOpen": false
     }
   },
   "power": { "enable": true }, "server": { "enable": false },
@@ -1673,7 +1678,9 @@ The modules' keys, by module:
   notifications view (or IPC `dnd`) turned it on, then it turns itself off; 0: until turned off.
 - `notifications.dnd.steps`: minutes of the buttons under Do not disturb in the notifications view
   ("+1h", "+3h"): each adds its minutes to the end (from now while it is off or on until turned
-  off); the ∞ button after them keeps it on until turned off. `[]`: only ∞.
+  off); "−1h" before them takes the first one's minutes off the end (only while it is on with an
+  end; an end at or before now turns it off); the ∞ button after them keeps it on until turned off.
+  `[]`: only ∞.
 - `notifications.dnd.morning`: `HH:MM`: an "Until HH:MM" button after the time buttons under Do not
   disturb in the notifications view, on until the next such time; `""`: no such button.
 - `notifications.history.keep`: `"dismissed"` (an entry stays until dismissed or cleared) or
@@ -1693,6 +1700,10 @@ The modules' keys, by module:
 - `notifications.history.click`: a click on an entry in the notifications view: `"select"` selects
   it (four lines of the body, its actions), a click on the selected one runs its default action;
   `"action"` runs it at once (and selects it).
+- `notifications.history.markOnOpen`: the selection fill in the notifications view: `false` shows it
+  only after a key or a click on an entry (the entry selected on opening or by a peek click has
+  none; the first Up or Down, or a click on that entry, then only shows it); `true` shows it from
+  the start, as after a key.
 
 #### power
 

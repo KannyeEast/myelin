@@ -706,7 +706,9 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   IPC `dnd` toggles the same way (`Notifications.toggleDnd`). Under it a button per `notifications.dnd.steps`
   (minutes, `History.stepLabel`: "+1h") adds its time to the end, from now while off or on until turned off
   (`Notifications.addDnd`); `notifications.dnd.morning` set adds "Until HH:MM"; ∞ keeps it on until turned
-  off (primary while it is).
+  off (primary while it is). A minus first ("−1h", the first step; owner 2026-12-16) takes that time off the
+  end (`Notifications.subtractDnd`; an end at or before now turns it off); it acts only while it is on with an
+  end and stays in place disabled otherwise, so the other buttons never move.
   The dock's bell shows a moon while it is on (`dockLive.path`, from the view).
 - Rules: Do not disturb (critical ones pass, timed ones end on the clock's minute tick, not a long timer that
   stops in suspend), per-app mute (state, not a setting), stack tags replace, repeats within a window are
@@ -717,11 +719,14 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   first), groups them by app key (a group by its first entry the same way) and picks a muted app's name and
   icon (its newest entry, else its desktop entry, else the key). Each group is a card (a faint fill, the
   header inside at the top, its entries under it; owner: groups have to read as groups); not grouped, no
-  cards. A group header shows the app's icon, name and ` · n` with a chevron only for more than one entry;
+  cards. A group header shows the app's icon, name and ` · n` with a chevron only for more than one entry,
+  under the pointer the icon buttons Mute (bell-off) and Clear (×) before the chevron;
   an entry its picture or an empty box of the same size (the app's icon is on the header), the summary on
   one line, two body lines with ` · n%` and a bar for progress, its age (× in its place under the pointer);
   a critical entry only a red summary (owner: an edge read like a hovered row). Rows are smaller than the
-  design's (body lines 1.3 times the font size, headers 24 px; owner: rows felt too big). The muted apps are
+  design's (body lines 1.3 times the font size; owner: rows felt too big). A header is an icon button high
+  with the card's padding above, below and at its right (`Theme.groupHeaderHeight`; owner 2026-12-16: the
+  buttons touched the card's edge, wants even padding); the muted apps' row keeps 24 px. The muted apps are
   one closed row at the bottom, shown whenever an app is muted (also with an empty history), closed each
   time the view opens. An update keeps a progress notification's time and place.
 - The view's selection: `selectedId` (the entry's own id, so arrivals don't move it) with its index in
@@ -729,8 +734,11 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   place; hidden by a group the user closed: the group's first; hidden by an arrival in its closed group: the
   group opens). Only an explicit selection (a key, a click, a peek click) scrolls the list to it
   (`revealPending`); rows rebuilt by a list change never do. Only the selected entry shows its actions and
-  four body lines. Keys go to the view (it takes the focus while active, like the wallpaper picker); a click selects,
-  a second acts (`notifications.history.click`). A peek click that lands on the notifications view (its own
+  four body lines. Its selection fill shows only after a key or a click on an entry (`fillShown`; owner
+  2026-12-16: the fill on an entry the pointer never touched read as a stray highlight): on opening and
+  after a peek click the entry is selected without it, and the first Up or Down only shows it;
+  `notifications.history.markOnOpen` shows it from the start. Keys go to the view (it takes the focus
+  while active, like the wallpaper picker); a click selects, a second acts (`notifications.history.click`). A peek click that lands on the notifications view (its own
   target or the fallback) sets `Notifications.focusId` after `openPeekTarget`; the view selects that entry
   (opening its group) on opening or when it changes while open, and clears it.
 - `NotificationStore.qml`: the history file (written on the next event-loop turn, read on start, `history.persist`), the state

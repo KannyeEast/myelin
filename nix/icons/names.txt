@@ -39,7 +39,7 @@ lock
 sun
 keyboard
 
-# Controls
+# Controls (bell-off: a notification group's Mute)
 x
 chevron-right
 chevron-left
@@ -59,6 +59,7 @@ dollar-sign
 copy
 terminal
 history
+bell-off
 
 # Further panels (design)
 languages
