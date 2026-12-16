@@ -17,16 +17,23 @@ import "PairKinds.js" as PairKinds
 
 // Network: a Wired row while there is a wired device, then Wi-Fi and
 // Bluetooth as tabs, each with its radio's switch and its list (radios
-// only: other connections are modules with their own panels). The list
-// scrolls within what is left of the panel's height, so the panel always
-// fits the surface. A tab shows only with its device: no Bluetooth adapter
-// (or bluetooth.enable off), no Bluetooth tab; no Wi-Fi device, no Wi-Fi
-// tab. A Bluetooth pairing request opens the Bluetooth tab and shows its
-// prompt at the top of the tab, the list pushed down: the open row's shape
-// (the device's name and what it wants lit, a card under it) with the code
-// to confirm or to type on the device (in the mono font, the digits typed
-// there lit), or a Code field (a passkey takes digits only), and the
-// answers.
+// only: other connections are modules with their own panels). Each tab's
+// list shows `network.rows` rows, then scrolls (3.5: the fourth row half
+// shown and faded, a hint that there is more); every row in both lists is
+// two lines high, so two rows make the same panel in either tab. With
+// fewer rows, none or the radio off the list keeps that height
+// (`network.rowsFixed`), so what is under it never moves; an open card
+// grows the Wi-Fi list to show its row and the card (no fade at the
+// list's edges meanwhile), and a focused field of a form scrolls into
+// view. The panel's height limit caps it all, so
+// the panel always fits the surface. A tab shows only with its device: no
+// Bluetooth adapter (or bluetooth.enable off), no Bluetooth tab; no Wi-Fi
+// device, no Wi-Fi tab. A Bluetooth pairing request opens the Bluetooth tab
+// and shows its prompt at the top of the tab, the list pushed down: the
+// open row's shape (the device's name and what it wants lit, a card under
+// it) with the code to confirm or to type on the device (in the mono font,
+// the digits typed there lit), or a Code field (a passkey takes digits
+// only), and the answers.
 //
 // The Bluetooth tab lists the paired devices, then under Nearby the devices
 // not paired that BlueZ knows ("Paired" labels the first part only then): each with its
@@ -139,6 +146,9 @@ PanelView {
     property string joinMessage: ""
     // The eye in the password field (the gallery sets it)
     property alias passwordShown: passwordField.revealed
+    // The form's text fields (resetForm empties them, showFocused looks
+    // for the focused one)
+    readonly property var formFields: [ssidField, userField, passwordField, caPathField, domainField, anonField]
 
     // The card shows while the Wi-Fi list does; its values stay meanwhile
     readonly property bool cardOpen: wifiListOpen && (openFor !== "" || form === "other")
@@ -235,6 +245,36 @@ PanelView {
         const used = rows.filter(r => r[1]).reduce((sum, r) => sum + r[0].implicitHeight + spacing, 0);
         return Theme.panelMaxHeight - 2 * padding - used;
     }
+    // The height of network.rows rows (a fraction: part of the next one)
+    // and the gaps between them; every row is rowHeightTall high
+    readonly property real rowsRoom: {
+        const n = Settings.valueAt("network.rows");
+        return Math.floor(n * Theme.rowHeightTall + (Math.ceil(n) - 1) * Theme.rowGap);
+    }
+    // The lists keep rowsRoom with fewer rows (network.rowsFixed), else
+    // shrink to their rows
+    readonly property bool rowsFixed: Settings.isOn("network.rowsFixed")
+    // The fade at a list's cut edge: over the part of a row a fraction of
+    // network.rows shows (what rowsRoom leaves past the whole rows), else
+    // the usual one
+    readonly property real fadeSize: Settings.valueAt("network.rows") % 1 === 0 ? Theme.scrollFade : rowsRoom - Math.floor(Settings.valueAt("network.rows")) * (Theme.rowHeightTall + Theme.rowGap)
+    // The room an open card needs: its row (none for "Other network") and
+    // the card; the Wi-Fi list grows to it
+    readonly property real cardNeed: cardOpen ? card.implicitHeight + card.above : 0
+
+    // A list's height: rowsRoom (or what an open card needs), at most its
+    // rows' height unless fixed, at most what the panel leaves
+    function listHeight(contentHeight: real, need: real): real {
+        const room = Math.max(rowsRoom, need);
+        return Math.min(listRoom, rowsFixed ? room : Math.min(contentHeight, room));
+    }
+
+    // An empty state's height while fixed: the list's, and the row of
+    // controls under the list when that hides with it (the radio off), so
+    // the panel keeps its height
+    function emptyHeight(controls: Item, controlsShown: bool): real {
+        return rowsFixed ? Math.min(listRoom, rowsRoom + (controlsShown ? 0 : spacing + controls.implicitHeight)) : -1;
+    }
 
     // The rows keep the places they had while the pointer is on the list or
     // a row is open (new ones go last); the list re-sorts once both are gone
@@ -330,7 +370,7 @@ PanelView {
     }
 
     function resetForm(): void {
-        for (const field of [ssidField, passwordField, userField, anonField, caPathField, domainField])
+        for (const field of formFields)
             field.text = "";
         joinSecurity = "psk";
         joinEap = "peap";
@@ -401,8 +441,30 @@ PanelView {
         if (!cardOpen)
             return;
         rows.forceLayout();
-        const top = card.y - (openIndex >= 0 && form !== "other" ? openRowHeight + rows.spacing : 0);
-        const bottom = card.y + card.height;
+        scrollTo(card.y - card.above, card.y + card.height);
+    }
+
+    // The open row and its card, then the focused field, into view (the
+    // list or the card changed its height)
+    function showOpen(): void {
+        showCard();
+        showFocused();
+    }
+
+    // Scrolls the list just enough that the focused field of the form (its
+    // line) shows: Tab through a form taller than the list
+    function showFocused(): void {
+        const field = formFields.find(f => f.activeFocus && f.visible);
+        if (!cardOpen || !field)
+            return;
+        rows.forceLayout();
+        const line = field.parent.mapToItem(rows, 0, 0);
+        scrollTo(line.y - Theme.rowGap, line.y + field.parent.height + Theme.rowGap);
+    }
+
+    // Scrolls the Wi-Fi list as little as it takes to show its content from
+    // top to bottom (the top first where both don't fit)
+    function scrollTo(top: real, bottom: real): void {
         let y = wifiList.contentY;
         if (bottom > y + wifiList.height)
             y = bottom - wifiList.height;
@@ -522,12 +584,19 @@ PanelView {
     }
 
     // A text field of the form: boxed, read-only while connecting; Enter
-    // joins once nothing is missing, Esc closes the form
+    // joins once nothing is missing, Esc closes the form; focused, it
+    // scrolls into view
     component FormField: Field {
+        id: formField
+
         boxed: true
         readOnly: root.formBusy
         onAccepted: root.submitForm()
         onCancelled: root.closeRow()
+        onActiveFocusChanged: {
+            if (formField.activeFocus)
+                root.showFocused();
+        }
     }
 
     // One of a few values of the form ({ value, label }); a pick while it
@@ -550,15 +619,17 @@ PanelView {
     }
 
     // A part of a list (`flick`, its rows at the top of its content), drawn
-    // only while some of it is in the list's view (`middleIn`: its middle):
-    // the software renderer draws icons (Shapes) past the list's clip, and
-    // every row is made. Keeps its height either way.
+    // only while some of it is in the list's view (`middleIn`: its middle,
+    // strictly above the bottom edge, so a row cut at its middle or above
+    // by a fraction of network.rows has none): the software renderer draws icons
+    // (Shapes) past the list's clip, and every row is made. Keeps its height
+    // either way.
     component InView: Item {
         id: slot
 
         property Flickable flick: wifiList
         readonly property bool inView: y + height > flick.contentY && y < flick.contentY + flick.height
-        readonly property bool middleIn: y + height / 2 >= flick.contentY && y + height / 2 <= flick.contentY + flick.height
+        readonly property bool middleIn: y + height / 2 >= flick.contentY && y + height / 2 < flick.contentY + flick.height
 
         width: flick.width
         height: implicitHeight
@@ -583,6 +654,8 @@ PanelView {
             readonly property var type: root.deviceTypes[d.icon] ?? [Icons.bluetooth, ""]
 
             width: parent.width
+            // Two lines high with one line too: as high as a Wi-Fi row
+            implicitHeight: Theme.rowHeightTall
             visible: slot.inView
             selected: d.connected
             actionsOnSelect: false
@@ -671,6 +744,9 @@ PanelView {
         readonly property bool busy: Network.joining(modelData) || modelData.stateChanging
 
         width: parent.width
+        // Two lines high with one line too: every row of the lists is one
+        // height
+        implicitHeight: Theme.rowHeightTall
         // Unsupported (WEP, ...): dimmed, no clicks
         enabled: Network.supported(modelData)
         selected: open || modelData.connected && root.openFor === ""
@@ -950,8 +1026,10 @@ PanelView {
         }
     }
 
-    // Off, blocked, or nothing found yet (whatever card was open: it waits)
+    // Off, blocked, or nothing found yet (whatever card was open: it waits);
+    // as high as the list while fixed
     EmptyState {
+        Layout.preferredHeight: root.emptyHeight(otherRow, otherRow.wanted)
         visible: root.tab === "wifi" && (!root.wifiListOpen || root.shownNetworks.length === 0 && !root.cardOpen)
         text: root.wifiBlocked ? "Wi-Fi is blocked" : !Network.wifiEnabled ? "Wi-Fi is off" : "Scanning…"
         reason: root.wifiBlocked ? root.blockedReason : ""
@@ -963,15 +1041,22 @@ PanelView {
         id: wifiList
 
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
+        Layout.preferredHeight: root.listHeight(contentHeight, root.cardNeed)
         visible: root.wifiListOpen && (root.shownNetworks.length > 0 || root.cardOpen)
         clip: true
         contentHeight: rows.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
+        // Grown for a card that just opened (or its form grew): the row and
+        // the card, then the focused field, show
+        onHeightChanged: root.showOpen()
 
+        // None while a card is open: the open row's title and the card's
+        // buttons are never dimmed
         ScrollFade {
+            visible: !root.cardOpen
             flick: wifiList
+            size: root.fadeSize
         }
 
         // Holds the order while the pointer is anywhere on the list (an
@@ -999,14 +1084,20 @@ PanelView {
                 id: card
 
                 readonly property bool underRow: root.openIndex >= 0 && root.form !== "other"
+                // The open row and the gap above the card (its fill reaches
+                // up behind them); none for "Other network"
+                readonly property real above: underRow ? root.openRowHeight + rows.spacing : 0
 
                 implicitHeight: body.implicitHeight + Theme.gapMedium + Theme.rowPadding
                 visible: root.cardOpen
                 z: -1
+                // Laid out (after showCard() may have run with its old
+                // height), or grown by a line: shown again
+                onHeightChanged: root.showOpen()
 
                 Rectangle {
                     visible: card.inView
-                    y: card.underRow ? -(root.openRowHeight + rows.spacing) : 0
+                    y: -card.above
                     width: parent.width
                     height: parent.height - y
                     radius: Theme.openRowRadius
@@ -1274,8 +1365,9 @@ PanelView {
         onClicked: root.openJoin("")
     }
 
-    // Off, blocked, or no devices
+    // Off, blocked, or no devices; as high as the list while fixed
     EmptyState {
+        Layout.preferredHeight: root.emptyHeight(btTools, root.btListOpen)
         visible: root.tab === "bluetooth" && (!root.btListOpen || Bluez.devices.length === 0)
         text: Bluez.blocked ? "Bluetooth is blocked" : !Bluez.enabled ? "Bluetooth is off" : "No devices"
         reason: Bluez.blocked ? root.blockedReason : ""
@@ -1286,7 +1378,7 @@ PanelView {
         id: btList
 
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
+        Layout.preferredHeight: root.listHeight(contentHeight, 0)
         visible: root.btListOpen && Bluez.devices.length > 0
         clip: true
         contentHeight: btRows.implicitHeight
@@ -1295,6 +1387,7 @@ PanelView {
 
         ScrollFade {
             flick: btList
+            size: root.fadeSize
         }
 
         Column {

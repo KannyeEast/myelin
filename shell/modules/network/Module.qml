@@ -12,6 +12,23 @@ ModuleSpec {
     deps: ["networkmanager"]
     settings: [
         Key {
+            key: "network.rows"
+            value: 3.5
+            min: 1
+            label: "Rows"
+            doc: "rows the Wi-Fi and Bluetooth lists show before they scroll; a fraction shows that part of "
+                + "the next row, all of it under the fade, as a hint that the list scrolls (3.5: three rows "
+                + "and half of the fourth). The panel's height limit still applies."
+        },
+        Key {
+            key: "network.rowsFixed"
+            value: true
+            label: "Fixed list height"
+            doc: "the lists keep the height of `network.rows` with fewer rows or none (and with the radio "
+                + "off), so the buttons under them never move; `false`: a short list shrinks to its rows. A "
+                + "card (a join form) grows the Wi-Fi list either way."
+        },
+        Key {
             key: "bluetooth.enable"
             value: true
             label: "Bluetooth"

@@ -589,7 +589,11 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   WPA/WPA2/WPA3-Personal networks (the key is saved with the new profile; a failed first attempt removes the
   profile it created), disconnect, forget. A saved network whose key changed asks for it again after a failed
   connect. Wi-Fi and Bluetooth are tabs, each only with its device, then the shown radio's switch; the
-  list scrolls, so the panel fits the fixed surface, and keeps its order while the pointer is on it or a row is
+  list shows `network.rows` rows (3.5: the fourth half shown and faded, a hint that it scrolls), then scrolls, and
+  keeps that height with fewer rows, none or the radio off (`network.rowsFixed`), so the buttons under it never
+  move; an open card grows the Wi-Fi list to show its row and the card, a focused field scrolls into view, and the
+  panel's height limit caps it all. Every row of both lists is two lines high, so two rows make the same panel
+  in either tab. The Wi-Fi list keeps its order while the pointer is on it or a row is
   open. A row's second line only when it says something (Saved, Enterprise, progress, a failure in red); under
   the pointer Connect (and Forget for saved ones) as buttons. One row opens at a time, with a card under it: a
   click on the connected row shows its local address, band and channel and speed (`nmcli`, read when the card

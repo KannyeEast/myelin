@@ -1167,7 +1167,8 @@ The defaults:
   },
   "display": { "enable": true, "step": 5, "min": 1, "ddc": true },
   "brightness": { "keys": "focused", "curve": "exponential", "exponent": 4, "poll": 1000 },
-  "media": { "enable": true, "players": 3, "ignore": [] }, "network": { "enable": true },
+  "media": { "enable": true, "players": 3, "ignore": [] },
+  "network": { "enable": true, "rows": 3.5, "rowsFixed": true },
   "bluetooth": { "enable": true, "agent": true },
   "notifications": {
     "enable": true, "popups": "queue", "queueMax": 32, "respectAppTimeout": true,
@@ -1586,6 +1587,12 @@ The modules' keys, by module:
 #### network
 
 - `network.enable`: the network module; `false` turns it off.
+- `network.rows`: rows the Wi-Fi and Bluetooth lists show before they scroll; a fraction shows that
+  part of the next row, all of it under the fade, as a hint that the list scrolls (3.5: three rows
+  and half of the fourth). The panel's height limit still applies.
+- `network.rowsFixed`: the lists keep the height of `network.rows` with fewer rows or none (and with
+  the radio off), so the buttons under them never move; `false`: a short list shrinks to its rows. A
+  card (a join form) grows the Wi-Fi list either way.
 - `bluetooth.enable`: BlueZ: the Bluetooth part of the Network panel and the pairing prompts and
   peeks. Needs `network.enable` (the panel and the pairing peek are the network module's). `false`
   leaves Bluetooth to another tool, the pairing agent too.
