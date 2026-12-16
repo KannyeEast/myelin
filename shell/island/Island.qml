@@ -43,26 +43,36 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "myelin"
     // A pinned state takes the keyboard (Escape, typing); niri and Hyprland
-    // binds still fire. Rest, a peek and the hover-opened bar leave it alone.
-    WlrLayershell.keyboardFocus: IslandState.pinned || body.wantsKeyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // binds still fire. Rest, a peek and the hover-opened bar leave it alone,
+    // and so does a panel while a window it opened has the keyboard
+    // (body.lendsKeyboard: a file chooser).
+    WlrLayershell.keyboardFocus: !body.lendsKeyboard && (IslandState.pinned || body.wantsKeyboard) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    // Empty while hidden over a fullscreen window: no notch to hover or click
+    // Empty while hidden over a fullscreen window: no notch to hover or
+    // click; and while lending the keyboard (see hitArea)
     mask: Region {
-        item: IslandState.hidden ? null : hitArea
+        item: IslandState.hidden || body.lendsKeyboard ? null : hitArea
     }
 
     // A pinned state closes on its own once the pointer is off the island,
     // unless something there still waits for the user: a text field, a peek
-    // source's request (Peeks.holdsIsland), an open tray menu. Never with
-    // island.closeDelay 0.
-    readonly property bool autoClose: Settings.islandCloseDelay > 0 && IslandState.pinned && !hover.hovered && !body.wantsKeyboard && !Peeks.holdsIsland && !IslandState.trayMenuOpen
+    // source's request (Peeks.holdsIsland), an open tray menu, a window the
+    // panel opened (body.lendsKeyboard). Never with island.closeDelay 0.
+    readonly property bool autoClose: Settings.islandCloseDelay > 0 && IslandState.pinned && !hover.hovered && !body.wantsKeyboard && !body.lendsKeyboard && !Peeks.holdsIsland && !IslandState.trayMenuOpen
 
     // The island with its panel, plus the gap above it when it floats, so the
-    // pointer can come from the top edge without leaving it
+    // pointer can come from the top edge without leaving it. While the panel
+    // lends the keyboard to a window it opened (body.lendsKeyboard: a file
+    // chooser, which may open under the island) the island is out of its
+    // way: not drawn (opacity 0, not `visible`, which would take the focus
+    // from a form's field), no input (mask) and no keyboard. The surface
+    // stays mapped and IslandState doesn't change: the panel stays open
+    // with its form and shows again as it was when the window closes.
     Item {
         id: hitArea
 
         anchors.horizontalCenter: parent.horizontalCenter
+        opacity: body.lendsKeyboard ? 0 : 1
         // The header or the dock's lip, whichever is wider (IslandShape
         // keeps the lip inside the header, also when a latched panel is
         // wider than a bar that narrowed while it was open)

@@ -7,7 +7,9 @@ import Quickshell.Wayland
 // below (the next one does). Neither niri nor Hyprland tells a layer surface
 // about clicks elsewhere, hence this. The main monitor's catcher leaves a hole
 // where the island is; the other monitors' catchers have none. Unmapped at
-// rest, so it costs nothing then.
+// rest, so it costs nothing then, and while the open panel lends the
+// keyboard to a window it opened (IslandBody.lendsKeyboard: a file
+// chooser), which would get no click with a catcher over it.
 // qmllint disable uncreatable-type
 PanelWindow {
     // qmllint enable uncreatable-type
@@ -28,7 +30,7 @@ PanelWindow {
     anchors.left: true
     anchors.right: true
     color: "transparent"
-    visible: IslandState.pinned
+    visible: IslandState.pinned && !(IslandState.body?.lendsKeyboard ?? false)
 
     exclusionMode: ExclusionMode.Ignore
 

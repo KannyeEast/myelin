@@ -133,7 +133,8 @@ Singleton {
     }
 
     // The island (its IslandBody sets this; there is one, on the main
-    // output): the panel views, by registry id. Qt sets it back to null
+    // output): the panel views, by registry id, and whether the open panel
+    // lends the keyboard (ClickCatcher). Qt sets it back to null
     // when that island is destroyed; a newer one (another main output) has
     // set itself by then or does so when it completes.
     property IslandBody body: null

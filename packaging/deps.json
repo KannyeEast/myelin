@@ -259,6 +259,17 @@
       "packages": { "nix": "networkmanager", "arch": "networkmanager", "debian": "network-manager", "fedora": "NetworkManager" }
     },
     {
+      "id": "zenity",
+      "kind": "tool",
+      "need": "optional",
+      "source": "package",
+      "cmds": ["zenity"],
+      "feature": "Browse… for the 802.1X CA certificate (a file chooser)",
+      "without": "no Browse button; the CA file's path is typed",
+      "packages": { "nix": "zenity", "arch": "zenity", "debian": "zenity", "fedora": "zenity" },
+      "notes": "zenity 4 (GTK 4) opens the desktop portal's file chooser with GDK_DEBUG=portals, zenity 3 (GTK 3, Ubuntu 22.04) with GTK_USE_PORTAL=1; the shell sets both. Without a portal GTK's own chooser."
+    },
+    {
       "id": "systemd",
       "kind": "tool",
       "need": "required",

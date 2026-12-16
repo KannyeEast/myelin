@@ -107,6 +107,13 @@ Singleton {
             without: "no WPA-Enterprise or hidden networks to join, no details of the connected Wi-Fi network"
         },
         {
+            id: "zenity",
+            cmds: ["zenity"],
+            need: "optional",
+            feature: "Browse… for the 802.1X CA certificate (a file chooser)",
+            without: "no Browse button; the CA file's path is typed"
+        },
+        {
             id: "systemd",
             cmds: ["systemctl", "busctl", "systemd-run", "systemd-cat"],
             need: "required",

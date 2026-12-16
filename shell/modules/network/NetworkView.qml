@@ -46,9 +46,11 @@ import "PairKinds.js" as PairKinds
 // network's details (local address, band and channel, speed; Forget and
 // Disconnect), or the form that joins a new network (its key through
 // Quickshell, 802.1X through nmcli, its optional fields shown with the
-// rest). "Other network" opens the form for a hidden network at the list's
-// end. The form is one item outside the rows, so a scan that re-sorts the
-// list or drops its network keeps what is typed and the focus; the rows
+// rest; Browse… beside the CA file field picks it in a file chooser,
+// CaPicker, while zenity is there). "Other network" opens the form for a
+// hidden network at the list's end. The form is one item outside the
+// rows, so a scan that re-sorts the list or drops its network keeps what
+// is typed and the focus; the rows
 // keep their order while a row is open or the pointer is on the list (a
 // re-sort waits until both are gone), and a dropped network's row stays
 // while it is open. A form keeps its values while Wi-Fi is off. Closing
@@ -56,7 +58,11 @@ import "PairKinds.js" as PairKinds
 // field's too), the lists back at the top; a join already running keeps
 // its form until it ends, a failure meanwhile comes back as a low
 // notification. With `network.keepForm` a form stays with its values
-// while the panel is closed.
+// while the panel is closed. The file chooser ends whenever the panel
+// stops showing, network.keepForm or not, and when a pairing request
+// comes; while it is open the panel lends it the keyboard (lendsKeyboard:
+// the island steps aside), and a file picked after its field went (another
+// tab shown) is dropped.
 PanelView {
     id: root
 
@@ -551,6 +557,14 @@ PanelView {
             joinPhase2 = Network.phase2Methods[eap][0];
     }
 
+    // Browse…: the chooser opens on the focused output (niri places a new
+    // window there, at its first configure), so the focus goes to the
+    // island's monitor first
+    function browseCa(): void {
+        Focus.island();
+        picker.pick(caPathField.text);
+    }
+
     // The pairing prompt's title: who asks, and for what
     function pairTitle(): string {
         const name = Bluez.requestName;
@@ -843,11 +857,16 @@ PanelView {
 
     spacing: Theme.gapSmall
     wantsKeyboard: formOpen || codeOpen
+    // The chooser has the keyboard while it is open (the island steps aside)
+    lendsKeyboard: picker.running
     // Closing the panel forgets what was typed (forget()); with
     // network.keepForm it closes only the details. Opening it with a
     // pairing request open (a click on its peek, a code to type) shows the
     // request's tab
     onActiveChanged: {
+        // The panel gone: the chooser goes with it, whatever else stays
+        if (!active)
+            picker.stop();
         if (!active && !keepForm) {
             forget();
         } else if (!active && form === "") {
@@ -875,6 +894,25 @@ PanelView {
     }
     Component.onCompleted: showRequest()
 
+    // The CA file's chooser: the file picked goes into the field, which
+    // takes the focus, while that field still shows (else the pick is
+    // dropped: another tab or form took its place meanwhile, and its
+    // focus stays); when it closes, the focus back on the island's monitor
+    CaPicker {
+        id: picker
+
+        onPicked: path => {
+            if (!root.formOpen || !root.showCaFile)
+                return;
+            caPathField.text = path;
+            Qt.callLater(caPathField.forceActiveFocus);
+        }
+        onRunningChanged: {
+            if (!running)
+                Focus.island();
+        }
+    }
+
     // Scan while the panel is open, whichever tab or form shows
     Binding {
         target: Network
@@ -885,8 +923,11 @@ PanelView {
     Connections {
         target: Bluez
 
-        // A new request: its tab, an empty Code field
+        // A new request: its tab, an empty Code field; an open file chooser
+        // ends, so the island shows the request
         function onRequestKindChanged(): void {
+            if (Bluez.requestKind !== "")
+                picker.stop();
             code.text = "";
             root.showRequest();
         }
@@ -1299,6 +1340,13 @@ PanelView {
                             id: caPathField
 
                             placeholder: "/path/to/ca.pem"
+                        }
+
+                        Button {
+                            visible: Network.pickerAvailable
+                            enabled: !root.formBusy && !picker.running
+                            text: "Browse…"
+                            onClicked: root.browseCa()
                         }
                     }
 

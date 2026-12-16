@@ -27,7 +27,7 @@ import qs.island.views
 // panels (generated/Panels.qml, each there only while its module is on),
 // each found by its registry id (viewId).
 // IslandState reads this island through IslandState.body (a view's
-// `docked`).
+// `docked`), and so do the click catchers (lendsKeyboard).
 //
 // The root is the island's focus scope: it holds the keyboard focus whenever
 // no text field does (also after a focused field hides), and Escape that no
@@ -55,6 +55,7 @@ FocusScope {
     readonly property IslandView header: IslandState.mode === "rest" ? rest : IslandState.mode === "peek" ? (IslandState.peekSlot === 0 ? peekA : peekB) : bar
     readonly property IslandView panel: panels[IslandState.mode] ?? null
     readonly property bool wantsKeyboard: panel ? panel.wantsKeyboard : false
+    readonly property bool lendsKeyboard: panel ? panel.lendsKeyboard : false
 
     // 0.9 of the bar, between panelMinWidth and panelMaxWidth, never wider
     // than the bar. Fixed while a panel is open: a switch to another panel

@@ -72,7 +72,9 @@ The bar's synth needs [cava](https://github.com/karlstav/cava) at runtime; the p
 `bar.synth: false` or `island.motion` other than `"full"` it never runs). Joining new WPA-Enterprise (802.1X) and hidden Wi-Fi networks,
 and the connected network's details, need `nmcli` on `PATH` from the system's NetworkManager; it isn't bundled, as it has to match the
 running NetworkManager. Without it an Enterprise network says it needs nmcli, the hidden network's form says "nmcli not found"
-and the details show none; everything else works.
+and the details show none; everything else works. The 802.1X form's Browse… (the CA certificate's file) opens
+[zenity](https://gitlab.gnome.org/GNOME/zenity)'s file chooser, through the desktop portal where there is one; the package puts
+zenity on `PATH`, `nix develop` provides it; without it there is no Browse… and the path is typed.
 
 From a NixOS config, as a flake input (`inputs.myelin.inputs.nixpkgs.follows = "nixpkgs"`):
 
@@ -295,7 +297,10 @@ binds {
 A state opened by IPC or a click is pinned: it takes the keyboard, closes on Escape or a click
 anywhere outside it, and closes on its own `island.closeDelay` after the pointer left it, unless a
 text field, a Bluetooth pairing prompt or a tray menu is open (with `island.closeDelay: 0` it never
-closes on leave: only Escape, a click outside or its action done close it). Hovering the top edge opens the bar
+closes on leave: only Escape, a click outside or its action done close it). While a window the
+island opened has the keyboard (the file chooser of the network panel's Browse…), the island steps
+out of its way: not drawn, no keyboard, no clicks, and it doesn't close on its own or on a click
+outside; it shows again as it was when that window closes. Hovering the top edge opens the bar
 without the keyboard (`island.hover.openDelay` ms after the pointer got there); it closes
 `island.hover.closeDelay` ms after the pointer leaves the island (bar, dock and an open panel count
 as one area). With `island.hover.open: false` the pointer
@@ -356,6 +361,7 @@ command missing, naming what goes without it.
 | pw-metadata (`pw-metadata`), optional | Play on: move one app's stream to another output | the Play on menu is hidden | `pipewire` | `pipewire-bin` | `pipewire-utils` |
 | findutils (`find`), required, the system's | pruning the notification history's images | old notification images stay on disk | `findutils` | `findutils` | `findutils` |
 | networkmanager (`nmcli`), optional, the system's | the network panel's Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli) | no WPA-Enterprise or hidden networks to join, no details of the connected Wi-Fi network | `networkmanager` | `network-manager` | `NetworkManager` |
+| zenity (`zenity`), optional | Browse… for the 802.1X CA certificate (a file chooser) | no Browse button; the CA file's path is typed | `zenity` | `zenity` | `zenity` |
 | systemd (`systemctl`, `busctl`, `systemd-run`, `systemd-cat`), required, the system's | suspend and power off, brightness through logind, power profiles, and apps started in their own scope | no suspend or power off, no built-in display brightness, and apps end with the shell | `systemd` | `systemd` | `systemd` |
 
 - quickshell: Recent enough in Arch and in Debian forky and sid; too old or missing elsewhere so far: Debian 13 (trixie-backports has 0.3.0), Ubuntu 26.10 (0.3.0), Ubuntu 26.04 LTS and Linux Mint (none), Fedora 44 and 45 (a 0.2.1 snapshot), openSUSE (none). No upper bound: a newer Quickshell is expected to work.
@@ -364,6 +370,7 @@ command missing, naming what goes without it.
 - kimageformats: Ubuntu 24.04 has only the Qt 5 build (kimageformat-plugins); the Qt 6 one from 26.04 on.
 - adwaita-fonts: Debian and Ubuntu package only Adwaita Sans (Debian from forky on, Ubuntu from 26.04 on).
 - xdg-terminal-exec: Ubuntu 24.04 has a 2023 snapshot.
+- zenity: zenity 4 (GTK 4) opens the desktop portal's file chooser with GDK_DEBUG=portals, zenity 3 (GTK 3, Ubuntu 22.04) with GTK_USE_PORTAL=1; the shell sets both. Without a portal GTK's own chooser.
 
 To build, besides a C++20 compiler (the AUR and Debian packages bring these):
 

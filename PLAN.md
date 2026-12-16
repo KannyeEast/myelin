@@ -289,7 +289,8 @@ decided.
 - One overlay layer surface per main output, exclusive zone 0 (reserving space was tried and dropped: even a
   thin strip gets in the way of browser tabs), the output's full width and as tall as the largest state
   (bar, dock, the tallest panel, shadow room), transparent elsewhere.
-- Input mask = the visible island only (nothing while hidden over a fullscreen window, see "Fullscreen"). At rest, during a peek and while the bar is hover-opened, clicks
+- Input mask = the visible island only (nothing while hidden over a fullscreen window, see "Fullscreen", or
+  while a panel lends the keyboard, see "Keyboard"). At rest, during a peek and while the bar is hover-opened, clicks
   elsewhere reach the windows below; while a state is pinned, the click catcher (below) takes them.
 - The morph is animated inside the surface; the surface itself does not resize per frame.
 - **Motion (design).** The shape retargets, never restarts: Behaviors in `IslandBody` whose duration
@@ -314,7 +315,8 @@ decided.
   bar or a peek as the bar, and closes anything pinned.
 - **Auto-close.** A pinned state closes `island.closeDelay` (setting, 3 s) after the pointer is off the
   island, unless a text field is open (launcher, clipboard search, Wi-Fi password and join form, pairing code),
-  a Bluetooth pairing prompt waits (a peek source's `holdsIsland`), or a tray menu is open. Opened by keybind with the pointer elsewhere, the
+  a Bluetooth pairing prompt waits (a peek source's `holdsIsland`), a tray menu is open, or the panel lends the keyboard
+  (see "Keyboard"). Opened by keybind with the pointer elsewhere, the
   time runs from the start; switching to another state restarts it; the pointer on the island stops it.
   `island.closeDelay: 0` is the design's rule: a pinned state never closes on leave (Escape, a click
   outside or its action done close it).
@@ -322,10 +324,15 @@ decided.
   Hyprland-only, niri gives on-demand focus only on a click). So while a state is pinned, a transparent
   overlay surface per monitor (`ClickCatcher`, namespace `myelin-catcher`) catches clicks; the main monitor's
   has a hole where the island is. A click on it closes the island and does not reach the window below.
-  Unmapped when nothing is pinned, so it costs nothing at rest or over a fullscreen app. While a tray menu is
-  open it lets the island stay.
+  Unmapped when nothing is pinned, so it costs nothing at rest or over a fullscreen app, and while the panel
+  lends the keyboard (the chooser would get no click). While a tray menu is open it lets the island stay.
 - **Keyboard.** Off at rest, during a peek and while hover-opened; exclusive while a state is pinned (or a
-  text field is open). niri and Hyprland binds still fire. Escape closes the island: text fields take their own
+  text field is open). niri and Hyprland binds still fire. A panel lends it to a window it opened
+  (`IslandView.lendsKeyboard`, read through `IslandBody`: the network view's file chooser): the island then
+  takes none and steps out of that window's way, which may open under it: nothing drawn (opacity 0, so a
+  form's field keeps its focus), an empty input mask, no click catcher, no auto-close; the surface stays
+  mapped and IslandState doesn't change, so the panel shows again as it was when the window closes.
+  Escape closes the island: text fields take their own
   Escape first (the Wi-Fi password field closes itself, the next Escape closes the island). With a panel
   open, Ctrl+Tab / Ctrl+Shift+Tab step to the next or previous panel in the dock's order, wrapping (fields
   and views pass them on; the launcher's Tab stays its mode switch); scrolling over the dock steps the same
@@ -609,6 +616,12 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   "Other network"; for 802.1X PEAP or TTLS, inner authentication (PEAP: MSCHAPv2, GTC; TTLS: PAP, MSCHAPv2,
   MSCHAP, CHAP), username, password, CA certificate (System by default, a CA file, or None with "Server not
   verified"), then an optional domain (`domain-suffix-match`) and anonymous identity, shown with the rest.
+  Browse… beside the CA file field opens zenity's file chooser (`modules/network/CaPicker.qml`; the desktop
+  portal's chooser where there is one, GDK_DEBUG=portals and GTK_USE_PORTAL=1); the package puts zenity on
+  `PATH`, and without it the button isn't there. The focus goes to the island's monitor first (niri opens a
+  new window on the focused output), the panel lends the chooser the keyboard (see "How the island works"),
+  the file picked goes into the field, which takes the focus (dropped when the field went meanwhile).
+  Closing the panel, switching to another one or a Bluetooth pairing request ends the chooser.
   The choices are segmented controls where the design draws dropdowns (there is no dropdown control). Join
   waits until nothing is missing; like a phone's form, nothing NetworkManager accepts is refused. WPA3 Suite-B 192
   (EAP-TLS), dynamic WEP and LEAP stay unsupported. Every form is one item outside the rows: a scan that

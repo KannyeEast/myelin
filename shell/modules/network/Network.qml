@@ -70,6 +70,9 @@ Singleton {
     // A join may start: nmcli is there, and neither a join nor an attempt of
     // part 1 is running
     readonly property bool canJoin: nmcliAvailable && !joinBusy && attempt === null
+    // zenity is there for the CA file's chooser (CaPicker): Browse… shows.
+    // Found by Tools' look-up at start (off until it ran).
+    readonly property bool pickerAvailable: Tools.path("zenity") !== ""
     // Inner authentication (phase 2) per EAP method (JoinRules)
     readonly property var phase2Methods: JoinRules.phase2Methods
 

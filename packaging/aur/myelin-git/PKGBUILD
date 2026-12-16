@@ -32,7 +32,8 @@ optdepends=('cava: the bar'\''s synth (its audio spectrum)'
             'xdg-terminal-exec: the launcher'\''s apps that run in a terminal (launcher.terminal'\''s default)'
             'xdg-utils: links in notifications'
             'pipewire: Play on: move one app'\''s stream to another output'
-            'networkmanager: the network panel'\''s Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli)')
+            'networkmanager: the network panel'\''s Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli)'
+            'zenity: Browse… for the 802.1X CA certificate (a file chooser)')
 provides=('myelin')
 conflicts=('myelin')
 _fonts=adwaita-fonts-50.0

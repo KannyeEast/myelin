@@ -43,7 +43,8 @@ Recommends:
  xdg-terminal-exec,
  xdg-utils,
  pipewire-bin,
- network-manager
+ network-manager,
+ zenity
 Description: Dynamic-Island-style desktop shell for niri and Hyprland
  A desktop shell built with Quickshell: one island at the top of the screen
  that is the bar, the notifications, the launcher, the clipboard history, the

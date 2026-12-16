@@ -13,6 +13,10 @@ Item {
     property real radius: implicitHeight / 2
     // Needs keyboard input while active (launcher, search, password fields)
     property bool wantsKeyboard: false
+    // A window it opened has the keyboard (the network view's file chooser):
+    // the island takes none, steps out of that window's way (nothing drawn,
+    // no input) and stays open as it is until this ends
+    property bool lendsKeyboard: false
 
     opacity: 0
     visible: opacity > 0
