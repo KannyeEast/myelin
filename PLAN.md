@@ -520,7 +520,8 @@ decided.
    island's only tooltip, the caption slot (design, `bar.caption`; `shell/island/Caption.qml`): 250 ms on a
    dock icon, a workspace dot ("Workspace 3 · 2 windows": `Compositor.windowCount`, niri from its window
    events, Hyprland from Quickshell's toplevels per workspace), the clock, the keyboard layout ("Keyboard
-   layout · English (US)"), the battery or a tray item names it there in place of the clock;
+   layout · English (US)"), the battery, a tray item, the notifications view's moon ("Do not disturb · on")
+   or a media title cut short names it there in place of the clock;
    another item swaps at once, the clock returns 400 ms after the last hover, nothing resizes the bar
 3. Launcher: search apps, ranked by how well they match, then by frecency; their actions; a calculator (`=`) and
    a command runner (`$`, with Recent). See "Launcher"
@@ -541,8 +542,8 @@ decided.
    streams are bound always (a link's state needs it); the outputs' and the app streams' properties
    only while the sound view is open (PwObjectTracker). The bar's tray mic glyph waits for the bar
    rebuild
-5. Notifications: Do not disturb, the history grouped by app (critical first, then newest), the muted apps
-   in a row at the bottom (see "Notifications")
+5. Notifications: Do not disturb as a moon beside Clear all, the history grouped by app (critical first,
+   then newest), the muted apps in a row at the bottom (see "Notifications")
 6. Clipboard: searchable history (cliphist) with pinned entries, pastes into the focused window; password
    manager copies skipped or removed by their clear (see "Clipboard")
 7. Wallpaper: a strip picker over the wallpaper folder (see "Wallpaper")
@@ -672,6 +673,10 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   it): seen, done. Which state a click opens comes from `Notifications.clickTarget` (rules matched on app name
   and summary); the service returns a name only, IslandState checks it and falls back to the history. Peek timeout under `history.keep: "dismissed"` does not
   expire the D-Bus object, so replaces_id and actions keep working while it is in the history.
+- Do not disturb is the moon (design v2.1): on until clicked again, or for
+  `notifications.dnd.duration` minutes; IPC `dnd` toggles the same way (`Notifications.toggleDnd`). The earlier
+  quick choices (1 hour, until `dnd.morning`, until turned off) stay as `notifications.dnd.choices`. Its caption
+  detail (`History.dndCaption`) and the bell's moon (`dockLive.path`) come from the view.
 - Rules: Do not disturb (critical ones pass, timed ones end on the clock's minute tick, not a long timer that
   stops in suspend), per-app mute (state, not a setting), stack tags replace, repeats within a window are
   dropped, updates re-peek per `repeekOnUpdate`, progress from the `value` hint, transient ones stay out of

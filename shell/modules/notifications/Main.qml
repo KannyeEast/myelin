@@ -65,10 +65,11 @@ Scope {
         function open(): void {
             Focus.open("notifications");
         }
-        // Do not disturb: toggle (on until turned off), on for `minutes`
-        // (0 = until turned off), off, and the state as text
+        // Do not disturb: toggle (like the view's moon: on for
+        // notifications.dnd.duration, 0 = until turned off), on for
+        // `minutes` (0 = until turned off), off, and the state as text
         function dnd(): void {
-            Notifications.setDnd(!Notifications.dnd, 0);
+            Notifications.toggleDnd();
         }
         function dndOn(minutes: int): void {
             Notifications.setDnd(true, Math.max(0, minutes));

@@ -13,8 +13,9 @@ import qs.widgets
 // workspace dots, the clock, the keyboard layout, the tray, the battery)
 // over the synth. The state icons live in the dock under it. The centre is
 // also the caption slot (Caption): a hovered dot, clock, keyboard layout,
-// battery, tray item or dock icon names itself there in place of the
-// centre zone.
+// battery, tray item, `+n` or dock icon names itself there in place of the
+// centre zone, and so do the notifications view's moon and a media title
+// cut short (without full island.motion).
 //
 // The bar stays within Theme.barMaxWidth by folding the tray: the first tray
 // part draws only as many icons as its zone has room for (and at most

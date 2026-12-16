@@ -137,6 +137,9 @@ Singleton {
         return history.length > 0 ? history[0] : null;
     }
 
+    function toggleDnd(): void {
+    }
+
     function setDnd(on: bool, minutes: int): void {
     }
 

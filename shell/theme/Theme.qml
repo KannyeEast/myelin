@@ -399,8 +399,8 @@ Singleton {
     readonly property int rowSlotWidth: px(32)
     readonly property int rowSlotInset: px(2)
     // An expanded row (ItemRow's expanded): the title wraps to this many
-    // lines at wrapLineHeight times the font's line height (a notification's
-    // body too), with this inset above and below
+    // lines at wrapLineHeight times the font's line height, with this inset
+    // above and below
     readonly property int rowExpandedLines: 3
     readonly property int rowExpandedInset: px(8)
     readonly property real wrapLineHeight: 1.5
@@ -423,6 +423,12 @@ Singleton {
     readonly property int criticalEdge: px(2)
     readonly property int criticalEdgeInset: px(10)
     readonly property int emptyHeight: px(84)
+    // A notification's body lines in the view, in px (Text.FixedHeight): the
+    // design's CSS line-height 1.45 is 1.45 times the font's px size, while
+    // Qt's proportional lineHeight multiplies the font's own line height
+    // (about 1.2 times its px size), so wrapLineHeight would set them about
+    // a quarter further apart than drawn
+    readonly property int bodyLineHeight: Math.round(1.45 * smallFontSize)
 
     // Gaps inside a view, smallest first: lines of a text block, segments
     // and tiles side by side; a number by its icon, items of a list;
@@ -515,6 +521,9 @@ Singleton {
     // Album art, wallpaper thumbnails
     readonly property int pictureRadius: px(10 * radiusScale)
     readonly property int iconButtonSize: px(22)
+    // An icon button's square variant (IconButton.square: the notifications
+    // view's moon): this wide, iconButtonSize high, controlRadius corners
+    readonly property int squareButtonWidth: px(24)
     // The media panel's play/pause: an accent disc
     readonly property int playButtonSize: px(34)
     // The media panel's LIVE tag (red, a stream without a length): the room

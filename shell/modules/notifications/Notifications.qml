@@ -259,12 +259,19 @@ Singleton {
         return showing ?? (history.length > 0 ? history[0] : null);
     }
 
+    // The moon in the view and IPC `dnd`: on for notifications.dnd.duration
+    // minutes (0: until turned off), or off
+    function toggleDnd(): void {
+        setDnd(!dnd, config.dnd.duration);
+    }
+
     // minutes > 0: for that long; 0: until turned off
     function setDnd(on: bool, minutes: int): void {
         dndUntilTime(on, on && minutes > 0 ? Date.now() + minutes * 60000 : 0);
     }
 
-    // Until the next notifications.dnd.morning (HH:MM)
+    // Until the next notifications.dnd.morning (HH:MM; the view's quick
+    // choices, notifications.dnd.choices)
     function setDndUntilMorning(): void {
         const [h, m] = config.dnd.morning.split(":").map(Number);
         const until = new Date();

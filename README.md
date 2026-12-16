@@ -186,10 +186,10 @@ names `tray.hide` takes (hidden items too).
 `myelin ipc call idle <fn>`: `keepAwake` (no idle stage runs until `allowSleep` or a restart),
 `allowSleep`, `toggle`; see Idle.
 `myelin ipc call notifications <fn>`: `dismissLatest`, `invokeLatest` (its default action, else
-its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not disturb), `dndOn
-<minutes>` (0: until turned off), `dndOff`, `dndStatus`. "Latest" is the notification on the peek,
-else the newest in the history. The target exists only while the notifications module is on
-(`notifications.enable`).
+its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not disturb like the
+view's moon: on for `notifications.dnd.duration`), `dndOn <minutes>` (0: until turned off),
+`dndOff`, `dndStatus`. "Latest" is the notification on the peek, else the newest in the history.
+The target exists only while the notifications module is on (`notifications.enable`).
 
 States for `open`: `bar` and the views listed in `shell/registry/Views.qml` and the modules'
 panels (`island views` prints them, also those that are off): `launcher`, `clipboard`, `network`,
@@ -217,9 +217,10 @@ the ends), and Ctrl+Tab / Ctrl+Shift+Tab do the same with the keyboard, wrapping
 a text field; a panel without a dock icon goes to the first or last). The bell's badge counts up to
 99+ and pulses once when a notification arrives while the bar or a panel is open.
 The bar's centre is the island's only tooltip, the caption slot (`bar.caption`): after 250 ms on
-a dock icon, a workspace dot, the clock, the keyboard layout, the battery, a tray item or `+n`, its
-name (and its one fact: the workspace's windows, "Workspace 3 · 2 windows"; the date and week; the
-layout's full name; the battery's time left; the tray tooltip's first line; "6 more") shows
+a dock icon, a workspace dot, the clock, the keyboard layout, the battery, a tray item, `+n`, the
+notifications view's moon or a media title cut short, its name (and its one fact: the workspace's
+windows, "Workspace 3 · 2 windows"; the date and week; the layout's full name; the battery's time
+left; the tray tooltip's first line; "6 more"; "Do not disturb · until 10:41") shows
 there in place of the clock, elided to the room between the side zones; moving to another item
 swaps it at once, and the clock returns 400 ms after the pointer left. The bar keeps its width.
 
@@ -541,8 +542,12 @@ runs, nothing reaches the shell any more, but the name stays the shell's until i
   one acts like Enter (`notifications.history.click: "action"`: the first click acts); a link in
   its text opens without either. The selection stays on its entry while others arrive; a
   dismissed one passes it to the next.
-- Do not disturb (toggle in the view, or IPC): for 1 hour, until the morning
-  (`notifications.dnd.morning`) or until turned off. No peeks meanwhile, critical ones excepted;
+- Do not disturb is the moon left of Clear all (or IPC `dnd`): a click turns it on, lit in the
+  accent, until clicked again, or for `notifications.dnd.duration` minutes when that is set. The
+  pointer on it names its state in the bar's caption slot ("Do not disturb · on", "· until
+  10:41", "· off"); while it is on the dock's bell shows the moon (its count stays).
+  `notifications.dnd.choices` adds a row of quick choices under it: 1 hour, until the morning
+  (`notifications.dnd.morning`), until turned off. No peeks meanwhile, critical ones excepted;
   the history still fills. A timed one ends on the next minute after its time, also after a
   suspend or a restart.
 - Muted apps (from the view, keyed by desktop entry, else app name) go to the history without a
@@ -1169,9 +1174,9 @@ The defaults:
     "timeout": { "low": 2500, "normal": 5000, "critical": 0 }, "stickyNormal": "cap",
     "repeekOnUpdate": "summary", "dedupeWindow": 3000, "stackTags": true, "progress": true,
     "clickOpens": [{ "app": "niri", "summary": "Screenshot captured", "open": "clipboard" }],
-    "dnd": { "allowCritical": true, "morning": "08:00" },
+    "dnd": { "allowCritical": true, "duration": 0, "choices": false, "morning": "08:00" },
     "history": {
-      "keep": "dismissed", "persist": true, "max": 100, "maxAgeDays": 7, "transient": false,
+      "keep": "dismissed", "persist": true, "max": 200, "maxAgeDays": 7, "transient": false,
       "group": true, "click": "select"
     }
   },
@@ -1379,8 +1384,9 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   ms when sound starts and out over 1200 ms once its levels fall silent; only with `island.motion`
   `"full"`. `false` hides it and cava doesn't run.
 - `bar.caption`: the caption slot: hovering a dock icon, a workspace dot, the clock, the keyboard
-  layout, the battery, a tray item or `+n` names it in the bar's centre in place of the clock (with
-  full `island.motion` the two cross-fade); `false` keeps the clock.
+  layout, the battery, a tray item, `+n`, the notifications view's moon or a media title cut short
+  names it in the bar's centre in place of the clock (with full `island.motion` the two cross-fade);
+  `false` keeps the clock.
 - `bar.battery`: `"auto"`: the battery only on a laptop; `"always"`: also another power source
   UPower reports (a UPS on a desktop), hidden only when there is none; `"off"`: never.
 - `bar.layout`: the keyboard layout's short name (`EN`, from xkeyboard-config's indicator for the
@@ -1628,7 +1634,12 @@ The modules' keys, by module:
   warning. `[]`: no rules. In the notifications view, Enter on an entry without a default action (or
   a click on it once selected) opens what its rule names, else nothing.
 - `notifications.dnd.allowCritical`: critical ones still peek during Do not disturb.
-- `notifications.dnd.morning`: `HH:MM` where "until morning" ends (the next one).
+- `notifications.dnd.duration`: minutes Do not disturb stays on after the moon in the notifications
+  view (or IPC `dnd`) turned it on, then it turns itself off; 0: until turned off.
+- `notifications.dnd.choices`: show quick choices under the moon in the notifications view: 1 hour,
+  until `dnd.morning`, until turned off.
+- `notifications.dnd.morning`: `HH:MM` where the quick choice "until morning" ends (the next one;
+  with `dnd.choices`).
 - `notifications.history.keep`: `"dismissed"` (an entry stays until dismissed or cleared) or
   `"timeout"` (it goes when its peek times out, like mako; critical ones, ones without a timeout and
   ones that never peeked stay).

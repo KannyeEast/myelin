@@ -148,12 +148,29 @@ ModuleSpec {
             doc: "critical ones still peek during Do not disturb."
         },
         Key {
+            key: "notifications.dnd.duration"
+            value: 0
+            min: 0
+            integer: true
+            unit: "minutes"
+            label: "Quiet for"
+            doc: "minutes Do not disturb stays on after the moon in the notifications view (or IPC `dnd`) "
+                + "turned it on, then it turns itself off; 0: until turned off."
+        },
+        Key {
+            key: "notifications.dnd.choices"
+            value: false
+            label: "Quick choices"
+            doc: "show quick choices under the moon in the notifications view: 1 hour, until `dnd.morning`, "
+                + "until turned off."
+        },
+        Key {
             key: "notifications.dnd.morning"
             value: "08:00"
             pattern: /^([01][0-9]|2[0-3]):[0-5][0-9]$/
             hint: "HH:MM"
             label: "Morning"
-            doc: "`HH:MM` where \"until morning\" ends (the next one)."
+            doc: "`HH:MM` where the quick choice \"until morning\" ends (the next one; with `dnd.choices`)."
         },
         Key {
             key: "notifications.history.keep"
@@ -174,7 +191,7 @@ ModuleSpec {
             id: historyMax
 
             key: "notifications.history.max"
-            value: 100
+            value: 200
             min: 1
             integer: true
             label: "Most entries"

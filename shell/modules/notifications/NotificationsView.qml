@@ -13,7 +13,13 @@ import qs.widgets
 import "History.js" as History
 
 // Notifications: Do not disturb, the history and the muted apps. A small
-// row on the right holds Clear all (one click, nothing asks first). The
+// row on the right holds the moon and Clear all (one click, nothing asks
+// first). The moon toggles Do not disturb (Notifications.toggleDnd: on for
+// notifications.dnd.duration, 0 until clicked again), lit in the accent
+// while on; under the pointer the bar's caption slot says "Do not disturb ·
+// on", "· until HH:mm" or "· off". With notifications.dnd.choices a row of
+// quick choices under it (1 hour, until dnd.morning, until turned off).
+// While it is on the dock's bell shows the moon (its count stays). The
 // history goes critical first, then newest (History.js), grouped by app
 // (notifications.history.group): a header with the app's icon and name, and
 // with more than one entry " · n" and a chevron that opens the group; closed
@@ -49,8 +55,10 @@ PanelView {
     id: root
 
     // The dock's bell: the unread count (dock.badges), pulsing once for each
-    // notification that arrives while the bar or a panel is open
+    // notification that arrives while the bar or a panel is open; the moon
+    // in its place during Do not disturb
     dockLive: ({
+            path: Notifications.dnd ? Icons.moon : undefined,
             count: Settings.dock.badges ? Notifications.unread : 0,
             pulses: root.pulses
         })
@@ -221,8 +229,12 @@ PanelView {
             return;
         }
         const g = groups.find(x => x.entries.some(e => e.entryId === selectedId));
+        // Opened after this change signal: follow() runs inside the update
+        // of shownEntries, which reads openGroups, so writing it here would
+        // re-enter that binding (a binding loop); the next follow() then
+        // finds the entry
         if (g && g.key !== closed)
-            setGroup(g.key, true);
+            Qt.callLater(root.setGroup, g.key, true);
         else if (g)
             place(shownEntries.findIndex(e => e.entryId === g.entries[0].entryId));
         else
@@ -352,16 +364,6 @@ PanelView {
 
     function toggleMuted(): void {
         mutedOpen = !mutedOpen;
-    }
-
-    function dndText(): string {
-        if (!Notifications.dnd)
-            return "Off";
-        if (Notifications.dndUntil <= 0)
-            return "On until turned off";
-        const until = new Date(Notifications.dndUntil);
-        const sameDay = until.toDateString() === Clock.now.toDateString();
-        return "On until " + Qt.formatDateTime(until, sameDay ? "HH:mm" : "ddd HH:mm");
     }
 
     // An app's header: its icon and name; with more than one entry " · n"
@@ -555,7 +557,8 @@ PanelView {
                     font.pixelSize: Theme.smallFontSize
                     wrapMode: Text.Wrap
                     maximumLineCount: row.selected ? 4 : 2
-                    lineHeight: Theme.wrapLineHeight
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.bodyLineHeight
                     onLinkActivated: link => Notifications.openLink(link)
                 }
 
@@ -648,43 +651,6 @@ PanelView {
             width: scroll.width
             spacing: 0
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.bottomMargin: Theme.gapSmall
-                spacing: Theme.gapSmall
-
-                ItemRow {
-                    title: "Do not disturb"
-                    subtitle: root.dndText()
-
-                    trailing: Switch {
-                        name: "Do not disturb"
-                        checked: Notifications.dnd
-                        onToggled: Notifications.setDnd(!Notifications.dnd, 0)
-                    }
-                }
-
-                RowLayout {
-                    Layout.leftMargin: Theme.rowPadding
-                    spacing: Theme.gap
-
-                    Button {
-                        text: "1 hour"
-                        onClicked: Notifications.setDnd(true, 60)
-                    }
-
-                    Button {
-                        text: "Until " + Settings.notifications.dnd.morning
-                        onClicked: Notifications.setDndUntilMorning()
-                    }
-
-                    Button {
-                        text: "Until turned off"
-                        onClicked: Notifications.setDnd(true, 0)
-                    }
-                }
-            }
-
             // The top row, on the right
             RowLayout {
                 Layout.fillWidth: true
@@ -696,10 +662,55 @@ PanelView {
                     Layout.fillWidth: true
                 }
 
+                IconButton {
+                    id: moon
+
+                    square: true
+                    icon: Icons.moon
+                    name: "Do not disturb"
+                    active: Notifications.dnd
+                    onClicked: Notifications.toggleDnd()
+
+                    CaptionSource {
+                        hovered: moon.hovered
+                        icon: Icons.moon
+                        name: moon.name
+                        detail: History.dndCaption(Notifications.dnd, Notifications.dndUntil, Clock.now)
+                    }
+                }
+
                 Button {
                     visible: Notifications.history.length > 0
                     text: "Clear all"
                     onClicked: Notifications.clear()
+                }
+            }
+
+            // Quick choices (notifications.dnd.choices), on the right
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.rightMargin: Theme.gapSmall
+                Layout.bottomMargin: Theme.gap
+                visible: Settings.notifications.dnd.choices
+                spacing: Theme.gap
+
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                Button {
+                    text: "1 hour"
+                    onClicked: Notifications.setDnd(true, 60)
+                }
+
+                Button {
+                    text: "Until " + Settings.notifications.dnd.morning
+                    onClicked: Notifications.setDndUntilMorning()
+                }
+
+                Button {
+                    text: "Until turned off"
+                    onClicked: Notifications.setDnd(true, 0)
                 }
             }
 

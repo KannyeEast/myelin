@@ -95,3 +95,16 @@ function appInfo(key, history, lookup) {
         image: file ? "file://" + icon : ""
     };
 }
+
+// The moon's caption detail (after "Do not disturb · "): "off", "on" (until
+// turned off), "until HH:mm" today, else "until ddd HH:mm". `until` in ms
+// since the epoch (0: no end), `now` a Date.
+function dndCaption(dnd, until, now) {
+    if (!dnd)
+        return "off";
+    if (until <= 0)
+        return "on";
+    const end = new Date(until);
+    const sameDay = end.toDateString() === now.toDateString();
+    return "until " + Qt.formatDateTime(end, sameDay ? "HH:mm" : "ddd HH:mm");
+}
