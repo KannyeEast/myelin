@@ -5,10 +5,8 @@ import qs.widgets
 
 // A small round button with an icon, for repeated actions where a word
 // would crowd (remove, mute, pin): a faint disc even at rest. `name` says
-// what it does (Accessible.name; a view that wants a caption on hover gives
-// it a CaptionSource reading `hovered`). `active`: lit in the accent (e.g.
-// pinned). `square`: a rounded square, a little wider than high, in place
-// of the disc (the notifications view's moon).
+// what it does (Accessible.name; no hover caption). `active`: lit in the
+// accent (e.g. pinned).
 // `kind` "danger" tints the icon. `confirm`: the first tap only arms it, and
 // while `armed` it is a Button in the disc's place (its confirm look: the
 // icon and confirmText in danger red), which fires `clicked` on a second tap
@@ -23,19 +21,16 @@ Rectangle {
     property string name: ""
     property string kind: "secondary"
     property bool active: false
-    property bool square: false
     property bool confirm: false
     property string confirmText: ""
     // The armed state is the Button's: its timer and its hiding disarm it
     property alias armed: confirmButton.armed
-    // The pointer is on it
-    readonly property alias hovered: hover.hovered
 
     signal clicked
 
-    implicitWidth: armed ? confirmButton.implicitWidth : square ? Theme.squareButtonWidth : Theme.iconButtonSize
+    implicitWidth: armed ? confirmButton.implicitWidth : Theme.iconButtonSize
     implicitHeight: Theme.iconButtonSize
-    radius: square ? Theme.controlRadius : width / 2
+    radius: width / 2
     color: armed ? "transparent" : active ? Theme.accentSoft : kind === "danger" ? Theme.badSoft : Theme.fillSubtle
     opacity: enabled ? 1 : Theme.disabledOpacity
 

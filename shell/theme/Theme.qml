@@ -411,30 +411,31 @@ Singleton {
     readonly property int sectionGapBelow: px(6)
     // The fade at a scrolled list's cut edge
     readonly property int scrollFade: px(16)
-    // The notifications view: an app's group header (its height, corners)
-    // and the muted apps' row (as high as a header, this far under the
-    // history, a hairline over it) and the rows it opens; a critical
-    // entry's edge (its width, inset from the entry's top and bottom); the
-    // empty history's height
-    readonly property int groupHeaderHeight: px(28)
-    readonly property int groupHeaderRadius: px(8 * radiusScale)
+    // The notifications view: an app's card (its corners, the padding
+    // inside it, the gap between two cards; filled with fillSubtle), the
+    // corners of its header's hover fill and its entries' selection inside
+    // it, its header's height; the muted apps' row (as high as a header,
+    // this far under the history, a hairline over it) and the rows it opens;
+    // the empty history's height
+    readonly property int groupRadius: px(12 * radiusScale)
+    readonly property int groupPadding: px(4)
+    readonly property int groupGap: px(6)
+    readonly property int groupInnerRadius: Math.max(0, groupRadius - groupPadding)
+    readonly property int groupHeaderHeight: px(24)
     readonly property int mutedGap: px(10)
     readonly property int mutedRowHeight: px(30)
-    readonly property int criticalEdge: px(2)
-    readonly property int criticalEdgeInset: px(10)
     readonly property int emptyHeight: px(84)
-    // A notification's body lines in the view, in px (Text.FixedHeight): the
-    // design's CSS line-height 1.45 is 1.45 times the font's px size, while
-    // Qt's proportional lineHeight multiplies the font's own line height
-    // (about 1.2 times its px size), so wrapLineHeight would set them about
-    // a quarter further apart than drawn
-    readonly property int bodyLineHeight: Math.round(1.45 * smallFontSize)
+    // A notification's body lines in the view, in px (Text.FixedHeight):
+    // 1.3 times the font's px size (the design's CSS has 1.45; tighter, as
+    // its rows read too big). Qt's proportional lineHeight would multiply
+    // the font's own line height (about 1.2 times its px size) instead.
+    readonly property int bodyLineHeight: Math.round(1.3 * smallFontSize)
 
     // Gaps inside a view, smallest first: lines of a text block, segments
     // and tiles side by side; a number by its icon, items of a list;
-    // small things in a row (tags, buttons, a glyph and its label); the
-    // lines of a form, a notification's top and bottom, the power panel's
-    // padding; media controls; the cover and its text
+    // small things in a row (tags, buttons, a glyph and its label, a
+    // notification's top and bottom); the lines of a form, the power
+    // panel's padding; media controls; the cover and its text
     readonly property int gapTight: px(2)
     readonly property int gapSmall: px(4)
     readonly property int gap: px(6)
@@ -521,9 +522,6 @@ Singleton {
     // Album art, wallpaper thumbnails
     readonly property int pictureRadius: px(10 * radiusScale)
     readonly property int iconButtonSize: px(22)
-    // An icon button's square variant (IconButton.square: the notifications
-    // view's moon): this wide, iconButtonSize high, controlRadius corners
-    readonly property int squareButtonWidth: px(24)
     // The media panel's play/pause: an accent disc
     readonly property int playButtonSize: px(34)
     // The media panel's LIVE tag (red, a stream without a length): the room

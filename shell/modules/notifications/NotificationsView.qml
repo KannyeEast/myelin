@@ -12,25 +12,26 @@ import qs.widgets
 
 import "History.js" as History
 
-// Notifications: Do not disturb, the history and the muted apps. A small
-// row on the right holds the moon and Clear all (one click, nothing asks
-// first). The moon toggles Do not disturb (Notifications.toggleDnd: on for
-// notifications.dnd.duration, 0 until clicked again), lit in the accent
-// while on; under the pointer the bar's caption slot says "Do not disturb ·
-// on", "· until HH:mm" or "· off". With notifications.dnd.choices a row of
-// quick choices under it (1 hour, until dnd.morning, until turned off).
-// While it is on the dock's bell shows the moon (its count stays). The
-// history goes critical first, then newest (History.js), grouped by app
-// (notifications.history.group): a header with the app's icon and name, and
-// with more than one entry " · n" and a chevron that opens the group; closed
-// it shows its first entry. An entry: its picture or nothing (the app's icon
-// is on the header), the summary on one line, two lines of the body, a
-// progress bar with its percent, its age at the right. A critical one has a
-// red edge. The pointer swaps an entry's age for ×, a header's chevron for
-// Mute and Clear. Not grouped: one list, the app's name before each summary.
-// The muted apps: one closed row at the bottom, opened it lists them with
-// Unmute. Everything scrolls within the panel's height. Opening this view
-// marks all as seen (NotificationSource).
+// Notifications: Do not disturb, the history and the muted apps. The Do not
+// disturb row says its state ("Off", "On until HH:mm", "On until turned
+// off"); its switch toggles it (Notifications.toggleDnd: on for
+// notifications.dnd.duration, 0 until turned off). Under it a button per
+// notifications.dnd.steps ("+1h": that much more, Notifications.addDnd), with
+// notifications.dnd.morning "Until HH:MM", and ∞ (on until turned off;
+// primary while it is), Clear all at the row's right end (one click, nothing
+// asks first). While it is on the dock's bell shows a moon (its count
+// stays). The history goes newest first (History.js; with
+// notifications.history.criticalFirst critical ones first), grouped by app
+// (notifications.history.group): each app a card, its header with the app's
+// icon and name, and with more than one entry " · n" and a chevron that
+// opens the group; closed it shows its first entry. An entry: its picture or
+// nothing (the app's icon is on the header), the summary on one line (red
+// for a critical one), two lines of the body, a progress bar with its
+// percent, its age at the right. The pointer swaps an entry's age for ×, a
+// header's chevron for Mute and Clear. Not grouped: one list without cards,
+// the app's name before each summary. The muted apps: one closed row at the
+// bottom, opened it lists them with Unmute. Everything scrolls within the
+// panel's height. Opening this view marks all as seen (NotificationSource).
 //
 // One entry is selected: the first on opening, or the one whose peek was
 // clicked (Notifications.focusId; its group opens); the pointer selects
@@ -55,8 +56,8 @@ PanelView {
     id: root
 
     // The dock's bell: the unread count (dock.badges), pulsing once for each
-    // notification that arrives while the bar or a panel is open; the moon
-    // in its place during Do not disturb
+    // notification that arrives while the bar or a panel is open; a moon in
+    // its place during Do not disturb
     dockLive: ({
             path: Notifications.dnd ? Icons.moon : undefined,
             count: Settings.dock.badges ? Notifications.unread : 0,
@@ -82,10 +83,13 @@ PanelView {
     property alias helpOpen: help.open
 
     readonly property bool grouped: Settings.notifications.history.group
+    readonly property bool criticalFirst: Settings.notifications.history.criticalFirst
+    // The muted apps' row lines up with the cards' content
+    readonly property int cardInset: grouped ? Theme.groupPadding : 0
     // [{ key, appName, appIcon, entries }]
-    readonly property var groups: History.groups(Notifications.history)
+    readonly property var groups: History.groups(Notifications.history, criticalFirst)
     // The entries shown, top to bottom: what Up and Down walk
-    readonly property var shownEntries: History.visible(groups, openGroups, grouped)
+    readonly property var shownEntries: History.visible(groups, openGroups, grouped, criticalFirst)
     // The selected entry's id (new entries move it, the id stays) and its
     // index in shownEntries; "" and -1 while none is shown. follow() keeps
     // the index in step.
@@ -246,9 +250,11 @@ PanelView {
         Qt.callLater(reveal);
     }
 
-    // The selected row in view (the first one with the top row above it),
-    // while revealPending; called again whenever that row moves or grows
-    // (the layout places it after the selection changed)
+    // The selected row in view (the first one with the top row above it;
+    // grouped, with the card's padding under it, so the last one of a card
+    // shows the card's bottom), while revealPending; called again whenever
+    // that row moves or grows (the layout places it after the selection
+    // changed)
     function reveal(): void {
         const r = selectedRow;
         if (!revealPending || r === null || !active)
@@ -258,8 +264,9 @@ PanelView {
             y = 0;
         } else {
             const top = r.mapToItem(list, 0, 0).y;
-            if (top + r.height > y + scroll.height)
-                y = top + r.height - scroll.height;
+            const bottom = top + r.height + cardInset;
+            if (bottom > y + scroll.height)
+                y = bottom - scroll.height;
             if (top < y)
                 y = top;
         }
@@ -366,9 +373,10 @@ PanelView {
         mutedOpen = !mutedOpen;
     }
 
-    // An app's header: its icon and name; with more than one entry " · n"
-    // and a chevron (right closed, down open), and a click opens or closes
-    // the group. Under the pointer Mute and Clear take the chevron's place.
+    // An app's header, at the top of its card: its icon and name; with more
+    // than one entry " · n" and a chevron (right closed, down open), and a
+    // click opens or closes the group. Under the pointer Mute and Clear take
+    // the chevron's place.
     component GroupHeader: Item {
         id: header
 
@@ -379,11 +387,10 @@ PanelView {
         readonly property var app: Notifications.appInfo(group.key)
 
         Layout.fillWidth: true
-        Layout.topMargin: Theme.gap
         implicitHeight: Theme.groupHeaderHeight
 
         HoverFill {
-            radius: Theme.groupHeaderRadius
+            radius: Theme.groupInnerRadius
             color: Theme.hover
             shown: hover.hovered
         }
@@ -449,22 +456,25 @@ PanelView {
                 color: Theme.inkMuted
             }
 
-            Button {
+            RowLayout {
                 visible: hover.hovered
-                text: "Mute"
-                onClicked: Notifications.muteApp(header.group.key)
-            }
+                spacing: Theme.gapSmall
 
-            Button {
-                visible: hover.hovered
-                text: "Clear"
-                onClicked: Notifications.dismissGroup(header.group.key)
+                Button {
+                    text: "Mute"
+                    onClicked: Notifications.muteApp(header.group.key)
+                }
+
+                Button {
+                    text: "Clear"
+                    onClicked: Notifications.dismissGroup(header.group.key)
+                }
             }
         }
     }
 
-    // One notification. `showApp`: the app's name before the summary (no
-    // header above it).
+    // One notification, in its app's card (grouped) or the list. `showApp`:
+    // the app's name before the summary (no header above it).
     component EntryRow: Item {
         id: row
 
@@ -473,7 +483,7 @@ PanelView {
         readonly property bool selected: entry.entryId === root.selectedId
 
         Layout.fillWidth: true
-        implicitHeight: content.implicitHeight + 2 * Theme.gapMedium
+        implicitHeight: content.implicitHeight + 2 * Theme.gap
 
         onSelectedChanged: {
             if (selected)
@@ -493,7 +503,7 @@ PanelView {
         }
 
         SelectionFill {
-            radius: Theme.rowRadius
+            radius: root.grouped ? Theme.groupInnerRadius : Theme.rowRadius
             selected: row.selected
             hovered: hover.hovered
         }
@@ -507,21 +517,11 @@ PanelView {
                 root.clicked(row.entry)
         }
 
-        // A critical one's edge, at the left
-        Rectangle {
-            visible: row.entry.critical
-            y: Theme.criticalEdgeInset
-            width: Theme.criticalEdge
-            height: row.height - 2 * Theme.criticalEdgeInset
-            radius: width / 2
-            color: Theme.bad
-        }
-
         RowLayout {
             id: content
 
             x: Theme.gapMedium
-            y: Theme.gapMedium
+            y: Theme.gap
             width: row.width - 2 * Theme.gapMedium
             spacing: Theme.rowPadding
 
@@ -651,66 +651,57 @@ PanelView {
             width: scroll.width
             spacing: 0
 
-            // The top row, on the right
+            ItemRow {
+                title: "Do not disturb"
+                subtitle: History.dndText(Notifications.dnd, Notifications.dndUntil, Clock.now)
+
+                trailing: Switch {
+                    name: "Do not disturb"
+                    checked: Notifications.dnd
+                    onToggled: Notifications.toggleDnd()
+                }
+            }
+
+            // Under it the buttons that set its time, Clear all at the right
             RowLayout {
                 Layout.fillWidth: true
+                Layout.leftMargin: Theme.rowPadding
                 Layout.rightMargin: Theme.gapSmall
+                Layout.topMargin: Theme.gapSmall
                 Layout.bottomMargin: Theme.gap
                 spacing: Theme.gap
 
-                Item {
-                    Layout.fillWidth: true
+                Repeater {
+                    model: Settings.notifications.dnd.steps
+
+                    Button {
+                        required property int modelData
+
+                        text: History.stepLabel(modelData)
+                        onClicked: Notifications.addDnd(modelData)
+                    }
                 }
 
-                IconButton {
-                    id: moon
+                Button {
+                    visible: Settings.notifications.dnd.morning !== ""
+                    text: "Until " + Settings.notifications.dnd.morning
+                    onClicked: Notifications.setDndUntilMorning()
+                }
 
-                    square: true
-                    icon: Icons.moon
-                    name: "Do not disturb"
-                    active: Notifications.dnd
-                    onClicked: Notifications.toggleDnd()
+                Button {
+                    kind: Notifications.dnd && Notifications.dndUntil <= 0 ? "primary" : "secondary"
+                    text: "∞"
+                    onClicked: Notifications.setDnd(true, 0)
+                }
 
-                    CaptionSource {
-                        hovered: moon.hovered
-                        icon: Icons.moon
-                        name: moon.name
-                        detail: History.dndCaption(Notifications.dnd, Notifications.dndUntil, Clock.now)
-                    }
+                Item {
+                    Layout.fillWidth: true
                 }
 
                 Button {
                     visible: Notifications.history.length > 0
                     text: "Clear all"
                     onClicked: Notifications.clear()
-                }
-            }
-
-            // Quick choices (notifications.dnd.choices), on the right
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.rightMargin: Theme.gapSmall
-                Layout.bottomMargin: Theme.gap
-                visible: Settings.notifications.dnd.choices
-                spacing: Theme.gap
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                Button {
-                    text: "1 hour"
-                    onClicked: Notifications.setDnd(true, 60)
-                }
-
-                Button {
-                    text: "Until " + Settings.notifications.dnd.morning
-                    onClicked: Notifications.setDndUntilMorning()
-                }
-
-                Button {
-                    text: "Until turned off"
-                    onClicked: Notifications.setDnd(true, 0)
                 }
             }
 
@@ -731,28 +722,46 @@ PanelView {
                 }
             }
 
-            Repeater {
-                model: root.grouped ? root.groups : []
+            // The cards, one per app
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: root.grouped
+                spacing: Theme.groupGap
 
-                ColumnLayout {
-                    id: appGroup
+                Repeater {
+                    model: root.grouped ? root.groups : []
 
-                    required property var modelData
+                    Rectangle {
+                        id: appGroup
 
-                    Layout.fillWidth: true
-                    spacing: 0
+                        required property var modelData
 
-                    GroupHeader {
-                        group: appGroup.modelData
-                    }
+                        Layout.fillWidth: true
+                        implicitHeight: card.implicitHeight + 2 * Theme.groupPadding
+                        radius: Theme.groupRadius
+                        color: Theme.fillSubtle
 
-                    Repeater {
-                        model: History.shown(appGroup.modelData, root.openGroups)
+                        ColumnLayout {
+                            id: card
 
-                        EntryRow {
-                            required property NotificationEntry modelData
+                            x: Theme.groupPadding
+                            y: Theme.groupPadding
+                            width: appGroup.width - 2 * Theme.groupPadding
+                            spacing: 0
 
-                            entry: modelData
+                            GroupHeader {
+                                group: appGroup.modelData
+                            }
+
+                            Repeater {
+                                model: History.shown(appGroup.modelData, root.openGroups)
+
+                                EntryRow {
+                                    required property NotificationEntry modelData
+
+                                    entry: modelData
+                                }
+                            }
                         }
                     }
                 }
@@ -778,8 +787,8 @@ PanelView {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: Theme.gapMedium
-                        anchors.rightMargin: Theme.gap
+                        anchors.leftMargin: Theme.gapMedium + root.cardInset
+                        anchors.rightMargin: Theme.gap + root.cardInset
                         spacing: Theme.gapMedium
 
                         Icon {
@@ -822,8 +831,8 @@ PanelView {
                             readonly property var app: Notifications.appInfo(modelData)
 
                             Layout.fillWidth: true
-                            Layout.leftMargin: Theme.rowPadding
-                            Layout.rightMargin: Theme.rowPadding
+                            Layout.leftMargin: Theme.rowPadding + root.cardInset
+                            Layout.rightMargin: Theme.rowPadding + root.cardInset
                             Layout.preferredHeight: Theme.mutedRowHeight
                             spacing: Theme.rowPadding
 

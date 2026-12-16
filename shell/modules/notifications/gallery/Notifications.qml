@@ -143,6 +143,9 @@ Singleton {
     function setDnd(on: bool, minutes: int): void {
     }
 
+    function addDnd(minutes: int): void {
+    }
+
     function setDndUntilMorning(): void {
     }
 

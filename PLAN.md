@@ -134,6 +134,9 @@ decided.
   description is its `doc` and nothing else: README's key reference and its defaults are generated
   from the keys (`nix/settings-check/docs.py`, which runs them offscreen; `nix run
   .#update-settings-docs`, checked by `settings-docs-current`).
+- **Removed keys before the first release (owner, 2026-12-16).** Until the first release a settings key
+  that is removed or renamed is removed outright, with no old key kept for it; a review of all settings
+  comes with the settings page.
 - **Settings from Nix (owner, 2026-12-11): freeform, checked at build time.** `programs.myelin.settings` is
   one free attribute set (`pkgs.formats.json`), not a Nix option per key: the settings keep changing in the
   design rounds, and a second schema would have to follow. The build runs myelin's own check instead
@@ -531,8 +534,8 @@ decided.
    island's only tooltip, the caption slot (design, `bar.caption`; `shell/island/Caption.qml`): 250 ms on a
    dock icon, a workspace dot ("Workspace 3 · 2 windows": `Compositor.windowCount`, niri from its window
    events, Hyprland from Quickshell's toplevels per workspace), the clock, the keyboard layout ("Keyboard
-   layout · English (US)"), the battery, a tray item, the notifications view's moon ("Do not disturb · on")
-   or a media title cut short names it there in place of the clock;
+   layout · English (US)"), the battery, a tray item or a media title cut short names it there in place of
+   the clock;
    another item swaps at once, the clock returns 400 ms after the last hover, nothing resizes the bar
 3. Launcher: search apps, ranked by how well they match, then by frecency; their actions; a calculator (`=`) and
    a command runner (`$`, with Recent). See "Launcher"
@@ -553,8 +556,8 @@ decided.
    streams are bound always (a link's state needs it); the outputs' and the app streams' properties
    only while the sound view is open (PwObjectTracker). The bar's tray mic glyph waits for the bar
    rebuild
-5. Notifications: Do not disturb as a moon beside Clear all, the history grouped by app (critical first,
-   then newest), the muted apps in a row at the bottom (see "Notifications")
+5. Notifications: Do not disturb as a row with a switch and buttons that set its time, the history grouped
+   by app in cards (newest first), the muted apps in a row at the bottom (see "Notifications")
 6. Clipboard: searchable history (cliphist) with pinned entries, pastes into the focused window; password
    manager copies skipped or removed by their clear (see "Clipboard")
 7. Wallpaper: a strip picker over the wallpaper folder (see "Wallpaper")
@@ -696,22 +699,29 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   it): seen, done. Which state a click opens comes from `Notifications.clickTarget` (rules matched on app name
   and summary); the service returns a name only, IslandState checks it and falls back to the history. Peek timeout under `history.keep: "dismissed"` does not
   expire the D-Bus object, so replaces_id and actions keep working while it is in the history.
-- Do not disturb is the moon (design v2.1): on until clicked again, or for
-  `notifications.dnd.duration` minutes; IPC `dnd` toggles the same way (`Notifications.toggleDnd`). The earlier
-  quick choices (1 hour, until `dnd.morning`, until turned off) stay as `notifications.dnd.choices`. Its caption
-  detail (`History.dndCaption`) and the bell's moon (`dockLive.path`) come from the view.
+- Do not disturb is the view's first row (owner, 2026-12-16; the design's moon is gone): its state as the
+  subtitle (`History.dndText`), a switch on until turned off, or for `notifications.dnd.duration` minutes;
+  IPC `dnd` toggles the same way (`Notifications.toggleDnd`). Under it a button per `notifications.dnd.steps`
+  (minutes, `History.stepLabel`: "+1h") adds its time to the end, from now while off or on until turned off
+  (`Notifications.addDnd`); `notifications.dnd.morning` set adds "Until HH:MM"; ∞ keeps it on until turned
+  off (primary while it is).
+  The dock's bell shows a moon while it is on (`dockLive.path`, from the view).
 - Rules: Do not disturb (critical ones pass, timed ones end on the clock's minute tick, not a long timer that
   stops in suspend), per-app mute (state, not a setting), stack tags replace, repeats within a window are
   dropped, updates re-peek per `repeekOnUpdate`, progress from the `value` hint, transient ones stay out of
   the history.
-- The view (design v2.1): `History.js` (pure, shared with the service and the gallery's fixture) orders
-  entries critical first, then newest, groups them by app key (a group by its first entry the same way) and
-  picks a muted app's name and icon (its newest entry, else its desktop entry, else the key). A group header
-  shows the app's icon, name and ` · n` with a chevron only for more than one entry; an entry its picture or
-  an empty box of the same size (the app's icon is on the header), the summary on one line, two body lines
-  with ` · n%` and a bar for progress, its age (× in its place under the pointer); a critical entry a red
-  edge. The muted apps are one closed row at the bottom, shown whenever an app is muted (also with an empty
-  history), closed each time the view opens. An update keeps a progress notification's time and place.
+- The view (design v2.1, owner changes 2026-12-16): `History.js` (pure, shared with the service and the
+  gallery's fixture) orders entries newest first (`notifications.history.criticalFirst`: critical ones
+  first), groups them by app key (a group by its first entry the same way) and picks a muted app's name and
+  icon (its newest entry, else its desktop entry, else the key). Each group is a card (a faint fill, the
+  header inside at the top, its entries under it; owner: groups have to read as groups); not grouped, no
+  cards. A group header shows the app's icon, name and ` · n` with a chevron only for more than one entry;
+  an entry its picture or an empty box of the same size (the app's icon is on the header), the summary on
+  one line, two body lines with ` · n%` and a bar for progress, its age (× in its place under the pointer);
+  a critical entry only a red summary (owner: an edge read like a hovered row). Rows are smaller than the
+  design's (body lines 1.3 times the font size, headers 24 px; owner: rows felt too big). The muted apps are
+  one closed row at the bottom, shown whenever an app is muted (also with an empty history), closed each
+  time the view opens. An update keeps a progress notification's time and place.
 - The view's selection: `selectedId` (the entry's own id, so arrivals don't move it) with its index in
   `shownEntries` (`History.visible`), kept in step by one handler on that list (gone: the entry now at its
   place; hidden by a group the user closed: the group's first; hidden by an arrival in its closed group: the

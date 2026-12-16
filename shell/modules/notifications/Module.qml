@@ -154,23 +154,26 @@ ModuleSpec {
             integer: true
             unit: "minutes"
             label: "Quiet for"
-            doc: "minutes Do not disturb stays on after the moon in the notifications view (or IPC `dnd`) "
+            doc: "minutes Do not disturb stays on after the switch in the notifications view (or IPC `dnd`) "
                 + "turned it on, then it turns itself off; 0: until turned off."
         },
         Key {
-            key: "notifications.dnd.choices"
-            value: false
-            label: "Quick choices"
-            doc: "show quick choices under the moon in the notifications view: 1 hour, until `dnd.morning`, "
-                + "until turned off."
+            key: "notifications.dnd.steps"
+            value: [60, 180]
+            each: m => Number.isInteger(m) && m >= 1 ? "" : "should be a whole number of minutes, at least 1"
+            label: "Time buttons"
+            doc: "minutes of the buttons under Do not disturb in the notifications view (\"+1h\", \"+3h\"): "
+                + "each adds its minutes to the end (from now while it is off or on until turned off); the "
+                + "∞ button after them keeps it on until turned off. `[]`: only ∞."
         },
         Key {
             key: "notifications.dnd.morning"
-            value: "08:00"
-            pattern: /^([01][0-9]|2[0-3]):[0-5][0-9]$/
-            hint: "HH:MM"
+            value: ""
+            pattern: /^(([01][0-9]|2[0-3]):[0-5][0-9])?$/
+            hint: "HH:MM or empty"
             label: "Morning"
-            doc: "`HH:MM` where the quick choice \"until morning\" ends (the next one; with `dnd.choices`)."
+            doc: "`HH:MM`: an \"Until HH:MM\" button after the time buttons under Do not disturb in the "
+                + "notifications view, on until the next such time; `\"\"`: no such button."
         },
         Key {
             key: "notifications.history.keep"
@@ -220,6 +223,13 @@ ModuleSpec {
             value: true
             label: "Group by app"
             doc: "group the history by app."
+        },
+        Key {
+            key: "notifications.history.criticalFirst"
+            value: false
+            label: "Critical ones first"
+            doc: "critical entries (and, grouped, the apps holding one) first in the notifications view; "
+                + "`false`: newest first, critical ones too."
         },
         Key {
             key: "notifications.history.click"

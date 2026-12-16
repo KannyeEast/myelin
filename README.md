@@ -189,7 +189,7 @@ names `tray.hide` takes (hidden items too).
 `allowSleep`, `toggle`; see Idle.
 `myelin ipc call notifications <fn>`: `dismissLatest`, `invokeLatest` (its default action, else
 its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not disturb like the
-view's moon: on for `notifications.dnd.duration`), `dndOn <minutes>` (0: until turned off),
+view's switch: on for `notifications.dnd.duration`), `dndOn <minutes>` (0: until turned off),
 `dndOff`, `dndStatus`. "Latest" is the notification on the peek, else the newest in the history.
 The target exists only while the notifications module is on (`notifications.enable`).
 
@@ -219,12 +219,12 @@ the ends), and Ctrl+Tab / Ctrl+Shift+Tab do the same with the keyboard, wrapping
 a text field; a panel without a dock icon goes to the first or last). The bell's badge counts up to
 99+ and pulses once when a notification arrives while the bar or a panel is open.
 The bar's centre is the island's only tooltip, the caption slot (`bar.caption`): after 250 ms on
-a dock icon, a workspace dot, the clock, the keyboard layout, the battery, a tray item, `+n`, the
-notifications view's moon or a media title cut short, its name (and its one fact: the workspace's
-windows, "Workspace 3 · 2 windows"; the date and week; the layout's full name; the battery's time
-left; the tray tooltip's first line; "6 more"; "Do not disturb · until 10:41") shows
-there in place of the clock, elided to the room between the side zones; moving to another item
-swaps it at once, and the clock returns 400 ms after the pointer left. The bar keeps its width.
+a dock icon, a workspace dot, the clock, the keyboard layout, the battery, a tray item, `+n` or a
+media title cut short, its name (and its one fact: the workspace's windows, "Workspace 3 · 2
+windows"; the date and week; the layout's full name; the battery's time left; the tray tooltip's
+first line; "6 more") shows there in place of the clock, elided to the room between the side
+zones; moving to another item swaps it at once, and the clock returns 400 ms after the pointer
+left. The bar keeps its width.
 
 The sound view has the volume of the default output with a mute button; under it the output as
 a chip (its kind: speakers, headphones or a display's; its name; a Bluetooth output's battery)
@@ -531,15 +531,16 @@ runs, nothing reaches the shell any more, but the name stays the shell's until i
   At most `notifications.queueMax` wait. Critical ones stay until clicked or dismissed.
 - Everything goes to the history (the notifications view), also while a peek isn't shown. The
   dock's bell counts what hasn't been seen; opening the view marks all as seen and drops the
-  peeks still waiting. Clear all sits in a small row on the right. Critical notifications come
-  first, then the newest. The view groups by app (`notifications.history.group`): a header with
-  the app's icon and name, and with more than one entry ` · n` and a chevron that opens the
+  peeks still waiting. Clear all sits at the right end of the row under Do not disturb. The
+  newest come first, critical ones too (`notifications.history.criticalFirst` puts critical ones
+  first). The view groups by app (`notifications.history.group`): each app is a card, its header
+  with the app's icon and name, and with more than one entry ` · n` and a chevron that opens the
   group; closed it shows the group's first entry. An entry shows the notification's picture (or
-  nothing: the app's icon is on the header), the summary on one line, two lines of the body with
-  its links (http, https, mailto open with `xdg-open`, started like a launched app, see
-  Launcher), a progress bar with its percent and its age. A critical one has a red edge. The
-  pointer on an entry shows × (dismiss) in place of its age, on a group header Mute and Clear
-  (the whole app). Not grouped, one list with the app's name before each summary.
+  nothing: the app's icon is on the header), the summary on one line (red for a critical one),
+  two lines of the body with its links (http, https, mailto open with `xdg-open`, started like a
+  launched app, see Launcher), a progress bar with its percent and its age. The pointer on an
+  entry shows × (dismiss) in place of its age, on a group header Mute and Clear (the whole app).
+  Not grouped, one list without cards, with the app's name before each summary.
 - One entry is selected: the first when the view opens, or the one whose peek was clicked (its
   group opens). It shows four lines of the body and, while the app's notification lives, its
   actions as buttons (the default one primary). Up and Down move the selection, Right and Left
@@ -549,14 +550,14 @@ runs, nothing reaches the shell any more, but the name stays the shell's until i
   one acts like Enter (`notifications.history.click: "action"`: the first click acts); a link in
   its text opens without either. The selection stays on its entry while others arrive; a
   dismissed one passes it to the next.
-- Do not disturb is the moon left of Clear all (or IPC `dnd`): a click turns it on, lit in the
-  accent, until clicked again, or for `notifications.dnd.duration` minutes when that is set. The
-  pointer on it names its state in the bar's caption slot ("Do not disturb · on", "· until
-  10:41", "· off"); while it is on the dock's bell shows the moon (its count stays).
-  `notifications.dnd.choices` adds a row of quick choices under it: 1 hour, until the morning
-  (`notifications.dnd.morning`), until turned off. No peeks meanwhile, critical ones excepted;
-  the history still fills. A timed one ends on the next minute after its time, also after a
-  suspend or a restart.
+- Do not disturb is the view's first row (or IPC `dnd`): it says its state ("Off", "On until
+  10:41", "On until turned off"), its switch turns it on until turned off, or for
+  `notifications.dnd.duration` minutes when that is set. Under it a button per
+  `notifications.dnd.steps` ("+1h", "+3h") adds that time to its end (from now while it is off
+  or on until turned off), with `notifications.dnd.morning` set "Until 08:00" turns it on until
+  the next such time, and ∞ keeps it on until turned off. While it is on the dock's bell shows a
+  moon (its count stays). No peeks meanwhile, critical ones excepted; the history still fills. A
+  timed one ends on the next minute after its time, also after a suspend or a restart.
 - Muted apps (from the view, keyed by desktop entry, else app name) go to the history without a
   peek, critical ones too; the view's last row, "Muted · n apps", opens their list with Unmute
   (each app's name and icon from its newest notification, else its desktop entry).
@@ -1184,10 +1185,10 @@ The defaults:
     "timeout": { "low": 2500, "normal": 5000, "critical": 0 }, "stickyNormal": "cap",
     "repeekOnUpdate": "summary", "dedupeWindow": 3000, "stackTags": true, "progress": true,
     "clickOpens": [{ "app": "niri", "summary": "Screenshot captured", "open": "clipboard" }],
-    "dnd": { "allowCritical": true, "duration": 0, "choices": false, "morning": "08:00" },
+    "dnd": { "allowCritical": true, "duration": 0, "steps": [60, 180], "morning": "" },
     "history": {
       "keep": "dismissed", "persist": true, "max": 200, "maxAgeDays": 7, "transient": false,
-      "group": true, "click": "select"
+      "group": true, "criticalFirst": false, "click": "select"
     }
   },
   "power": { "enable": true }, "server": { "enable": false },
@@ -1394,9 +1395,8 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   ms when sound starts and out over 1200 ms once its levels fall silent; only with `island.motion`
   `"full"`. `false` hides it and cava doesn't run.
 - `bar.caption`: the caption slot: hovering a dock icon, a workspace dot, the clock, the keyboard
-  layout, the battery, a tray item, `+n`, the notifications view's moon or a media title cut short
-  names it in the bar's centre in place of the clock (with full `island.motion` the two cross-fade);
-  `false` keeps the clock.
+  layout, the battery, a tray item, `+n` or a media title cut short names it in the bar's centre in
+  place of the clock (with full `island.motion` the two cross-fade); `false` keeps the clock.
 - `bar.battery`: `"auto"`: the battery only on a laptop; `"always"`: also another power source
   UPower reports (a UPS on a desktop), hidden only when there is none; `"off"`: never.
 - `bar.layout`: the keyboard layout's short name (`EN`, from xkeyboard-config's indicator for the
@@ -1655,12 +1655,13 @@ The modules' keys, by module:
   warning. `[]`: no rules. In the notifications view, Enter on an entry without a default action (or
   a click on it once selected) opens what its rule names, else nothing.
 - `notifications.dnd.allowCritical`: critical ones still peek during Do not disturb.
-- `notifications.dnd.duration`: minutes Do not disturb stays on after the moon in the notifications
-  view (or IPC `dnd`) turned it on, then it turns itself off; 0: until turned off.
-- `notifications.dnd.choices`: show quick choices under the moon in the notifications view: 1 hour,
-  until `dnd.morning`, until turned off.
-- `notifications.dnd.morning`: `HH:MM` where the quick choice "until morning" ends (the next one;
-  with `dnd.choices`).
+- `notifications.dnd.duration`: minutes Do not disturb stays on after the switch in the
+  notifications view (or IPC `dnd`) turned it on, then it turns itself off; 0: until turned off.
+- `notifications.dnd.steps`: minutes of the buttons under Do not disturb in the notifications view
+  ("+1h", "+3h"): each adds its minutes to the end (from now while it is off or on until turned
+  off); the ∞ button after them keeps it on until turned off. `[]`: only ∞.
+- `notifications.dnd.morning`: `HH:MM`: an "Until HH:MM" button after the time buttons under Do not
+  disturb in the notifications view, on until the next such time; `""`: no such button.
 - `notifications.history.keep`: `"dismissed"` (an entry stays until dismissed or cleared) or
   `"timeout"` (it goes when its peek times out, like mako; critical ones, ones without a timeout and
   ones that never peeked stay).
@@ -1673,6 +1674,8 @@ The modules' keys, by module:
   entries go.
 - `notifications.history.transient`: keep transient notifications in the history too.
 - `notifications.history.group`: group the history by app.
+- `notifications.history.criticalFirst`: critical entries (and, grouped, the apps holding one) first
+  in the notifications view; `false`: newest first, critical ones too.
 - `notifications.history.click`: a click on an entry in the notifications view: `"select"` selects
   it (four lines of the body, its actions), a click on the selected one runs its default action;
   `"action"` runs it at once (and selects it).

@@ -4,18 +4,22 @@
 // Notifications share. An entry is a NotificationEntry (or anything of its
 // shape: appKey, appName, appIcon, critical, time, body, progress).
 
-// Critical ones first, then the newest; a new array
-function order(list) {
-    return Array.from(list).sort((a, b) => (b.critical ? 1 : 0) - (a.critical ? 1 : 0) || b.time - a.time);
+// The newest first; with `criticalFirst`
+// (notifications.history.criticalFirst) critical ones before all others. A
+// new array.
+function order(list, criticalFirst) {
+    const rank = e => criticalFirst && e.critical ? 1 : 0;
+    return Array.from(list).sort((a, b) => rank(b) - rank(a) || b.time - a.time);
 }
 
 // The history by app: [{ key, appName, appIcon, entries }], each group's
-// entries in order(), the groups by their first entry the same way (a group
-// holding a critical one first, then the one with the newest entry)
-function groups(history) {
+// entries in order(), the groups by their first entry the same way (the one
+// with the newest entry first; with `criticalFirst` a group holding a
+// critical one before the others)
+function groups(history, criticalFirst) {
     const byKey = {};
     const out = [];
-    for (const e of order(history)) {
+    for (const e of order(history, criticalFirst)) {
         let g = byKey[e.appKey];
         if (!g) {
             g = byKey[e.appKey] = {
@@ -39,9 +43,9 @@ function shown(group, open) {
 
 // The entries the view shows, top to bottom: grouped, each group's shown();
 // else all of them in order()
-function visible(groups, open, grouped) {
+function visible(groups, open, grouped, criticalFirst) {
     if (!grouped)
-        return order(groups.reduce((all, g) => all.concat(g.entries), []));
+        return order(groups.reduce((all, g) => all.concat(g.entries), []), criticalFirst);
     return groups.reduce((all, g) => all.concat(shown(g, open)), []);
 }
 
@@ -96,15 +100,23 @@ function appInfo(key, history, lookup) {
     };
 }
 
-// The moon's caption detail (after "Do not disturb · "): "off", "on" (until
-// turned off), "until HH:mm" today, else "until ddd HH:mm". `until` in ms
-// since the epoch (0: no end), `now` a Date.
-function dndCaption(dnd, until, now) {
+// The Do not disturb row's subtitle: "Off", "On until turned off", "On until
+// HH:mm" today, else "On until ddd HH:mm". `until` in ms since the epoch (0:
+// no end), `now` a Date.
+function dndText(dnd, until, now) {
     if (!dnd)
-        return "off";
+        return "Off";
     if (until <= 0)
-        return "on";
+        return "On until turned off";
     const end = new Date(until);
     const sameDay = end.toDateString() === now.toDateString();
-    return "until " + Qt.formatDateTime(end, sameDay ? "HH:mm" : "ddd HH:mm");
+    return "On until " + Qt.formatDateTime(end, sameDay ? "HH:mm" : "ddd HH:mm");
+}
+
+// A Do not disturb step button's label (notifications.dnd.steps): "+15m",
+// "+1h", "+1h 30m"
+function stepLabel(minutes) {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return "+" + [h > 0 ? h + "h" : "", m > 0 || h === 0 ? m + "m" : ""].filter(s => s !== "").join(" ");
 }

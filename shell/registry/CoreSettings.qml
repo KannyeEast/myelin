@@ -474,7 +474,7 @@ Singleton {
             value: true
             label: "Caption"
             doc: "the caption slot: hovering a dock icon, a workspace dot, the clock, the keyboard layout, "
-                + "the battery, a tray item, `+n`, the notifications view's moon or a media title cut short "
+                + "the battery, a tray item, `+n` or a media title cut short "
                 + "names it in the bar's centre in place of the clock "
                 + "(with full `island.motion` the two cross-fade); `false` keeps the clock."
         },
