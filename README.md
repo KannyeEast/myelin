@@ -899,10 +899,12 @@ The display view (a monitor in the dock, before the wallpaper) has a brightness 
 the laptop's panel and every external monitor that answers DDC/CI. The display the island is on comes
 first, its name under it only when there is more than one display ("DELL U2720Q · this screen")
 or when it is on another screen ("Built-in · eDP-1"); the others follow under "Other displays", in
-the order of the outputs, each named with its output ("LG HDR 4K · DP-2"). Then the keyboard light, when there is one: with three levels or fewer as steps
-(Off, Low, High; Off and On with two), else a slider; without a display it is the first row. With
-nothing to adjust the view says so and the dock has no monitor icon (a keybind or `myelin ipc call
-island open display` still opens it). The Linked chip on "Other displays" makes every display move
+the order of the outputs, each named with its output ("LG HDR 4K · DP-2"). Then the keyboard light,
+when there is one: as steps while it has at most `display.keyboardSteps` (4) levels above off (Off
+and On; Off, Low, High; Off, Low, Medium, High; from four levels Off, 1, 2, …), else as a slider;
+without a display it is the first row. With nothing to adjust the view says so and the dock has no
+monitor icon (a keybind or `myelin ipc call island open display` still opens it). The Linked chip
+on "Other displays" makes every display move
 with the first one, each keeping its offset (one held at 0 or 100 % gets it back on the way back);
 moving another display alone turns it off, and it stays as it is until myelin restarts. A monitor
 plugged in or out fades its row in or out. In the open view Up and Down move between the rows (and
@@ -1172,7 +1174,7 @@ The defaults:
     "lock": 900, "monitorsOff": 1200, "dim": 0, "dimOpacity": 0.6, "suspend": 0,
     "inhibitWhenPlaying": false
   },
-  "display": { "enable": true, "step": 5, "min": 1, "ddc": true },
+  "display": { "enable": true, "step": 5, "min": 1, "ddc": true, "keyboardSteps": 4 },
   "brightness": { "keys": "focused", "curve": "exponential", "exponent": 4, "poll": 1000 },
   "media": { "enable": true, "players": 3, "ignore": [] },
   "network": { "enable": true, "rows": 3.5, "rowsFixed": true, "keepForm": false },
@@ -1564,6 +1566,8 @@ The modules' keys, by module:
 - `display.min`: the lowest level of the laptop's panel, in percent (0 to 100, through
   `brightness.curve`); never below one raw step, so the panel never goes black.
 - `display.ddc`: external monitors over DDC/CI (ddcutil).
+- `display.keyboardSteps`: a keyboard light with at most this many levels above off shows as steps
+  on the display panel, one with more as a slider (0 to 10; 0: always the slider).
 - `brightness.keys`: what the brightness keys change: the display on the `"focused"` output (all
   when that output has none) or `"all"` displays; with the display panel's Linked on, the others
   follow the focused one either way.

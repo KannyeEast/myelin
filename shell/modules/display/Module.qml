@@ -52,6 +52,18 @@ ModuleSpec {
             label: "External monitors"
             doc: "external monitors over DDC/CI (ddcutil)."
         },
+        // At most 10: Brightness steps a keyboard light of up to 10 levels
+        // one level per key
+        Key {
+            key: "display.keyboardSteps"
+            value: 4
+            min: 0
+            max: 10
+            integer: true
+            label: "Keyboard light steps"
+            doc: "a keyboard light with at most this many levels above off shows as steps on the display "
+                + "panel, one with more as a slider (0 to 10; 0: always the slider)."
+        },
         Key {
             key: "brightness.keys"
             value: "focused"

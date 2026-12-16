@@ -16,10 +16,10 @@ import "Outputs.js" as Outputs
 // Display: the brightness of the display on the island's output first (the
 // primary row, without a name unless there is more than one display), then
 // every other display under "Other displays", named, in the order of the
-// outputs, and the keyboard light under "Keyboard": with three levels or
-// fewer as steps (Off / Low / High, Off / On), else a slider; with no
-// display it is the primary row, without the label. Nothing to adjust: an
-// empty state, and no dock icon.
+// outputs, and the keyboard light under "Keyboard": with at most
+// display.keyboardSteps levels above off as steps (keyboardSteps names
+// them), else a slider; with no display it is the primary row, without the
+// label. Nothing to adjust: an empty state, and no dock icon.
 //
 // The Linked chip on "Other displays" (Brightness.linked): the primary row
 // leads, every other display follows it keeping its offset; moving another
@@ -49,11 +49,20 @@ PanelView {
         };
         return displays.filter(d => d !== root.primary).sort((a, b) => rank(a) - rank(b));
     }
-    // A keyboard light with three levels or fewer: its steps' names
     // Other displays shown: there are some, or the last one's row still
     // fades out
     readonly property bool othersShown: others.length > 0 || othersList.rows > 0
-    readonly property var keyboardSteps: keyboardLight === null || keyboardLight.max > 2 ? [] : keyboardLight.max === 1 ? ["Off", "On"] : ["Off", "Low", "High"]
+    // The keyboard light's steps' names, from Off up (one per raw level),
+    // while its max is at most display.keyboardSteps; else none: a slider
+    readonly property var keyboardSteps: {
+        const max = keyboardLight?.max ?? 0;
+        if (max < 1 || max > Settings.display.keyboardSteps)
+            return [];
+        const named = [["On"], ["Low", "High"], ["Low", "Medium", "High"]];
+        return ["Off"].concat(named[max - 1] ?? Array.from({
+            length: max
+        }, (_, i) => String(i + 1)));
+    }
     // A slider's step for the wheel and the keys
     readonly property real step: Settings.display.step / 100
 

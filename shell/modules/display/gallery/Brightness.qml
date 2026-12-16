@@ -12,14 +12,14 @@ import qs.services
 //
 // world.brightness: { displays: [{ label, output, level, max, waiting }],
 // keyboard: { level, max } | null, linked } (output "", max 100, waiting
-// and linked false when left out; a keyboard light's max 3)
+// and linked false when left out; a keyboard light's max 2)
 Singleton {
     id: root
 
     readonly property var data: Fixture.world.brightness ?? {}
 
     readonly property var displays: (data.displays ?? []).map(d => root.device("backlight", d.label, d.output ?? "", d.level, d.max ?? 100, d.waiting ?? false))
-    readonly property var keyboard: data.keyboard ? device("leds", "Keyboard", "", data.keyboard.level, data.keyboard.max ?? 3, false) : null
+    readonly property var keyboard: data.keyboard ? device("leds", "Keyboard", "", data.keyboard.level, data.keyboard.max ?? 2, false) : null
 
     property bool viewing: false
     property bool linked: data.linked ?? false

@@ -999,8 +999,9 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   own panel, a monitor in the dock's look section before the wallpaper, PanelSpec order 5, `docked`
   false while nothing can be adjusted; the display on the island's output first, "<name> · this
   screen" under it only with more than one display, the others under "Other displays" as
-  "<label> · <output>" in the order of the outputs, the keyboard light as Off/Low/High steps (Off/On)
-  with three levels or fewer, else a slider, the first row without its label when it is alone; the
+  "<label> · <output>" in the order of the outputs, the keyboard light as steps (Off/On, Off/Low/High,
+  Off/Low/Medium/High, from four levels Off/1…n) with at most display.keyboardSteps (4; 0 to 10) levels
+  above off, else a slider, the first row without its label when it is alone; the
   backlight's label is "Built-in"; the brightness and keyboard peeks open it). Displays: one backlight from `/sys/class/backlight` (type firmware
   before platform before raw, max 0 and the ddcci driver's `ddcci*` skipped; its output is the first
   monitor named eDP*, LVDS* or DSI*) and every monitor `ddcutil detect --terse` lists as "Display N"
