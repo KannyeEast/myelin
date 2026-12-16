@@ -30,6 +30,7 @@ Item {
         sourceSize.width: Math.ceil(root.width * Screen.devicePixelRatio)
         sourceSize.height: Math.ceil(root.height * Screen.devicePixelRatio)
         smooth: true
-        source: root.path === "" ? "" : "data:image/svg+xml;base64," + Qt.btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${Qt.rgba(root.color.r, root.color.g, root.color.b, 1)}" stroke-opacity="${root.color.a}" stroke-width="${root.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"><path d="${root.path}"/></svg>`)
+        // Percent-encoded: Qt.btoa(string) is deprecated and warns on every call
+        source: root.path === "" ? "" : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${Qt.rgba(root.color.r, root.color.g, root.color.b, 1)}" stroke-opacity="${root.color.a}" stroke-width="${root.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"><path d="${root.path}"/></svg>`)
     }
 }
