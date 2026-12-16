@@ -186,7 +186,7 @@ exists only while the wallpaper module is on (`wallpaper.enable`).
 `myelin ipc call tray list`: one line per tray item, its id and title separated by a tab, the
 names `tray.hide` takes (hidden items too).
 `myelin ipc call idle <fn>`: `keepAwake` (no idle stage runs until `allowSleep` or a restart),
-`allowSleep`, `toggle`; see Idle.
+`allowSleep`, `toggle` (the power panel's Awake is the same switch); see Idle.
 `myelin ipc call notifications <fn>`: `dismissLatest`, `invokeLatest` (its default action, else
 its first), `clear`, `open` (the notifications view), `dnd` (toggle Do not disturb like the
 view's switch: on for `notifications.dnd.duration`), `dndOn <minutes>` (0: until turned off),
@@ -293,6 +293,17 @@ binds {
     XF86AudioPrev allow-when-locked=true { spawn "myelin" "ipc" "call" "media" "previous"; }
 }
 ```
+
+The power view has the battery's line on top while a battery is present (a laptop's; with
+`bar.battery` `"always"` also another power source UPower reports, and it stays with `"off"`): its
+level, red below `battery.low` on battery, and UPower's estimate, "about 3 h 10 min left" or
+"charging · full in about 40 min" (without one nothing on battery, "on AC" plugged in). Under it
+the power profiles of power-profiles-daemon (Saver, Balanced, Performance, each with its glyph; a
+profile the machine lacks drops out, without the daemon there is no switcher), then six tiles:
+Awake, Lock, Sleep, Restart, Shut down, Log out. Awake is `myelin ipc call idle toggle`: lit
+while on, it holds every idle stage off (see Idle) until it is switched off or the shell restarts;
+the panel stays open, and the pointer on it shows "Keep awake · on" (or off) in the bar's caption
+slot. A click on any other tile closes the island and runs it at once.
 
 A state opened by IPC or a click is pinned: it takes the keyboard, closes on Escape or a click
 anywhere outside it, and closes on its own `island.closeDelay` after the pointer left it, unless a
@@ -1038,8 +1049,9 @@ power-off-monitors' before-sleep 'swaylock -f'` did.
 Apps that inhibit idle (a playing video, the compositor's `org.freedesktop.ScreenSaver` users)
 hold every stage off; with `idle.inhibitWhenPlaying` a playing media player does too, also one
 that doesn't inhibit by itself, while the media module is on (`media.enable`). `myelin ipc call
-idle keepAwake` holds them off until `allowSleep` (or a restart); `toggle` switches. While locked
-only the lock screen is shown, so apps' inhibitors stop counting: the monitors still go off.
+idle keepAwake` holds them off until `allowSleep` (or a restart); `toggle` switches, as does the
+power panel's Awake tile (lit while on). While locked only the lock screen is shown, so apps'
+inhibitors stop counting: the monitors still go off.
 
 ## Colours from GNOME
 
@@ -1398,7 +1410,8 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   layout, the battery, a tray item, `+n` or a media title cut short names it in the bar's centre in
   place of the clock (with full `island.motion` the two cross-fade); `false` keeps the clock.
 - `bar.battery`: `"auto"`: the battery only on a laptop; `"always"`: also another power source
-  UPower reports (a UPS on a desktop), hidden only when there is none; `"off"`: never.
+  UPower reports (a UPS on a desktop), hidden only when there is none; `"off"`: never. The power
+  panel's battery line shows the same battery, also with `"off"`.
 - `bar.layout`: the keyboard layout's short name (`EN`, from xkeyboard-config's indicator for the
   layout niri names; Hyprland's layout code, `US`): `"auto"`: only with more than one layout;
   `"off"`: never.
@@ -1468,7 +1481,8 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 #### battery
 
 <!-- keys: battery -->
-- `battery.low`: below this charge (0 to 1) on battery, the bar's battery turns red.
+- `battery.low`: below this charge (0 to 1) on battery, the bar's battery and the power panel's
+  percent turn red.
 <!-- keys: end -->
 
 #### launcher
@@ -1682,8 +1696,9 @@ The modules' keys, by module:
 
 #### power
 
-- `power.enable`: the Power panel and its dock icon: the session's actions and the power profile of
-  power-profiles-daemon (not asked while off). `false` turns it off; the bar's battery stays.
+- `power.enable`: the Power panel and its dock icon: the battery's line, the session's actions and
+  the power profile of power-profiles-daemon (not asked while off). `false` turns it off; the bar's
+  battery stays.
 
 #### server
 
@@ -1809,6 +1824,7 @@ of a toggle group is `selection` grey, not the accent.
 | border | `border` | white 9 % | RGB 0 0 6 at 9 % | `muted` at 60 % |
 | onSurface, onSurfaceDim, onSurfaceMuted | `ink`, `inkDim`, `inkMuted` | white, 72 %, 55 % | RGB 0 0 6 at 80 %, 67 %, 55 % | `textBright`, `text`, `text` at 70 % |
 | accent (fills), onAccent, accentSoft | `accent`, `inkOnAccent`, `accentSoft` | GNOME's accent (`#3584e4` blue, ...), white, accent at 16 % | the same | `accent`, `background`, `accent` at 16 % |
+| (a lit tile) | `accentLit` | accent at 28 % | the same | `accent` at 28 % |
 | accent (text, icons, lines) | `accentInk` | the accent's standalone colour (blue: `#81d0ff`) | the same, light style (blue: `#0461be`) | `accent` |
 | good, warn, bad | `good`, `warn`, `bad` | `#78e9ab`, `#ffc252`, `#ff938c` | `#007c3d`, `#905400`, `#c30000` | `green`, `yellow`, `urgent` |
 | (a switch's knob) | `knob` | white | white | `ink` |
@@ -1941,7 +1957,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   their own scope (and watches the launcher's for a failed start), `Calculator` (with `Calc.js`) the launcher's calculator; `Clipboard` is the
   clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call);
   `Tools` looks up the commands of
-  the dependency table once at start; `Battery` is UPower's battery for the bar's battery part; `Lock`
+  the dependency table once at start; `Battery` is UPower's battery for the bar's battery part and the power panel's line; `Lock`
   is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages; `GnomeTheme` reads
   GNOME's style and accent colour with dconf; `Bus` is what one part gives another without
   naming it: a provider (a `WallpaperSource`, `MediaSource` or `NotifySink`: the wallpaper module's

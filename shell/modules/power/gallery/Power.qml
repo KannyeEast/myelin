@@ -6,6 +6,8 @@ import Quickshell.Services.UPower
 
 import qs.services
 
+import "Actions.js" as Actions
+
 // Gallery fixture for modules/power/Power.qml: the world's power profiles
 // (Fixture, in qs.services); the actions do nothing.
 Singleton {
@@ -13,34 +15,7 @@ Singleton {
 
     readonly property var data: Fixture.world.power ?? {}
 
-    // Same list as the real one
-    readonly property var actions: [
-        {
-            id: "lock",
-            label: "Lock",
-            danger: false
-        },
-        {
-            id: "sleep",
-            label: "Sleep",
-            danger: false
-        },
-        {
-            id: "restart",
-            label: "Restart",
-            danger: false
-        },
-        {
-            id: "shutdown",
-            label: "Shut down",
-            danger: true
-        },
-        {
-            id: "logout",
-            label: "Log out",
-            danger: false
-        }
-    ]
+    readonly property var actions: Actions.all
 
     readonly property bool profilesAvailable: data.profiles ?? false
     readonly property int profile: {

@@ -73,6 +73,12 @@ monitor
 settings
 image-off
 
+# Power: Awake, the profiles
+coffee
+leaf
+scale
+gauge
+
 # Bluetooth device types
 mouse
 smartphone

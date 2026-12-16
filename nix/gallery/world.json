@@ -29,6 +29,7 @@
     "layoutIndex": 0
   },
   "power": { "battery": null, "profiles": true, "profile": "balanced", "performance": true },
+  "idle": { "keepAwake": false },
   "tray": [
     { "id": "nm-applet", "title": "Network", "icon": "@/images/tray-01.png" },
     { "id": "steam", "title": "Steam", "icon": "@/images/tray-02.png" },

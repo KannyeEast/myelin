@@ -7,19 +7,16 @@ import Quickshell.Services.UPower
 
 import qs.services
 
-// Power actions: the shell's own lock screen (Lock), logind (systemctl) and the
-// compositor (log out); the power profile from power-profiles-daemon. The
-// battery is the core's (services/Battery.qml): the bar reads it.
+import "Actions.js" as Actions
+
+// Power actions: Awake (Idle.keepAwake, which the panel toggles itself), the
+// shell's own lock screen (Lock), logind (systemctl) and the compositor (log
+// out); the power profile from power-profiles-daemon. The battery is the
+// core's (services/Battery.qml): the bar reads it too.
 Singleton {
     id: root
 
-    readonly property var actions: [
-        { id: "lock", label: "Lock", danger: false },
-        { id: "sleep", label: "Sleep", danger: false },
-        { id: "restart", label: "Restart", danger: false },
-        { id: "shutdown", label: "Shut down", danger: true },
-        { id: "logout", label: "Log out", danger: false }
-    ]
+    readonly property var actions: Actions.all
 
     // Set once at start by the check below. PowerProfiles is only touched when
     // true: without the daemon it would log a warning on first use.

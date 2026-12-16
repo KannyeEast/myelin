@@ -10,12 +10,14 @@ Singleton {
 
     readonly property var battery: Fixture.world.power?.battery ?? null
 
-    // Same rule as the real one (bar.battery); `laptop: false` in the world
-    // is another power source (a UPS)
-    readonly property bool hasBattery: battery !== null && (Settings.bar.battery === "always" || Settings.bar.battery === "auto" && (battery.laptop ?? true))
-    readonly property real batteryLevel: hasBattery ? battery.level : 0
-    readonly property bool charging: hasBattery && battery.charging
-    readonly property real timeToEmpty: hasBattery ? battery.timeToEmpty ?? 0 : 0
-    readonly property real timeToFull: hasBattery ? battery.timeToFull ?? 0 : 0
-    readonly property bool batteryLow: hasBattery && !battery.charging && batteryLevel < Settings.battery.low
+    // Same rules as the real one (present: the panel's line; hasBattery:
+    // the bar's, bar.battery); `laptop: false` in the world is another power
+    // source (a UPS)
+    readonly property bool present: battery !== null && ((battery.laptop ?? true) || Settings.bar.battery === "always")
+    readonly property bool hasBattery: present && Settings.bar.battery !== "off"
+    readonly property real batteryLevel: present ? battery.level : 0
+    readonly property bool charging: present && battery.charging
+    readonly property real timeToEmpty: present ? battery.timeToEmpty ?? 0 : 0
+    readonly property real timeToFull: present ? battery.timeToFull ?? 0 : 0
+    readonly property bool batteryLow: present && !battery.charging && batteryLevel < Settings.battery.low
 }

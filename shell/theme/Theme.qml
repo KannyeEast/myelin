@@ -126,6 +126,8 @@ Singleton {
     readonly property color knob: gnome ? "#ffffff" : ink
     // A lit icon button or chip
     readonly property color accentSoft: Qt.alpha(accent, 0.16)
+    // A lit tile (the power panel's Awake while on), under accentInk
+    readonly property color accentLit: Qt.alpha(accent, 0.28)
     // Status: charging or connected; a warning; something down or failed
     // (GNOME: the standalone success, warning and error colours)
     readonly property color good: gnome ? standalone(adwaita.success, !light) : Settings.palette.green
@@ -432,10 +434,10 @@ Singleton {
     readonly property int bodyLineHeight: Math.round(1.3 * smallFontSize)
 
     // Gaps inside a view, smallest first: lines of a text block, segments
-    // and tiles side by side; a number by its icon, items of a list;
-    // small things in a row (tags, buttons, a glyph and its label, a
-    // notification's top and bottom); the lines of a form, the power
-    // panel's padding; media controls; the cover and its text
+    // side by side (and the power panel's profiles from its sides); a number
+    // by its icon, items of a list; small things in a row (tags, buttons, a
+    // glyph and its label, a notification's top and bottom, tiles side by
+    // side); the lines of a form; media controls; the cover and its text
     readonly property int gapTight: px(2)
     readonly property int gapSmall: px(4)
     readonly property int gap: px(6)
@@ -446,7 +448,8 @@ Singleton {
     // Icons (Icon's default size); a small one (in an icon button or a
     // segment, a chevron); a medium one (a field's glyph, a level row's icon,
     // the kind glyph in a row's lead slot: the design's 13 px; an app's icon
-    // on a notification group or a muted app's row)
+    // on a notification group or a muted app's row; the power panel's
+    // battery glyph)
     readonly property int iconSize: px(16)
     // Taken from the icon button's box so they always share its parity and
     // sit centred on whole pixels (12 and 14 at scale 1)
@@ -496,6 +499,14 @@ Singleton {
     readonly property int segmentRadius: px(7 * radiusScale)
     readonly property int segmentInset: px(3)
     readonly property int segmentPadding: px(10)
+    // An action tile (Tile: the power panel's actions): its height (its
+    // corners are rowRadius) and its glyph
+    readonly property int tileHeight: px(5 * unit)
+    readonly property int tileIconSize: px(15)
+    // The power panel's battery line: its height and its inset from the
+    // panel's sides
+    readonly property int batteryLineHeight: px(22)
+    readonly property int batteryLineInset: px(6)
     // A switch and its knob
     readonly property int switchWidth: px(34)
     readonly property int switchHeight: px(18)

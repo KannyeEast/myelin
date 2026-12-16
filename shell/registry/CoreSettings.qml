@@ -484,7 +484,8 @@ Singleton {
             oneOf: ["auto", "always", "off"]
             label: "Battery"
             doc: "`\"auto\"`: the battery only on a laptop; `\"always\"`: also another power source UPower "
-                + "reports (a UPS on a desktop), hidden only when there is none; `\"off\"`: never."
+                + "reports (a UPS on a desktop), hidden only when there is none; `\"off\"`: never. The power "
+                + "panel's battery line shows the same battery, also with `\"off\"`."
         },
         Key {
             key: "bar.layout"
@@ -635,7 +636,7 @@ Singleton {
             min: 0
             max: 1
             label: "Low battery"
-            doc: "below this charge (0 to 1) on battery, the bar's battery turns red."
+            doc: "below this charge (0 to 1) on battery, the bar's battery and the power panel's percent turn red."
         },
         Key {
             key: "launcher.terminal"

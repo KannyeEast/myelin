@@ -561,8 +561,10 @@ decided.
 6. Clipboard: searchable history (cliphist) with pinned entries, pastes into the focused window; password
    manager copies skipped or removed by their clear (see "Clipboard")
 7. Wallpaper: a strip picker over the wallpaper folder (see "Wallpaper")
-8. Power: lock, sleep, restart, shut down, log out (each on the first click); a profile switcher (power saver,
-   balanced, performance) above them when power-profiles-daemon runs
+8. Power: the battery's line (level, red when low, UPower's time left or until full) while a battery is
+   present; a profile switcher with a glyph per profile (power saver, balanced, performance) when
+   power-profiles-daemon runs; six tiles: Awake (Idle.keepAwake, lit while on, the panel stays open), lock,
+   sleep, restart, shut down, log out (each on the first click)
 9. Media: one card for now playing (MPRIS): cover art (72 px; a click focuses the player's window and
    closes the island) or a tile with a music note, title (scrolls to its end and back while it doesn't
    fit; with island.motion "reduced" or "off" cut, whole in the caption slot on hover), artist · album,

@@ -176,7 +176,8 @@ ShellRoot {
 
     // myelin ipc call idle keepAwake
     // keepAwake holds every idle stage off (lock, monitors off, dim,
-    // suspend) until allowSleep or a restart; toggle switches.
+    // suspend) until allowSleep or a restart; toggle switches. The power
+    // panel's Awake is the same switch.
     IpcHandler {
         target: "idle"
 

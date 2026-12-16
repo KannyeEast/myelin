@@ -11,6 +11,15 @@ Singleton {
         return Math.round(fraction * 100) + "%";
     }
 
+    // A time in seconds to the minute: "3 h 10 min", "40 min", "2 h"; under
+    // a minute "1 min"
+    function duration(seconds: real): string {
+        const total = Math.max(1, Math.round(seconds / 60));
+        const h = Math.floor(total / 60);
+        const m = total % 60;
+        return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
+    }
+
     // A link speed in Mb/s: 866 -> "866 Mb/s", 1000 -> "1 Gb/s", 2500 ->
     // "2.5 Gb/s"
     function bitrate(mbps: real): string {

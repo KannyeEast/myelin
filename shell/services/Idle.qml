@@ -17,7 +17,8 @@ import Quickshell.Wayland
 Singleton {
     id: root
 
-    // On (IPC idle keepAwake): no stage runs; gone after a restart
+    // On (IPC idle keepAwake, the power panel's Awake): no stage runs; gone
+    // after a restart
     property bool keepAwake: false
 
     readonly property var config: Settings.idle

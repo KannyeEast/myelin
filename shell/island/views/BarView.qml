@@ -141,21 +141,13 @@ IslandView {
         return /^\d+$/.test(name) || name === "" ? count : name + " · " + count;
     }
 
-    // "3 h 10 min", "40 min", "2 h"
-    function duration(seconds: real): string {
-        const total = Math.max(1, Math.round(seconds / 60));
-        const h = Math.floor(total / 60);
-        const m = total % 60;
-        return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
-    }
-
     // The battery's caption: the level and UPower's estimate; without one
     // (UPower reports 0) only the level, "on AC" when plugged in
     function batteryFact(level: real, charging: bool, toEmpty: real, toFull: real): string {
         const percent = Format.percent(level);
         if (charging)
-            return toFull > 0 ? "Charging, full in " + duration(toFull) : percent + ", on AC";
-        return toEmpty > 0 ? percent + ", " + duration(toEmpty) + " left" : percent;
+            return toFull > 0 ? "Charging, full in " + Format.duration(toFull) : percent + ", on AC";
+        return toEmpty > 0 ? percent + ", " + Format.duration(toEmpty) + " left" : percent;
     }
 
     // A loaded part that has something to show (`shown`); a battery without
