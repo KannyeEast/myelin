@@ -19,19 +19,18 @@ import "Sinks.js" as Sinks
 // output's battery) that opens the outputs inline, the one in use checked
 // (a pick makes another the default and closes the list), the microphone
 // while an app records (sound.mic: "in use by" the apps, the default
-// input's volume with its mute button), and the apps playing audio, one
-// row each (its icon, its name, its own volume; while the pointer is on the
-// row the icon is the app's mute button; a muted app is dimmed). A right
-// click on an app's row opens "Play on" under it: the outputs again, the
-// one the app plays on checked; a pick moves the app there and closes it
-// (only with pw-metadata and more than one output). Without an output the
-// volume row greys out and the chip gives way to "No output". The outputs
-// and the apps scroll on their own, sharing what the rest leaves of the
-// panel's height; a row coming or going fades. The output sliders go up to
-// sound.max (a mark at 100 % above it); the wheel and the arrow keys move
-// every slider by sound.step. Keys: Up and Down move the keyboard focus
-// between the sliders, Left and Right change the focused one (none
-// focused: the volume), m mutes it.
+// input's volume with its mute button), and the apps playing audio, one row
+// each (its icon, its name, its mute button and its own volume; a muted app
+// is dimmed). A right click on an app's row opens "Play on" under it: the
+// outputs again, the one the app plays on checked; a pick moves the app
+// there and closes it (only with pw-metadata and more than one output).
+// Without an output the volume row greys out and the chip gives way to "No
+// output". The outputs and the apps scroll on their own, sharing what the
+// rest leaves of the panel's height; a row coming or going fades. The
+// output sliders go up to sound.max (a mark at 100 % above it); the wheel
+// and the arrow keys move every slider by sound.step. Keys: Up and Down
+// move the keyboard focus between the sliders, Left and Right change the
+// focused one (none focused: the volume), m mutes it.
 PanelView {
     id: root
 
@@ -466,7 +465,6 @@ PanelView {
                         icon: muted ? Icons.volumeX : Icons.volume2
                         toggles: true
                         toggleName: muted ? "Unmute" : "Mute"
-                        hovered: rowHover.hovered
                         iconsShown: appList.middleIn(app.y, Theme.rowHeight)
                         value: Audio.appVolume(app.modelData)
                         to: Audio.max

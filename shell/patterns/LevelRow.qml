@@ -11,11 +11,11 @@ import qs.widgets
 // optional title (and a dimmer subtitle) above. With `toggles` the icon is
 // a button that emits `toggled` (mute); else a plain icon. `picture` (an
 // image source: an app's icon), else `glyph` (an Icons path), stands in the
-// icon's place, dimmed while `muted`; with `toggles` the button takes its
-// place only while the pointer is on the row (`hovered`; a list may widen it
-// to the row's whole place in the list). `to`, `tick` and `step` go to the
-// slider (a level that can pass 100 %, its mark at 100 %; the wheel's and
-// the Left and Right keys' step). `iconsShown` false hides the icon,
+// icon's place, dimmed while `muted`; with `toggles` as well the lead
+// stays in front and the button sits right before the slider (after an
+// inline title), always shown. `to`, `tick` and `step` go to the slider (a
+// level that can pass 100 %, its mark at 100 %; the wheel's and the Left
+// and Right keys' step). `iconsShown` false hides the icon,
 // picture or button (a row cut by its list's edge past its middle: the
 // software renderer draws icons past a list's clip).
 // `animated`: a new value moves the slider's fill over a moment (a level
@@ -55,9 +55,7 @@ ColumnLayout {
 
     readonly property bool stepped: steps.length > 1
     readonly property Item control: text !== "" ? null : stepped ? segmented : slider
-    property bool hovered: hover.hovered
     readonly property bool hasLead: picture !== "" || glyph !== ""
-    readonly property bool showButton: toggles && (!hasLead || hovered)
 
     signal moved(value: real)
     signal toggled
@@ -77,10 +75,6 @@ ColumnLayout {
     Layout.bottomMargin: Theme.rowGap
     spacing: Theme.gapTight
 
-    HoverHandler {
-        id: hover
-    }
-
     Line {
         visible: root.title !== "" && !root.titleInline
         text: root.title
@@ -99,19 +93,11 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.rowPadding
 
-        IconButton {
-            visible: root.showButton
-            opacity: root.iconsShown ? 1 : 0
-            icon: root.icon
-            name: root.toggleName
-            onClicked: root.toggled()
-        }
-
         // The same box as the button, so plain and toggling rows line up
         Item {
             id: iconBox
 
-            visible: !root.showButton && (root.hasLead || root.icon !== "")
+            visible: root.hasLead || root.icon !== "" && !root.toggles
             opacity: root.iconsShown ? 1 : 0
             implicitWidth: Theme.iconButtonSize
             implicitHeight: Theme.iconButtonSize
@@ -135,17 +121,30 @@ ColumnLayout {
             }
         }
 
-        // Beside a slider its share of what the icon and the value leave;
-        // beside steps all that they leave. A hidden row isn't sized by its
-        // layout (its width is its implicit width), so it takes none: the
-        // share of its own width would loop
+        // Beside a slider its share of what the icon, the button and the
+        // value leave; beside steps all that they leave. A hidden row isn't
+        // sized by its layout (its width is its implicit width), so it takes
+        // none: the share of its own width would loop
         Label {
             Layout.fillWidth: root.stepped
-            Layout.preferredWidth: root.stepped || !root.visible ? -1 :Math.max(0, root.width - (root.toggles || root.hasLead || root.icon !== "" ? Theme.iconButtonSize + row.spacing : 0) - valueLabel.Layout.preferredWidth - 2 * row.spacing) * Theme.levelTitleShare
+            Layout.preferredWidth: root.stepped || !root.visible ? -1 :Math.max(0, root.width - (iconBox.visible ? Theme.iconButtonSize + row.spacing : 0) - (button.visible ? Theme.iconButtonSize + row.spacing : 0) - valueLabel.Layout.preferredWidth - 2 * row.spacing) * Theme.levelTitleShare
             visible: root.titleInline && root.title !== ""
             text: root.title
             textFormat: Text.PlainText
             color: root.muted ? Theme.inkMuted : Theme.ink
+        }
+
+        // Mute: right before the slider, after the lead and the inline title
+        // where there are any (first, in the icon's place, in a row with
+        // neither)
+        IconButton {
+            id: button
+
+            visible: root.toggles
+            opacity: root.iconsShown ? 1 : 0
+            icon: root.icon
+            name: root.toggleName
+            onClicked: root.toggled()
         }
 
         Label {

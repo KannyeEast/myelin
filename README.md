@@ -229,9 +229,9 @@ swaps it at once, and the clock returns 400 ms after the pointer left. The bar k
 The sound view has the volume of the default output with a mute button; under it the output as
 a chip (its kind: speakers, headphones or a display's; its name; a Bluetooth output's battery)
 that opens the outputs inline to switch the default to, and the apps playing audio, one row per app
-(a browser's tabs share one) with its icon and its own volume; the pointer on a row turns the icon
-into the app's mute button, a muted app is dimmed. A right click on an app's row opens "Play on" under
-it, the outputs with the one the app plays on checked: a pick moves the app's streams there (as
+(a browser's tabs share one) with its icon, its mute button beside the slider and its own volume;
+a muted app is dimmed. A right click on an app's row opens "Play on" under it, the outputs with the
+one the app plays on checked: a pick moves the app's streams there (as
 `pw-metadata <stream id> target.object <output's object.serial>` does; WirePlumber remembers it
 for the app), the default output lets them follow the default again. Without `pw-metadata` or with
 one output there is no Play on; a stream that refuses to move (`node.dont-move`) stays where it

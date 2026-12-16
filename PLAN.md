@@ -535,8 +535,8 @@ decided.
 4. Network: Wi-Fi (incl. WPA2/WPA3-Enterprise), Bluetooth. Display: a brightness slider per display and
    the keyboard light (see "Brightness"). Sound: volume with mute (up to sound.max, boost above 100 %);
    the output as a chip opening the outputs inline (default sink picker; kind icon, Bluetooth battery from
-   Quickshell.Bluetooth by api.bluez5.address) and the apps playing audio with their own volume, the icon a
-   mute button under the pointer (one row per app: all of a browser's tabs together), two lists that each
+   Quickshell.Bluetooth by api.bluez5.address) and the apps playing audio with their own volume, a mute
+   button beside each app's slider (one row per app: all of a browser's tabs together), two lists that each
    scroll within the panel; a right click on an app opens Play on under it (`pw-metadata <stream id>
    target.object <sink object.serial>`, the node.name only while the serial isn't known, `-d` for the
    default: WirePlumber 0.5 re-links a running stream and remembers it per app, but stores the target
