@@ -306,9 +306,10 @@ IslandView {
         leftEnd: leftZone.x + leftZone.width
         rightStart: rightZone.x
         centreHalf: (root.captioned ? Caption.contentWidth : centerZone.width) / 2
-        // Off (bar.synth false, the bar closed, island.motion not "full"):
-        // nothing drawn, and cava doesn't run
-        running: root.active && Settings.bar.synth && Theme.motion === "full"
+        // Off (bar.synth false, the bar closed, island.motion not "full",
+        // the media module off: it draws what plays): nothing drawn, and
+        // cava doesn't run
+        running: root.active && Settings.bar.synth && Theme.motion === "full" && Settings.moduleOn("media")
     }
 
     // Centred on the bar, whatever sits left and right of it. Under a

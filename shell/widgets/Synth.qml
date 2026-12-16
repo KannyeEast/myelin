@@ -18,8 +18,9 @@ import qs.theme
 Canvas {
     id: root
 
-    // True while the synth may show (bar open, bar.synth, full motion): only
-    // then does Spectrum (cava) run. Off: gone at once, no fade.
+    // True while the synth may show (bar open, bar.synth, full motion, the
+    // media module on): only then does Spectrum (cava) run. Off: gone at
+    // once, no fade.
     property bool running: false
     // The mask's edges, in this item's x: where the left zone ends, where the
     // right one starts, and half the width of what sits in the centre

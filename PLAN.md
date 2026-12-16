@@ -522,7 +522,8 @@ decided.
    ends next to the centre), under a soft mask that fades them out before every zone and the centre (the
    caption's width while one shows, else the centre zone's); only while audio plays (in 400 ms, out
    over 1200 ms once the levels fall silent) and with full `island.motion`. cava runs only while it may show:
-   the bar open, `bar.synth`, full motion. No media
+   the bar open, `bar.synth`, full motion, the media module on (the bar's first core read of a module's
+   state: `Settings.moduleOn("media")`). No media
    title under the clock (owner: distracting); it is in the media state. Under the bar hangs a compact dock
    with an icon per state in sections with dividers (launcher, clipboard | network, VPN, server | sound, media
    | display, wallpaper | notifications, power: the registry's views (`island views`); `dock.sections`; VPN and

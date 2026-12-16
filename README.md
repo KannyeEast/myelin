@@ -68,8 +68,8 @@ nix run . -- ipc show                      # list IPC functions
 ```
 
 The bar's synth needs [cava](https://github.com/karlstav/cava) at runtime; the package puts it on
-`PATH`, `nix develop` provides it (it runs only while the bar is open with `bar.synth` on and full `island.motion`; with
-`bar.synth: false` or `island.motion` other than `"full"` it never runs). Joining new WPA-Enterprise (802.1X) and hidden Wi-Fi networks,
+`PATH`, `nix develop` provides it (it runs only while the bar is open with `bar.synth` on, full `island.motion` and the media module on;
+with `bar.synth: false`, `island.motion` other than `"full"` or `media.enable: false` it never runs). Joining new WPA-Enterprise (802.1X) and hidden Wi-Fi networks,
 and the connected network's details, need `nmcli` on `PATH` from the system's NetworkManager; it isn't bundled, as it has to match the
 running NetworkManager. Without it an Enterprise network says it needs nmcli, the hidden network's form says "nmcli not found"
 and the details show none; everything else works. The 802.1X form's Browse… (the CA certificate's file) opens
