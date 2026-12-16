@@ -608,14 +608,16 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   row, the "Other network" button one at the list's end: Name (SSID) and security (Open, WPA2/3, 802.1X) for
   "Other network"; for 802.1X PEAP or TTLS, inner authentication (PEAP: MSCHAPv2, GTC; TTLS: PAP, MSCHAPv2,
   MSCHAP, CHAP), username, password, CA certificate (System by default, a CA file, or None with "Server not
-  verified"), and behind "More" an optional domain (`domain-suffix-match`) and anonymous identity. The choices
-  are segmented controls where the design draws dropdowns (there is no dropdown control). Join waits until
-  nothing is missing; like a phone's form, nothing NetworkManager accepts is refused. WPA3 Suite-B 192
+  verified"), then an optional domain (`domain-suffix-match`) and anonymous identity, shown with the rest.
+  The choices are segmented controls where the design draws dropdowns (there is no dropdown control). Join
+  waits until nothing is missing; like a phone's form, nothing NetworkManager accepts is refused. WPA3 Suite-B 192
   (EAP-TLS), dynamic WEP and LEAP stay unsupported. Every form is one item outside the rows: a scan that
   re-sorts the list or drops its network keeps what is typed and the focus (the dropped row stays while it is
-  open). A form keeps its values while the panel is closed or Wi-Fi is off, and a join keeps running; a
-  failure shows in red with the password selected, or, with the panel closed, as a low notification
-  (`Bus.notify`: the view never names `Notifications`).
+  open). A form keeps its values while Wi-Fi is off. Closing the panel (the island closing, or another panel
+  shown) closes the open form and forgets what was typed (`network.keepForm` keeps it with its values); a join
+  already running keeps its form until it ends. A failure shows in red with the password selected, or, with
+  the panel closed, as a low notification (`Bus.notify`: the view never names `Notifications`), the form then
+  closed (kept with `network.keepForm`).
 - How a join runs: `nmcli connection add` with a preset UUID and autoconnect off (else NetworkManager tries the
   profile without secrets and races the next step), then `nmcli connection up uuid <U> passwd-file /dev/stdin`
   with the secrets written to its stdin, which is closed after them; then autoconnect on. Secrets never go on a

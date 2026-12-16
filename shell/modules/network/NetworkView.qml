@@ -45,14 +45,18 @@ import "PairKinds.js" as PairKinds
 // One Wi-Fi row at a time opens, with a card under it: the connected
 // network's details (local address, band and channel, speed; Forget and
 // Disconnect), or the form that joins a new network (its key through
-// Quickshell, 802.1X through nmcli). "Other network" opens the form for a
-// hidden network at the list's end. The form is one item outside the rows,
-// so a scan that re-sorts the list or drops its network keeps what is typed
-// and the focus; the rows keep their order while a row is open or the
-// pointer is on the list (a re-sort waits until both are gone), and a
-// dropped network's row stays while it is open. A form stays open with its
-// values while the panel is closed or Wi-Fi is off, and a join keeps
-// running; a failure meanwhile comes back as a low notification.
+// Quickshell, 802.1X through nmcli, its optional fields shown with the
+// rest). "Other network" opens the form for a hidden network at the list's
+// end. The form is one item outside the rows, so a scan that re-sorts the
+// list or drops its network keeps what is typed and the focus; the rows
+// keep their order while a row is open or the pointer is on the list (a
+// re-sort waits until both are gone), and a dropped network's row stays
+// while it is open. A form keeps its values while Wi-Fi is off. Closing
+// the panel closes the open card and forgets what was typed (the Code
+// field's too), the lists back at the top; a join already running keeps
+// its form until it ends, a failure meanwhile comes back as a low
+// notification. With `network.keepForm` a form stays with its values
+// while the panel is closed.
 PanelView {
     id: root
 
@@ -140,14 +144,12 @@ PanelView {
     property string joinEap: "peap"
     property string joinPhase2: "mschapv2"
     property string joinCa: "system"
-    // 802.1X: domain and anonymous identity shown (More)
-    property bool moreOpen: false
     // Why the last nmcli join failed; cleared by the next try
     property string joinMessage: ""
     // The eye in the password field (the gallery sets it)
     property alias passwordShown: passwordField.revealed
-    // The form's text fields (resetForm empties them, showFocused looks
-    // for the focused one)
+    // The form's text fields (resetForm empties them, scrollOpen looks for
+    // the focused one)
     readonly property var formFields: [ssidField, userField, passwordField, caPathField, domainField, anonField]
 
     // The card shows while the Wi-Fi list does; its values stay meanwhile
@@ -254,6 +256,8 @@ PanelView {
     // The lists keep rowsRoom with fewer rows (network.rowsFixed), else
     // shrink to their rows
     readonly property bool rowsFixed: Settings.isOn("network.rowsFixed")
+    // A form stays with its values while the panel is closed
+    readonly property bool keepForm: Settings.isOn("network.keepForm")
     // The fade at a list's cut edge: over the part of a row a fraction of
     // network.rows shows (what rowsRoom leaves past the whole rows), else
     // the usual one
@@ -355,7 +359,7 @@ PanelView {
         openFor = name;
         form = kind;
         Qt.callLater(focusForm);
-        Qt.callLater(showCard);
+        showOpen(true);
     }
 
     // Cancel, Esc, a second click on the details: also stops a running nmcli
@@ -376,8 +380,24 @@ PanelView {
         joinEap = "peap";
         joinPhase2 = "mschapv2";
         joinCa = "system";
-        moreOpen = false;
         joinMessage = "";
+    }
+
+    // The panel closed (network.keepForm off): the Code field empties, the
+    // Bluetooth list goes back to the top, the open card closes; a join
+    // that runs keeps its form until it ends (failed() drops it then)
+    function forget(): void {
+        code.text = "";
+        btList.contentY = 0;
+        if (!locked())
+            dropCard();
+    }
+
+    // Closes the open card and forgets what was typed, the Wi-Fi list back
+    // at the top
+    function dropCard(): void {
+        closeRow();
+        wifiList.contentY = 0;
     }
 
     // A form that is connecting keeps its row open: other rows wait
@@ -436,41 +456,50 @@ PanelView {
             empty.forceActiveFocus();
     }
 
-    // Scrolls the list so the open row and its card show
-    function showCard(): void {
+    // Asks for the open row and its card (withCard: a card opened, or the
+    // list or the card changed its height), then the focused field, to
+    // show. The asks of one pass of the event loop make one scroll
+    // (scrollOpen), with the sizes the layout settles on: where the list
+    // stops depends on those sizes only, not on which ask came first or on
+    // a size the layout had not applied yet.
+    property bool cardAsked: false
+
+    function showOpen(withCard: bool): void {
+        cardAsked = cardAsked || withCard;
+        Qt.callLater(scrollOpen);
+    }
+
+    function scrollOpen(): void {
+        const withCard = cardAsked;
+        cardAsked = false;
         if (!cardOpen)
             return;
+        // The form's lines and the rows laid out now: the card's height and
+        // place, and a field's line, as they will be drawn
+        body.ensurePolished();
         rows.forceLayout();
-        scrollTo(card.y - card.above, card.y + card.height);
-    }
-
-    // The open row and its card, then the focused field, into view (the
-    // list or the card changed its height)
-    function showOpen(): void {
-        showCard();
-        showFocused();
-    }
-
-    // Scrolls the list just enough that the focused field of the form (its
-    // line) shows: Tab through a form taller than the list
-    function showFocused(): void {
+        if (withCard)
+            scrollTo(card.y - card.above, card.y + card.height);
         const field = formFields.find(f => f.activeFocus && f.visible);
-        if (!cardOpen || !field)
-            return;
-        rows.forceLayout();
-        const line = field.parent.mapToItem(rows, 0, 0);
-        scrollTo(line.y - Theme.rowGap, line.y + field.parent.height + Theme.rowGap);
+        if (field) {
+            // Tab through a form taller than the list: just enough that the
+            // focused field's line shows
+            const line = field.parent.mapToItem(rows, 0, 0);
+            scrollTo(line.y - Theme.rowGap, line.y + field.parent.height + Theme.rowGap);
+        }
     }
 
     // Scrolls the Wi-Fi list as little as it takes to show its content from
-    // top to bottom (the top first where both don't fit)
+    // top to bottom (the top first where both don't fit). The list's height
+    // is the one its layout gives it (it may not have applied it yet).
     function scrollTo(top: real, bottom: real): void {
+        const height = wifiList.Layout.preferredHeight;
         let y = wifiList.contentY;
-        if (bottom > y + wifiList.height)
-            y = bottom - wifiList.height;
+        if (bottom > y + height)
+            y = bottom - height;
         if (top < y)
             y = top;
-        wifiList.contentY = Math.max(0, Math.min(y, wifiList.contentHeight - wifiList.height));
+        wifiList.contentY = Math.max(0, Math.min(y, wifiList.contentHeight - height));
     }
 
     function submitForm(): void {
@@ -498,7 +527,8 @@ PanelView {
 
     // A join from the open form failed: the field selected, or with the
     // panel closed a low notification (Bus.notify: none without a
-    // notifications provider)
+    // notifications provider) and the form closes (network.keepForm: it
+    // stays)
     function failed(name: string, why: string): void {
         if (active) {
             focusForm();
@@ -511,6 +541,8 @@ PanelView {
             body: why,
             urgency: NotificationUrgency.Low
         });
+        if (!keepForm)
+            dropCard();
     }
 
     function pickEap(eap: string): void {
@@ -595,7 +627,7 @@ PanelView {
         onCancelled: root.closeRow()
         onActiveFocusChanged: {
             if (formField.activeFocus)
-                root.showFocused();
+                root.showOpen(false);
         }
     }
 
@@ -811,13 +843,20 @@ PanelView {
 
     spacing: Theme.gapSmall
     wantsKeyboard: formOpen || codeOpen
-    // Closing the panel closes the details; a form stays with its values
-    // Opening it with a pairing request open (a click on its peek, a code to
-    // type) shows the request's tab
+    // Closing the panel forgets what was typed (forget()); with
+    // network.keepForm it closes only the details. Opening it with a
+    // pairing request open (a click on its peek, a code to type) shows the
+    // request's tab
     onActiveChanged: {
-        if (!active && form === "") {
+        if (!active && !keepForm) {
+            forget();
+        } else if (!active && form === "") {
             closeRow();
         } else if (active) {
+            // A join that ran on while the panel was closed has ended (its
+            // form closed): the Wi-Fi list starts at the top too
+            if (!keepForm && openFor === "" && form === "")
+                wifiList.contentY = 0;
             showRequest();
             Qt.callLater(focusForm);
         }
@@ -1049,7 +1088,7 @@ PanelView {
         interactive: contentHeight > height
         // Grown for a card that just opened (or its form grew): the row and
         // the card, then the focused field, show
-        onHeightChanged: root.showOpen()
+        onHeightChanged: root.showOpen(true)
 
         // None while a card is open: the open row's title and the card's
         // buttons are never dimmed
@@ -1091,9 +1130,8 @@ PanelView {
                 implicitHeight: body.implicitHeight + Theme.gapMedium + Theme.rowPadding
                 visible: root.cardOpen
                 z: -1
-                // Laid out (after showCard() may have run with its old
-                // height), or grown by a line: shown again
-                onHeightChanged: root.showOpen()
+                // Grown or shrunk by a line: shown again
+                onHeightChanged: root.showOpen(true)
 
                 Rectangle {
                     visible: card.inView
@@ -1266,7 +1304,7 @@ PanelView {
 
                     FormRow {
                         label: "Domain"
-                        visible: root.showEap && root.moreOpen
+                        visible: root.showEap
 
                         FormField {
                             id: domainField
@@ -1277,7 +1315,7 @@ PanelView {
 
                     FormRow {
                         label: "Anonymous id"
-                        visible: root.showEap && root.moreOpen
+                        visible: root.showEap
 
                         FormField {
                             id: anonField
@@ -1327,16 +1365,6 @@ PanelView {
                             text: "Join"
                             enabled: root.formReady
                             onClicked: root.submitForm()
-                        }
-                    }
-
-                    Button {
-                        Layout.leftMargin: root.formIndent
-                        visible: root.showEap && !root.moreOpen
-                        text: "More: domain, anonymous identity"
-                        onClicked: {
-                            root.moreOpen = true;
-                            Qt.callLater(root.showCard);
                         }
                     }
                 }

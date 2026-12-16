@@ -29,6 +29,14 @@ ModuleSpec {
                 + "card (a join form) grows the Wi-Fi list either way."
         },
         Key {
+            key: "network.keepForm"
+            value: false
+            label: "Keep forms"
+            doc: "`true`: an open join form keeps what was typed while the panel is closed; `false`: closing "
+                + "the panel closes it and forgets it. A join already running keeps its form until it ends "
+                + "either way."
+        },
+        Key {
             key: "bluetooth.enable"
             value: true
             label: "Bluetooth"
