@@ -40,27 +40,35 @@ PanelView {
     readonly property var player: Media.player
     // The player reports a length now
     readonly property bool reports: Players.timed(player)
-    // A player's metadata can drop out for a moment (a browser on a stream
-    // does every few seconds: no length, position 0); the length and place
-    // last reported hold for lengthHold ms before it counts as without one
+    // A player's metadata can drop out (a browser on a stream does every few
+    // seconds; on an ad or a video switch it may not come back until play or
+    // pause): no length, position 0. The length last reported holds for as
+    // long as the track stays the same (by trackKey), and lengthHold ms more
+    // after it changed; only then it counts as without one. The place shown
+    // is the player's while it has one, else the last reported.
     readonly property int lengthHold: 3000
     property real heldLength: 0
     property real heldElapsed: 0
-    readonly property bool holding: !reports && holdTimer.running
+    // The trackKey heldLength was reported for
+    property string heldKey: ""
+    readonly property bool holding: !reports && heldLength > 0 && (heldKey === trackKey || holdTimer.running)
     // A stream that reports its running time as its length (a radio in a
     // browser) plays at or past its end: doing so for longer than lengthHold
     // makes it a stream, LIVE until the track or the player changes. A
     // track ends within a second of its end; one of 10 s or less never
     // counts (a short clip looping in a browser sits near its end too).
+    // A report that puts the place back inside the track again (a replay, a
+    // seek back, an ad over) ends it.
     readonly property bool atEnd: reports && player.isPlaying && player.length > 10 && player.position >= player.length - 2
+    readonly property bool inside: reports && player.position < player.length - 2
     readonly property string trackKey: player ? player.dbusName + "\n" + player.trackTitle : ""
     // The trackKey found to be a stream; "" none
     property string streamTrack: ""
-    readonly property bool stream: streamTrack !== "" && streamTrack === trackKey
+    readonly property bool stream: streamTrack !== "" && streamTrack === trackKey && !inside
     readonly property bool timed: (reports || holding) && !stream
     // Seconds; 0 unless timed
     readonly property real length: reports ? player.length : holding ? heldLength : 0
-    readonly property real elapsed: reports ? Math.min(player.position, player.length) : holding ? heldElapsed : 0
+    readonly property real elapsed: reports ? Math.min(player.position, player.length) : holding ? (player.position > 0 ? Math.min(player.position, heldLength) : heldElapsed) : 0
     readonly property var can: Players.can(player, Media.windows)
     // The players as chips and the rest behind "+n"
     readonly property var split: Players.split(Media.players, player, Settings.valueAt("media.players"))
@@ -76,29 +84,35 @@ PanelView {
     readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - card.implicitHeight - footer.implicitHeight - playersLabel.implicitHeight - 2 * spacing
 
     // What the player reports, kept while it reports (a length dropping to
-    // 0 is no report, so it never overwrites the one to hold)
+    // 0 is no report, so it never overwrites the one to hold). Asks the
+    // player itself: this runs from change handlers, where `reports` and
+    // `length` may not have caught up with the change yet
     function keep(): void {
-        if (reports) {
-            heldLength = length;
-            heldElapsed = elapsed;
+        if (Players.timed(player)) {
+            heldLength = player.length;
+            heldElapsed = Math.min(player.position, player.length);
+            heldKey = player.dbusName + "\n" + player.trackTitle;
         }
     }
     onLengthChanged: keep()
     onElapsedChanged: keep()
-    onReportsChanged: {
-        if (!reports && heldLength > 0)
-            holdTimer.restart();
-        keep();
-    }
-    // Another player: nothing of the last one holds
+    onReportsChanged: keep()
+    // Another player: nothing of the last one holds or is a stream
     onPlayerChanged: {
         holdTimer.stop();
         heldLength = 0;
+        streamTrack = "";
         keep();
     }
 
     onAtEndChanged: atEnd ? endTimer.restart() : endTimer.stop()
-    onTrackKeyChanged: atEnd ? endTimer.restart() : endTimer.stop()
+    onTrackKeyChanged: {
+        // The held length outlives its track by lengthHold only (the player
+        // asked, as in keep())
+        if (!Players.timed(player) && heldLength > 0)
+            holdTimer.restart();
+        atEnd ? endTimer.restart() : endTimer.stop();
+    }
 
     Timer {
         id: endTimer
@@ -107,11 +121,12 @@ PanelView {
         onTriggered: root.streamTrack = root.trackKey
     }
 
+    // Running: a held length still counts for a track it wasn't reported
+    // for (`holding`); it ends that by stopping, nothing to clear
     Timer {
         id: holdTimer
 
         interval: root.lengthHold
-        onTriggered: root.heldLength = 0
     }
 
     // m:ss, or h:mm:ss from an hour on

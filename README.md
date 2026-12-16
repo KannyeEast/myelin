@@ -271,18 +271,18 @@ island), the title (while it doesn't fit it scrolls slowly to its end and back, 
 not with `island.motion` "reduced" or "off", where it is cut short and the pointer on it shows it
 whole in the bar's caption slot), artist · album, and a bar with the elapsed and total time (a click
 or drag seeks, when the player allows it; the pointer on it shows the time under it); a stream
-without a length shows a LIVE tag instead (a length that drops out for a moment holds 3 s), as does
-one that plays on past its length for 3 s (a radio that reports its running time as its length).
-Under it the player's name and previous, play/pause and next; what the player can't do is dimmed.
-With more than one player the name gives way to a chip per player (`media.players` of them; the rest
-behind a `+n` chip that opens them as a list), which picks the one the view and
-`myelin ipc call media` control; a dot marks a player playing in the background. The current player
-is the one last used (picked, or an action from the view or the IPC target) or that last started
-playing. `media.ignore` hides players by name; playerctld, which only stands for another player, is
-never shown. On the open panel Space plays or pauses, Left and Right seek 5 s, Shift+Left and
-Shift+Right go to the previous and next track, and Tab makes the next player current. Media keys stay
-compositor binds: `playerctl play-pause` keeps playerctl's own choice of player,
-`myelin ipc call media toggle` follows the view's. niri:
+without a length shows a LIVE tag instead (a length that drops out holds while the track stays the
+same, and 3 s after it changed), as does one that plays on at its length for 3 s (a radio that
+reports its running time as its length) until the place is inside the track again. Under it the
+player's name and previous, play/pause and next; what the player can't do is dimmed. With more than
+one player the name gives way to a chip per player (`media.players` of them; the rest behind a `+n`
+chip that opens them as a list), which picks the one the view and `myelin ipc call media` control; a
+dot marks a player playing in the background. The current player is the one last used (picked, or an
+action from the view or the IPC target) or that last started playing. `media.ignore` hides players by
+name; playerctld, which only stands for another player, is never shown. On the open panel Space plays
+or pauses, Left and Right seek 5 s, Shift+Left and Shift+Right go to the previous and next track, and
+Tab makes the next player current. Media keys stay compositor binds: `playerctl play-pause` keeps
+playerctl's own choice of player, `myelin ipc call media toggle` follows the view's. niri:
 
 ```kdl
 binds {
