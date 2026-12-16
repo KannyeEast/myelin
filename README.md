@@ -1132,7 +1132,7 @@ The defaults:
   },
   "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
   "island": {
-    "states": ["launcher", "clipboard", "power"],
+    "states": ["launcher", "clipboard"],
     "hover": { "open": true, "openDelay": 120, "closeDelay": 350 }, "closeDelay": 3000,
     "restoreFocus": true, "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
     "scale": 1.15, "motion": "full", "speed": 1, "fullscreen": { "hide": true }
@@ -1190,8 +1190,8 @@ The defaults:
       "group": true, "click": "select"
     }
   },
-  "server": { "enable": false }, "sound": { "enable": true, "step": 5, "max": 100, "mic": true },
-  "vpn": { "enable": false },
+  "power": { "enable": true }, "server": { "enable": false },
+  "sound": { "enable": true, "step": 5, "max": 100, "mic": true }, "vpn": { "enable": false },
   "wallpaper": {
     "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fill": "cover",
     "color": "#000000", "transition": 400, "confirm": false, "preview": true, "openOn": "all",
@@ -1677,6 +1677,11 @@ The modules' keys, by module:
   it (four lines of the body, its actions), a click on the selected one runs its default action;
   `"action"` runs it at once (and selects it).
 
+#### power
+
+- `power.enable`: the Power panel and its dock icon: the session's actions and the power profile of
+  power-profiles-daemon (not asked while off). `false` turns it off; the bar's battery stays.
+
 #### server
 
 - `server.enable`: the Server state and its dock icon. Off by default: it shows sample data until
@@ -1901,7 +1906,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   notification, and `NotificationStore`, its files and image cache; `NotificationsView`;
   `NotificationSource`, the queue as a peek source with its peek rules and the while-open rule;
   `NotificationPeek` and `SummaryPeek`, its peeks' contents, with `NotificationPeeks`, what they
-  and the source read of the queue), `vpn` and `server`;
+  and the source read of the queue), `power` (`Power`, the session's actions and the profile of
+  power-profiles-daemon; `PowerView`), `vpn` and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, and `Mains.qml`, every module's `Main.qml`
   (all three by `nix/modules/gen.py`, which also checks the modules' rules; its allowlist
@@ -1932,7 +1938,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   their own scope (and watches the launcher's for a failed start), `Calculator` (with `Calc.js`) the launcher's calculator; `Clipboard` is the
   clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call);
   `Tools` looks up the commands of
-  the dependency table once at start; `Lock`
+  the dependency table once at start; `Battery` is UPower's battery for the bar's battery part; `Lock`
   is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages; `GnomeTheme` reads
   GNOME's style and accent colour with dconf; `Bus` is what one part gives another without
   naming it: a provider (a `WallpaperSource`, `MediaSource` or `NotifySink`: the wallpaper module's

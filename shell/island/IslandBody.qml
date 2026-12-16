@@ -282,11 +282,6 @@ FocusScope {
                 viewId: "clipboard"
                 active: root.panel === clipboard
             }
-            PowerView {
-                id: power
-                viewId: "power"
-                active: root.panel === power
-            }
             TrayView {
                 id: tray
                 viewId: "tray"

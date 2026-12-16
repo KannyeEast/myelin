@@ -48,14 +48,6 @@ Singleton {
             enable: "island.states"
         },
         {
-            id: "power",
-            title: "Power",
-            icon: "power",
-            group: "system",
-            order: 20,
-            enable: "island.states"
-        },
-        {
             // The tray items the bar has no room for (its +n chip opens it)
             id: "tray",
             title: "Tray",

@@ -759,7 +759,7 @@
               {
                 name = "connect";
                 items = [
-                  "power"
+                  "launcher"
                   "probe"
                 ];
               }
