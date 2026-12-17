@@ -29,10 +29,6 @@ Singleton {
     // No picks being checked: a set does nothing here
     readonly property var probes: []
 
-    function expand(p: string): string {
-        return p;
-    }
-
     // Same as the real one
     function url(p: string): string {
         return p === "" ? "" : "file://" + p.split("/").map(encodeURIComponent).join("/");

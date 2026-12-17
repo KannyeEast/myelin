@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
+import qs.lib
 import qs.services
 
 // The wallpaper of one monitor: a background layer surface over the whole
@@ -32,7 +33,7 @@ PanelWindow {
 
     // The path to show (preview included), and the one after it on a first load
     readonly property string wanted: Wallpapers.shownFor(output)
-    readonly property string fallback: Wallpapers.expand(config.default)
+    readonly property string fallback: Paths.expand(config.default)
     readonly property bool sized: width > 0 && height > 0
 
     // The Image showing (null: none yet) and its path; the path loading into

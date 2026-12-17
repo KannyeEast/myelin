@@ -38,7 +38,8 @@ import Quickshell.Io
 // output goes to the journal (`systemd-cat -t myelin-run`, when it is on PATH
 // and the command doesn't run in a terminal).
 //
-// Every launch is logged (console.info) with its command line.
+// Every launch is logged (console.info) with its command line, unless its
+// `keep` is false.
 Singleton {
     id: root
 
@@ -77,15 +78,18 @@ Singleton {
     // - journal: its output goes to the journal (systemd-cat), not nowhere
     // - watch: "app" or "command": watched for a failed start (see above),
     //   with `icon` (an icon name or file) for the `failed` signal
-    // - keep: false for a command typed with a leading space: its command
-    //   line stays out of the log (give it a `name` that doesn't hold it, as
-    //   the scope's description goes to the journal)
+    // - keep: false for a command whose line must stay out of the log (one
+    //   typed with a leading space, a link holding a login code): the log
+    //   names only `name` and `why` (give it a `name` that doesn't hold it,
+    //   as the scope's description goes to the journal)
+    // - why: with keep false, the reason the log gives (default: "typed
+    //   with a leading space")
     function run(command: var, opts: var): void {
         const o = opts ?? {};
         const argv = buildCommand(Array.from(command), o);
         if (argv.length === 0)
             return;
-        console.info("launch:", o.keep === false ? `${o.name ?? ""} (not logged: typed with a leading space)` : JSON.stringify(argv));
+        console.info("launch:", o.keep === false ? `${o.name ?? ""} (not logged: ${o.why ?? "typed with a leading space"})` : JSON.stringify(argv));
         if (!o.watch) {
             Quickshell.execDetached({
                 command: argv,

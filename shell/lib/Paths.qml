@@ -13,6 +13,12 @@ Singleton {
     // The state folder: $XDG_STATE_HOME/myelin, else ~/.local/state/myelin
     readonly property string state: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/myelin"
 
+    // A path a user wrote, with "~" and "~/…" as the home folder
+    function expand(p: string): string {
+        const home = Quickshell.env("HOME") ?? "";
+        return p === "~" ? home : p.startsWith("~/") ? home + p.substring(1) : p;
+    }
+
     // Makes the folder `dir` (0700) and each of `files` (paths, empty, 600)
     // where missing, then calls done(code): 0 when all are there, else the
     // shell's exit code. FileView would create a missing file only on its

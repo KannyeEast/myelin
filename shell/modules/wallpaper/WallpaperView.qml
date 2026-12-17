@@ -195,7 +195,7 @@ PanelView {
     // still checking it (its probe waits), else its pick
     function shownOn(name: string): string {
         const s = lastSet;
-        if (s !== null && (s.target === name || config.perScreen && s.target === "") && Wallpapers.probes.some(pr => pr.file === Wallpapers.expand(s.path)))
+        if (s !== null && (s.target === name || config.perScreen && s.target === "") && Wallpapers.probes.some(pr => pr.file === Paths.expand(s.path)))
             return s.path;
         return Wallpapers.pathFor(name);
     }

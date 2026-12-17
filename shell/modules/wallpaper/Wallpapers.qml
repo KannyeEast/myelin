@@ -55,7 +55,7 @@ Singleton {
     // kimageformats; each was test-loaded). Only these are listed and accepted.
     readonly property list<string> formats: ["jpg", "jpeg", "png", "webp", "bmp", "gif", "tif", "tiff", "avif", "jxl", "heic", "heif", "svg"]
 
-    readonly property string dir: expand(config.folder)
+    readonly property string dir: Paths.expand(config.folder)
 
     // The folder's images, sorted by name: [{ path, name }]
     property var items: []
@@ -118,12 +118,6 @@ Singleton {
     // Picks being decoded one after another: [{ file, done }]
     property var probes: []
 
-    // "~" and "~/…" are the home folder
-    function expand(p: string): string {
-        const home = Quickshell.env("HOME") ?? "";
-        return p === "~" ? home : p.startsWith("~/") ? home + p.substring(1) : p;
-    }
-
     // A file URL for an image or folder path (names may hold "#", "?", "%")
     function url(p: string): string {
         return p === "" ? "" : "file://" + p.split("/").map(encodeURIComponent).join("/");
@@ -179,7 +173,7 @@ Singleton {
     }
 
     function put(p: string, output: string, clear: bool): string {
-        const file = expand(p);
+        const file = Paths.expand(p);
         const wrong = problem(file);
         if (wrong !== "") {
             console.warn("wallpaper:", wrong);

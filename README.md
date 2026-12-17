@@ -1883,12 +1883,14 @@ yellow `#c88800`, orange `#ed5b00`, red `#e62d42`, pink `#d56199`, purple `#9141
 The island is built in layers (design, "Components"), each using only the ones above it:
 `shell/theme/` (colour roles, sizes, motion, icons) beside `shell/lib/` (`qs.lib`, small
 libraries: `Format.percent`; `Markup.plain`, `firstLine`, `decode` and `escaped` for notification
-and tooltip markup; `Log.warnOnce`; `Paths.state`, the state folder, and `Paths.prepare`, which makes
+and tooltip markup; `Log.warnOnce`; `Paths.state`, the state folder, `Paths.expand`, a path with `~`
+as the home folder, and `Paths.prepare`, which makes
 a folder (0700) and its files (empty, 600) where missing, before they are read; `StateFile`, a state
 file read once and written whole (the user gives `parse`, `serialize` and `loaded`; nothing is
 written before it was read, never when `parse` refused it, and saves in one turn write once); the
-types `Job`, a one-shot command, and `Supervised`, a long-running one restarted after a crash with a
-backoff; `RowFocus`, the keyboard focus moving between a panel's rows on Up and Down; `Reveal`, a
+types `Job`, a one-shot command (its `input` goes to stdin once, so secrets stay off the command
+line), and `Supervised`, a long-running one restarted after a crash with a
+backoff; `Nmcli`, nmcli's formats (passwd-file values, terse fields, error lines); `RowFocus`, the keyboard focus moving between a panel's rows on Up and Down; `Reveal`, a
 list scrolled so its selected row shows with room past it (the callers give `Theme.scrollAhead`
 rows); `Steps`, a
 level moved by a slider or a key (whole percents, by a step, never past its top); `WheelSteps`,
@@ -2024,7 +2026,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `DimWindow` (the idle dim); not part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's
   standalone colours (`Oklab.js`), the icons (`Icons`, generated, with `LUCIDE-LICENSE`); `shell/lib/`:
-  small libraries (`Format`, `Markup`, `Log`, `Paths`, `StateFile`, `Job`, `Supervised`, `RowFocus`,
+  small libraries (`Format`, `Markup`, `Log`, `Paths`, `StateFile`, `Job`, `Supervised`, `Nmcli`, `RowFocus`,
   `Reveal`, `Steps`, `WheelSteps`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
   are made of (see "Controls and patterns"); `shell/widgets/`: other shared pieces (icon, label,
   scrolling label, synth, seek bar)

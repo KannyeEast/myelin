@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Networking
 import Quickshell.Io
 
+import qs.lib
 import qs.services
 
 import "JoinRules.js" as JoinRules
@@ -326,28 +327,10 @@ Singleton {
         if (o.security === "eap") {
             if (!(phase2Methods[o.eap] ?? []).includes(o.phase2))
                 return "Inner authentication missing";
-            if (o.ca === "file" && o.caPath !== "" && !expandHome(o.caPath).startsWith("/"))
+            if (o.ca === "file" && o.caPath !== "" && !Paths.expand(o.caPath).startsWith("/"))
                 return "Certificate: absolute path";
         }
         return "";
-    }
-
-    function expandHome(path: string): string {
-        return path.startsWith("~/") ? Quickshell.env("HOME") + path.slice(1) : path;
-    }
-
-    // A value for nmcli's passwd-file: it unescapes backslashes and 3-digit
-    // octal, and strips unescaped whitespace at either end of the value
-    function passwdValue(value: string): string {
-        const octal = {
-            " ": "\\040",
-            "\t": "\\011",
-            "\n": "\\012",
-            "\v": "\\013",
-            "\f": "\\014",
-            "\r": "\\015"
-        };
-        return value.replace(/\\/g, "\\\\").replace(/[ \t\n\v\f\r]/g, c => octal[c]);
     }
 
     function newUuid(): string {
@@ -394,7 +377,7 @@ Singleton {
             if (o.ca === "system")
                 add.push("802-1x.system-ca-certs", "yes");
             else if (o.ca === "file")
-                add.push("802-1x.ca-cert", expandHome(o.caPath));
+                add.push("802-1x.ca-cert", Paths.expand(o.caPath));
         }
 
         // nmcli's agent hands NetworkManager what the file holds; for
@@ -403,9 +386,9 @@ Singleton {
         if (wifiDevice && wifiDevice.name !== "")
             up.push("ifname", wifiDevice.name);
         if (o.security === "psk") {
-            pendingSecrets = `802-11-wireless-security.psk:${passwdValue(o.password)}\n`;
+            pendingSecrets = `802-11-wireless-security.psk:${Nmcli.passwdValue(o.password)}\n`;
         } else if (o.security === "eap") {
-            pendingSecrets = `802-1x.identity:${passwdValue(o.identity)}\n802-1x.password:${passwdValue(o.password)}\n`;
+            pendingSecrets = `802-1x.identity:${Nmcli.passwdValue(o.identity)}\n802-1x.password:${Nmcli.passwdValue(o.password)}\n`;
         } else {
             pendingSecrets = "";
         }
@@ -466,7 +449,7 @@ Singleton {
         if (aborted) {
             endJoin(false, abortError);
         } else if (code !== 0) {
-            console.warn(`network: nmcli connection ${joinStage} failed (${code}): ${errorLine(errors)}`);
+            console.warn(`network: nmcli connection ${joinStage} failed (${code}): ${Nmcli.errorLine(errors)}`);
             endJoin(false, joinErrorText(code, errors));
         } else if (joinStage === "add") {
             Qt.callLater(nextStep, joinId, "up");
@@ -501,19 +484,11 @@ Singleton {
         joinFinished(ok);
     }
 
-    // nmcli's error line ("Error: ..."), else its first line
-    function errorLine(errors: string): string {
-        const lines = errors.split("\n").map(l => l.trim()).filter(l => l !== "");
-        const line = lines.find(l => l.startsWith("Error:")) ?? lines[0] ?? "";
-        return line.replace(/^Error: */, "");
-    }
-
     // nmcli runs with LC_ALL=C, so its messages are fixed English
     function joinErrorText(code: int, errors: string): string {
-        if (/Insufficient privileges|Not authorized/.test(errors))
-            return "Not allowed (polkit)";
-        if (code === 8)
-            return "NetworkManager isn't running";
+        const common = Nmcli.commonError(code, errors);
+        if (common !== "")
+            return common;
         if (joinStage === "up") {
             if (code === 3)
                 return "Timed out (wrong password?)";
@@ -522,7 +497,7 @@ Singleton {
             if (/Secrets were required|802\.1X supplicant/.test(errors))
                 return joinKind === "eap" ? "Wrong username or password?" : "Wrong password?";
         }
-        return errorLine(errors) || `nmcli failed (exit ${code})`;
+        return Nmcli.errorLine(errors) || `nmcli failed (exit ${code})`;
     }
 
     function deleteProfile(uuid: string): void {
@@ -670,7 +645,7 @@ Singleton {
         // 10: gone already
         onExited: code => {
             if (code !== 0 && code !== 10)
-                console.warn(`network: nmcli connection delete failed (${code}): ${root.errorLine(removerErrors.text)}`);
+                console.warn(`network: nmcli connection delete failed (${code}): ${Nmcli.errorLine(removerErrors.text)}`);
         }
         // Also after a failed start, which sends no exited()
         onRunningChanged: if (!running)

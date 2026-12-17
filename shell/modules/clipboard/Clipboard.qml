@@ -216,12 +216,11 @@ Singleton {
             existsJob.again = true;
             return;
         }
-        const home = Quickshell.env("HOME") ?? "";
         const keys = {};
         for (const e of entries.concat(pinned)) {
             if (e.path === "")
                 continue;
-            const p = e.path.startsWith("~/") ? home + e.path.substring(1) : e.path;
+            const p = Paths.expand(e.path);
             keys[p] = (keys[p] ?? []).concat([e.key]);
         }
         const paths = Object.keys(keys);
