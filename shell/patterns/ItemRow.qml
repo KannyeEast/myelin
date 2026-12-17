@@ -34,7 +34,9 @@ import qs.widgets
 // (controls grab the press). `muted` dims the title (a result still
 // pending, a port without a cable); `ink` is the colour for a glyph in the lead (accentInk, dimmed
 // with the title). `mono` sets the title in the mono font (a command, a
-// calculation). Disabled: dimmed, no clicks.
+// calculation), `subtitleMono` the subtitle (smaller: a key path). `mark`:
+// an accent dot before the title (a changed setting). Disabled: dimmed, no
+// clicks.
 //
 // Named ItemRow, not Row: a view importing qs.patterns would get it in
 // place of QtQuick's Row.
@@ -55,6 +57,8 @@ Rectangle {
     property bool leadSlot: false
     property bool muted: false
     property bool mono: false
+    property bool subtitleMono: false
+    property bool mark: false
     property alias lead: leadBox.data
     // Made only while expanded
     property Component media: null
@@ -207,6 +211,14 @@ Rectangle {
                 visible: root.title !== "" || !mediaBox.visible
                 spacing: Theme.gap
 
+                Rectangle {
+                    visible: root.mark
+                    implicitWidth: Theme.markSize
+                    implicitHeight: Theme.markSize
+                    radius: width / 2
+                    color: Theme.accentInk
+                }
+
                 Label {
                     id: titleLabel
 
@@ -255,7 +267,8 @@ Rectangle {
                 textFormat: root.subtitleMatches.length > 0 ? Text.StyledText : Text.PlainText
                 // Under a picture it is the picture's caption
                 color: mediaBox.visible ? Theme.inkDim : root.subtitleColor
-                font.pixelSize: Theme.smallFontSize
+                mono: root.subtitleMono
+                font.pixelSize: root.subtitleMono ? Theme.tinyFontSize : Theme.smallFontSize
             }
         }
 

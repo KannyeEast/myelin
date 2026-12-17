@@ -138,8 +138,10 @@ Singleton {
     readonly property color badFill: gnome ? adwaita.error : Settings.palette.urgent
     // Overlays are ink at a fixed alpha, so they turn from white to black on
     // a light palette by themselves: buttons and chips, slider tracks (and
-    // a power tile's hold ring), separators, idle workspace dots
+    // a power tile's hold ring), separators, idle workspace dots; a
+    // stepper's − and + (stronger)
     readonly property color fill: Qt.alpha(ink, 0.07)
+    readonly property color fillStrong: Qt.alpha(ink, 0.15)
     readonly property color fillSubtle: Qt.alpha(ink, 0.05)
     readonly property color track: Qt.alpha(ink, 0.10)
     readonly property color divider: Qt.alpha(ink, 0.12)
@@ -469,6 +471,9 @@ Singleton {
     // current item, a chip's background-player dot)
     readonly property int statusDot: px(7)
     readonly property int statusDotSmall: px(6)
+    // The dot before a row's title that marks it (ItemRow.mark: a changed
+    // setting)
+    readonly property int markSize: px(5)
     // Pictures: album art; a thumbnail in a row's lead slot (a clipboard
     // image) and its corners; a picture in an expanded row (as high as this,
     // its border included) and its corners; a colour sample in a lead slot
@@ -496,6 +501,9 @@ Singleton {
     // this high; a button's corners
     readonly property int controlHeight: px(22)
     readonly property int controlRadius: px(6 * radiusScale)
+    // A stepper's value and unit between its − and + (iconButtonSize
+    // squares) take at least this much
+    readonly property int stepperValueWidth: px(44)
     // A button's room either side, its icon and the gap after it
     readonly property int buttonPadding: px(8)
     readonly property int buttonIconSize: px(11)
@@ -678,6 +686,10 @@ Singleton {
     // A danger button's second step waits this long for the second click
     // (also a power tile's Again, power.confirm "twice")
     readonly property int confirmTimeout: 2000
+    // A stepper's − or + held down steps again after stepRepeatDelay, then
+    // every stepRepeatInterval (no motion: a key-repeat-like rate)
+    readonly property int stepRepeatDelay: 400
+    readonly property int stepRepeatInterval: 100
     // A power tile held this long runs (power.confirm "hold"). Not scaled by
     // island.speed nor dropped by island.motion: it is a safety catch, not
     // a motion

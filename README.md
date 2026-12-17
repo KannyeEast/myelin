@@ -1863,8 +1863,8 @@ only QtQuick, QtQml and Quickshell modules, a rule
 `nix/modules/gen.py` checks; Settings and the registry don't use them, since the settings check
 loads those two without `lib/`), `shell/controls/` (module `qs.controls`:
 `Button` with `kind` primary / secondary / danger, `IconButton`, `Segmented`, `Chip`, `Switch`,
-`Slider`, `Field`, `Tile`, `FocusRing`: the ring a control shows while it has the keyboard focus), `shell/patterns/` (`qs.patterns`: `ItemRow` with its slots lead,
-title, subtitle, tag, trailing and actions, `LevelRow`, `Section`, `EmptyState`,
+`Slider`, `Stepper` (a number with − and +, its unit, held to repeat), `Field`, `Tile`, `FocusRing`: the ring a control shows while it has the keyboard focus), `shell/patterns/` (`qs.patterns`: `ItemRow` with its slots lead,
+title, subtitle (mono for a key path), tag, trailing and actions and a mark (a dot before the title), `LevelRow`, `Section`, `EmptyState`,
 `ScrollFade`, `HoverSelect`, `KeyHelp`: a panel's keys, one line each, from one list the panel
 declares; it opens on F1 or `?` and closes on any key by itself; `ListBox`: a panel's list of rows,
 as tall as its rows up to the room left for it and an optional row count, then it scrolls under a

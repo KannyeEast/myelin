@@ -39,7 +39,7 @@ lock
 sun
 keyboard
 
-# Controls (bell-off: a notification group's Mute)
+# Controls (bell-off: a notification group's Mute; minus and plus: a stepper)
 x
 chevron-right
 chevron-left
@@ -48,6 +48,7 @@ search
 check
 trash-2
 pin
+minus
 plus
 ellipsis
 eye
