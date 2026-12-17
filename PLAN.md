@@ -162,10 +162,11 @@ decided.
   modules: the NixOS module writes the system file (a copy, mode 0444; a settings-only switch reloads
   the unit), the home-manager module (`homeModules.default`) the user's file (its activation calls the
   reload).
-- **Optional modules, off by default:** VPN (NetworkManager or a configurable CLI) and Server (any Prometheus
-  URL plus queries), the modules `shell/modules/vpn` and `shell/modules/server`. Their backends are built
-  after the core; until then their services are mocks (sample data), and their views and dock icons show
-  only with `vpn.enable` / `server.enable` (off: since 2026-12-11 they are gone with an empty settings file).
+- **Optional modules, off by default:** VPN and Server (any Prometheus URL plus queries), the modules
+  `shell/modules/vpn` and `shell/modules/server`; their views and dock icons show only with `vpn.enable` /
+  `server.enable` (off: since 2026-12-11 they are gone with an empty settings file). The VPN's sources
+  (2026-12-17): a command of the user's printing waybar's JSON (`vpn.command.*`); see "VPN". Server's
+  backend is built after them; until then its service is a mock (sample data).
 - **Configurability, round 1 (2026-12-11):** the bar's zones and parts (`bar.left/center/right`), the synth
   (`bar.synth`, off: no cava), the clock's formats (`clock.*`), the dock's icons and order
   (`dock.sections`), hidden tray items (`tray.hide`), hover opening and its delays
@@ -1120,6 +1121,19 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   Hyprland `dpms`); the dim is a `lock/DimWindow` per monitor from shell.qml while `Idle.dimmed`.
 - Tested: offscreen with a fake compositor lock, the real plugin against a fake logind on a private bus, PAM
   through test services; `nix run .#locktest` (nested niri) before the real session.
+
+## VPN
+
+- One panel for every VPN the user has: a source per backend, shown in `vpn.sources`' order or, with it
+  empty, each one found. Each backend is a Scope in `Vpn.qml` (`VpnCommand`: `wanted`/`shown`,
+  `present`, its `source` object and its actions); the view keys its lists by row ids and reads each
+  row through `Vpn.row(kind, id)`, so a re-list keeps the rows (and what the pointer holds).
+- Nothing runs while the module is off; every command runs under coreutils' `timeout`; no backend output
+  goes to the log (only the kind of a failure and its exit code); secrets go to stdin (`Job.input`),
+  never on argv, never into a property of `Vpn` or a settings key.
+- Command source: waybar's custom-module JSON, polled (`vpn.command.interval`) or one long run (0,
+  `Supervised`); a bad line keeps the last good state ("No status"); `{server}`/`{state}` fill whole
+  argv elements only.
 
 ## Design files
 

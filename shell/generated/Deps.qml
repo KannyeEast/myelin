@@ -47,8 +47,8 @@ Singleton {
             id: "coreutils",
             cmds: ["timeout", "env", "sleep"],
             need: "required",
-            feature: "the clipboard history's script and starting apps from the launcher",
-            without: "the clipboard history breaks and the launcher starts nothing"
+            feature: "the clipboard history's script, starting apps from the launcher and the VPN panel's commands (timeout)",
+            without: "the clipboard history breaks, the launcher starts nothing and the VPN panel runs no command"
         },
         {
             id: "grep",

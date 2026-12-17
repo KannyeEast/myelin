@@ -93,13 +93,12 @@
     "request": { "kind": "" }
   },
   "vpn": {
-    "connected": true,
-    "location": "Amsterdam",
-    "killSwitch": true,
-    "servers": [
-      { "name": "Amsterdam", "latency": "12ms" },
-      { "name": "Frankfurt", "latency": "18ms" },
-      { "name": "New York", "latency": "84ms" }
+    "sources": [
+      { "kind": "command", "connected": true, "subtitle": "Amsterdam", "killSwitch": true, "rows": [
+        { "name": "Amsterdam", "detail": "12 ms · current", "current": true },
+        { "name": "Frankfurt", "detail": "18 ms" },
+        { "name": "New York", "detail": "84 ms" }
+      ] }
     ]
   },
   "server": {

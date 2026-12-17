@@ -375,7 +375,7 @@ command missing, naming what goes without it.
 | cliphist (`cliphist`), optional | the clipboard history | the clipboard history keeps nothing | `cliphist` | `cliphist` | `cliphist` |
 | wl-clipboard (`wl-copy`, `wl-paste`), optional | the clipboard history (watching, copying and pasting) | the clipboard history keeps nothing and copies nothing | `wl-clipboard` | `wl-clipboard` | `wl-clipboard` |
 | wtype (`wtype`), optional | pasting a clipboard entry (it types the paste keys) | a clipboard pick is copied, not pasted | `wtype` | `wtype` | `wtype` |
-| coreutils (`timeout`, `env`, `sleep`), required | the clipboard history's script and starting apps from the launcher | the clipboard history breaks and the launcher starts nothing | `coreutils` | `coreutils` | `coreutils` |
+| coreutils (`timeout`, `env`, `sleep`), required | the clipboard history's script, starting apps from the launcher and the VPN panel's commands (timeout) | the clipboard history breaks, the launcher starts nothing and the VPN panel runs no command | `coreutils` | `coreutils` | `coreutils` |
 | grep (`grep`), required | the clipboard history's script | the clipboard history breaks | `grep` | `grep` | `grep` |
 | ddcutil (`ddcutil`), optional | external monitors' brightness (DDC/CI) | external monitors get no brightness slider | `ddcutil` | `ddcutil` | `ddcutil` |
 | dconf (`dconf`), optional | GNOME's style and accent colour (theme.source "gnome") | the GNOME colours stay dark with the blue accent | `dconf` | `dconf-cli` | `dconf` |
@@ -1100,6 +1100,29 @@ watch` over the session bus from dconf's own service, which D-Bus starts when so
 service nothing can change the keys, and the shell keeps what it read. A `dconf watch` that ends
 is restarted every 10 s.
 
+## VPN
+
+The VPN module (`vpn.enable`, off by default) shows the user's VPN connections in a panel with a
+dock icon in the connect section, green while one is connected (muted otherwise, never red). Its
+sources:
+
+- **A command of the user's** (`vpn.command.*`, for any VPN with a command line: Mullvad,
+  ProtonVPN, wg-quick units, a script): `vpn.command.status` prints the state as waybar's
+  custom-module JSON, one line per run (every `vpn.command.interval` seconds) or per change (0),
+  optionally with the current `server`, a `location`, the `servers` to pick from (with latency) and
+  `killSwitch`; `vpn.command.up`, `down` and `killSwitch` change it. Picking a server runs `up`
+  with `{server}` filled in. A status line that isn't JSON, a failure or a time-out keeps the last
+  good state and says "No status".
+
+`vpn.sources` names the sources and their order; empty (the default), each source found shows.
+One source fills the panel (its switch in the header, its kill switch, its list); several each get
+a section with their own switch. With none the panel says what it looks for.
+
+Every command runs under coreutils' `timeout` (10 s for a status, 30 s for an action) and with its
+output kept out of the log: the log says only which command failed and its exit code. Commands
+show in the process list with their arguments, so a command reads its own secrets (a file, a
+keyring) instead of taking them as arguments. Nothing runs while the module is off.
+
 ## Settings
 
 Settings files, all optional, each reloaded on change. Layers, later ones win:
@@ -1239,7 +1262,13 @@ The defaults:
     "confirm": "hold"
   },
   "server": { "enable": false }, "sound": { "enable": true, "step": 5, "max": 100, "mic": true },
-  "tray": { "enable": true, "hide": [] }, "vpn": { "enable": false },
+  "tray": { "enable": true, "hide": [] },
+  "vpn": {
+    "enable": false, "sources": [], "rows": 6,
+    "command": {
+      "name": "VPN", "status": [], "interval": 5, "up": [], "down": [], "killSwitch": []
+    }
+  },
   "wallpaper": {
     "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fill": "cover",
     "color": "#000000", "transition": 400, "confirm": false, "preview": true, "openOn": "all",
@@ -1762,8 +1791,31 @@ The modules' keys, by module:
 
 #### vpn
 
-- `vpn.enable`: the VPN state and its dock icon. Off by default: it shows sample data until its
-  backend is built.
+- `vpn.enable`: the VPN panel and its dock icon (green while a VPN is connected). Off by default.
+- `vpn.sources`: the VPN sources the panel shows, in this order: `"command"` (`vpn.command.*`). A
+  source listed shows even when it isn't there (with what is missing). `[]`: each source found, the
+  command when `vpn.command.status` is set. A bad item makes the whole list fall back to `[]`, with
+  a warning.
+- `vpn.rows`: rows a source's list shows before it scrolls.
+- `vpn.command.name`: the command source's title, beside other sources.
+- `vpn.command.status`: a command (a list: the program and its arguments) whose last line of output
+  is the VPN's state as waybar's custom-module JSON (`text`, `alt`, `class`, …), with optional
+  `connected` (true or false; else `class` or `alt` `"connected"`), `location`, `server` (the
+  current server's name), `servers` (`[{ "name": …, "latency": 12 }]`, latency in ms or a text) and
+  `killSwitch` (true or false). Run every `vpn.command.interval` seconds under `timeout 10`. What it
+  writes is never logged. A bad line or a failure keeps the last good state and shows "No status".
+  Arguments show in the process list (`ps`): a command reads its own secrets, never from its
+  arguments.
+- `vpn.command.interval`: seconds between runs of `vpn.command.status`; 0: it runs once and keeps
+  writing a line per change (restarted when it ends).
+- `vpn.command.up`: the command that connects (under `timeout 30`). An element that is exactly
+  `{server}` becomes the server's name as one argument (a server picked in the list; for the switch
+  the current or last one, left out when none is known); servers can be picked only when it has one.
+  The switch shows with `vpn.command.up` and `vpn.command.down` set.
+- `vpn.command.down`: the command that disconnects (under `timeout 30`).
+- `vpn.command.killSwitch`: the command that turns the kill switch on or off; an element that is
+  exactly `{state}` becomes `on` or `off`. The kill switch shows only with it set and `killSwitch`
+  in the status.
 
 #### wallpaper
 
@@ -1982,7 +2034,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
   watcher's per-copy script and every cliphist call; `Clip.js`, the entries' parsing and search,
   shared with the gallery fixture; `ClipboardView`), `tray` (`Tray`, the status notifier items;
   `TrayPart`, its bar part, the part that folds, with `TrayItem`, one icon; `TrayView`, the list of
-  the folded ones), `vpn` and `server`;
+  the folded ones), `vpn` (`Vpn`, the sources and the panel's state, with `VpnModel.js`, what it
+  derives from them, shared with the gallery fixture; `VpnCommand`, the command source, with
+  `WaybarJson.js`, its formats; `VpnView`) and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, `PartViews.qml`, every module's bar part, and
   `Mains.qml`, every module's `Main.qml` (all four by `nix/modules/gen.py`, which also checks the

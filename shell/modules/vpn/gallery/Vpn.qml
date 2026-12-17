@@ -5,22 +5,71 @@ import Quickshell
 
 import qs.services
 
-// Gallery fixture for modules/vpn/Vpn.qml (itself a mock): the world's
-// vpn (Fixture, in qs.services).
+import "VpnModel.js" as VpnModel
+
+// Gallery fixture for modules/vpn/Vpn.qml: the world's vpn (Fixture, in
+// qs.services), `sources` as Vpn.qml makes them; a field left out takes
+// the value below. Actions do nothing.
 Singleton {
     readonly property var data: Fixture.world.vpn ?? {}
+    property bool viewing: false
 
-    readonly property bool connected: data.connected ?? false
-    readonly property string location: data.location ?? ""
-    readonly property bool killSwitch: data.killSwitch ?? false
-    readonly property var servers: data.servers ?? []
+    readonly property var sources: (data.sources ?? []).map(s => Object.assign({
+                kind: "command",
+                title: "VPN",
+                status: "ready",
+                note: "",
+                noteBad: false,
+                hint: "",
+                connected: false,
+                connecting: false,
+                busy: false,
+                canToggle: true,
+                canPick: true,
+                rowButtons: false,
+                subtitle: "",
+                listTitle: "Servers",
+                emptyText: "",
+                killSwitch: null,
+                canLogin: false,
+                loginText: ""
+            }, s, {
+                rows: (s.rows ?? []).map(r => Object.assign({
+                            id: r.name,
+                            detail: "",
+                            current: false,
+                            connecting: false,
+                            offline: false,
+                            error: false,
+                            asks: []
+                        }, r))
+            }))
+    readonly property bool connected: VpnModel.connected(sources)
+    readonly property bool connecting: VpnModel.connecting(sources)
+    readonly property string title: VpnModel.title(sources)
+    readonly property string subtitle: VpnModel.subtitle(sources)
+    readonly property string findable: VpnModel.findable
 
-    function connect(server: string): void {
+    function source(kind: string): var {
+        return sources.find(s => s.kind === kind) ?? null;
     }
 
-    function disconnect(): void {
+    function row(kind: string, id: string): var {
+        return VpnModel.row(sources, kind, id);
     }
 
-    function setKillSwitch(enabled: bool): void {
+    function toggle(kind: string, on: bool): void {
+    }
+
+    function pick(kind: string, id: string): void {
+    }
+
+    function setKillSwitch(kind: string, on: bool): void {
+    }
+
+    function login(kind: string): void {
+    }
+
+    function refresh(): void {
     }
 }
