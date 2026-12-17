@@ -167,7 +167,7 @@ decided.
   `server.enable` (off: since 2026-12-11 they are gone with an empty settings file). The VPN's sources
   (2026-12-17): NetworkManager's VPN profiles (nmcli), Tailscale and a command of the user's printing
   waybar's JSON (`vpn.command.*`); see "VPN". Server's sources (2026-12-17): this machine (/proc,
-  df, systemctl) and a status command of the user's; see "Server".
+  df, systemctl), Prometheus, node_exporter and a status command of the user's; see "Server".
 - **Configurability, round 1 (2026-12-11):** the bar's zones and parts (`bar.left/center/right`), the synth
   (`bar.synth`, off: no cava), the clock's formats (`clock.*`), the dock's icons and order
   (`dock.sections`), hidden tray items (`tray.hide`), hover opening and its delays
@@ -1158,6 +1158,12 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 - local: /proc through FileView (MYELIN_PROC for tests), CPU from two reads diffed (the first read has
   none), `df -P -B1`, `systemctl [--user] is-active -- <units>`. command: waybar-like JSON on the last
   line; output never logged.
+- HTTP (prometheus, node): one `ServerHttp` per source (XHR; abort() runs the handler at once, so the
+  handler goes first; a 500 ms timer aborts what is past min(interval, 10 s); everything aborted when
+  the module goes off or the source goes). Authorization from passwordFile/tokenFile read per request
+  (local base64 over UTF-8, Qt.btoa is deprecated); auth only over https or loopback; responseURL's host
+  must be the one set, else the source stops (Qt follows redirects with the header). Prometheus queries
+  carry SEL where the selector goes, user queries too.
 
 ## Design files
 

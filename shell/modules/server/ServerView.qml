@@ -91,7 +91,7 @@ PanelView {
         }
 
         Hairline {
-            visible: root.single
+            visible: root.single && block.s.services.length > 0
         }
 
         ColumnLayout {

@@ -1151,6 +1151,9 @@ pending, maintenance or unknown. `server.sources` lists where they come from:
 
 - **local** (the default): this machine, under its host name: CPU, memory, uptime and load from
   /proc, the disk from `df`, and the systemd `units` given (`is-active`) as services.
+- **prometheus**: instant queries against a Prometheus server for a node_exporter target (picked
+  by `selector`), plus a query per service.
+- **node**: a node_exporter's `/metrics` itself.
 - **command**: a program of the user's printing a JSON line with the numbers and services (see
   `server.sources`), for anything the other kinds don't reach (an SSH call, an API with its own
   login).
@@ -1158,7 +1161,12 @@ pending, maintenance or unknown. `server.sources` lists where they come from:
 Sources with the same `name` add up to one server. Each source is read every `interval` seconds
 while the panel shows and every `server.background` seconds while it doesn't; a failed read keeps
 the last numbers, dimmed, with the state and a note. Every command runs under coreutils' `timeout`
-(5 s for `df` and `systemctl`, 20 s for a status command); what a command prints is never logged.
+(5 s for `df` and `systemctl`, 20 s for a status command), every request gives up after the
+source's interval (10 s at most); what a command prints and what a server answers are never
+logged. A login for Prometheus or node_exporter (behind a proxy) lives in a file the settings name
+(`passwordFile` with `user`, or `tokenFile`), read at each request; such a source needs an https
+URL (or a loopback one), and when an answer comes from another host than the one set (a redirect,
+which would carry the login along) the source stops asking until its settings change.
 
 ## Settings
 
@@ -1806,12 +1814,20 @@ The modules' keys, by module:
   while the panel shows). `{ "kind": "local" }`: this machine (named by its host name, every 5 s):
   CPU, memory, uptime and load from /proc, the disk of `mount` (default `/`, through `df`), and
   `units`, systemd units whose state shows as services (`user`: true for the user's own). `{ "kind":
-  "command", "command": [...] }`: a program of the user's (argv, every 30 s, named "server") whose
-  last line of output is a JSON object `{ "reachable", "uptime" (seconds), "cpu", "mem", "disk" (%),
-  "load", "services": [{ "name", "running" }] }` (any field may be left out; a service may give
-  `state`: up, down, pending, maintenance or unknown instead of `running`); what it prints is never
-  logged, and a command reads its own secrets (its arguments show in the process list). A bad item
-  makes the whole list fall back to the default, with a warning.
+  "prometheus", "url": … }`: instant queries for a node_exporter target (every 15 s): `selector`
+  (default `job="node"`) goes where a query says SEL, `queries` replaces any of up, cpu, mem, disk,
+  uptime, load (the defaults: node_exporter's metrics), `services` lists `{ "name", "query" }` (1 or
+  more: running, 0: stopped). `{ "kind": "node", "url": … }`: a node_exporter's /metrics itself
+  (every 10 s; CPU from the second read on; `mount`, default `/`). Both take `user` + `passwordFile`
+  (Basic) or `tokenFile` (Bearer): files holding the secret, read at each request, never the secret
+  itself; with them the url must be https (or loopback), and an answer from another host (a
+  redirect) stops that source until its settings change. `{ "kind": "command", "command": [...] }`:
+  a program of the user's (argv, every 30 s, named "server") whose last line of output is a JSON
+  object `{ "reachable", "uptime" (seconds), "cpu", "mem", "disk" (%), "load", "services": [{
+  "name", "running" }] }` (any field may be left out; a service may give `state`: up, down, pending,
+  maintenance or unknown instead of `running`); what it prints is never logged, and a command reads
+  its own secrets (its arguments show in the process list). A bad item makes the whole list fall
+  back to the default, with a warning.
 - `server.metrics`: the numbers in the line under a server's name, in this order: `"uptime"`,
   `"cpu"`, `"mem"`, `"disk"` (%), `"load"` (the 1-minute load). One a source doesn't give is left
   out.
@@ -2105,7 +2121,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   failures; `VpnTailscale`, with `TailscaleStatus.js`, its status and exit nodes; `VpnView`) and
   `server` (`Server`, the singleton: one `ServerSource` per entry of `server.sources`, merged by
   `ServerModel.js`, shared with the gallery fixture; `ServerLocal`, this machine, with `ProcStats.js`;
-  `ServerCommand`, a status command; `ServerView`);
+  `ServerCommand`, a status command; `ServerRemote`, the HTTP kinds, through `ServerHttp`, with
+  `Prometheus.js` and `NodeMetrics.js`; `ServerView`);
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, `PartViews.qml`, every module's bar part, and
   `Mains.qml`, every module's `Main.qml` (all four by `nix/modules/gen.py`, which also checks the
