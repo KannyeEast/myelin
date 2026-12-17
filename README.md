@@ -1134,12 +1134,12 @@ again when the panel opens, at most every 30 s).
 One source fills the panel (its switch in the header, its kill switch, its list); several each get
 a section with their own switch. With none the panel says what it looks for.
 
-Every command runs under coreutils' `timeout` (10 s for a status or a list, 30 s for an action, 40 s
-for nmcli's, which waits 30 s itself, 45 s for `tailscale up` and `down`, 120 s for a login) and with
-its
-output kept out of the log: the log says only which command failed and its exit code. Commands
-show in the process list with their arguments, so a command reads its own secrets (a file, a
-keyring) instead of taking them as arguments. Nothing runs while the module is off.
+Every command but the watchers (`nmcli monitor`, `tailscale debug watch-ipn`) and a continuous
+status runs under coreutils' `timeout` (10 s for a status or a list, 30 s for an action, 40 s for
+nmcli's, which waits 30 s itself, 45 s for `tailscale up` and `down`, 120 s for a login). Every
+command's output is kept out of the log: the log says only which command failed and its exit
+code. Commands show in the process list with their arguments, so a command reads its own secrets
+(a file, a keyring) instead of taking them as arguments. Nothing runs while the module is off.
 
 ## Server
 

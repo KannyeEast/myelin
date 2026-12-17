@@ -4,6 +4,7 @@ import Quickshell.Io
 
 import qs.lib
 
+import "../../lib/Exit.js" as Exit
 import "ProcStats.js" as ProcStats
 
 // The Server panel's local source: this machine's numbers from /proc (CPU
@@ -62,7 +63,7 @@ Scope {
     }
 
     function missing(code: int, tool: string): string {
-        return code === -1 ? "Command not found: timeout" : code === 126 || code === 127 ? `${tool} not found` : "";
+        return Exit.kind(code) === "missing" ? Exit.missingText(code, tool) : "";
     }
 
     FileView {

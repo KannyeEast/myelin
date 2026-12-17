@@ -3,6 +3,7 @@
 // goes (the default queries in every metric's braces; the user's own
 // `queries` too, when they want it).
 .pragma library
+.import "ServerModel.js" as ServerModel
 
 var queries = {
     up: 'up{SEL}',
@@ -34,12 +35,7 @@ function requests(src, memo) {
 
 // One answer's text -> { value } (-1: an empty result), or { error }
 function value(text) {
-    let o;
-    try {
-        o = JSON.parse(text);
-    } catch (e) {
-        return { error: "No JSON" };
-    }
+    const o = ServerModel.json(text);
     if (o?.status === "error")
         return { error: String(o.errorType ?? "error") };
     const r = o?.data?.result;

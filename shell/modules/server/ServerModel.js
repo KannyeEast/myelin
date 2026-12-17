@@ -13,15 +13,26 @@ var intervals = {
     kuma: 60
 };
 
+// A URL's host, lower case ("[::1]" with its brackets), "" for none
+function hostOf(url) {
+    const m = /^[a-z]+:\/\/(\[[^\]]*\]|[^/:?#]*)/i.exec(url ?? "");
+    return m ? m[1].toLowerCase() : "";
+}
+
+// `text` parsed as JSON, null when it isn't
+function json(text) {
+    try {
+        return JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+}
+
 // A source's name when it has none: the URL's host for a URL, else by kind
 // (local: "" until the host name is read)
 function defaultName(s) {
-    if (typeof s.url === "string") {
-        const m = /^[a-z]+:\/\/([^/:?#]+)/i.exec(s.url);
-        if (m)
-            return m[1];
-    }
-    return s.kind === "command" ? "server" : "";
+    const host = typeof s.url === "string" ? hostOf(s.url) : "";
+    return host !== "" ? host : s.kind === "command" ? "server" : "";
 }
 
 // server.sources (valid) -> [{ id, kind, name, interval, ... }]: the
@@ -121,12 +132,7 @@ function serviceText(state) {
 // load, services } (numbers -1 when missing), or null when it isn't a JSON
 // object
 function commandJson(line) {
-    let o;
-    try {
-        o = JSON.parse(line);
-    } catch (e) {
-        return null;
-    }
+    const o = json(line);
     if (o === null || typeof o !== "object" || Array.isArray(o))
         return null;
     const num = v => typeof v === "number" && isFinite(v) && v >= 0 ? v : -1;

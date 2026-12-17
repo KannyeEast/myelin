@@ -2,6 +2,7 @@
 // and what a failed `connection up` or `down` means. nmcli runs with LC_ALL=C,
 // so its messages are fixed English.
 .pragma library
+.import "../../lib/Exit.js" as Exit
 
 // `nmcli -t -f NAME,UUID,TYPE,ACTIVE,DEVICE,STATE connection show` -> the
 // VPN and WireGuard profiles: [{ name, uuid, type, active, state }] by name.
@@ -42,15 +43,16 @@ function interactive(id) {
 // (nmcli isn't there), "daemon" (NetworkManager isn't running), "polkit",
 // "ask" (asks: the entries to type, [{ id, label }]), "wrong" (the secrets
 // sent were refused), "sso", "timeout", "gone" (no such profile), "failed".
-// `code`: the exit code (-1: not started, 124: timed out under `timeout`);
+// `code`: the exit code (Exit.kind; 3: nmcli's own --wait ran out);
 // `sent`: secrets went with it; `common` is Nmcli.commonError.
 function failure(code, err, sent, common, errorLine) {
-    if (code === -1 || code === 126 || code === 127)
-        return { kind: "missing", text: "nmcli not found", asks: [] };
+    const exit = Exit.kind(code);
+    if (exit === "missing")
+        return { kind: "missing", text: Exit.missingText(code, "nmcli"), asks: [] };
     const shared = common(code, err);
     if (shared !== "")
         return { kind: code === 8 ? "daemon" : "polkit", text: shared, asks: [] };
-    if (code === 3 || code === 124)
+    if (code === 3 || exit === "timeout")
         return { kind: "timeout", text: "Timed out", asks: [] };
     if (code === 10)
         return { kind: "gone", text: "Profile not found", asks: [] };

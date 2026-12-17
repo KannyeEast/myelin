@@ -3,6 +3,7 @@ import Quickshell
 
 import qs.lib
 
+import "../../lib/Exit.js" as Exit
 import "ServerModel.js" as ServerModel
 
 // The Server panel's command source: the user's `command` (argv) under
@@ -39,11 +40,10 @@ Scope {
 
         command: ["timeout", "20"].concat(root.argv)
         onFinished: (code, out, err) => {
-            if (code === -1)
-                return root.failed("missing", "Command not found: timeout", "timeout");
-            if (code === 126 || code === 127)
-                return root.failed("missing", `Command not found: ${root.argv[0]}`, "missing");
-            if (code === 124)
+            const kind = Exit.kind(code);
+            if (kind === "missing")
+                return root.failed("missing", Exit.missingText(code, root.argv[0]), "missing");
+            if (kind === "timeout")
                 return root.failed("error", "Timed out", "124");
             if (code !== 0)
                 return root.failed("error", `Status command failed (exit ${code})`, String(code));

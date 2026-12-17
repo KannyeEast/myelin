@@ -4,6 +4,7 @@ import Quickshell
 import qs.lib
 import qs.services
 
+import "../../lib/Exit.js" as Exit
 import "WaybarJson.js" as WaybarJson
 
 // The VPN panel's command source (vpn.command.*): the status command's last
@@ -143,13 +144,11 @@ Scope {
 
     // What a failed run says on screen; logs its kind and exit code only
     function failure(what: string, argv: var, code: int): string {
-        const kind = code === -1 ? "not started" : code === 124 ? "timed out" : code === 126 || code === 127 ? "not found" : "failed";
-        Log.warnOnce("vpn", `command ${what} ${code}`, `the command source's ${what} command ${kind} (exit ${code})`);
-        if (code === -1)
-            return "Command not found: timeout";
-        if (code === 126 || code === 127)
-            return "Command not found: " + (argv[0] ?? "");
-        if (code === 124)
+        const kind = Exit.kind(code);
+        Log.warnOnce("vpn", `command ${what} ${code}`, `the command source's ${what} command: ${kind} (exit ${code})`);
+        if (kind === "missing")
+            return Exit.missingText(code, argv[0] ?? "");
+        if (kind === "timeout")
             return "Timed out";
         return `Command failed (exit ${code})`;
     }
@@ -198,7 +197,7 @@ Scope {
                 return;
             }
             const text = root.failure("status", root.statusArgv, code);
-            root.state = code === -1 || code === 126 || code === 127 ? "missing" : "unknown";
+            root.state = Exit.kind(code) === "missing" ? "missing" : "unknown";
             root.note = root.state === "missing" ? text : "No status";
         }
     }

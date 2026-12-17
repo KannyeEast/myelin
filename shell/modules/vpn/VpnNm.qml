@@ -3,6 +3,7 @@ import Quickshell
 
 import qs.lib
 
+import "../../lib/Exit.js" as Exit
 import "NmProfiles.js" as NmProfiles
 
 // The VPN panel's NetworkManager source: the VPN and WireGuard profiles
@@ -12,7 +13,8 @@ import "NmProfiles.js" as NmProfiles
 // case it missed one. A profile that needs a password NetworkManager has no
 // agent for asks for it (`asking`); the typed values go to `connection up`
 // on stdin as a passwd-file (Job.input), never on argv, and are kept
-// nowhere. Every nmcli runs with LC_ALL=C under coreutils' `timeout`;
+// nowhere. Every nmcli runs with LC_ALL=C, each but `nmcli monitor` under
+// coreutils' `timeout`;
 // what it writes is never logged (only the kind of a failure and its exit
 // code). Vpn.qml makes one and binds `live`, `viewing`, `listed`, `auto`.
 Scope {
@@ -32,6 +34,8 @@ Scope {
     // "probing", "ready", "missing" (no nmcli), "daemon" (NetworkManager
     // isn't running), "unknown"
     property string state: "probing"
+    // What is missing, while `state` is "missing"
+    property string missingNote: ""
     // The profile an up or down runs for and what it is
     property string actionId: ""
     property string action: ""
@@ -71,7 +75,7 @@ Scope {
             kind: kind,
             title: "NetworkManager",
             status: state,
-            note: state === "missing" ? "nmcli not found" : state === "daemon" ? "NetworkManager isn't running" : "",
+            note: state === "missing" ? missingNote : state === "daemon" ? "NetworkManager isn't running" : "",
             noteBad: state === "missing" || state === "daemon",
             hint: "",
             connected: on.length > 0,
@@ -173,6 +177,17 @@ Scope {
         return f;
     }
 
+    // A failure that says the tool or its daemon is gone: the state for it
+    // (true), else false
+    function gone(f: var): bool {
+        if (f.kind !== "missing" && f.kind !== "daemon")
+            return false;
+        state = f.kind;
+        if (f.kind === "missing")
+            missingNote = f.text;
+        return true;
+    }
+
     function ended(what: string, code: int, err: string): void {
         const id = actionId;
         action = "";
@@ -181,8 +196,7 @@ Scope {
                 asking = null;
         } else {
             const f = fail(what, code, err);
-            if (f.kind === "missing" || f.kind === "daemon")
-                state = f.kind;
+            gone(f);
             if (f.kind === "ask") {
                 // Secrets sent but more wanted: ask for all of them again
                 const before = sentSecrets && asking !== null && asking.id === id ? asking.asks : [];
@@ -204,7 +218,8 @@ Scope {
             }
         }
         sentSecrets = false;
-        list();
+        if (shown)
+            list();
     }
 
     onShownChanged: {
@@ -233,7 +248,8 @@ Scope {
                 return;
             }
             const f = root.fail("show", code, err);
-            root.state = f.kind === "missing" || f.kind === "daemon" ? f.kind : "unknown";
+            if (!root.gone(f))
+                root.state = "unknown";
         }
     }
 
@@ -258,7 +274,10 @@ Scope {
         backoff: [1000, 5000, 30000]
         resetAfter: 60000
         onLine: debounce.restart()
-        onFailedStart: root.state = "missing"
+        onFailedStart: root.gone({
+            kind: "missing",
+            text: Exit.missingText(127, "nmcli")
+        })
     }
 
     Timer {

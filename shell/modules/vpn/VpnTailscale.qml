@@ -14,8 +14,8 @@ import "TailscaleStatus.js" as TailscaleStatus
 // gave up, every 5 s while the panel shows, 30 s otherwise. Logged out, the
 // panel's Log in runs a bare `tailscale up`, and the login link the status
 // then carries opens in the browser (https only; the link stays in here,
-// out of the log and the launch's description). Every run is under
-// coreutils' `timeout`; what tailscale writes is never logged (only the
+// out of the log and the launch's description). Every run but the watcher
+// is under coreutils' `timeout`; what tailscale writes is never logged (only the
 // kind of a failure and its exit code). Vpn.qml makes one and binds `live`,
 // `viewing`, `listed`, `auto`.
 Scope {
@@ -33,6 +33,8 @@ Scope {
     readonly property bool shown: live && (listed || auto && found)
     // "probing", "ready", "login", "approval", "missing", "daemon", "unknown"
     property string state: "probing"
+    // What is missing, while `state` is "missing"
+    property string missingNote: ""
     // The running action ("up", "down", "pick", "login") and its row
     property string action: ""
     property string actionId: ""
@@ -54,7 +56,7 @@ Scope {
                     detail: "Connecting…"
                 }) : r);
         const notes = {
-            missing: "tailscale not found",
+            missing: missingNote,
             daemon: "tailscaled isn't running",
             login: "Logged out",
             approval: "Waiting for admin approval",
@@ -142,6 +144,17 @@ Scope {
         later.restart();
     }
 
+    // A failure that says the tool or its daemon is gone: the state for it
+    // (true), else false
+    function gone(f: var): bool {
+        if (f.kind !== "missing" && f.kind !== "daemon")
+            return false;
+        state = f.kind;
+        if (f.kind === "missing")
+            missingNote = f.text;
+        return true;
+    }
+
     function fail(what: string, code: int, err: string): var {
         const f = TailscaleStatus.failure(code, err);
         Log.warnOnce("vpn", `tailscale ${what} ${f.kind} ${code}`, `tailscale ${what}: ${f.kind} (exit ${code})`);
@@ -178,7 +191,8 @@ Scope {
                 kind: "unknown"
             } : root.fail("status", code, err);
             root.status = null;
-            root.state = f.kind === "missing" || f.kind === "daemon" ? f.kind : "unknown";
+            if (!root.gone(f))
+                root.state = "unknown";
         }
     }
 
@@ -188,9 +202,7 @@ Scope {
         onFinished: (code, out, err) => {
             if (code !== 0 && root.live) {
                 const f = root.fail(root.action, code, err);
-                if (f.kind === "missing" || f.kind === "daemon")
-                    root.state = f.kind;
-                else
+                if (!root.gone(f))
                     root.failed = {
                         text: f.text,
                         hint: f.kind === "denied" ? `sudo tailscale set --operator=${root.user}` : ""

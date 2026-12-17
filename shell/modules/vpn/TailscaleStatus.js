@@ -2,6 +2,7 @@
 // --json` read defensively (its format isn't stable), the exit nodes as
 // rows and what a failed tailscale run means.
 .pragma library
+.import "../../lib/Exit.js" as Exit
 
 // The id of the "No exit node" row (an exit node's id is its first
 // Tailscale IP)
@@ -118,15 +119,15 @@ function subtitle(s) {
 // "daemon", "denied", "flags" (`up` would need the user's flags), "timeout",
 // "failed".
 function failure(code, err) {
-    if (code === -1 || code === 126 || code === 127)
-        return { kind: "missing", text: "tailscale not found" };
+    if (Exit.kind(code) === "missing")
+        return { kind: "missing", text: Exit.missingText(code, "tailscale") };
     if (/failed to connect to local tailscaled/.test(err))
         return { kind: "daemon", text: "tailscaled isn't running" };
     if (/Access denied|prefs write access denied/.test(err))
         return { kind: "denied", text: "Not allowed to change Tailscale" };
     if (/requires mentioning all\s+non-default flags/.test(err))
         return { kind: "flags", text: "Run tailscale up in a terminal" };
-    if (code === 124)
+    if (Exit.kind(code) === "timeout")
         return { kind: "timeout", text: "Timed out" };
     return { kind: "failed", text: `tailscale failed (exit ${code})` };
 }

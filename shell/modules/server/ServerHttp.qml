@@ -4,6 +4,8 @@ import Quickshell.Io
 
 import qs.lib
 
+import "ServerModel.js" as ServerModel
+
 // The Server panel's one HTTP helper, one per HTTP source: get(path, done)
 // asks `src.url` + path and calls done({ status, text }) or, when it
 // failed, done({ state, note }): "unreachable" (no answer, or none within
@@ -25,12 +27,7 @@ Scope {
     property var pending: []
 
     readonly property string base: (src.url ?? "").replace(/\/+$/, "")
-    readonly property string host: hostOf(base)
-
-    function hostOf(url: string): string {
-        const m = /^[a-z]+:\/\/(\[[^\]]*\]|[^/:?#]*)/i.exec(url ?? "");
-        return m ? m[1].toLowerCase() : "";
-    }
+    readonly property string host: ServerModel.hostOf(base)
 
     // UTF-8 bytes of `s` in base64 (Qt.btoa(string) is deprecated)
     function base64(s: string): string {
@@ -115,7 +112,7 @@ Scope {
                 state: "unreachable",
                 note: "No answer"
             });
-        const to = hostOf(x.responseURL ?? "");
+        const to = ServerModel.hostOf(x.responseURL ?? "");
         if (to !== "" && to !== host) {
             blocked = true;
             Log.warnOnce("server", `redirect ${src.id}`, `the source "${src.name}" was redirected to another host; not asked again until its settings change`);

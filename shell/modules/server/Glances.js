@@ -2,6 +2,7 @@
 // first read tries /api/5, a 404 there switches to /api/4 for good). Not
 // tested against a live Glances.
 .pragma library
+.import "ServerModel.js" as ServerModel
 
 function requests(src, memo) {
     const v = memo?.version ?? 5;
@@ -27,16 +28,9 @@ function seconds(v) {
 }
 
 function parse(src, answers, memo) {
-    const json = t => {
-        try {
-            return JSON.parse(t);
-        } catch (e) {
-            return null;
-        }
-    };
-    const q = json(answers.quicklook) ?? {};
-    const fs = json(answers.fs);
-    const load = json(answers.load) ?? {};
+    const q = ServerModel.json(answers.quicklook) ?? {};
+    const fs = ServerModel.json(answers.fs);
+    const load = ServerModel.json(answers.load) ?? {};
     const mount = src.mount ?? "/";
     const disk = Array.isArray(fs) ? fs.find(f => f?.mnt_point === mount)?.percent : undefined;
     const num = v => typeof v === "number" && isFinite(v) ? v : -1;
@@ -46,7 +40,7 @@ function parse(src, answers, memo) {
         cpu: num(q.cpu) < 0 ? -1 : Math.round(q.cpu),
         mem: num(q.mem) < 0 ? -1 : Math.round(q.mem),
         disk: num(disk) < 0 ? -1 : Math.round(disk),
-        uptime: Math.floor(seconds(json(answers.uptime))),
+        uptime: Math.floor(seconds(ServerModel.json(answers.uptime))),
         load: num(load.min1),
         services: []
     };

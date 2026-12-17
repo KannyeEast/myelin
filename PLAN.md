@@ -162,7 +162,7 @@ decided.
   modules: the NixOS module writes the system file (a copy, mode 0444; a settings-only switch reloads
   the unit), the home-manager module (`homeModules.default`) the user's file (its activation calls the
   reload).
-- **Optional modules, off by default:** VPN and Server (any Prometheus URL plus queries), the modules
+- **Optional modules, off by default:** VPN and Server, the modules
   `shell/modules/vpn` and `shell/modules/server`; their views and dock icons show only with `vpn.enable` /
   `server.enable` (off: since 2026-12-11 they are gone with an empty settings file). The VPN's sources
   (2026-12-17): NetworkManager's VPN profiles (nmcli), Tailscale and a command of the user's printing
@@ -1131,7 +1131,8 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   a timer). Each backend is a Scope in `Vpn.qml` (`VpnNm`, `VpnTailscale`, `VpnCommand`: `shown`,
   `present`, its `source` object and its actions); the view keys its lists by row ids and reads each
   row through `Vpn.row(kind, id)`, so a re-list keeps the rows (and what the pointer holds).
-- Nothing runs while the module is off; every command runs under coreutils' `timeout`; no backend output
+- Nothing runs while the module is off; every command but the watchers (nmcli monitor, tailscale debug
+  watch-ipn) and a continuous status runs under coreutils' `timeout`; no backend output
   goes to the log (only the kind of a failure and its exit code); secrets go to stdin (`Job.input`),
   never on argv, never into a property of `Vpn` or a settings key.
 - NetworkManager: profiles by uuid (never by name), `nmcli monitor` as the trigger (300 ms debounce) plus
