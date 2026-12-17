@@ -6,13 +6,16 @@ import qs.services
 import qs.theme
 
 // The idle dim of one monitor (idle.dim): an overlay layer surface (namespace
-// "myelin-dim") that fades to idle.dimOpacity black. It takes no
-// input and no keyboard; shell.qml creates one per monitor while Idle.dimmed
-// and removes it on the first input.
+// "myelin-dim") that fades to idle.dimOpacity black while `dimmed` and back
+// out when it drops (the first input), each from where the shade is. It takes
+// no input and no keyboard; IdleDim creates one per monitor and removes it
+// once the lift has run.
 // qmllint disable uncreatable-type
 PanelWindow {
     // qmllint enable uncreatable-type
     id: root
+
+    property bool dimmed: false
 
     anchors.top: true
     anchors.bottom: true
@@ -38,12 +41,37 @@ PanelWindow {
         opacity: 0
     }
 
-    // Started with the window, which exists only while dimmed
+    // Explicit animations, started on each change: a Behavior would read
+    // the duration of the state it leaves
     NumberAnimation {
+        id: darken
+
         target: shade
         property: "opacity"
         to: Settings.idle.dimOpacity
         duration: Theme.idleDimDuration
-        running: true
     }
+
+    NumberAnimation {
+        id: lift
+
+        target: shade
+        property: "opacity"
+        to: 0
+        duration: Theme.idleLiftDuration
+        easing.type: Easing.OutCubic
+    }
+
+    function follow(): void {
+        if (dimmed) {
+            lift.stop();
+            darken.restart();
+        } else {
+            darken.stop();
+            lift.restart();
+        }
+    }
+
+    onDimmedChanged: follow()
+    Component.onCompleted: follow()
 }

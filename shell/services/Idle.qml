@@ -8,9 +8,10 @@ import Quickshell.Wayland
 // swayidle), each stage a time in seconds from the last input (0 = off):
 // idle.lock locks, idle.monitorsOff powers the monitors off (input powers
 // them on again), idle.suspend suspends, and idle.dim dims the screens that
-// many seconds before the lock stage (shell.qml shows a DimWindow per monitor
-// while `dimmed`). Every stage respects idle inhibitors: an app that inhibits
-// idle (a playing video) holds them all off; with idle.inhibitWhenPlaying a
+// many seconds before the lock stage (lock/IdleDim shows a DimWindow per
+// monitor while `dimmed`, and lifts it on the first input). Every stage
+// respects idle inhibitors: an app that inhibits idle (a playing video)
+// holds them all off; with idle.inhibitWhenPlaying a
 // playing media player does too, while the media module is on. While locked, the lock stage has nothing to
 // do and the others run as usual (only the lock surface is shown then, so
 // apps' inhibitors stop counting).

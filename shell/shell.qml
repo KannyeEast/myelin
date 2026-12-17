@@ -78,15 +78,9 @@ ShellRoot {
     }
 
     // The idle dim (idle.dim) on every monitor, from the dim stage until the
-    // next input
-    Variants {
-        model: Idle.dimmed ? Quickshell.screens : []
-
-        DimWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    // next input has lifted it. In the place of the Variants it replaced: a
+    // hot reload matches children by position.
+    IdleDim {}
 
     // A click on another monitor closes a pinned state too (the main
     // monitor's catcher is in Island). niri has already focused the clicked

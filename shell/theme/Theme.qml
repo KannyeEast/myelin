@@ -586,8 +586,11 @@ Singleton {
     // on GNOME's light style the ground at 60 % (its dark text needs a
     // light veil)
     readonly property color lockDim: light ? Qt.alpha(ground, 0.6) : Qt.rgba(0, 0, 0, 0.5)
-    // The idle dim's fade to idle.dimOpacity
+    // The idle dim's fade to idle.dimOpacity (linear), and its lift on the
+    // first input (OutCubic). Neither island.speed nor island.motion changes
+    // them: the slow fade is the warning before the lock
     readonly property int idleDimDuration: 1000
+    readonly property int idleLiftDuration: 150
 
     // Motion (design "Motion"), in ms with island.motion and island.speed
     // applied: every duration is divided by the speed; "reduced" makes the

@@ -1121,7 +1121,8 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   of the descriptor (the reply message too).
 - `services/Idle.qml`: one IdleMonitor per stage (respectInhibitors), `Idle.keepAwake` (IPC) and optionally a
   playing MPRIS player (`Bus.mediaPlaying`, while the media module is on) hold them off; monitors off through `Compositor.powerOffMonitors` (niri action,
-  Hyprland `dpms`); the dim is a `lock/DimWindow` per monitor from shell.qml while `Idle.dimmed`.
+  Hyprland `dpms`); the dim is a `lock/DimWindow` per monitor from `lock/IdleDim` while `Idle.dimmed`, lifted in 150 ms
+  (OutCubic) on the first input (design v2.1).
 - Tested: offscreen with a fake compositor lock, the real plugin against a fake logind on a private bus, PAM
   through test services; `nix run .#locktest` (nested niri) before the real session.
 

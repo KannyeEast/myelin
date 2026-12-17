@@ -1067,9 +1067,9 @@ After a while without input (ext-idle-notify; replaces swayidle), each a time in
 `idle.lock` (900) locks, `idle.monitorsOff` (1200) powers the monitors off (niri's
 `power-off-monitors`, Hyprland's `dpms off`; input powers them on again), `idle.suspend` (0)
 suspends (`systemctl suspend`), and `idle.dim` (0) dims the screens that many seconds before the
-lock stage, to `idle.dimOpacity` black; input brings them back. Together with `lock.beforeSleep`
-the defaults do what `swayidle -w timeout 900 'swaylock -f' timeout 1200 'niri msg action
-power-off-monitors' before-sleep 'swaylock -f'` did.
+lock stage, fading to `idle.dimOpacity` black over a second; any input lifts it in 150 ms.
+Together with `lock.beforeSleep` the defaults do what `swayidle -w timeout 900 'swaylock -f'
+timeout 1200 'niri msg action power-off-monitors' before-sleep 'swaylock -f'` did.
 
 Apps that inhibit idle (a playing video, the compositor's `org.freedesktop.ScreenSaver` users)
 hold every stage off; with `idle.inhibitWhenPlaying` a playing media player does too, also one
@@ -2174,7 +2174,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   use), the network view (a failed join's notification, `Bus.notify`) and `Battery` (the low-battery
   notification) read only `Bus`
 - `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor, `Ring`) and
-  `DimWindow` (the idle dim); not part of the island. `shell/pam/myelin`: the fallback PAM service
+  `IdleDim` (the idle dim, a `DimWindow` per monitor); not part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's
   standalone colours (`Oklab.js`), the icons (`Icons`, generated, with `LUCIDE-LICENSE`); `shell/lib/`:
   small libraries (`Format`, `Markup`, `Log`, `Paths`, `StateFile`, `Job`, `Supervised`, `Nmcli`, `RowFocus`,
