@@ -554,8 +554,9 @@ decided.
    an Active link (a filter idling on the mic is not recording) and not a peak meter (stream.monitor,
    media.category Monitor or Manager); a sink's monitor reader (cava) doesn't count. Those links and
    streams are bound always (a link's state needs it); the outputs' and the app streams' properties
-   only while the sound view is open (PwObjectTracker). The bar's tray mic glyph waits for the bar
-   rebuild
+   only while the sound view is open (PwObjectTracker). The bar's first `tray` part shows a mic glyph
+   before its icons for as long (Bus's microphone provider, `MicProvider`, in the module's `Main.qml`):
+   one icon's room off the tray's fold, its caption the apps, a click opens Sound
 5. Notifications: Do not disturb as a row with a switch and buttons that set its time, the history grouped
    by app in cards (newest first), the muted apps in a row at the bottom (see "Notifications")
 6. Clipboard: searchable history (cliphist) with pinned entries, pastes into the focused window; password

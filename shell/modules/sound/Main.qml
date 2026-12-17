@@ -1,5 +1,5 @@
 // The sound module's runtime, while it is on: the volume and output peeks,
-// the `volume` IPC target of the volume keys
+// the `volume` IPC target of the volume keys, Bus's microphone provider
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -8,6 +8,9 @@ import qs.island
 
 Scope {
     id: root
+
+    // The microphone in use, for Bus (the bar's mic glyph)
+    MicProvider {}
 
     function peekVolume(volume: real, muted: bool): void {
         Peeks.level("volume", {

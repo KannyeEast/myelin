@@ -8,7 +8,7 @@ import qs.services
 import "Oklab.js" as Oklab
 
 // Look and motion. Colours, fonts and the look's variants come from
-// Settings (palette, fonts, theme, island.separator; IslandShape switches
+// Settings (palette, fonts, theme, island.separator, bar.tray.tint; IslandShape switches
 // the shadow on and off with island.shadow) and, with theme.source "gnome",
 // from GNOME's style and accent (GnomeTheme); sizes
 // and motion from the design ("Tokens", "Anatomy"). Sizes come in three kinds: font units (multiples of `unit`,
@@ -281,6 +281,10 @@ Singleton {
     // A tray icon, and the spacing between tray icons (the right zone's)
     readonly property int trayIconSize: px(16)
     readonly property int traySpacing: barRightSpacing
+    // The tray's colour (bar.tray.tint): the accent ink for "accent", inkDim
+    // for "mono", ink for "color" (the mic glyph; tray icons keep their own
+    // colours then)
+    readonly property color trayTint: Settings.bar.tray.tint === "accent" ? accentInk : Settings.bar.tray.tint === "mono" ? inkDim : ink
     // The dot under a tray icon (or the +n chip) that asks for attention
     readonly property int attentionDot: 2 * px(2)
     // A Pill (the +n chip): its height and the room either side of its text

@@ -9,7 +9,9 @@ import "Sinks.js" as Sinks
 
 // Gallery fixture for modules/sound/Audio.qml: the world's outputs, app
 // streams and microphone (Fixture, in qs.services) as plain objects (no
-// PipeWire, no BlueZ); setters do nothing.
+// PipeWire, no BlueZ); setters do nothing. It gives Bus the microphone
+// itself while the sound module is on (the gallery runs no Main.qml): the
+// bar's mic glyph.
 //
 // world.audio: { volume, muted, ready, sink (index into sinks), sinks: [{
 // name, description, properties (PipeWire's: Sinks.kind reads them),
@@ -119,5 +121,11 @@ Singleton {
     }
 
     function playOn(app: string, node: var): void {
+    }
+
+    LazyLoader {
+        active: Settings.moduleOn("sound")
+
+        MicProvider {}
     }
 }

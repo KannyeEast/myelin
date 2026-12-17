@@ -211,7 +211,8 @@ previous or next workspace (one per notch, 150 ms apart, stopping at the ends); 
 layout's short name switches to the next layout on a click and to the next or previous one on
 the wheel (one per notch, 150 ms apart, wrapping around); a tray icon
 activates on a click, secondary-activates on a middle click, opens its menu on a right click and
-passes the wheel to its app; `+n` opens the tray list; the battery opens Power.
+passes the wheel to its app; `+n` opens the tray list; the mic glyph opens Sound; the battery
+opens Power.
 A click on a dock icon opens its panel, switches to it from another one, and on the open one's
 icon folds back to the bar; right and middle clicks do nothing. With a panel open, scrolling over
 the dock steps to the previous or next panel in the dock's order (one per wheel notch, stopping at
@@ -219,12 +220,12 @@ the ends), and Ctrl+Tab / Ctrl+Shift+Tab do the same with the keyboard, wrapping
 a text field; a panel without a dock icon goes to the first or last). The bell's badge counts up to
 99+ and pulses once when a notification arrives while the bar or a panel is open.
 The bar's centre is the island's only tooltip, the caption slot (`bar.caption`): after 250 ms on
-a dock icon, a workspace dot, the clock, the keyboard layout, the battery, a tray item, `+n` or a
-media title cut short, its name (and its one fact: the workspace's windows, "Workspace 3 · 2
-windows"; the date and week; the layout's full name; the battery's time left; the tray tooltip's
-first line; "6 more") shows there in place of the clock, elided to the room between the side
-zones; moving to another item swaps it at once, and the clock returns 400 ms after the pointer
-left. The bar keeps its width.
+a dock icon, a workspace dot, the clock, the keyboard layout, the battery, the mic glyph, a tray
+item, `+n` or a media title cut short, its name (and its one fact: the workspace's windows,
+"Workspace 3 · 2 windows"; the date and week; the layout's full name; the battery's time left; the
+apps recording, "in use by Discord"; the tray tooltip's first line; "6 more") shows there in
+place of the clock, elided to the room between the side zones; moving to another item swaps it at
+once, and the clock returns 400 ms after the pointer left. The bar keeps its width.
 
 The sound view has the volume of the default output with a mute button; under it the output as
 a chip (its kind: speakers, headphones or a display's; its name; a Bluetooth output's battery)
@@ -237,15 +238,16 @@ for the app), the default output lets them follow the default again. Without `pw
 one output there is no Play on; a stream that refuses to move (`node.dont-move`) stays where it
 is. While an app records from a microphone (a level meter or a filter idling on it doesn't
 count), "Microphone" shows under the chip with the apps' names ("in use by
-Discord") and the default input's volume and mute button (`sound.mic`). The outputs and the apps
+Discord") and the default input's volume and mute button, and the bar's tray a mic glyph
+(`sound.mic`). The outputs and the apps
 scroll on their own within the panel's height. The output sliders go up to `sound.max` (above
 100 % boosts, with a mark at 100 %) and every slider moves by `sound.step` per wheel tick or arrow
 key; on the open panel Up and Down move between the sliders, Left and Right change the focused
 one and `m` mutes it. The volume keys call myelin, which sets the volume and peeks it (replacing
 `wpctl` binds; with the sound panel open its slider moves instead). The view, its dock icon, the
-`volume` IPC target and the volume and output peeks are the sound module (`sound.enable`); a
-settings file of an earlier version whose `island.states` leaves out `sound` turns all of them
-off, the peeks too. niri:
+`volume` IPC target, the volume and output peeks and the bar's mic glyph are the sound module
+(`sound.enable`); a settings file of an earlier version whose `island.states` leaves out `sound`
+turns all of them off, the peeks too. niri:
 
 ```kdl
 binds {
@@ -1140,8 +1142,10 @@ would pass that, or pass `bar.tray.max` icons, its last icons fold into a `+n` c
 on it when one of them asks for attention); a click on `+n` opens the tray list, a row per folded
 item (a click closes the island and activates it, a middle click closes and secondary-activates,
 a right click or the row's menu button opens its menu). Only the first `tray` part folds, and only
-the tray: other parts too wide for the limit still widen the bar. Without a `tray` part on the bar
-the tray list shows every item. The states that can open are the ones `island.states` lists (rest, the bar
+the tray: other parts too wide for the limit still widen the bar. While an app records from a
+microphone the first `tray` part shows a mic glyph before its icons, also with no tray items
+(`sound.mic`, with the sound module): it takes one icon's room, so the icons fold one earlier.
+Without a `tray` part on the bar the tray list shows every item. The states that can open are the ones `island.states` lists (rest, the bar
 and peeks always can); a module's panels have their module's switch, `<module>.enable`.
 
 The defaults:
@@ -1426,19 +1430,22 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   ms when sound starts and out over 1200 ms once its levels fall silent; only with `island.motion`
   `"full"`. `false` hides it and cava doesn't run.
 - `bar.caption`: the caption slot: hovering a dock icon, a workspace dot, the clock, the keyboard
-  layout, the battery, a tray item, `+n` or a media title cut short names it in the bar's centre in
-  place of the clock (with full `island.motion` the two cross-fade); `false` keeps the clock.
+  layout, the battery, the mic glyph, a tray item, `+n` or a media title cut short names it in the
+  bar's centre in place of the clock (with full `island.motion` the two cross-fade); `false` keeps
+  the clock.
 - `bar.battery`: `"auto"`: the battery only on a laptop; `"always"`: also another power source
   UPower reports (a UPS on a desktop), hidden only when there is none; `"off"`: never. The power
   panel's battery line shows the same battery, also with `"off"`.
 - `bar.layout`: the keyboard layout's short name (`EN`, from xkeyboard-config's indicator for the
   layout niri names; Hyprland's layout code, `US`): `"auto"`: only with more than one layout;
   `"off"`: never.
-- `bar.tray.tint`: `"accent"` draws the tray icons in the accent colour, `"mono"` in the dim text
-  colour (both: their own colours under the pointer and while an item asks for attention; drawn by a
-  shader, so the software renderer shows them in colour); `"color"` always in their own colours.
-- `bar.tray.max`: most tray icons on the bar (a whole number); the others fold into `+n`. `0`: no
-  count limit, they fold only when the bar would pass 60 % of the output.
+- `bar.tray.tint`: `"accent"` draws the tray icons and the mic glyph (`sound.mic`) in the accent
+  colour, `"mono"` in the dim text colour (the icons: their own colours under the pointer and while
+  an item asks for attention; drawn by a shader, so the software renderer shows them in colour);
+  `"color"` the icons always in their own colours, the glyph in the text colour.
+- `bar.tray.max`: most tray icons on the bar (a whole number; the mic glyph doesn't count); the
+  others fold into `+n`. `0`: no count limit, they fold only when the bar would pass 60 % of the
+  output.
 <!-- keys: end -->
 
 #### workspaces
@@ -1746,8 +1753,10 @@ The modules' keys, by module:
   sliders (1 to 50).
 - `sound.max`: the highest volume set from the shell, in percent (100 to 150): above 100 boosts the
   output past its own full level; the sliders then mark 100 %.
-- `sound.mic`: the microphone on the sound panel while an app records from one: the apps' names, the
-  default input's volume and mute. `false` hides it.
+- `sound.mic`: while an app records from a microphone: on the sound panel the apps' names and the
+  default input's volume and mute; on the bar a mic glyph before the tray icons of the first `tray`
+  part (none without one), naming the apps on hover and opening the sound panel on a click. `false`
+  hides both.
 
 #### vpn
 
@@ -1949,7 +1958,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   with the gallery fixtures), `display` (`Brightness`: the panel's backlight, the keyboard light,
   both through logind, and external monitors, ddcutil; `Outputs.js`, which display is on which
   output, shared with the fixture; `DisplayView`), `sound` (`Audio`, PipeWire; `Sinks.js`, an
-  output's name and kind and the step and limit rules, shared with the fixture; `SoundView`), `media`
+  output's name and kind and the step and limit rules, shared with the fixture; `SoundView`;
+  `MicProvider`, Bus's microphone provider), `media`
   (`Media`, the MPRIS players and the current one; `Players.js`, the rules it, the view and its
   gallery fixture share; `MediaView`; `MediaProvider`, Bus's media provider), `wallpaper`
   (`Wallpapers`, the wallpaper folder and the picks; `WallpaperWindow`, the wallpaper surface of one monitor, not part of the island; `WallpaperView`,
@@ -1993,11 +2003,12 @@ check `icons-current` fails while the committed files differ from a fresh genera
   the dependency table once at start; `Battery` is UPower's battery for the bar's battery part and the power panel's line; `Lock`
   is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages; `GnomeTheme` reads
   GNOME's style and accent colour with dconf; `Bus` is what one part gives another without
-  naming it: a provider (a `WallpaperSource`, `MediaSource` or `NotifySink`: the wallpaper module's
-  `WallpaperProvider`, the media module's `MediaProvider` and the notifications module's
+  naming it: a provider (a `WallpaperSource`, `MediaSource`, `MicSource` or `NotifySink`: the
+  wallpaper module's `WallpaperProvider`, the media module's `MediaProvider`, the sound module's
+  `MicProvider` and the notifications module's
   `NotifySink`, which hands notifications to `Notifications`, each created in its `Main.qml`) registers itself while it
-  exists, and the lock screen (the wallpaper), `Idle` (a player playing) and the network view (a
-  failed join's notification, `Bus.notify`) read only `Bus`
+  exists, and the lock screen (the wallpaper), `Idle` (a player playing), the bar (the microphone in
+  use) and the network view (a failed join's notification, `Bus.notify`) read only `Bus`
 - `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor, `Ring`) and
   `DimWindow` (the idle dim); not part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's

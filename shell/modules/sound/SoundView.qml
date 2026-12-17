@@ -365,7 +365,7 @@ PanelView {
         trailing: Label {
             Layout.maximumWidth: micSection.width / 2
             visible: text !== ""
-            text: Audio.recordingApps.length > 0 ? "in use by " + Audio.recordingApps.join(", ") : ""
+            text: Format.inUseBy(Audio.recordingApps)
             textFormat: Text.PlainText
             elide: Text.ElideRight
             color: Theme.inkDim

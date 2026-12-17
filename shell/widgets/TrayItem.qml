@@ -51,7 +51,7 @@ Item {
         visible: root.tinted
         saturation: 0
         colorization: 1
-        colorizationColor: Settings.bar.tray.tint === "accent" ? Theme.accentInk : Theme.inkDim
+        colorizationColor: Theme.trayTint
     }
 
     // Asks for attention: an accent dot under the icon

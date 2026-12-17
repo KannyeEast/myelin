@@ -20,6 +20,12 @@ Singleton {
         return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
     }
 
+    // Who records from the microphone: "in use by Discord, OBS"; "" for
+    // no names
+    function inUseBy(apps: list<string>): string {
+        return apps.length > 0 ? "in use by " + apps.join(", ") : "";
+    }
+
     // A link speed in Mb/s: 866 -> "866 Mb/s", 1000 -> "1 Gb/s", 2500 ->
     // "2.5 Gb/s"
     function bitrate(mbps: real): string {

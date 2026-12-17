@@ -11,24 +11,26 @@ import qs.widgets
 
 // Normal bar: three zones of parts (bar.left, bar.center, bar.right: the
 // workspace dots, the clock, the keyboard layout, the tray, the battery)
-// over the synth. The state icons live in the dock under it. The centre is
-// also the caption slot (Caption): a hovered dot, clock, keyboard layout,
-// battery, tray item, `+n` or dock icon names itself there in place of the
-// centre zone, and so does a media title cut short (without full
-// island.motion).
+// over the synth. While an app records from the microphone (Bus.micShown:
+// the sound module, sound.mic) the tray that folds draws a mic glyph before
+// its icons, also with no tray items. The state icons live in the dock
+// under it. The centre is also the caption slot (Caption): a hovered dot,
+// clock, keyboard layout, battery, mic glyph, tray item, `+n` or dock icon
+// names itself there in place of the centre zone, and so does a media title
+// cut short (without full island.motion).
 //
 // The bar stays within Theme.barMaxWidth by folding the tray: the first tray
-// part draws only as many icons as its zone has room for (and at most
-// bar.tray.max), the rest go behind a +n chip that opens the tray list
-// (TrayView, through Tray.barCount). Only the tray folds: other parts too
-// wide for the limit still widen the bar.
+// part draws only as many icons as its zone has room for after the mic
+// glyph (and at most bar.tray.max), the rest go behind a +n chip that opens
+// the tray list (TrayView, through Tray.barCount). Only the tray folds:
+// other parts too wide for the limit still widen the bar.
 //
 // Input: a workspace dot focuses its workspace, the wheel anywhere over the
 // zone holding the dots steps to the previous or next one; the keyboard
 // layout switches to the next one on a click, the next or previous one on
 // the wheel; tray icons take their own clicks and wheel (TrayItem); +n opens
-// the tray list; the battery opens Power. The rest of the bar takes no
-// clicks.
+// the tray list; the mic glyph opens Sound; the battery opens Power. The
+// rest of the bar takes no clicks.
 IslandView {
     id: root
 
@@ -56,6 +58,11 @@ IslandView {
     // has items (tabular digits: every count with that many digits is as
     // wide)
     readonly property real chipReserve: Math.ceil(chipMetrics.advanceWidth) + 2 * Theme.pillPadding
+    // One tray icon and the gap after it
+    readonly property real trayStep: Theme.trayIconSize + Theme.traySpacing
+    // The room the mic glyph takes from the folding tray's icons while it
+    // shows: one icon step
+    readonly property real micStep: Bus.micShown ? trayStep : 0
 
     Binding {
         target: Tray
@@ -76,7 +83,7 @@ IslandView {
     // Theme.traySpacing apart), at most `max` (0: no limit). When not all
     // of them can show, the +n chip's room is kept after the ones that do.
     function fitCount(total: int, room: real, max: int): int {
-        const step = Theme.trayIconSize + Theme.traySpacing;
+        const step = trayStep;
         if (total * step - Theme.traySpacing <= room && (max === 0 || total <= max))
             return total;
         const fit = Math.max(0, Math.floor((room - chipReserve) / step));
@@ -194,7 +201,7 @@ IslandView {
             const divider = own && own.divided ? 1 + spacing : 0;
             return budget - others - spacing * (n - 1) - divider;
         }
-        readonly property int trayCount: foldAt < 0 ? 0 : root.fitCount(Tray.shown.length, trayRoom, Settings.bar.tray.max)
+        readonly property int trayCount: foldAt < 0 ? 0 : root.fitCount(Tray.shown.length, trayRoom - root.micStep, Settings.bar.tray.max)
 
         // A divider goes before the shown slot at `index` when the shown
         // slot before it is a status part and it isn't, or the other way
@@ -246,7 +253,8 @@ IslandView {
     }
 
     // One part of a zone, after its divider when it has one. The first tray
-    // of the bar (the zone's foldAt) draws only the zone's trayCount icons.
+    // of the bar (the zone's foldAt) draws the mic glyph and only the zone's
+    // trayCount icons.
     component Slot: Row {
         id: slot
 
@@ -572,10 +580,11 @@ IslandView {
     }
 
     // The tray icons, traySpacing apart. The tray that folds (Slot sets
-    // `limit`) draws the first `limit` icons and a +n chip for the others;
-    // any other tray part draws them all. The icons stay in one Repeater
-    // over Tray.shown (only hidden past the limit): a new model would
-    // rebuild them and close an open menu.
+    // `limit`) draws the mic glyph while an app records (Bus.micShown), the
+    // first `limit` icons and a +n chip for the others; any other tray part
+    // draws the icons only, all of them. The icons stay in one Repeater over
+    // Tray.shown (only hidden past the limit): a new model would rebuild
+    // them and close an open menu.
     Component {
         id: trayPart
 
@@ -585,9 +594,40 @@ IslandView {
             // -1: no limit
             property int limit: -1
             readonly property int count: limit < 0 ? icons.count : Math.min(limit, icons.count)
-            readonly property bool shown: icons.count > 0
+            readonly property bool mic: limit >= 0 && Bus.micShown
+            readonly property bool shown: icons.count > 0 || mic
 
             spacing: Theme.traySpacing
+
+            // The microphone in use, in the tray's colour (bar.tray.tint); a
+            // click opens Sound (while the sound module is on)
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: tray.mic
+                implicitWidth: Theme.trayIconSize
+                implicitHeight: Theme.trayIconSize
+                path: Icons.mic
+                color: Theme.trayTint
+
+                HoverHandler {
+                    id: micHover
+
+                    margin: Theme.hitMargin
+                }
+
+                TapHandler {
+                    margin: Theme.hitMargin
+                    enabled: IslandState.enabled("sound")
+                    onTapped: IslandState.togglePanel("sound")
+                }
+
+                CaptionSource {
+                    hovered: micHover.hovered
+                    icon: Icons.mic
+                    name: "Microphone"
+                    detail: Format.inUseBy(Bus.micApps)
+                }
+            }
 
             Repeater {
                 id: icons

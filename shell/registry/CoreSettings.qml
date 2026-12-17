@@ -474,7 +474,7 @@ Singleton {
             value: true
             label: "Caption"
             doc: "the caption slot: hovering a dock icon, a workspace dot, the clock, the keyboard layout, "
-                + "the battery, a tray item, `+n` or a media title cut short "
+                + "the battery, the mic glyph, a tray item, `+n` or a media title cut short "
                 + "names it in the bar's centre in place of the clock "
                 + "(with full `island.motion` the two cross-fade); `false` keeps the clock."
         },
@@ -501,10 +501,10 @@ Singleton {
             value: "accent"
             oneOf: ["accent", "mono", "color"]
             label: "Tray icons"
-            doc: "`\"accent\"` draws the tray icons in the accent colour, `\"mono\"` in the dim text "
-                + "colour (both: their own colours under the pointer and while an item asks for attention; "
-                + "drawn by a shader, so the software renderer shows them in colour); `\"color\"` always in "
-                + "their own colours."
+            doc: "`\"accent\"` draws the tray icons and the mic glyph (`sound.mic`) in the accent colour, "
+                + "`\"mono\"` in the dim text colour (the icons: their own colours under the pointer and while "
+                + "an item asks for attention; drawn by a shader, so the software renderer shows them in "
+                + "colour); `\"color\"` the icons always in their own colours, the glyph in the text colour."
         },
         Key {
             key: "bar.tray.max"
@@ -512,8 +512,8 @@ Singleton {
             min: 0
             integer: true
             label: "Tray icons on the bar"
-            doc: "most tray icons on the bar (a whole number); the others fold into `+n`. `0`: no count "
-                + "limit, they fold only when the bar would pass 60 % of the output."
+            doc: "most tray icons on the bar (a whole number; the mic glyph doesn't count); the others fold "
+                + "into `+n`. `0`: no count limit, they fold only when the bar would pass 60 % of the output."
         },
         Key {
             key: "workspaces.empty"
