@@ -40,6 +40,9 @@ QtObject {
     property var whole
     // The unit a number is in (the settings page's stepper shows it)
     property string unit
+    // How far the settings page's stepper moves a number; 0: 1 for a whole
+    // number, else 0.1
+    property real step
     // The settings page's name for it
     property string label
     // What it does, in Markdown: the README's key reference is generated

@@ -14,6 +14,7 @@ ModuleSpec {
         Key {
             key: "network.rows"
             value: 3.5
+            step: 0.5
             min: 1
             label: "Rows"
             doc: "rows the Wi-Fi and Bluetooth lists show before they scroll; a fraction shows that part of "

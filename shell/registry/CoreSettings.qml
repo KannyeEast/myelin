@@ -15,6 +15,52 @@ import Quickshell
 Singleton {
     id: root
 
+    // The settings page's groups for the core's keys, in its order: { title,
+    // icon (an Icons name), words (the first words of the keys it holds) }.
+    // { modules: true } is where the modules' groups go, one per module (its
+    // keys and its bar parts' bar.<part> keys) in the dock's order. Every
+    // first word of a core key is in one group.
+    readonly property var groups: [
+        {
+            title: "Island",
+            icon: "settings",
+            words: ["island"]
+        },
+        {
+            title: "Bar",
+            icon: "ellipsis",
+            words: ["bar", "workspaces", "clock", "battery"]
+        },
+        {
+            title: "Dock",
+            icon: "layoutGrid",
+            words: ["dock"]
+        },
+        {
+            title: "Peeks",
+            icon: "bell",
+            words: ["peek"]
+        },
+        {
+            title: "Look",
+            icon: "sun",
+            words: ["theme", "palette", "fonts"]
+        },
+        {
+            modules: true
+        },
+        {
+            title: "Settings",
+            icon: "settings",
+            words: ["settings"]
+        },
+        {
+            title: "Lock and idle",
+            icon: "lock",
+            words: ["lock", "idle"]
+        }
+    ]
+
     readonly property list<Key> keys: [
         Key {
             key: "palette.background"
@@ -188,6 +234,7 @@ Singleton {
         Key {
             key: "island.closeDelay"
             value: 3000
+            step: 100
             min: 0
             unit: "ms"
             label: "Close delay"
@@ -212,6 +259,7 @@ Singleton {
         Key {
             key: "island.opacity"
             value: 0.97
+            step: 0.01
             min: 0.8
             max: 1
             label: "Opacity"
@@ -220,6 +268,7 @@ Singleton {
         Key {
             key: "island.radius"
             value: 1
+            step: 0.1
             min: 0
             max: 1.5
             label: "Corner radius"
@@ -228,6 +277,7 @@ Singleton {
         Key {
             key: "island.scale"
             value: 1.15
+            step: 0.05
             min: 0.8
             max: 1.5
             label: "Scale"
@@ -253,6 +303,7 @@ Singleton {
         Key {
             key: "island.speed"
             value: 1
+            step: 0.1
             min: 0.5
             max: 2
             label: "Speed"
@@ -269,6 +320,7 @@ Singleton {
         Key {
             key: "peek.hold.level"
             value: 1200
+            step: 100
             min: 0
             unit: "ms"
             label: "Level peek time"
@@ -278,6 +330,7 @@ Singleton {
         Key {
             key: "peek.hold.status"
             value: 1500
+            step: 100
             min: 0
             unit: "ms"
             label: "Status peek time"
@@ -515,6 +568,7 @@ Singleton {
         Key {
             key: "battery.low"
             value: 15
+            step: 1
             min: 0
             max: 100
             integer: true
@@ -605,6 +659,7 @@ Singleton {
         Key {
             key: "idle.dimOpacity"
             value: 0.6
+            step: 0.05
             min: 0
             max: 1
             label: "Dim"

@@ -39,6 +39,7 @@ ModuleSpec {
         Key {
             key: "notifications.timeout.low"
             value: 2500
+            step: 500
             min: 0
             unit: "ms"
             label: "Low"
@@ -48,6 +49,7 @@ ModuleSpec {
         Key {
             key: "notifications.timeout.normal"
             value: 5000
+            step: 500
             min: 0
             unit: "ms"
             label: "Normal"
@@ -75,6 +77,7 @@ ModuleSpec {
         Key {
             key: "notifications.dedupeWindow"
             value: 3000
+            step: 500
             min: 0
             unit: "ms"
             label: "Repeats within"
@@ -174,6 +177,7 @@ ModuleSpec {
         Key {
             key: "notifications.history.maxAgeDays"
             value: 7
+            step: 1
             min: 0
             unit: "days"
             label: "Oldest entry"

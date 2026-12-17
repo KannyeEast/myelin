@@ -23,8 +23,9 @@ README.md holds the reference in blocks between marker lines:
   every default as one JSON object.
 The text between the blocks (headings, notes about a group) is the README's
 own. Every first word of a core key needs exactly one block, and the
-modules block is there once; every key needs a doc (a module's derived
-<name>.enable gets a line of its own).
+modules block is there once; every key needs a doc and a label (the
+settings page's name for it). A module's derived <name>.enable has both
+from Settings (Settings.entries), so its line is written like any other.
 
 Usage:
   docs.py [--quickshell CMD] [--shell DIR] [--readme FILE]           write
@@ -89,33 +90,19 @@ def run_keys(quickshell, shell):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def leaves(tree, prefix=""):
-    out = {}
-    for k, v in tree.items():
-        if isinstance(v, dict):
-            out.update(leaves(v, prefix + k + "."))
-        else:
-            out[prefix + k] = v
-    return out
-
-
 def keys_of(dump):
-    """Every key in order ({key, doc, module}), each module's derived
-    <name>.enable first among its keys; problems"""
+    """Every key in order ({key, doc, module}): Settings.entries, the core's
+    keys, then each module's with its derived <name>.enable first; problems"""
     problems = [f"the keys break the settings rules (the settings check names it too): {p}"
                 for p in dump["problems"]]
-    have = leaves(dump["defaults"])
     out = []
-    for name in [""] + dump["modules"]:
-        mine = [k for k in dump["keys"] if k["module"] == name]
-        enable = f"{name}.enable"
-        if name and enable in have and not any(k["key"] == enable for k in mine):
-            mine.insert(0, {"key": enable, "doc": f"the {name} module; `false` turns it off."})
-        for k in mine:
-            doc = k["doc"].strip()
-            if not doc:
-                problems.append(f"key {k['key']} has no doc (its Key's `doc`: what it does)")
-            out.append({"key": k["key"], "doc": doc, "module": name})
+    for k in dump["entries"]:
+        doc = k["doc"].strip()
+        if not doc:
+            problems.append(f"key {k['key']} has no doc (its Key's `doc`: what it does)")
+        if not k["label"].strip():
+            problems.append(f"key {k['key']} has no label (its Key's `label`: the settings page's name for it)")
+        out.append({"key": k["key"], "doc": doc, "module": k["module"]})
     return out, problems
 
 

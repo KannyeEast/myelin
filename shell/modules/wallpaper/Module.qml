@@ -91,6 +91,7 @@ ModuleSpec {
         Key {
             key: "wallpaper.interval"
             value: 30
+            step: 5
             min: 1
             max: 10080
             unit: "minutes"

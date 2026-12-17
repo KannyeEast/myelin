@@ -75,6 +75,7 @@ ModuleSpec {
         Key {
             key: "launcher.frecency"
             value: 14
+            step: 1
             min: 1
             unit: "days"
             label: "Launches count half after"

@@ -55,12 +55,19 @@ Singleton {
 
     // Every key's default and rule: the core's and the modules' (their
     // manifests' settings). { defaults, rules, fileOnly: the keys only a
-    // settings file sets, problems: what is wrong with a key, one text each }
+    // settings file sets, entries, problems: what is wrong with a key, one
+    // text each }
     readonly property var schema: build(CoreSettings.keys, Modules.all)
     // Every key's default, as a tree
     readonly property var defaults: schema.defaults
     // Every key's rule, by key path
     readonly property var rules: schema.rules
+    // Every key the schema took, in its order (the core's, then each
+    // module's, its <name>.enable first), for the settings page and the
+    // README's key reference: { key, module ("" for the core's), label, doc,
+    // unit, step (0: none given), advanced, fileOnly }. A module's derived
+    // <name>.enable is labelled with its first panel's title.
+    readonly property var entries: schema.entries
 
     // What the user's file set, as parsed (the settings page reads it)
     property var file: ({})
@@ -76,6 +83,14 @@ Singleton {
     property bool started: false
     // A settings file was read since the last merge (`schedule`)
     property bool filesDue: false
+    // What the layers got wrong, by key path, for the settings page: the
+    // topmost layer's refused value as { path (its file), value, text (as
+    // warned) }, or the names it left out of an id list as { path, names }.
+    // A layer above that holds a value the key takes clears it. Unknown keys
+    // are only logged.
+    property var issues: ({})
+    // The settings files' part of `issues` (the overrides' is added over it)
+    property var fileIssues: ({})
 
     readonly property string mainOutput: values.island.output
     readonly property var palette: values.palette
@@ -360,6 +375,9 @@ Singleton {
         const problems = [];
         // The keys only a settings file sets (Key.fileOnly)
         const fileOnly = [];
+        const entries = [];
+        // The module whose keys are being added ("" for the core)
+        let module = "";
         // The module that owns each first word (or bar.<part>)
         const owner = {};
         const word = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -391,6 +409,16 @@ Singleton {
             rules[k.key] = rule;
             if (k.fileOnly === true)
                 fileOnly.push(k.key);
+            entries.push({
+                key: k.key,
+                module: module,
+                label: k.label ?? "",
+                doc: k.doc ?? "",
+                unit: k.unit ?? "",
+                step: k.step ?? 0,
+                advanced: k.advanced === true,
+                fileOnly: k.fileOnly === true
+            });
             return true;
         };
         // The core's keys in their order (the order of `defaults`, so of the
@@ -403,6 +431,7 @@ Singleton {
         const coreWords = Object.keys(defs);
         const coreBar = Object.keys(defs.bar ?? {});
         for (const m of modules) {
+            module = m.name;
             const say = text => problems.push(`module ${m.name}: ${text}`);
             const prefixes = Array.from(m.prefixes);
             // What it owns, and what it asked for but can't have
@@ -436,11 +465,15 @@ Singleton {
             }
             if (!prefixes.includes(m.name))
                 say(`its prefixes leave out its name, so it has no ${enable}`);
-            else if (!own || typeof own.value !== "boolean")
+            else if (!own || typeof own.value !== "boolean") {
+                const panel = Array.from(m.panels)[0];
                 keys.unshift({
                     key: enable,
-                    value: true
+                    value: true,
+                    label: panel?.title || m.name.charAt(0).toUpperCase() + m.name.slice(1),
+                    doc: `the ${m.name} module; \`false\` turns it off.`
                 });
+            }
             for (const k of keys) {
                 const path = k.key;
                 const words = path.split(".");
@@ -466,6 +499,7 @@ Singleton {
             defaults: defs,
             rules: rules,
             fileOnly: fileOnly,
+            entries: entries,
             problems: problems
         };
     }
@@ -605,14 +639,16 @@ Singleton {
         filesDue = false;
         let v = merge(defaults, {}, "", []);
         let under = "the default";
+        const found = {};
         for (const p of systemPaths) {
             const layer = systemFiles[p] ?? {};
             if (Object.keys(layer).length === 0)
                 continue;
-            v = mergeLayer(v, layer, p, under);
+            v = mergeLayer(v, layer, p, under, true, found);
             under = "the system settings or the default";
         }
-        below = mergeLayer(v, file, path, under);
+        below = mergeLayer(v, file, path, under, true, found);
+        fileIssues = found;
         applyOverrides(true);
     }
 
@@ -625,13 +661,15 @@ Singleton {
             return;
         const was = values.theme;
         let next = below;
+        const found = Object.assign({}, fileIssues);
         if (!below.settings.overrides) {
             if (warn && Object.keys(overrides).length > 0)
                 console.warn(`settings: settings.overrides is false (in ${sourceOf("settings.overrides")}); ignoring ${overridesPath}`);
         } else {
             const layer = withoutFileOnly(overrides, warn);
-            next = warn ? mergeLayer(below, layer, overridesPath, "the settings files or the default") : merge(below, layer, "", []);
+            next = mergeLayer(below, layer, overridesPath, "the settings files or the default", warn, found);
         }
+        issues = found;
         values = next;
         if (next.theme.source === "palette" && next.theme.mode !== "auto" && (warn || was.source !== next.theme.source || was.mode !== next.theme.mode))
             console.warn(`settings: theme.mode "${next.theme.mode}" has no effect with theme.source "palette" (the palette's own colours are used)`);
@@ -657,11 +695,36 @@ Singleton {
         return out;
     }
 
-    function mergeLayer(base: var, layer: var, name: string, below: string): var {
+    // Merges `layer` (the file `name`) over `base`; `warn`: warns about each
+    // problem; `into` (an `issues` object, by key path) takes them: each
+    // problem replaces a lower layer's, a value the key takes clears it
+    function mergeLayer(base: var, layer: var, name: string, below: string, warn: bool, into: var): var {
         const found = [];
         const out = merge(base, layer, "", found);
-        for (const p of found)
-            console.warn(p.name !== undefined ? `settings: ${dropText(p)} (in ${name})` : p.unknown ? `settings: unknown key ${p.key}, ignored (in ${name})` : `settings: ${p.key} ${p.text}; using ${below} (in ${name})`);
+        const bad = found.map(p => p.key);
+        for (const key of keysIn(layer, "")) {
+            if (key in rules && !bad.includes(key))
+                delete into[key];
+        }
+        for (const p of found) {
+            if (warn)
+                console.warn(p.name !== undefined ? `settings: ${dropText(p)} (in ${name})` : p.unknown ? `settings: unknown key ${p.key}, ignored (in ${name})` : `settings: ${p.key} ${p.text}; using ${below} (in ${name})`);
+            if (p.unknown)
+                continue;
+            if (p.name === undefined)
+                into[p.key] = {
+                    path: name,
+                    value: valueIn(layer, p.key),
+                    text: p.text
+                };
+            else if (into[p.key]?.names && into[p.key].path === name)
+                into[p.key].names.push(p.name);
+            else
+                into[p.key] = {
+                    path: name,
+                    names: [p.name]
+                };
+        }
         return out;
     }
 

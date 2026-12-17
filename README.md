@@ -1270,7 +1270,8 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
 
 What each key does, by its first word. This list and the defaults above are generated from the
 keys themselves (each key's default and description, in `shell/registry/CoreSettings.qml` and the
-modules' manifests) by `nix/settings-check/docs.py`: change a key there, then run
+modules' manifests; each key also needs a `label`, its name on the settings page) by
+`nix/settings-check/docs.py`: change a key there, then run
 `nix run .#update-settings-docs` (or `python3 nix/settings-check/docs.py` with quickshell on
 `PATH`); the flake check `settings-docs-current` fails while this list is behind.
 

@@ -57,6 +57,7 @@ ModuleSpec {
         Key {
             key: "display.exponent"
             value: 4
+            step: 0.5
             min: 1
             max: 10
             label: "Exponent"

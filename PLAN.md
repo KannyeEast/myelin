@@ -147,7 +147,7 @@ decided.
   fails). A list of ids (an `among` rule: views, bar parts) leaves out a name none has, one warning per
   name, and keeps the rest: removing a module never resets a user's bar or dock, and never fails the Nix
   check. Its own keys left in a file are unknown keys, like a typo (a warning, and the Nix check fails):
-  removing a module means removing its keys too. A key's description is its `doc` and nothing else: README's key reference and its defaults are generated
+  removing a module means removing its keys too. A key's description is its `doc` and nothing else, its name on the settings page its `label`; docs.py fails on a key without either. README's key reference and its defaults are generated
   from the keys (`nix/settings-check/docs.py`, which runs them offscreen; `nix run
   .#update-settings-docs`, checked by `settings-docs-current`).
 - **Removed keys before the first release (owner, 2026-12-16).** Until the first release a settings key
