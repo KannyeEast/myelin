@@ -126,6 +126,25 @@ Singleton {
     // Whether overrides.json applies: settings.overrides of the settings
     // files (the overrides can't set it)
     readonly property bool overridesOn: below.settings.overrides
+    // Why the last write of overrides.json failed, or "" (the change still
+    // holds in memory until the shell restarts)
+    property string saveError: ""
+    // The state folder was made (0700) before the first write
+    property bool folderMade: false
+    // The texts of overrides.json this shell holds already: the last one it
+    // took from the file and those it wrote since. A read of one of them is
+    // its own save or a stale one (the watch's read of an older save can
+    // arrive after a newer save): it merges nothing.
+    property var knownTexts: []
+    // The overrides changed since the last write
+    property bool unsaved: false
+    // A write is under way: the next one waits for it (two at once can
+    // land out of order)
+    property bool saving: false
+    // overrides.json is watched again since this shell's first write
+    property bool watching: false
+    // overrides.json was written (the page and the tests)
+    signal overridesSaved
 
     // The system files, lowest priority first. XDG_CONFIG_DIRS lists the most
     // important folder first, so it is read backwards; unset or empty, it is
@@ -524,8 +543,15 @@ Singleton {
         return true;
     }
 
-    // overrides.json as read from the disk: merges when what it holds changed
+    // overrides.json as read from the disk: merges when what it holds changed.
+    // A text the shell holds already (knownTexts) merges nothing, and so does
+    // a read while a write is under way: the write lands after it and wins
+    // (taking the read would leave the shell holding other values than the
+    // file).
     function takeOverrides(text: string): void {
+        if (saving || knownTexts.includes(text))
+            return;
+        knownTexts = [text];
         const before = JSON.stringify(overrides);
         if (readOverrides(text) && JSON.stringify(overrides) !== before)
             scheduleOverrides();
@@ -541,6 +567,7 @@ Singleton {
             return;
         }
         overridesBroken = false;
+        knownTexts = [];
         if (Object.keys(overrides).length > 0) {
             overrides = {};
             scheduleOverrides();
@@ -750,6 +777,180 @@ Singleton {
         onFileChanged: reload()
         onLoaded: root.takeOverrides(text())
         onLoadFailed: error => root.overridesFailed(error)
+        onSaved: {
+            root.saving = false;
+            root.saveError = "";
+            // A file (or folder) missing at the start isn't watched: watch it
+            // now that it exists
+            if (!root.watching) {
+                root.watching = true;
+                reload();
+            }
+            // A change made while it wrote
+            root.flush();
+            root.overridesSaved();
+        }
+        onSaveFailed: error => {
+            root.saving = false;
+            root.saveError = `${root.overridesPath}: ${FileViewError.toString(error)}`;
+            console.warn(`settings: can't write ${root.saveError}; the change holds until the shell restarts`);
+        }
+    }
+
+    // Why `key` can't be set to `value` from the page or IPC, or "": the
+    // value is checked like a file's (review), and only a known key the page
+    // may change, of a value (not a list), while overrides.json applies and
+    // was read
+    function refusal(key: string, value: var): string {
+        if (!(key in rules))
+            return `unknown key ${key}`;
+        if (schema.fileOnly.includes(key))
+            return `${key} is read from the settings files only`;
+        const k = kind(defaultAt(key));
+        if (k === "array" || k === "object")
+            return `${key} is a list: edit it in the settings file`;
+        if (overridesBroken)
+            return `${overridesPath} is not valid JSON: fix or delete it`;
+        if (!below.settings.overrides)
+            return `settings.overrides is false (in ${sourceOf("settings.overrides")}): the settings are read-only`;
+        const p = review(nest(key, value)).find(x => x.key === key && x.text !== undefined);
+        return p === undefined ? "" : `${key} ${p.text}`;
+    }
+
+    // `value` at the key path `key` in a fresh settings object
+    function nest(key: string, value: var): var {
+        return key.split(".").reduceRight((o, w) => ({
+                    [w]: o
+                }), value);
+    }
+
+    // A copy of the settings object `tree` with `key` set to `value`, or
+    // taken out (undefined) with the objects that leaves empty
+    function edited(tree: var, key: string, value: var): var {
+        const out = JSON.parse(JSON.stringify(tree));
+        const words = key.split(".");
+        const chain = [out];
+        for (const w of words.slice(0, -1)) {
+            const o = chain[chain.length - 1];
+            if (kind(o[w]) !== "object") {
+                if (value === undefined)
+                    return out;
+                o[w] = {};
+            }
+            chain.push(o[w]);
+        }
+        const last = words[words.length - 1];
+        if (value !== undefined) {
+            chain[chain.length - 1][last] = value;
+            return out;
+        }
+        delete chain[chain.length - 1][last];
+        for (let i = chain.length - 1; i > 0 && Object.keys(chain[i]).length === 0; i--)
+            delete chain[i - 1][words[i - 1]];
+        return out;
+    }
+
+    // Sets `key` to `value` in overrides.json: "" or why not (refusal). A
+    // value equal to the files' (`below`) takes the key out instead, so the
+    // file holds only what differs. Applies at once; written soon (`flush`).
+    function setOverride(key: string, value: var): string {
+        const why = refusal(key, value);
+        if (why !== "")
+            return why;
+        const same = JSON.stringify(valueIn(below, key)) === JSON.stringify(value);
+        commit(edited(overrides, key, same ? undefined : value));
+        return "";
+    }
+
+    // Takes `key` out of overrides.json, also a key no module has any more
+    // and while settings.overrides is false: "" or why not
+    function resetOverride(key: string): string {
+        if (overridesBroken)
+            return `${overridesPath} is not valid JSON: fix or delete it`;
+        commit(edited(overrides, key, undefined));
+        return "";
+    }
+
+    // Empties overrides.json: "" or why not
+    function resetAll(): string {
+        if (overridesBroken)
+            return `${overridesPath} is not valid JSON: fix or delete it`;
+        commit({});
+        return "";
+    }
+
+    // Takes `next` as the overrides, merges it and writes it soon
+    function commit(next: var): void {
+        if (JSON.stringify(next) === JSON.stringify(overrides))
+            return;
+        overrides = next;
+        unsaved = true;
+        applyOverrides(false);
+        saveTimer.restart();
+    }
+
+    // Writes overrides.json now when it changed (the page calls it when it
+    // closes): pretty JSON, keys in the order they were set. The first
+    // write waits for the state folder (made 0700).
+    function flush(): void {
+        saveTimer.stop();
+        if (!unsaved || overridesBroken || saving)
+            return;
+        if (!folderMade) {
+            mkdir.running = true;
+            return;
+        }
+        const text = JSON.stringify(overrides, null, 2) + "\n";
+        unsaved = false;
+        saving = true;
+        knownTexts = knownTexts.concat([text]).slice(-16);
+        overridesView.setText(text);
+    }
+
+    // A change from IPC: the value as JSON; for a text or enum key also as
+    // it is, unless it reads as a JSON string. A missing argument arrives as
+    // "undefined" and is refused.
+    function setFromText(key: string, text: string): string {
+        const why = refusal(key, defaultAt(key));
+        if (why !== "")
+            return why;
+        if (text === "undefined" || text === "")
+            return `no value for ${key}`;
+        let v;
+        try {
+            v = JSON.parse(text);
+        } catch (e) {
+            if (kind(defaultAt(key)) !== "string")
+                return `not JSON: ${text}`;
+            v = text;
+        }
+        if (kind(defaultAt(key)) === "string" && kind(v) !== "string")
+            v = text;
+        return setOverride(key, v);
+    }
+
+    Timer {
+        id: saveTimer
+
+        interval: 300
+        onTriggered: root.flush()
+    }
+
+    // Makes the state folder private (0700) before the first write; a
+    // folder made by FileView's write would take the umask's mode
+    Process {
+        id: mkdir
+
+        command: ["sh", "-c", 'umask 077; mkdir -p "$1"', "sh", root.stateDir]
+        onExited: code => {
+            if (code !== 0) {
+                root.saveError = `can't make ${root.stateDir}`;
+                console.warn(`settings: ${root.saveError}; the change holds until the shell restarts`);
+                return;
+            }
+            root.folderMade = true;
+            root.flush();
+        }
     }
 
     // The first read of every file (blocking), then the first merge
@@ -779,15 +980,37 @@ Singleton {
         overridesView.reload();
     }
 
-    // myelin ipc call settings reload
-    // Re-reads every file (overrides.json too), for changes the file watch
-    // misses (a replaced symlink, a folder created after the shell started);
-    // the Nix modules call it after a switch.
+    // myelin ipc call settings <fn>
     IpcHandler {
         target: "settings"
 
+        // Re-reads every file (overrides.json too), for changes the file
+        // watch misses (a replaced symlink, a folder created after the shell
+        // started); the Nix modules call it after a switch.
         function reload(): void {
             root.reloadAll();
+        }
+        // A key's value as JSON, a tab, and the layer it comes from
+        function get(key: string): string {
+            if (!(key in root.rules))
+                return `unknown key ${key}`;
+            return JSON.stringify(root.valueAt(key)) + "\t" + root.layerOf(key);
+        }
+        // Sets a key in overrides.json (as the settings page does): "" or why not
+        function set(key: string, value: string): string {
+            return root.setFromText(key, value);
+        }
+        // Takes a key out of overrides.json: "" or why not
+        function reset(key: string): string {
+            return root.resetOverride(key);
+        }
+        // Empties overrides.json: "" or why not
+        function resetAll(): string {
+            return root.resetAll();
+        }
+        // What overrides.json sets: one key, a tab and its JSON per line
+        function changes(): string {
+            return root.keysIn(root.overrides, "").map(k => k + "\t" + JSON.stringify(root.valueIn(root.overrides, k))).join("\n");
         }
     }
 }

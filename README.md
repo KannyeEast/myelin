@@ -165,7 +165,13 @@ switched off: its name, title, group and `on` or `off`, separated by tabs; the n
 and `dock.sections` take; a module's panel is switched by its module's `<module>.enable`),
 `dismissPeek` (ends the peek showing; a
 notification stays in the history, see Peeks).
-`myelin ipc call settings reload` re-reads every settings file.
+`myelin ipc call settings <fn>`: `reload` re-reads every settings file (overrides.json too); `get
+<key>` prints the value as JSON, a tab and the layer it comes from (`override`, `user`, `system` or
+`default`); `set <key> <value>` changes it as the settings page does (the value as JSON; for a text
+or choice key also as it is), `reset <key>` takes a key out of overrides.json (also one no module has
+any more), `resetAll` empties it, `changes` prints one key, a tab and its JSON per line. `set`,
+`reset` and `resetAll` print nothing, or why not (a list, a `settings.*` key, an unknown key, a
+value its rule refuses, `settings.overrides` false, a broken overrides.json).
 `myelin ipc call bluetooth <fn>` answers an open Bluetooth pairing request: `accept`, `reject`,
 `submit <code>` (a passkey or PIN). The target exists only while the network module is on
 (`network.enable`).
@@ -1116,12 +1122,17 @@ list of views or bar parts (`dock.sections`, `bar.left`, `bar.center`, `bar.righ
 name; the list keeps its other names. A removed module's own keys are unknown keys: remove them
 too. From Nix, the build checks the files first (see Run).
 
-overrides.json is checked like the files (its problems are warned with its path, and the value of
-the files is used). `settings.overrides: false` in a settings file ignores it as a whole, with one
-warning: what the files declare is what runs. The `settings.*` keys are read from the settings files
-only: overrides.json can't set them (each is ignored with a warning). When the shell starts, a log
-line names the keys overrides.json sets that a settings file sets too, since the page's value wins.
-`myelin ipc call settings reload` re-reads it with the files.
+The page (and `myelin ipc call settings set`) checks each value as the files' would be, applies it
+at once and writes overrides.json 300 ms after the last change: pretty-printed, keys in the order
+they were set, the state folder made 0700 first. A value equal to what the files give takes the key
+out instead, so the file holds only what differs. A broken overrides.json (not JSON) is never
+written over: changes are refused until it is fixed or deleted. A write that fails keeps the change
+until the shell restarts. overrides.json is checked like the files (its problems are warned with its
+path, and the value of the files is used). `settings.overrides: false` in a settings file ignores it
+as a whole, with one warning: what the files declare is what runs. The `settings.*` keys are read
+from the settings files only: overrides.json can't set them (each is ignored with a warning). When
+the shell starts, a log line names the keys overrides.json sets that a settings file sets too, since
+the page's value wins. `myelin ipc call settings reload` re-reads it with the files.
 
 Each module brings its own keys (its manifest's `settings`: every key with its default, the values
 it takes and its description, in one place), under the first words its manifest names

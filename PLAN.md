@@ -134,7 +134,9 @@ decided.
   (`~/.local/state/myelin/`; a settings object nested like the files, only the keys the page changed). Objects merge,
   other values replace; a bad value falls back to the layers below; a broken file keeps its last good parse.
   Each file reloads on change; `myelin ipc call settings reload` re-reads all. The page never writes into
-  the files (they may be read-only Nix store links). `settings.overrides: false` in a settings file ignores
+  the files (they may be read-only Nix store links); it writes only overrides.json (`settings set/reset`
+  over IPC too): checked like a file's value, a value equal to the files' removes the key, written whole
+  and atomically after a short pause, never over a broken file. `settings.overrides: false` in a settings file ignores
   overrides.json as a whole (what is declared is what runs) and makes the page read-only (owner, 2026-12-17);
   keys marked `fileOnly` (`settings.enable`, `settings.overrides`) are read from the files only, so the
   overrides can't lock the page out. The schema is the core's keys
