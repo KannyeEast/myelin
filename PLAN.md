@@ -91,8 +91,7 @@ decided.
   module. No key of its own: muting the app "Battery" keeps it from peeking.
   `launcher` (the app search, the calculator and the command mode, 2026-12-17): off, its panel and dock icon
   are gone and the usage and command-history files are never read; `Launch` stays core (it also starts the
-  links of notifications) and reads `launcher.scope` only when that key is there (else every launch gets
-  its scope); the clipboard's Esc follows `launcher.escape` only when it is there (else it clears first).
+  links of notifications; every launch gets its scope); the clipboard's Esc follows `launcher.escape` only when it is there (else it clears first).
   `clipboard` (the clipboard history, its watcher and panel, 2026-12-17): off at start, its panel and dock icon
   are gone and the Clipboard service is never created, so no database is touched; turned off at run time,
   its watcher stops and its lists are not read again (another history tool can take over).
@@ -221,9 +220,9 @@ decided.
 - **Brightness keys call myelin (owner, 2026-12-11):** `myelin ipc call brightness up|down|kbdUp|kbdDown`
   sets the level and peeks; no brightnessctl. External monitors over DDC/CI (ddcutil) are included, a
   slider each; the keyboard light too. Keys change the focused output's display (design v2.1: the one under
-  the pointer, which niri can't tell; `brightness.keys: "all"` every display; with the panel's Linked on the
-  others follow it); the panel's curve is exponential like `brightnessctl -e` (`brightness.curve:
-  "linear"`), never below `display.min`. Changes made elsewhere move the sliders, never peek.
+  the pointer, which niri can't tell; `display.keys: "all"` every display; with the panel's Linked on the
+  others follow it); the panel's curve is exponential like `brightnessctl -e` (`display.exponent`; 1:
+  linear), never below `display.min`. Changes made elsewhere move the sliders, never peek.
 - **Volume keys call myelin (design v2.1):** `myelin ipc call volume up|down|set|mute` in the sound
   module's `Main.qml` changes the default output through Audio's setters: `sound.step` per key, landing
   on its multiples as the sliders do (`lib/Steps`), capped at `sound.max`; the change peeks through
@@ -326,8 +325,8 @@ decided.
   wheel, `+n` opens the tray list, the battery opens Power.
 - **Pinned vs hover-opened.** A state opened on purpose (IPC, a dock click, a click on a peek, a
   Bluetooth pairing request that opens the network view) is pinned. Hovering the top edge opens the bar unpinned: it takes no keyboard and
-  closes 350 ms (`island.hover.closeDelay`) after the pointer leaves the island (bar, dock and an open
-  panel count as one area); it opens 120 ms (`island.hover.openDelay`) after the pointer reached the notch. A dock click on a hover-opened bar pins; `toggle` pins a hover-opened
+  closes 350 ms (`island.hover.leave`) after the pointer leaves the island (bar, dock and an open
+  panel count as one area); it opens 120 ms (`island.hover.delay`) after the pointer reached the notch. A dock click on a hover-opened bar pins; `toggle` pins a hover-opened
   bar or a peek as the bar, and closes anything pinned.
 - **Auto-close.** A pinned state closes `island.closeDelay` (setting, 3 s) after the pointer is off the
   island, unless a text field is open (launcher, clipboard search, Wi-Fi password and join form, pairing code),
@@ -357,7 +356,7 @@ decided.
   another one has it (`Compositor.focusOutput`) and remembers that output. `island/Focus.qml` holds the way
   there and back: `Focus.open`/`toggle` pin through IslandState and then move the focus, `Focus.island()`
   moves it after a pin made elsewhere; Focus never pins on its own. When the pinned state ends (any
-  way) and `island.restoreFocus` is on (default), `Compositor.restoreFocus` moves the focus back there; the
+  way), `Compositor.restoreFocus` moves the focus back there; the
   compositor focuses that output's active window, which nothing could change while the island had the
   keyboard. The request goes out at once, from the close itself: niri moves the focus as soon as it reads
   it, before the island's surface commits giving up the keyboard, so the island's monitor never shows a
@@ -420,7 +419,7 @@ decided.
   timeout, dismissed (scroll up, middle or right click, IPC) and clicked unqueue them (history only; a click opens notifications, whose `markSeen` empties
   the queue). A critical pushes it aside; with nothing left to stand for it ends.
 - **Which peek, when: one selector.** `island/Peeks.qml` holds the rules; IslandState shows a peek and
-  times it, `Notifications` keeps the queue (with Do not disturb, mutes, stack tags, `queueMax`), the peek
+  times it, `Notifications` keeps the queue (with Do not disturb, mutes, stack tags, at most 32), the peek
   sources keep theirs (the queue's is the notifications module's `NotificationSource.qml`, made in its
   `Main.qml`), shell.qml and the
   modules' `Main.qml` feed the events in. Priority: a key (volume, brightness, keyboard light)
@@ -653,10 +652,9 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   (EAP-TLS), dynamic WEP and LEAP stay unsupported. Every form is one item outside the rows: a scan that
   re-sorts the list or drops its network keeps what is typed and the focus (the dropped row stays while it is
   open). A form keeps its values while Wi-Fi is off. Closing the panel (the island closing, or another panel
-  shown) closes the open form and forgets what was typed (`network.keepForm` keeps it with its values); a join
-  already running keeps its form until it ends. A failure shows in red with the password selected, or, with
-  the panel closed, as a low notification (`Bus.notify`: the view never names `Notifications`), the form then
-  closed (kept with `network.keepForm`).
+  shown) closes the open form and forgets what was typed; a join already running keeps its form until it
+  ends. A failure shows in red with the password selected, or, with the panel closed, as a low notification
+  (`Bus.notify`: the view never names `Notifications`), the form then closed.
 - How a join runs: `nmcli connection add` with a preset UUID and autoconnect off (else NetworkManager tries the
   profile without secrets and races the next step), then `nmcli connection up uuid <U> passwd-file /dev/stdin`
   with the secrets written to its stdin, which is closed after them; then autoconnect on. Secrets never go on a
@@ -708,7 +706,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   dismiss() or expire(): the id is still mapped then).
 - Peeks queue (`notifications.popups`: queue or replace). `NotificationSource`, at its turn from `Peeks.pick()`, takes the best waiting entry
   (see "Which peek, when") whenever it may show and peeks it with the entry's own time (`notifications.timeout.*`, the app's timeout when
-  `respectAppTimeout`; critical ones keep the critical timeout, 0: until clicked; one pushed aside its
+  `respectAppTimeout`; critical ones none, until clicked; one pushed aside its
   remaining time). `IslandState.peekEnded`
   (one place, with a reason: timeout, clicked, dismissed, replaced, opened) tells `Notifications.peekDone`; a
   notification pushed away by another peek or an opened state goes back to the front of the queue when it
@@ -753,8 +751,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   (`revealPending`); rows rebuilt by a list change never do. Only the selected entry shows its actions and
   four body lines. Its selection fill shows only after a key or a click on an entry (`fillShown`; owner
   2026-12-16: the fill on an entry the pointer never touched read as a stray highlight): on opening and
-  after a peek click the entry is selected without it, and the first Up or Down only shows it;
-  `notifications.history.markOnOpen` shows it from the start. Keys go to the view (it takes the focus
+  after a peek click the entry is selected without it, and the first Up or Down only shows it. Keys go to the view (it takes the focus
   while active, like the wallpaper picker); a click selects, a second acts (`notifications.history.click`). A peek click that lands on the notifications view (its own
   target or the fallback) sets `Notifications.focusId` after `openPeekTarget`; the view selects that entry
   (opening its group) on opening or when it changes while open, and clears it.
@@ -774,7 +771,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   never shown), desktop id / comment (3+ letters) / a category's start (3+ letters), the Exec basename
   (`entry.command`, past `VAR=value`, `env` with its options and `flatpak run` with its options), a typo of
   the start of a name word (one edit, two from 8 letters) last. Ties: frecency, then the typed share of the
-  name (shorter name first), then the name. Empty query: frecency, then name; `launcher.maxResults` rows.
+  name (shorter name first), then the name. Empty query: frecency, then name; at most 50 rows.
   OnlyShowIn is not applied (Quickshell 0.3.2 doesn't expose it).
 - Lit letters: texts are folded one character at a time (NFD, marks dropped, lowercase) and each folded
   character keeps the [from, to) of the original it came from, so a match maps back even where folding
@@ -792,11 +789,12 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 - Launching (`services/Launch.qml`, core: also for links in notifications via `xdg-open`): `systemd-run --user
   --scope --slice=app.slice --unit=app-myelin-<escaped id>-<random>.scope` (systemd's desktop environment
   naming; no `--unit` past 255 characters), so a launched app is not in myelin.service's cgroup and lives
-  through a shell restart. `launcher.scope` off, or no systemd-run on PATH (warned once): a plain detached
-  child; without the launcher module every launch gets its scope. Quickshell's `execDetached` has no XDG
+  through a shell restart. No systemd-run on PATH (warned once): a plain detached child; without the
+  launcher module every launch gets its scope too. Quickshell's `execDetached` has no XDG
   activation token in 0.3.2, so a compositor may not focus the new window on its own. Terminal apps run in
-  `launcher.terminal` (default `xdg-terminal-exec`, which the NixOS module installs; Apps hands it to Launch
-  with each launch); actions follow their app's Terminal key.
+  `launcher.terminal` (a command line, default `xdg-terminal-exec`, which the NixOS module installs;
+  `Apps.splitCommand` makes its words: spaces separate, quotes group, a backslash escapes, no shell; Apps
+  hands them to Launch with each launch); actions follow their app's Terminal key.
 - Environment: the launcher (`myelin`) and a wrapped Quickshell (nixpkgs') prefix (not set) Qt plugin and QML
   paths, `XDG_DATA_DIRS` and `PATH`; unsetting them would also wipe the session's own values (qt6ct, icon
   themes). The launcher also sets `FONTCONFIG_FILE` (the shell's own fonts, see "Fonts"). So the launcher first
@@ -1041,8 +1039,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   false while nothing can be adjusted; the display on the island's output first, "<name> · this
   screen" under it only with more than one display, the others under "Other displays" as
   "<label> · <output>" in the order of the outputs, the keyboard light as steps (Off/On, Off/Low/High,
-  Off/Low/Medium/High, from four levels Off/1…n) with at most display.keyboardSteps (4; 0 to 10) levels
-  above off, else a slider, the first row without its label when it is alone; the
+  Off/Low/Medium/High, from four levels Off/1…n) with at most 4 levels above off, else a slider, the first row without its label when it is alone; the
   backlight's label is "Built-in"; the brightness and keyboard peeks open it). Displays: one backlight from `/sys/class/backlight` (type firmware
   before platform before raw, max 0 and the ddcci driver's `ddcci*` skipped; its output is the first
   monitor named eDP*, LVDS* or DSI*) and every monitor `ddcutil detect --terse` lists as "Display N"
@@ -1061,7 +1058,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   (a monitor in standby doesn't answer); a failed write warns once per bus. Reads: at start, after a
   detect, when the display view opens, after a failed write; never polled (slow bus).
 - Reading sysfs: the file (`actual_brightness`, a LED's `brightness`) is watched (inotify; the kernel
-  notifies `actual_brightness` on writes and hotkeys) and read every `brightness.poll` ms; FileView
+  notifies `actual_brightness` on writes and hotkeys) and read every second; FileView
   with `preload: false` and `blockAllReads`, so `reload()` + `text()` reads right then.
 - Curve: brightnessctl's formulas (`val_to_percent`, `percent_to_val`, relative steps through percent
   space, a step that changes nothing moves one raw unit, then the clamp to `[lowest, max]`); compared

@@ -112,14 +112,14 @@ PanelWindow {
     // the bar.
     Timer {
         id: hoverOpen
-        interval: Settings.hover.openDelay
+        interval: Settings.hover.delay
         onTriggered: if (Settings.hover.open && hover.hovered && IslandState.mode === "rest" && !IslandState.hidden)
             IslandState.open("bar", true)
     }
 
     Timer {
         id: hoverClose
-        interval: Settings.hover.closeDelay
+        interval: Settings.hover.leave
         onTriggered: if (!hover.hovered && IslandState.hoverOpened && !IslandState.trayMenuOpen)
             IslandState.close()
     }

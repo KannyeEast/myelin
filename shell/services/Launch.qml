@@ -8,8 +8,7 @@ import Quickshell.Io
 // Starts apps and commands for the launcher and for links in notifications.
 //
 // A child started straight from the shell stays in myelin.service's cgroup, so
-// `systemctl --user restart myelin` (or a crash) would take it down. With
-// launcher.scope on (the default, also without the launcher module) each
+// `systemctl --user restart myelin` (or a crash) would take it down. So each
 // launch runs through `systemd-run --user --scope` in a scope of its own
 // under app.slice, named app-myelin-<desktop id>-<random>.scope as systemd's
 // desktop environment conventions ask. Without systemd-run on PATH it starts
@@ -136,9 +135,7 @@ Singleton {
     function buildCommand(command: var, o: var): var {
         if (command.length === 0)
             return [];
-        let argv = o.terminal ? Array.from(o.terminal).concat(command) : o.journal && systemdCat !== "" ? [systemdCat, "-t", "myelin-run"].concat(command) : command;
-        if (Settings.valueAt("launcher.scope") === false)
-            return argv;
+        const argv = o.terminal ? Array.from(o.terminal).concat(command) : o.journal && systemdCat !== "" ? [systemdCat, "-t", "myelin-run"].concat(command) : command;
         if (systemdRun === "") {
             if (!warnedNoScope)
                 console.warn("launch: systemd-run not found; apps start as the shell's children and end with it");

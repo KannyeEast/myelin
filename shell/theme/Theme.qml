@@ -164,10 +164,9 @@ Singleton {
     readonly property color badBorder: Qt.alpha(bad, 0.30)
 
     // The families and the size from the settings (fonts.ui, fonts.mono,
-    // fonts.size), not fonts.uiSize or fonts.monoSize (other apps' sizes,
-    // for a theme export later). `font` is the island's text; `monoFont`
-    // only code, commands and keys (Label's `mono`). Then the sizes of body
-    // text, secondary text, small labels and key hints.
+    // fonts.size). `font` is the island's text; `monoFont` only code,
+    // commands and keys (Label's `mono`). Then the sizes of body text,
+    // secondary text, small labels and key hints.
     readonly property string font: Settings.fonts.ui
     readonly property string monoFont: Settings.fonts.mono
     // The font features of a number that changes (Label's `tabular`, and

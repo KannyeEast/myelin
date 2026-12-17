@@ -17,22 +17,21 @@ ModuleSpec {
             label: "Launcher"
             doc: "the Launcher panel and its dock icon: apps, the calculator and the command mode. `false` "
                 + "turns it off: the usage and command-history files are neither read nor written. Links in "
-                + "notifications still start as `launcher.scope` says."
+                + "notifications still start, each in its own scope."
         },
+        // The pattern is Apps.splitCommand's grammar: words of plain
+        // characters, backslash pairs, '...' and "..." (a backslash pair
+        // inside), at least one character that isn't a space or a tab
         Key {
             key: "launcher.terminal"
-            value: ["xdg-terminal-exec"]
-            nonEmpty: true
+            value: "xdg-terminal-exec"
+            pattern: /^(?=[\s\S]*[^ \t])(?:[^'"\\]|\\[\s\S]|'[^']*'|"(?:[^"\\]|\\[\s\S])*")*$/
+            hint: "a command, its quotes closed (e.g. foot -e)"
             label: "Terminal"
-            doc: "the command (a list, not empty) an app with `Terminal=true` and a command run with "
-                + "Shift+Enter run in; the command is appended, e.g. `[\"alacritty\", \"-e\"]`."
-        },
-        Key {
-            key: "launcher.scope"
-            value: true
-            label: "Own scope"
-            doc: "start each launch in its own systemd scope (see Launcher); `false` starts apps as the "
-                + "shell's children (a shell restart ends them)."
+            doc: "the command an app with `Terminal=true` and a command run with Shift+Enter run in; the "
+                + "command is appended. Words split on spaces; quotes group (`'…'` as written, `\"…\"` with "
+                + "`\\` before `\"`, `\\`, `` ` `` or `$`), a backslash keeps the next character; no "
+                + "variables or `~`. E.g. `\"foot -e\"`, `\"kitty --\"`, `\"alacritty -e\"`."
         },
         Key {
             key: "launcher.calculator"
@@ -63,14 +62,6 @@ ModuleSpec {
             label: "Tab"
             doc: "`\"mode\"` (Tab switches between apps, calculator and command, Shift+Tab back) or "
                 + "`\"next\"` (Tab and Shift+Tab move the selection like Down and Up)."
-        },
-        Key {
-            key: "launcher.maxResults"
-            value: 50
-            min: 1
-            integer: true
-            label: "Most results"
-            doc: "most apps listed (at least 1)."
         },
         Key {
             key: "launcher.rows"

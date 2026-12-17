@@ -19,5 +19,5 @@ Singleton {
     readonly property bool charging: present && battery.charging
     readonly property real timeToEmpty: present ? battery.timeToEmpty ?? 0 : 0
     readonly property real timeToFull: present ? battery.timeToFull ?? 0 : 0
-    readonly property bool batteryLow: present && !battery.charging && batteryLevel < Settings.battery.low
+    readonly property bool batteryLow: present && !battery.charging && batteryLevel * 100 < Settings.battery.low
 }

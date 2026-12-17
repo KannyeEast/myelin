@@ -36,7 +36,7 @@ in
       default = { };
       example = lib.literalExpression ''
         {
-          outputs.main = "DP-1";
+          island.output = "DP-1";
           theme.mode = "dark";
           bar.right = [ "tray" "battery" ];
           idle.lock = 600;

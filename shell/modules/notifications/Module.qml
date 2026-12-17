@@ -31,15 +31,6 @@ ModuleSpec {
                 + "the one showing; a non-critical one never replaces a critical one)."
         },
         Key {
-            key: "notifications.queueMax"
-            value: 32
-            min: 1
-            integer: true
-            label: "Queue size"
-            doc: "most peeks waiting (at least 1); when full, the oldest non-critical one stays in the "
-                + "history only."
-        },
-        Key {
             key: "notifications.respectAppTimeout"
             value: true
             label: "App's own timeout"
@@ -62,14 +53,6 @@ ModuleSpec {
             label: "Normal"
             doc: "ms the peek of a normal notification shows (5 s); 0: until clicked or dismissed (only "
                 + "with `stickyNormal: \"stay\"`)."
-        },
-        Key {
-            key: "notifications.timeout.critical"
-            value: 0
-            min: 0
-            unit: "ms"
-            label: "Critical"
-            doc: "ms the peek of a critical notification shows; 0 (the default): until clicked or dismissed."
         },
         Key {
             key: "notifications.stickyNormal"
@@ -97,18 +80,6 @@ ModuleSpec {
             label: "Repeats within"
             doc: "ms in which the same app, text and urgency again is dropped (the peek showing it gets "
                 + "its time again); 0: off."
-        },
-        Key {
-            key: "notifications.stackTags"
-            value: true
-            label: "Stack tags"
-            doc: "the same stack tag from the same app replaces the earlier one."
-        },
-        Key {
-            key: "notifications.progress"
-            value: true
-            label: "Progress bar"
-            doc: "a progress bar from the `value` hint."
         },
         Key {
             key: "notifications.clickOpens"
@@ -209,12 +180,6 @@ ModuleSpec {
             doc: "days an entry stays in the history (0: no limit); older entries go."
         },
         Key {
-            key: "notifications.history.transient"
-            value: false
-            label: "Transient ones"
-            doc: "keep transient notifications in the history too."
-        },
-        Key {
             key: "notifications.history.group"
             value: true
             label: "Group by app"
@@ -235,14 +200,6 @@ ModuleSpec {
             doc: "a click on an entry in the notifications view: `\"select\"` selects it (four lines of the body, its "
                 + "actions), a click on the selected one runs its default action; `\"action\"` runs it at once "
                 + "(and selects it)."
-        },
-        Key {
-            key: "notifications.history.markOnOpen"
-            value: false
-            label: "Mark the selection on opening"
-            doc: "the selection fill in the notifications view: `false` shows it only after a key or a click on "
-                + "an entry (the entry selected on opening or by a peek click has none; the first Up or Down, "
-                + "or a click on that entry, then only shows it); `true` shows it from the start, as after a key."
         }
     ]
     panels: [

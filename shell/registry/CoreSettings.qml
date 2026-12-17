@@ -17,13 +17,6 @@ Singleton {
 
     readonly property list<Key> keys: [
         Key {
-            key: "outputs.main"
-            value: ""
-            label: "Main monitor"
-            doc: "the monitor that carries the island, by output name (e.g. `DP-1`) or a part of the model "
-                + "name. Empty: the largest monitor."
-        },
-        Key {
             key: "palette.background"
             value: "#0c0c12"
             color: true
@@ -91,7 +84,7 @@ Singleton {
             value: "#f1d8a5"
             color: true
             label: "Yellow"
-            doc: "warnings (no view uses it yet)."
+            doc: "warnings."
         },
         Key {
             key: "palette.magenta"
@@ -114,24 +107,10 @@ Singleton {
             doc: "the island's font, for all its text but code, commands and keys."
         },
         Key {
-            key: "fonts.uiSize"
-            value: 11
-            label: "Font size (unused)"
-            doc: "not used by the shell yet."
-            advanced: true
-        },
-        Key {
             key: "fonts.mono"
             value: "Adwaita Mono"
             label: "Monospace font"
             doc: "the font of code, commands and keys: the launcher's command and calculator rows, key hints."
-        },
-        Key {
-            key: "fonts.monoSize"
-            value: 11
-            label: "Monospace size (unused)"
-            doc: "not used by the shell yet."
-            advanced: true
         },
         Key {
             key: "fonts.size"
@@ -175,6 +154,13 @@ Singleton {
                 + "text colour."
         },
         Key {
+            key: "island.output"
+            value: ""
+            label: "Main monitor"
+            doc: "the monitor that carries the island, by output name (e.g. `DP-1`) or a part of the model "
+                + "name. Empty: the largest monitor."
+        },
+        Key {
             key: "island.hover.open"
             value: true
             label: "Open on hover"
@@ -182,7 +168,7 @@ Singleton {
                 + "only)."
         },
         Key {
-            key: "island.hover.openDelay"
+            key: "island.hover.delay"
             value: 120
             min: 0
             integer: true
@@ -191,7 +177,7 @@ Singleton {
             doc: "ms the pointer rests on the notch before the bar opens (a whole number, 0 or more)."
         },
         Key {
-            key: "island.hover.closeDelay"
+            key: "island.hover.leave"
             value: 350
             min: 0
             integer: true
@@ -207,13 +193,6 @@ Singleton {
             label: "Close delay"
             doc: "ms after the pointer left a pinned state until it closes; `0`: a pinned state never "
                 + "closes on leave (Escape, a click outside or its action done close it)."
-        },
-        Key {
-            key: "island.restoreFocus"
-            value: true
-            label: "Give the focus back"
-            doc: "a keybind on another monitor moved the focus to the island's; when the island closes, "
-                + "the focus goes back to that monitor's window. `false`: it stays on the island's monitor."
         },
         Key {
             key: "island.separator"
@@ -535,11 +514,13 @@ Singleton {
         },
         Key {
             key: "battery.low"
-            value: 0.15
+            value: 15
             min: 0
-            max: 1
+            max: 100
+            integer: true
+            unit: "%"
             label: "Low battery"
-            doc: "below this charge (0 to 1) on battery, the bar's battery and the power panel's percent turn red, "
+            doc: "below this charge in percent (a whole number, 0 to 100) on battery, the bar's battery and the power panel's percent turn red, "
                 + "and for a laptop battery a critical notification from \"Battery\" says so once per "
                 + "discharge (again after the charger was plugged in; with the notifications module only). "
                 + "Muting the app `Battery` keeps it from peeking."

@@ -513,9 +513,9 @@
             '';
         # The settings check passes a good file through
         settings-good = checkSettings pkgs {
-          outputs.main = "DP-1";
           palette.accent = "#ff8800";
           island = {
+            output = "DP-1";
             closeDelay = 5000;
             hover.open = false;
             separator = "groove";
@@ -572,6 +572,7 @@
             history = 0;
             shiftEnter = "run";
             escape = "close";
+            terminal = ''"my term" -e'';
           };
           notifications.clickOpens = [
             {
@@ -587,7 +588,10 @@
             step = 10;
             ddc = false;
             min = 5;
+            keys = "all";
+            exponent = 1;
           };
+          battery.low = 20;
           wallpaper.folder = "~/Walls";
           notifications.history.max = 50;
         };
@@ -641,11 +645,11 @@
           };
           expectedBuilderLogEntries = [
             "the package's settings keys (core or a module's) break the key rules:"
-            "module probe: outputs belongs to the core settings; its keys under it are left out"
+            "module probe: lock belongs to the core settings; its keys under it are left out"
             ''module probe: prefix "two words" is not one word''
             "module probe: bar.caption belongs to the core settings; its keys under it are left out"
             "module probe: probe.enable should be a boolean"
-            "module probe: key other.thing is outside its prefixes (probe, outputs, two words) and bar.<its bar part>"
+            "module probe: key other.thing is outside its prefixes (probe, lock, two words) and bar.<its bar part>"
             "module probe: key probe.count: its default should be at least 1, not 0"
             "module probe: key probe.size is declared twice (or holds other keys)"
             "module probe: key probe.size.inner is inside key probe.size"
@@ -691,7 +695,7 @@
               tray.max = 2.5;
             };
             colours.accent = "#ff8800";
-            island.hover.openDelay = -1;
+            island.hover.delay = -1;
             island.opacity = 0.5;
             island.scale = 2;
             palette.accent = "not a colour";
@@ -707,6 +711,8 @@
             clipboard.max = 0;
             clipboard.pasteKeys = "insert";
             display.step = 0;
+            battery.low = 0.15;
+            launcher.terminal = "foot -e 'sh";
           };
           expectedBuilderLogEntries = [
             "programs.myelin.settings has problems:"
@@ -715,7 +721,7 @@
             ''bar.battery should be one of "auto", "always", "off", not "sometimes"''
             ''bar.tray.tint should be one of "accent", "mono", "color", not "grey"''
             "bar.tray.max should be a whole number, not 2.5"
-            "island.hover.openDelay should be at least 0, not -1"
+            "island.hover.delay should be at least 0, not -1"
             "island.opacity should be at least 0.8, not 0.5"
             "island.scale should be at most 1.5, not 2"
             "palette.accent is not a colour: not a colour"
@@ -731,6 +737,8 @@
             "clipboard.max should be at least 1, not 0"
             ''clipboard.pasteKeys should be one of "shift-insert", "auto", "ctrl-v", "ctrl-shift-v", not "insert"''
             "display.step should be at least 1, not 0"
+            "battery.low should be a whole number, not 0.15"
+            "launcher.terminal should look like a command, its quotes closed (e.g. foot -e), not \"foot -e 'sh\""
           ];
         };
       });

@@ -97,13 +97,12 @@ Singleton {
         return e;
     }
 
-    // The timeout `e` asks for, in ms, 0 = none. Critical ones keep the
-    // critical timeout (requirements: they stay until dismissed); others may
-    // take the app's own.
+    // The timeout `e` asks for, in ms, 0 = none. Critical ones have none
+    // (they stay until dismissed); others may take the app's own.
     function timeoutOf(e: NotificationEntry): int {
         const t = config.timeout;
         if (e.critical)
-            return t.critical;
+            return 0;
         if (config.respectAppTimeout && e.expireTimeout >= 0)
             return e.expireTimeout;
         return e.urgency === NotificationUrgency.Low ? t.low : t.normal;
@@ -397,8 +396,8 @@ Singleton {
         }
         const q = queue.slice();
         q.splice(at >= 0 ? at : q.length, 0, e);
-        // Full: the oldest non-critical one waits in the history only
-        if (q.length > config.queueMax) {
+        // Full (32): the oldest non-critical one waits in the history only
+        if (q.length > 32) {
             const i = q.findIndex(x => !x.critical && x !== e);
             if (i >= 0) {
                 const [dropped] = q.splice(i, 1);
@@ -493,7 +492,7 @@ Singleton {
         e.resident = n.resident;
         e.liveImage = image.startsWith("image://qsimage/") ? image : imageFile !== "" ? "file://" + imageFile : iconFile !== "" ? "file://" + iconFile : "";
         const value = hints.value;
-        e.progress = config.progress && typeof value === "number" && value >= 0 ? Math.min(100, Math.round(value)) : -1;
+        e.progress = typeof value === "number" && value >= 0 ? Math.min(100, Math.round(value)) : -1;
         e.stackTag = String(hints["x-canonical-private-synchronous"] ?? hints["x-dunst-stack-tag"] ?? "");
     }
 
@@ -534,7 +533,7 @@ Singleton {
         const e = entryComponent.createObject(root, {
             entryId: `${now}-${++counter}`,
             time: now,
-            inHistory: !n.transient || config.history.transient
+            inHistory: !n.transient
         });
         fill(e, n);
 
@@ -551,7 +550,7 @@ Singleton {
         // A stack tag replaces the earlier one of the same app: it goes
         // silently, the new one takes its place in the queue or on the peek
         let at = -1;
-        if (config.stackTags && e.stackTag !== "") {
+        if (e.stackTag !== "") {
             const old = entries.find(x => x.live && x.appKey === e.appKey && x.stackTag === e.stackTag);
             if (old) {
                 at = old === showing ? 0 : queue.indexOf(old);

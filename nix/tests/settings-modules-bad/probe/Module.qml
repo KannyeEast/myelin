@@ -5,7 +5,7 @@ import qs.registry
 
 ModuleSpec {
     name: "probe"
-    prefixes: ["probe", "outputs", "two words"]
+    prefixes: ["probe", "lock", "two words"]
     settings: [
         // Not a boolean: the derived probe.enable takes its place
         Key {
@@ -19,7 +19,7 @@ ModuleSpec {
         },
         // Under a prefix the core owns (only the prefix is named)
         Key {
-            key: "outputs.extra"
+            key: "lock.extra"
             value: 1
         },
         // A default its own rule refuses

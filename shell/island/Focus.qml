@@ -62,18 +62,17 @@ Singleton {
     }
 
     // The pinned island closed (Escape, a pick, a launch, auto-close, a click
-    // outside): with island.restoreFocus the focus goes back to the output
-    // island() took it from, and the compositor focuses that output's active
-    // window, the one that had the focus. Without it the focus would stay on
-    // the window under the island (and a paste would land there). Not after a
-    // click on another monitor (its catcher clears focusReturn), when a bind
-    // moved the focus off the island's monitor meanwhile, or when that output
-    // is gone.
+    // outside): the focus goes back to the output island() took it from, and
+    // the compositor focuses that output's active window, the one that had
+    // the focus. Without it the focus would stay on the window under the
+    // island (and a paste would land there). Not after a click on another
+    // monitor (its catcher clears focusReturn), when a bind moved the focus
+    // off the island's monitor meanwhile, or when that output is gone.
     function back(): void {
         const target = focusReturn;
         focusReturn = "";
         const name = IslandState.output;
-        if (target !== "" && Settings.islandRestoreFocus && Compositor.focusedOutput === name && hasOutput(target))
+        if (target !== "" && Compositor.focusedOutput === name && hasOutput(target))
             Compositor.restoreFocus(target);
     }
 

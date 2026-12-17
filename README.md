@@ -122,7 +122,7 @@ programs.myelin = {
 programs.myelin = {
   enable = true;
   settings = {
-    outputs.main = "DP-1";
+    island.output = "DP-1";
     clock.time = "h:mm AP";
     bar.right = [ "tray" "battery" ];
   };
@@ -322,8 +322,8 @@ closes on leave: only Escape, a click outside or its action done close it). Whil
 island opened has the keyboard (the file chooser of the network panel's Browse…), the island steps
 out of its way: not drawn, no keyboard, no clicks, and it doesn't close on its own or on a click
 outside; it shows again as it was when that window closes. Hovering the top edge opens the bar
-without the keyboard (`island.hover.openDelay` ms after the pointer got there); it closes
-`island.hover.closeDelay` ms after the pointer leaves the island (bar, dock and an open panel count
+without the keyboard (`island.hover.delay` ms after the pointer got there); it closes
+`island.hover.leave` ms after the pointer leaves the island (bar, dock and an open panel count
 as one area). With `island.hover.open: false` the pointer
 opens nothing: only keybinds, IPC and peeks open the island.
 
@@ -334,7 +334,7 @@ auto-close, a click outside on the island's monitor) the focus and the cursor go
 monitor and window that had the focus, so a clipboard paste lands there, and an app started from the
 launcher opens on that monitor (the island closes before the launch; niri opens a new window on the
 focused monitor). A click on another monitor, or a bind that moved the focus meanwhile, keeps the
-focus where it went. Off with `island.restoreFocus: false` (the focus stays on the island's monitor).
+focus where it went.
 
 A fullscreen window (a video, a game) on the island's monitor hides the rest notch: nothing to see,
 hovering the top edge opens nothing. Peeks over it follow `peek.fullscreen` (see Peeks; a
@@ -548,7 +548,7 @@ runs, nothing reaches the shell any more, but the name stays the shell's until i
 - A new notification peeks over the rest notch: its picture (or app icon, or a glyph), app,
   summary, one line of the body and a progress bar (the `value` hint). Which one peeks when, how it
   looks and what the pointer does with it: see Peeks.
-  At most `notifications.queueMax` wait. Critical ones stay until clicked or dismissed.
+  At most 32 wait. Critical ones stay until clicked or dismissed.
 - Everything goes to the history (the notifications view), also while a peek isn't shown. The
   dock's bell counts what hasn't been seen; opening the view marks all as seen and drops the
   peeks still waiting. Clear all sits at the right end of the row under Do not disturb. The
@@ -565,9 +565,8 @@ runs, nothing reaches the shell any more, but the name stays the shell's until i
 - One entry is selected: the first when the view opens, or the one whose peek was clicked (its
   group opens). It shows four lines of the body and, while the app's notification lives, its
   actions as buttons (the default one primary). The selection fill shows once a key or a click on
-  an entry came: the first Up or Down, or a click on that entry, only shows it
-  (`notifications.history.markOnOpen`: from the start). Up and Down move the selection, Right and
-  Left open or close its group, Enter runs its default action (without one: what its
+  an entry came: the first Up or Down, or a click on that entry, only shows it. Up and Down move
+  the selection, Right and Left open or close its group, Enter runs its default action (without one: what its
   `notifications.clickOpens` rule names), Delete dismisses it, Shift+Delete clears its app, `m`
   mutes its app, F1 or `?` shows the keys. A click selects an entry and a click on the selected one
   (once its fill shows) acts like Enter (`notifications.history.click: "action"`: the first click
@@ -591,7 +590,7 @@ runs, nothing reaches the shell any more, but the name stays the shell's until i
   its place). A notification with the same stack tag (`x-canonical-private-synchronous`,
   `x-dunst-stack-tag`) from the same app replaces the earlier one. The same notification again
   within `notifications.dedupeWindow` is dropped.
-- Transient notifications peek but stay out of the history (`notifications.history.transient`).
+- Transient notifications peek but stay out of the history.
 
 Files (they hold message texts: codes, chats). The folders are made 0700 and the files 600:
 
@@ -723,7 +722,9 @@ line.
 Apps that need a terminal (`Terminal=true`, e.g. htop) start in `launcher.terminal`, by default
 [xdg-terminal-exec](https://github.com/Vladimir-csp/xdg-terminal-exec) (the NixOS module
 installs it), which picks the terminal from `~/.config/xdg-terminals.list` (one desktop id per
-line, e.g. `Alacritty.desktop`): create that file if the system doesn't set one.
+line, e.g. `Alacritty.desktop`): create that file if the system doesn't set one. Or name a
+terminal and the flag that runs a command in it, e.g. `"launcher": { "terminal": "foot -e" }`; the
+app's command line comes after it.
 
 Each app's frecency (a score, the time of that score, its last launch) is kept in
 `$XDG_STATE_HOME/myelin/launcher-usage.json` (else `~/.local/state/myelin/`; folder 0700, file
@@ -826,9 +827,9 @@ Passwords:
 - Copies a password manager marks as secret (an offer with the type
   `x-kde-passwordManagerHint`, whatever its value, e.g. KeePassXC) are never stored.
 - A program that clears the clipboard after a while (it sets empty text, or a single NUL
-  character as Bitwarden does in Chromium) removes its own copy from the history
-  (`clipboard.honorClear`). Only its own: the entry is removed only when it is still the newest
-  and was stored by the copy right before the clear. A clear after a KeePassXC copy, after a
+  character as Bitwarden does in Chromium) removes its own copy from the history. Only its own:
+  the entry is removed only when it is still the newest and was stored by the copy right before
+  the clear. A clear after a KeePassXC copy, after a
   copy that wasn't stored, or after a newer copy removes nothing. In Bitwarden, set its
   "Clear clipboard" option for this. A program that clears by just dropping its
   copy (offering nothing) isn't seen; neither is a program that quits (its copy stays).
@@ -927,7 +928,7 @@ the laptop's panel and every external monitor that answers DDC/CI. The display t
 first, its name under it only when there is more than one display ("DELL U2720Q · this screen")
 or when it is on another screen ("Built-in · eDP-1"); the others follow under "Other displays", in
 the order of the outputs, each named with its output ("LG HDR 4K · DP-2"). Then the keyboard light,
-when there is one: as steps while it has at most `display.keyboardSteps` (4) levels above off (Off
+when there is one: as steps while it has at most 4 levels above off (Off
 and On; Off, Low, High; Off, Low, Medium, High; from four levels Off, 1, 2, …), else as a slider;
 without a display it is the first row. With nothing to adjust the view says so and the dock has no
 monitor icon (a keybind or `myelin ipc call island open display` still opens it). The Linked chip
@@ -961,17 +962,17 @@ bindel = , XF86KbdBrightnessDown, exec, myelin ipc call brightness kbdDown
 
 IPC (`myelin ipc call brightness <fn>`): `up` and `down` step by `display.step` percent, `set
 <percent>` sets a level; they change the display on the focused output (every display when that
-output has none), or with `brightness.keys: "all"` every display. With Linked on, the display on
+output has none), or with `display.keys: "all"` every display. With Linked on, the display on
 the focused output (else the first) moves and the others follow it. `kbdUp` and `kbdDown` step the
 keyboard light (one step when it has at most 10, else `display.step` percent). `get` prints
 each display's level and the keyboard light's (`Keyboard N%`).
 
 - The laptop's panel: one backlight from `/sys/class/backlight` (firmware before platform before
   raw), set through logind (the system's `busctl`), so no udev rule or group is needed; this works
-  only while your session is the one in the foreground. Its levels follow `brightness.curve`:
-  `"exponential"` like `brightnessctl -e` (exponent 4: finer steps when dark) or `"linear"`. It
-  never goes below `display.min` percent (through the curve) nor below one raw step, so it never
-  goes black; with the exponential curve that lowest step can read a few percent.
+  only while your session is the one in the foreground. Its levels follow a curve like
+  `brightnessctl -e` (`display.exponent` 4: finer steps when dark; 1: linear). It never goes below
+  `display.min` percent (through the curve) nor below one raw step, so it never goes black; with
+  the curve that lowest step can read a few percent.
 - External monitors: DDC/CI through ddcutil (see Dependencies), linear (a monitor's own
   scale). They need read and write access to `/dev/i2c-*`: on NixOS `hardware.i2c.enable = true`,
   which the module sets (`nixos-rebuild switch` loads the `i2c-dev` module; if the slider is
@@ -984,7 +985,7 @@ each display's level and the keyboard light's (`Keyboard N%`).
   address: ddcutil then sees them busy, and myelin skips that driver's backlights; use one or the
   other. `display.ddc: false` leaves monitors alone.
 - Changes made elsewhere (another tool, a firmware key) move the sliders but don't peek: the
-  panel's and the keyboard light's files are watched and read every `brightness.poll` ms,
+  panel's and the keyboard light's files are watched and read every second,
   monitors are read again when the display view opens.
 
 ## Lock
@@ -1148,20 +1149,17 @@ The defaults:
 <!-- keys: defaults -->
 ```json
 {
-  "outputs": { "main": "" },
   "palette": {
     "background": "#0c0c12", "surface": "#1c1e27", "selection": "#323947", "muted": "#3f4757",
     "text": "#a5b6cf", "textBright": "#e6e8ee", "accent": "#8aa2ff", "urgent": "#ff6b7a",
     "green": "#95d3af", "yellow": "#f1d8a5", "magenta": "#c79bf0", "cyan": "#98d3ee"
   },
-  "fonts": {
-    "ui": "Adwaita Sans", "uiSize": 11, "mono": "Adwaita Mono", "monoSize": 11, "size": 12
-  },
+  "fonts": { "ui": "Adwaita Sans", "mono": "Adwaita Mono", "size": 12 },
   "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
   "island": {
-    "hover": { "open": true, "openDelay": 120, "closeDelay": 350 }, "closeDelay": 3000,
-    "restoreFocus": true, "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
-    "scale": 1.15, "motion": "full", "speed": 1, "fullscreen": { "hide": true }
+    "output": "", "hover": { "open": true, "delay": 120, "leave": 350 }, "closeDelay": 3000,
+    "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1, "scale": 1.15,
+    "motion": "full", "speed": 1, "fullscreen": { "hide": true }
   },
   "peek": {
     "hold": { "level": 1200, "status": 1500 }, "level": true, "status": true, "notifications": true,
@@ -1175,7 +1173,7 @@ The defaults:
   },
   "workspaces": { "empty": true },
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
-  "dock": { "sections": [], "badges": true, "media": "always" }, "battery": { "low": 0.15 },
+  "dock": { "sections": [], "badges": true, "media": "always" }, "battery": { "low": 15 },
   "lock": {
     "background": "color", "clock": true, "beforeSleep": true, "logindUnlock": true,
     "pam": { "directory": "", "service": "myelin" }
@@ -1192,27 +1190,26 @@ The defaults:
       "org.gnome.Console", "org.gnome.Ptyxis", "org.kde.konsole", "konsole", "xterm", "st",
       "st-256color", "com.raggesilver.BlackBox", "rio"
     ],
-    "pasteDelay": 100, "honorClear": true
+    "pasteDelay": 100
   },
-  "display": { "enable": true, "step": 5, "min": 1, "ddc": true, "keyboardSteps": 4 },
-  "brightness": { "keys": "focused", "curve": "exponential", "exponent": 4, "poll": 1000 },
+  "display": { "enable": true, "step": 5, "min": 1, "ddc": true, "keys": "focused", "exponent": 4 },
   "launcher": {
-    "enable": true, "terminal": ["xdg-terminal-exec"], "scope": true, "calculator": "prefix",
-    "qalc": true, "run": true, "tab": "mode", "maxResults": 50, "rows": 8, "frecency": 14,
-    "history": 20, "shiftEnter": "workspace", "escape": "clear"
+    "enable": true, "terminal": "xdg-terminal-exec", "calculator": "prefix", "qalc": true,
+    "run": true, "tab": "mode", "rows": 8, "frecency": 14, "history": 20, "shiftEnter": "workspace",
+    "escape": "clear"
   },
   "media": { "enable": true, "players": 3, "ignore": [] },
-  "network": { "enable": true, "rows": 3.5, "rowsFixed": true, "keepForm": false },
+  "network": { "enable": true, "rows": 3.5, "rowsFixed": true },
   "bluetooth": { "enable": true, "agent": true },
   "notifications": {
-    "enable": true, "popups": "queue", "queueMax": 32, "respectAppTimeout": true,
-    "timeout": { "low": 2500, "normal": 5000, "critical": 0 }, "stickyNormal": "cap",
-    "repeekOnUpdate": "summary", "dedupeWindow": 3000, "stackTags": true, "progress": true,
+    "enable": true, "popups": "queue", "respectAppTimeout": true,
+    "timeout": { "low": 2500, "normal": 5000 }, "stickyNormal": "cap", "repeekOnUpdate": "summary",
+    "dedupeWindow": 3000,
     "clickOpens": [{ "app": "niri", "summary": "Screenshot captured", "open": "clipboard" }],
     "dnd": { "allowCritical": true, "duration": 0, "steps": [60, 180], "morning": "" },
     "history": {
-      "keep": "dismissed", "persist": true, "max": 200, "maxAgeDays": 7, "transient": false,
-      "group": true, "criticalFirst": false, "click": "select", "markOnOpen": false
+      "keep": "dismissed", "persist": true, "max": 200, "maxAgeDays": 7, "group": true,
+      "criticalFirst": false, "click": "select"
     }
   },
   "power": {
@@ -1255,13 +1252,6 @@ modules' manifests) by `nix/settings-check/docs.py`: change a key there, then ru
 `nix run .#update-settings-docs` (or `python3 nix/settings-check/docs.py` with quickshell on
 `PATH`); the flake check `settings-docs-current` fails while this list is behind.
 
-#### outputs
-
-<!-- keys: outputs -->
-- `outputs.main`: the monitor that carries the island, by output name (e.g. `DP-1`) or a part of the
-  model name. Empty: the largest monitor.
-<!-- keys: end -->
-
 #### palette
 
 The colours the shell's colour roles are made from with `theme.source` `"palette"` (see "Colour
@@ -1281,7 +1271,7 @@ instead. Colours (these and `wallpaper.color`) take anything Qt reads as a colou
 - `palette.accent`: accent.
 - `palette.urgent`: something down or failed.
 - `palette.green`: success, charging.
-- `palette.yellow`: warnings (no view uses it yet).
+- `palette.yellow`: warnings.
 - `palette.magenta`: not used by the shell yet.
 - `palette.cyan`: not used by the shell yet.
 <!-- keys: end -->
@@ -1290,10 +1280,8 @@ instead. Colours (these and `wallpaper.color`) take anything Qt reads as a colou
 
 <!-- keys: fonts -->
 - `fonts.ui`: the island's font, for all its text but code, commands and keys.
-- `fonts.uiSize`: not used by the shell yet.
 - `fonts.mono`: the font of code, commands and keys: the launcher's command and calculator rows, key
   hints.
-- `fonts.monoSize`: not used by the shell yet.
 - `fonts.size`: the island's font size in px (whole, 8 to 24) before `island.scale`, also its unit:
   everything that holds text grows with it (the bar's and rows' heights, dock items, panel widths,
   peeks); secondary text is 1 px smaller, small labels and key hints 2 px (then both scaled). The
@@ -1325,17 +1313,16 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 #### island
 
 <!-- keys: island -->
+- `island.output`: the monitor that carries the island, by output name (e.g. `DP-1`) or a part of
+  the model name. Empty: the largest monitor.
 - `island.hover.open`: the pointer at the top edge opens the bar; `false`: it can't (keybinds, IPC
   and peeks only).
-- `island.hover.openDelay`: ms the pointer rests on the notch before the bar opens (a whole number,
-  0 or more).
-- `island.hover.closeDelay`: ms after the pointer left a hover-opened bar until it closes (a whole
+- `island.hover.delay`: ms the pointer rests on the notch before the bar opens (a whole number, 0 or
+  more).
+- `island.hover.leave`: ms after the pointer left a hover-opened bar until it closes (a whole
   number, 0 or more).
 - `island.closeDelay`: ms after the pointer left a pinned state until it closes; `0`: a pinned state
   never closes on leave (Escape, a click outside or its action done close it).
-- `island.restoreFocus`: a keybind on another monitor moved the focus to the island's; when the
-  island closes, the focus goes back to that monitor's window. `false`: it stays on the island's
-  monitor.
 - `island.separator`: the line between the bar and the dock: `"hairline"` (one faded line),
   `"groove"` (a dark line over a light one) or `"auto"` (the groove on a dark surface, the hairline
   on a light one).
@@ -1468,10 +1455,10 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 #### battery
 
 <!-- keys: battery -->
-- `battery.low`: below this charge (0 to 1) on battery, the bar's battery and the power panel's
-  percent turn red, and for a laptop battery a critical notification from "Battery" says so once per
-  discharge (again after the charger was plugged in; with the notifications module only). Muting the
-  app `Battery` keeps it from peeking.
+- `battery.low`: below this charge in percent (a whole number, 0 to 100) on battery, the bar's
+  battery and the power panel's percent turn red, and for a laptop battery a critical notification
+  from "Battery" says so once per discharge (again after the charger was plugged in; with the
+  notifications module only). Muting the app `Battery` keeps it from peeking.
 <!-- keys: end -->
 
 #### lock
@@ -1528,7 +1515,6 @@ The modules' keys, by module:
   under `pasteKeys` `"auto"` (and when Shift+Insert falls back to it). A list you set replaces the
   default list, so copy the defaults you want to keep.
 - `clipboard.pasteDelay`: ms between the window getting the keyboard back and the keys (0 to 2000).
-- `clipboard.honorClear`: a program clearing the clipboard removes its copy from the history.
 
 #### display
 
@@ -1538,28 +1524,24 @@ The modules' keys, by module:
 - `display.step`: percent per brightness key, and per scroll tick or Left/Right key on the display
   panel's sliders (1 to 50).
 - `display.min`: the lowest level of the laptop's panel, in percent (0 to 100, through
-  `brightness.curve`); never below one raw step, so the panel never goes black.
+  `display.exponent`); never below one raw step, so the panel never goes black.
 - `display.ddc`: external monitors over DDC/CI (ddcutil).
-- `display.keyboardSteps`: a keyboard light with at most this many levels above off shows as steps
-  on the display panel, one with more as a slider (0 to 10; 0: always the slider).
-- `brightness.keys`: what the brightness keys change: the display on the `"focused"` output (all
-  when that output has none) or `"all"` displays; with the display panel's Linked on, the others
-  follow the focused one either way.
-- `brightness.curve`: the laptop panel's levels: `"exponential"` (like `brightnessctl -e`) or
-  `"linear"`; external monitors and the keyboard light are always linear.
-- `brightness.exponent`: the exponential curve's exponent (1 to 10; brightnessctl's `-e` is 4).
-- `brightness.poll`: ms between reads of the panel's and the keyboard light's files, for changes
-  their watch misses (0 to 60000; 0: off; below 200 counts as 200).
+- `display.keys`: what the brightness keys change: the display on the `"focused"` output (all when
+  that output has none) or `"all"` displays; with the display panel's Linked on, the others follow
+  the focused one either way.
+- `display.exponent`: the laptop panel's curve: level = (raw / max) ^ (1 / exponent), like
+  `brightnessctl -e` (1 to 10; 1: linear; brightnessctl's is 4). External monitors and the keyboard
+  light are always linear.
 
 #### launcher
 
 - `launcher.enable`: the Launcher panel and its dock icon: apps, the calculator and the command
   mode. `false` turns it off: the usage and command-history files are neither read nor written.
-  Links in notifications still start as `launcher.scope` says.
-- `launcher.terminal`: the command (a list, not empty) an app with `Terminal=true` and a command run
-  with Shift+Enter run in; the command is appended, e.g. `["alacritty", "-e"]`.
-- `launcher.scope`: start each launch in its own systemd scope (see Launcher); `false` starts apps
-  as the shell's children (a shell restart ends them).
+  Links in notifications still start, each in its own scope.
+- `launcher.terminal`: the command an app with `Terminal=true` and a command run with Shift+Enter
+  run in; the command is appended. Words split on spaces; quotes group (`'…'` as written, `"…"` with
+  `\` before `"`, `\`, `` ` `` or `$`), a backslash keeps the next character; no variables or `~`.
+  E.g. `"foot -e"`, `"kitty --"`, `"alacritty -e"`.
 - `launcher.calculator`: `"prefix"` (`=` typed first switches to the calculator), `"auto"` (also any
   typed text that is a calculation, its result above the apps; qalc only in the calculator) or
   `"off"` (`=` is plain text).
@@ -1568,7 +1550,6 @@ The modules' keys, by module:
   `launcher.shiftEnter: "run"` runs nothing).
 - `launcher.tab`: `"mode"` (Tab switches between apps, calculator and command, Shift+Tab back) or
   `"next"` (Tab and Shift+Tab move the selection like Down and Up).
-- `launcher.maxResults`: most apps listed (at least 1).
 - `launcher.rows`: rows the list shows before it scrolls (a whole number, at least 1); the panel's
   height limit still applies.
 - `launcher.frecency`: days after which a launch counts half as much in the order of the apps (at
@@ -1600,9 +1581,6 @@ The modules' keys, by module:
 - `network.rowsFixed`: the lists keep the height of `network.rows` with fewer rows or none (and with
   the radio off), so the buttons under them never move; `false`: a short list shrinks to its rows. A
   card (a join form) grows the Wi-Fi list either way.
-- `network.keepForm`: `true`: an open join form keeps what was typed while the panel is closed;
-  `false`: closing the panel closes it and forgets it. A join already running keeps its form until
-  it ends either way.
 - `bluetooth.enable`: BlueZ: the Bluetooth part of the Network panel and the pairing prompts and
   peeks. Needs `network.enable` (the panel and the pairing peek are the network module's). `false`
   leaves Bluetooth to another tool, the pairing agent too.
@@ -1620,16 +1598,12 @@ The modules' keys, by module:
   module then installs no D-Bus activation for the name. See Notifications.
 - `notifications.popups`: `"queue"` (one peek at a time, the others wait) or `"replace"` (a new one
   replaces the one showing; a non-critical one never replaces a critical one).
-- `notifications.queueMax`: most peeks waiting (at least 1); when full, the oldest non-critical one
-  stays in the history only.
 - `notifications.respectAppTimeout`: an app's own timeout wins over `timeout` (not for critical
   ones).
 - `notifications.timeout.low`: ms the peek of a low-urgency notification shows (2.5 s); 0: until
   clicked or dismissed (only with `stickyNormal: "stay"`).
 - `notifications.timeout.normal`: ms the peek of a normal notification shows (5 s); 0: until clicked
   or dismissed (only with `stickyNormal: "stay"`).
-- `notifications.timeout.critical`: ms the peek of a critical notification shows; 0 (the default):
-  until clicked or dismissed.
 - `notifications.stickyNormal`: a non-critical notification without a timeout (the app's 0, or
   `timeout` 0): `"cap"` shows it for the normal timeout (5000 if that is 0), then it waits in the
   history; `"stay"` keeps it on the peek.
@@ -1638,8 +1612,6 @@ The modules' keys, by module:
   progress alone never peeks again.
 - `notifications.dedupeWindow`: ms in which the same app, text and urgency again is dropped (the
   peek showing it gets its time again); 0: off.
-- `notifications.stackTags`: the same stack tag from the same app replaces the earlier one.
-- `notifications.progress`: a progress bar from the `value` hint.
 - `notifications.clickOpens`: what a click on the peek of a notification without actions opens, as
   rules `{ "app": …, "summary": …, "open": … }`. `app` is the app name the notification carries
   (niri's own: `"niri"`), `summary` its title; each is compared as the whole text, any case, and one
@@ -1667,17 +1639,12 @@ The modules' keys, by module:
 - `notifications.history.max`: most entries in the history (at least 1); older entries go.
 - `notifications.history.maxAgeDays`: days an entry stays in the history (0: no limit); older
   entries go.
-- `notifications.history.transient`: keep transient notifications in the history too.
 - `notifications.history.group`: group the history by app.
 - `notifications.history.criticalFirst`: critical entries (and, grouped, the apps holding one) first
   in the notifications view; `false`: newest first, critical ones too.
 - `notifications.history.click`: a click on an entry in the notifications view: `"select"` selects
   it (four lines of the body, its actions), a click on the selected one runs its default action;
   `"action"` runs it at once (and selects it).
-- `notifications.history.markOnOpen`: the selection fill in the notifications view: `false` shows it
-  only after a key or a click on an entry (the entry selected on opening or by a peek click has
-  none; the first Up or Down, or a click on that entry, then only shows it); `true` shows it from
-  the start, as after a key.
 
 #### power
 

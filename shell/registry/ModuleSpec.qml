@@ -16,7 +16,7 @@ QtObject {
     // The key that turns it on (Settings derives it unless the module declares
     // it; none when its prefixes leave out its name)
     readonly property string enableKey: name + ".enable"
-    // The first words of the settings keys it owns (e.g. ["display", "brightness"]);
+    // The first words of the settings keys it owns (e.g. ["network", "bluetooth"]);
     // no two modules share one
     property list<string> prefixes: [name]
     // Other modules it imports (`import qs.modules.<other>`); gen.py refuses

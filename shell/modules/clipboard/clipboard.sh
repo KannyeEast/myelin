@@ -3,7 +3,7 @@
 # 600, folders 700) with the same fixed flags. Run with `sh`; paths and limits
 # come as arguments, never inside a command string.
 #
-#   watch <db> <state file> <max items> <max images> <images 1|0> <honour clear 1|0> <temp dir>
+#   watch <db> <state file> <max items> <max images> <images 1|0> <temp dir>
 #       One clipboard event, run by `wl-paste --watch` (CLIPBOARD_STATE set,
 #       the offered data on stdin). Prints one line about it on stdout:
 #       `<action> state=… bytes=… type=…`, never the content.
@@ -102,7 +102,7 @@ mktmp() {
 }
 
 watch() {
-    db=$1 state=$2 max=$3 maximages=$4 images=$5 honour=$6 dir=$7
+    db=$1 state=$2 max=$3 maximages=$4 images=$5 dir=$6
     ev=${CLIPBOARD_STATE:-data}
     # cliphist store reads it too ("clear" would delete its newest entry)
     unset CLIPBOARD_STATE
@@ -134,12 +134,10 @@ watch() {
                 note=" timeout"
             elif [ "$bytes" -eq 0 ] || { [ "$bytes" -eq 1 ] && [ "$nonnul" -eq 0 ]; }; then
                 type=clear
-                if [ "$honour" = 1 ]; then
-                    last=$(cat "$state" 2>/dev/null)
-                    top=$(newest "$db")
-                    if [ -n "$top" ] && [ "$top" = "$last" ]; then
-                        printf '%s\n' "$top" | ch "$db" delete && action=cleared
-                    fi
+                last=$(cat "$state" 2>/dev/null)
+                top=$(newest "$db")
+                if [ -n "$top" ] && [ "$top" = "$last" ]; then
+                    printf '%s\n' "$top" | ch "$db" delete && action=cleared
                 fi
             elif [ "$bytes" -gt "$cap" ]; then
                 note=" too-large"

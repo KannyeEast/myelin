@@ -21,7 +21,7 @@ Scope {
 
     // myelin ipc call brightness up
     // For the brightness keys: up, down and set <percent> change the
-    // displays brightness.keys names (the one on the focused output, or all;
+    // displays display.keys names (the one on the focused output, or all;
     // with Linked on, that one and the others with it); kbdUp and kbdDown the
     // keyboard light. get lists the levels.
     IpcHandler {

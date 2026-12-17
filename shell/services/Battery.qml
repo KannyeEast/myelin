@@ -33,8 +33,8 @@ Singleton {
     // on battery, until full while charging
     readonly property real timeToEmpty: present ? battery.timeToEmpty : 0
     readonly property real timeToFull: present ? battery.timeToFull : 0
-    // Red in the bar and the panel's line below battery.low
-    readonly property bool batteryLow: present && UPower.onBattery && batteryLevel < Settings.battery.low
+    // Red in the bar and the panel's line below battery.low (percent)
+    readonly property bool batteryLow: present && UPower.onBattery && batteryLevel * 100 < Settings.battery.low
 
     // The low-battery notice is still to come in this discharge: spent when
     // posted, armed again when the charger is plugged in or out. A hot

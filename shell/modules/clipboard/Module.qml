@@ -98,12 +98,6 @@ ModuleSpec {
             label: "Paste delay"
             doc: "ms between the window getting the keyboard back and the keys (0 to 2000)."
             advanced: true
-        },
-        Key {
-            key: "clipboard.honorClear"
-            value: true
-            label: "Honour a clear"
-            doc: "a program clearing the clipboard removes its copy from the history."
         }
     ]
     panels: [

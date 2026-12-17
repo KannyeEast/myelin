@@ -29,7 +29,7 @@ import "Clip.js" as Clip
 // - Password manager copies (offers with x-kde-passwordManagerHint, e.g.
 //   KeePassXC) are never stored. A program that clears the clipboard (empty
 //   text, Bitwarden's "Clear clipboard") removes its own copy, only that one
-//   (clipboard.honorClear; the rule is in clipboard.sh).
+//   (the rule is in clipboard.sh).
 //
 // Entries come from Clip.parse (the fields and kinds are listed there). Ids
 // change when the same text is copied again (cliphist stores it anew on top),
@@ -93,7 +93,7 @@ Singleton {
     readonly property bool moduleOn: Settings.moduleOn("clipboard")
     readonly property bool watching: ready && moduleOn && config.watch
     readonly property int historyMax: config.max
-    readonly property var watchCommand: ["wl-paste", "--watch", "sh", script, "watch", historyDb, stateFile, String(historyMax), String(config.maxImages), config.images ? "1" : "0", config.honorClear ? "1" : "0", runDir]
+    readonly property var watchCommand: ["wl-paste", "--watch", "sh", script, "watch", historyDb, stateFile, String(historyMax), String(config.maxImages), config.images ? "1" : "0", runDir]
 
     // wtype's arguments for each of clipboard.pasteKeys' keys
     readonly property var keyArgs: ({

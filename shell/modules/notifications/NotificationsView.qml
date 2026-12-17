@@ -41,7 +41,7 @@ import "History.js" as History
 // nothing by passing. The selected entry has four lines of the body and,
 // while the app's notification lives, its actions as buttons (the default
 // one primary); the selection fill only once a key or a click on an entry
-// came (`fillShown`; notifications.history.markOnOpen: from the start).
+// came (`fillShown`).
 // Up/Down move over the entries shown (stopping at the ends; the first one
 // while the fill is hidden only shows it), Right/Left open or close the
 // selected entry's group (closing selects its first), Enter runs the
@@ -114,8 +114,7 @@ PanelView {
     // The group the user just closed (setGroup); follow() reads it once
     property string closedKey: ""
     // The selected entry shows the selection fill: false on opening and
-    // after a peek click (unless notifications.history.markOnOpen), true
-    // once a key or a click on an entry came
+    // after a peek click, true once a key or a click on an entry came
     property bool fillShown: false
 
     // The keys and what they do; the key help lists them. Read with press()
@@ -189,7 +188,7 @@ PanelView {
     function opened(): void {
         help.open = false;
         mutedOpen = false;
-        fillShown = Settings.notifications.history.markOnOpen;
+        fillShown = false;
         selectAt(0);
         if (Notifications.focusId !== "")
             takeFocusId();
@@ -201,7 +200,7 @@ PanelView {
     function takeFocusId(): void {
         const id = Notifications.focusId;
         Notifications.focusId = "";
-        fillShown = Settings.notifications.history.markOnOpen;
+        fillShown = false;
         const g = grouped ? groups.find(x => x.entries.some(e => e.entryId === id)) : null;
         if (g && g.entries[0].entryId !== id)
             setGroup(g.key, true);

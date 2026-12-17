@@ -57,12 +57,10 @@ import "PairKinds.js" as PairKinds
 // the panel closes the open card and forgets what was typed (the Code
 // field's too), the lists back at the top; a join already running keeps
 // its form until it ends, a failure meanwhile comes back as a low
-// notification. With `network.keepForm` a form stays with its values
-// while the panel is closed. The file chooser ends whenever the panel
-// stops showing, network.keepForm or not, and when a pairing request
-// comes; while it is open the panel lends it the keyboard (lendsKeyboard:
-// the island steps aside), and a file picked after its field went (another
-// tab shown) is dropped.
+// notification. The file chooser ends whenever the panel stops showing,
+// and when a pairing request comes; while it is open the panel lends it the
+// keyboard (lendsKeyboard: the island steps aside), and a file picked after
+// its field went (another tab shown) is dropped.
 PanelView {
     id: root
 
@@ -262,8 +260,6 @@ PanelView {
     // The lists keep rowsRoom with fewer rows (network.rowsFixed), else
     // shrink to their rows
     readonly property bool rowsFixed: Settings.isOn("network.rowsFixed")
-    // A form stays with its values while the panel is closed
-    readonly property bool keepForm: Settings.isOn("network.keepForm")
     // The fade at a list's cut edge: over the part of a row a fraction of
     // network.rows shows (what rowsRoom leaves past the whole rows), else
     // the usual one
@@ -389,9 +385,9 @@ PanelView {
         joinMessage = "";
     }
 
-    // The panel closed (network.keepForm off): the Code field empties, the
-    // Bluetooth list goes back to the top, the open card closes; a join
-    // that runs keeps its form until it ends (failed() drops it then)
+    // The panel closed: the Code field empties, the Bluetooth list goes back
+    // to the top, the open card closes; a join that runs keeps its form
+    // until it ends (failed() drops it then)
     function forget(): void {
         code.text = "";
         btList.contentY = 0;
@@ -528,8 +524,7 @@ PanelView {
 
     // A join from the open form failed: the field selected, or with the
     // panel closed a low notification (Bus.notify: none without a
-    // notifications provider) and the form closes (network.keepForm: it
-    // stays)
+    // notifications provider) and the form closes
     function failed(name: string, why: string): void {
         if (active) {
             focusForm();
@@ -542,8 +537,7 @@ PanelView {
             body: why,
             urgency: NotificationUrgency.Low
         });
-        if (!keepForm)
-            dropCard();
+        dropCard();
     }
 
     function pickEap(eap: string): void {
@@ -854,22 +848,19 @@ PanelView {
     wantsKeyboard: formOpen || codeOpen
     // The chooser has the keyboard while it is open (the island steps aside)
     lendsKeyboard: picker.running
-    // Closing the panel forgets what was typed (forget()); with
-    // network.keepForm it closes only the details. Opening it with a
+    // Closing the panel forgets what was typed (forget()). Opening it with a
     // pairing request open (a click on its peek, a code to type) shows the
     // request's tab
     onActiveChanged: {
         // The panel gone: the chooser goes with it, whatever else stays
         if (!active)
             picker.stop();
-        if (!active && !keepForm) {
+        if (!active) {
             forget();
-        } else if (!active && form === "") {
-            closeRow();
-        } else if (active) {
+        } else {
             // A join that ran on while the panel was closed has ended (its
             // form closed): the Wi-Fi list starts at the top too
-            if (!keepForm && openFor === "" && form === "")
+            if (openFor === "" && form === "")
                 wifiList.contentY = 0;
             showRequest();
             Qt.callLater(focusForm);

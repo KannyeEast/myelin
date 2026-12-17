@@ -40,7 +40,7 @@ in
       default = { };
       example = lib.literalExpression ''
         {
-          outputs.main = "DP-1";
+          island.output = "DP-1";
           clock.time = "h:mm AP";
           dock.sections = [
             { name = "find"; items = [ "launcher" "clipboard" ]; }

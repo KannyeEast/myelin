@@ -16,10 +16,10 @@ import "Outputs.js" as Outputs
 // Display: the brightness of the display on the island's output first (the
 // primary row, without a name unless there is more than one display), then
 // every other display under "Other displays", named, in the order of the
-// outputs, and the keyboard light under "Keyboard": with at most
-// display.keyboardSteps levels above off as steps (keyboardSteps names
-// them), else a slider; with no display it is the primary row, without the
-// label. Nothing to adjust: an empty state, and no dock icon.
+// outputs, and the keyboard light under "Keyboard": with at most 4 levels
+// above off as steps (keyboardSteps names them), else a slider; with no
+// display it is the primary row, without the label. Nothing to adjust: an
+// empty state, and no dock icon.
 //
 // The Linked chip on "Other displays" (Brightness.linked): the primary row
 // leads, every other display follows it keeping its offset; moving another
@@ -53,10 +53,10 @@ PanelView {
     // fades out
     readonly property bool othersShown: others.length > 0 || othersList.rows > 0
     // The keyboard light's steps' names, from Off up (one per raw level),
-    // while its max is at most display.keyboardSteps; else none: a slider
+    // while its max is at most 4; else none: a slider
     readonly property var keyboardSteps: {
         const max = keyboardLight?.max ?? 0;
-        if (max < 1 || max > Settings.display.keyboardSteps)
+        if (max < 1 || max > 4)
             return [];
         const named = [["On"], ["Low", "High"], ["Low", "Medium", "High"]];
         return ["Off"].concat(named[max - 1] ?? Array.from({

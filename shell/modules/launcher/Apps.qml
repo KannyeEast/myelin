@@ -66,8 +66,8 @@ Singleton {
         knownIds: root.entries.map(i => i.id)
     }
 
-    // Items matching `query`, best first, at most launcher.maxResults. An
-    // empty query lists all by frecency, then by name.
+    // Items matching `query`, best first, at most 50. An empty query lists
+    // all by frecency, then by name.
     //
     // Best first: by tier (Match.js: the whole name, its start, a word's
     // start, its letters in order, then generic name, keywords, desktop id / comment /
@@ -92,7 +92,7 @@ Singleton {
             });
         }
         scored.sort((a, b) => a.tier - b.tier || b.frecency - a.frecency || b.typed - a.typed || a.item.name.localeCompare(b.item.name));
-        return scored.slice(0, Settings.launcher.maxResults).map(s => s.item);
+        return scored.slice(0, 50).map(s => s.item);
     }
 
     // The letters `query` lights in an item: { name, generic }, lists of
@@ -142,14 +142,71 @@ Singleton {
         });
     }
 
-    // launcher.terminal, the command line an app or a command runs inside
-    // (Launch's `terminal`); warns when it is the default and that isn't
-    // installed
+    // launcher.terminal as its words, the command line an app or a command
+    // runs inside (Launch's `terminal`); warns when it is the default and
+    // that isn't installed
     function terminal(): var {
-        const t = Settings.launcher.terminal;
-        if (Tools.checked && t[0] === "xdg-terminal-exec" && !Tools.available("xdg-terminal-exec"))
+        const argv = splitCommand(Settings.launcher.terminal);
+        if (Tools.checked && argv[0] === "xdg-terminal-exec" && !Tools.available("xdg-terminal-exec"))
             console.warn("launch: xdg-terminal-exec not found; install it or set launcher.terminal");
-        return Array.from(t);
+        return argv;
+    }
+
+    // A command line as its words, launcher.terminal's grammar (its pattern
+    // accepts what this splits): spaces and tabs separate words; '...' keeps
+    // every character; "..." groups, a backslash in it escapes only " \ `
+    // and $ (before anything else it stays); outside quotes a backslash
+    // keeps the next character; "" and '' are an empty word. No variables,
+    // no ~, no globbing, no shell. null for an unclosed quote or a trailing
+    // backslash.
+    function splitCommand(text: string): var {
+        const words = [];
+        // The word being read; null between words
+        let word = null;
+        let i = 0;
+        while (i < text.length) {
+            const c = text[i];
+            if (c === " " || c === "\t") {
+                if (word !== null)
+                    words.push(word);
+                word = null;
+                i++;
+                continue;
+            }
+            word = word ?? "";
+            if (c === "\\") {
+                if (i + 1 >= text.length)
+                    return null;
+                word += text[i + 1];
+                i += 2;
+            } else if (c === "'") {
+                const end = text.indexOf("'", i + 1);
+                if (end < 0)
+                    return null;
+                word += text.slice(i + 1, end);
+                i = end + 1;
+            } else if (c === '"') {
+                i++;
+                while (text[i] !== '"') {
+                    if (i >= text.length)
+                        return null;
+                    if (text[i] === "\\" && i + 1 < text.length && '"\\`$'.includes(text[i + 1])) {
+                        word += text[i + 1];
+                        i += 2;
+                    } else {
+                        word += text[i];
+                        i++;
+                    }
+                }
+                i++;
+            } else {
+                word += c;
+                i++;
+            }
+        }
+        if (word !== null)
+            words.push(word);
+        return words;
     }
 
     // Runs a typed command line with sh, in $HOME (`terminal`: inside

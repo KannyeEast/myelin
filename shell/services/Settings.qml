@@ -68,13 +68,12 @@ Singleton {
     // its layer, so the start merges and warns once
     property bool started: false
 
-    readonly property string mainOutput: values.outputs.main
+    readonly property string mainOutput: values.island.output
     readonly property var palette: values.palette
     readonly property var fonts: values.fonts
     readonly property var theme: values.theme
     readonly property var hover: values.island.hover
     readonly property int islandCloseDelay: values.island.closeDelay
-    readonly property bool islandRestoreFocus: values.island.restoreFocus
     readonly property var peek: values.peek
     readonly property string islandSeparator: values.island.separator
     readonly property bool islandShadow: values.island.shadow
@@ -98,7 +97,6 @@ Singleton {
     readonly property var clipboard: values.clipboard
     readonly property var wallpaper: values.wallpaper
     readonly property var display: values.display
-    readonly property var brightness: values.brightness
     readonly property var lock: values.lock
     readonly property var idle: values.idle
 

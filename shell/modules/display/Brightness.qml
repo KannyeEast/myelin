@@ -29,8 +29,8 @@ import "Outputs.js" as Outputs
 // sysfs needed, and it works only while this session is in the foreground
 // (another session's refusal is ignored quietly).
 //
-// Levels (0..1) follow brightness.curve for the backlight: "exponential"
-// is brightnessctl's -e (level = (raw/max)^(1/exponent)), "linear" raw/max.
+// Levels (0..1) follow display.exponent for the backlight: brightnessctl's
+// -e (level = (raw/max)^(1/exponent); exponent 1 is raw/max).
 // DDC monitors and the keyboard light are always linear: a monitor's VCP 10
 // is its own perceptual scale, and a keyboard light has a few steps only.
 // Backlight writes never go below display.min percent through the curve,
@@ -50,11 +50,10 @@ import "Outputs.js" as Outputs
 // holds new jobs until it ends.
 //
 // Reading changes made elsewhere (other tools, firmware hotkeys): sysfs files
-// are watched and polled every brightness.poll ms (0: off; 1 to 199 count as
-// 200); DDC monitors are read at start, after a rescan, when the display
-// view opens and after a failed write (the bus is slow, so not polled). Such
-// changes move the sliders but never peek: only the key functions below
-// return a display to peek.
+// are watched and polled every second; DDC monitors are read at start, after
+// a rescan, when the display view opens and after a failed write (the bus is
+// slow, so not polled). Such changes move the sliders but never peek: only
+// the key functions below return a display to peek.
 //
 // Linked (the display view's chip, kept until myelin restarts): a display
 // moved through lead() moves every other one by as much as it moved
@@ -65,7 +64,7 @@ import "Outputs.js" as Outputs
 // held at an end that leads starts from where it is, its offset gone. The
 // brightness keys follow it too: with Linked on they move the display on
 // their output (else the first), and the others with it, whatever
-// brightness.keys says.
+// display.keys says.
 //
 // Rescans: at start, 2 s after the monitors change (and once more 10 s
 // later while a monitor still has no display: a monitor answers DDC a
@@ -78,7 +77,6 @@ import "Outputs.js" as Outputs
 Singleton {
     id: root
 
-    readonly property var config: Settings.brightness
     // The display module is on (display.enable)
     readonly property bool live: Settings.moduleOn("display")
 
@@ -204,7 +202,7 @@ Singleton {
     }
 
     function exponentOf(d: var): real {
-        return d.kind === "backlight" && config.curve === "exponential" ? config.exponent : 1;
+        return d.kind === "backlight" ? Settings.display.exponent : 1;
     }
 
     // The lowest raw value a write may set: for the backlight display.min
@@ -300,10 +298,10 @@ Singleton {
             setLevel(o, o.linkLevel + linkShift);
     }
 
-    // The displays the keys change: all, or with brightness.keys "focused"
+    // The displays the keys change: all, or with display.keys "focused"
     // the ones on `output` (all when none is there)
     function keyTargets(output: string): var {
-        if (config.keys !== "focused")
+        if (Settings.display.keys !== "focused")
             return displays;
         const there = displays.filter(d => Outputs.onOutput(d, output));
         return there.length > 0 ? there : displays;
@@ -731,7 +729,7 @@ Singleton {
     }
 
     // The first scan ran. It waits a turn: created from another binding
-    // (the display view's), this singleton's own bindings (config) may not
+    // (the display view's), this singleton's own bindings (live) may not
     // hold their values yet in onCompleted.
     property bool started: false
 
@@ -766,9 +764,9 @@ Singleton {
 
     // The fallback for changes the watch misses
     Timer {
-        interval: Math.max(200, root.config.poll)
+        interval: 1000
         repeat: true
-        running: root.live && root.config.poll > 0 && root.sysDevices.length > 0
+        running: root.live && root.sysDevices.length > 0
         onTriggered: {
             for (const d of root.sysDevices)
                 root.readSysfs(d);

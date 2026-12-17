@@ -7,7 +7,6 @@ import qs.registry
 
 ModuleSpec {
     name: "display"
-    prefixes: ["display", "brightness"]
     deps: ["ddcutil"]
     settings: [
         Key {
@@ -37,7 +36,7 @@ ModuleSpec {
             integer: true
             unit: "%"
             label: "Lowest level"
-            doc: "the lowest level of the laptop's panel, in percent (0 to 100, through `brightness.curve`); "
+            doc: "the lowest level of the laptop's panel, in percent (0 to 100, through `display.exponent`); "
                 + "never below one raw step, so the panel never goes black."
         },
         Key {
@@ -46,20 +45,8 @@ ModuleSpec {
             label: "External monitors"
             doc: "external monitors over DDC/CI (ddcutil)."
         },
-        // At most 10: Brightness steps a keyboard light of up to 10 levels
-        // one level per key
         Key {
-            key: "display.keyboardSteps"
-            value: 4
-            min: 0
-            max: 10
-            integer: true
-            label: "Keyboard light steps"
-            doc: "a keyboard light with at most this many levels above off shows as steps on the display "
-                + "panel, one with more as a slider (0 to 10; 0: always the slider)."
-        },
-        Key {
-            key: "brightness.keys"
+            key: "display.keys"
             value: "focused"
             oneOf: ["all", "focused"]
             label: "Keys change"
@@ -68,33 +55,14 @@ ModuleSpec {
                 + "follow the focused one either way."
         },
         Key {
-            key: "brightness.curve"
-            value: "exponential"
-            oneOf: ["exponential", "linear"]
-            label: "Curve"
-            doc: "the laptop panel's levels: `\"exponential\"` (like `brightnessctl -e`) or `\"linear\"`; "
-                + "external monitors and the keyboard light are always linear."
-        },
-        Key {
-            key: "brightness.exponent"
+            key: "display.exponent"
             value: 4
             min: 1
             max: 10
             label: "Exponent"
-            doc: "the exponential curve's exponent (1 to 10; brightnessctl's `-e` is 4)."
-        },
-        // 1 to 199 count as 200 (Brightness.qml)
-        Key {
-            key: "brightness.poll"
-            value: 1000
-            min: 0
-            max: 60000
-            integer: true
-            unit: "ms"
-            label: "Read every"
-            doc: "ms between reads of the panel's and the keyboard light's files, for changes their watch "
-                + "misses (0 to 60000; 0: off; below 200 counts as 200)."
-            advanced: true
+            doc: "the laptop panel's curve: level = (raw / max) ^ (1 / exponent), like `brightnessctl -e` "
+                + "(1 to 10; 1: linear; brightnessctl's is 4). External monitors and the keyboard light are "
+                + "always linear."
         }
     ]
     panels: [
