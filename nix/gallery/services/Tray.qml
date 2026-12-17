@@ -44,9 +44,6 @@ Singleton {
     // Same filter as the real one (tray.hide)
     readonly property var shown: visibleOf(items, Settings.tray.hide)
 
-    // Same as the real one: BarView sets it
-    property int barCount: 0
-
     function visibleOf(all: var, hide: var): var {
         if (hide.length === 0)
             return Array.from(all);

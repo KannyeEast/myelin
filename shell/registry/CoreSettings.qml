@@ -428,9 +428,10 @@ Singleton {
                 + "without actions it opens what `notifications.clickOpens` names), `\"panel\"` opens that "
                 + "state (the notifications view unless a rule names another)."
         },
+        // The zones' defaults: the parts of registry/BarParts.qml in each zone
         Key {
             key: "bar.left"
-            value: ["workspaces"]
+            value: BarParts.zoneDefault("left")
             among: "barParts"
             label: "Left"
             doc: "the parts in the bar's left zone, in order: `workspaces`, `clock`, `layout`, `tray`, "
@@ -438,7 +439,7 @@ Singleton {
         },
         Key {
             key: "bar.center"
-            value: ["clock"]
+            value: BarParts.zoneDefault("center")
             among: "barParts"
             label: "Centre"
             doc: "the parts in the bar's centre zone (in the middle of the bar), in order; the same parts "
@@ -446,7 +447,7 @@ Singleton {
         },
         Key {
             key: "bar.right"
-            value: ["layout", "tray", "battery"]
+            value: BarParts.zoneDefault("right")
             among: "barParts"
             label: "Right"
             doc: "the parts in the bar's right zone, in order; the same parts and rules as `bar.left`."

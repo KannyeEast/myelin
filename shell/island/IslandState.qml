@@ -92,6 +92,12 @@ Singleton {
     // peek under it waits, also when a new event comes in meanwhile
     property bool peekHeld: false
 
+    // How many items, from the first, the bar's part that folds (the tray)
+    // draws; that part's list (TrayView) shows the rest. BarView sets it
+    // from the part's `count`; 0 while no zone holds that part: the list
+    // then shows them all.
+    property int barFoldCount: 0
+
     // A tray item's menu is open: the island stays open under it (TrayItem
     // and TrayView set it)
     property bool trayMenuOpen: false

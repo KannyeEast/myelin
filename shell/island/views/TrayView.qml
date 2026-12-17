@@ -21,7 +21,7 @@ import qs.theme
 PanelView {
     id: root
 
-    readonly property var items: Tray.shown.slice(Tray.barCount)
+    readonly property var items: Tray.shown.slice(IslandState.barFoldCount)
     // Height for the list: the panel's maximum less its padding
     readonly property real listRoom: Theme.panelMaxHeight - 2 * padding
 

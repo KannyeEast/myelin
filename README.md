@@ -1948,12 +1948,17 @@ check `icons-current` fails while the committed files differ from a fresh genera
   and tab, the separator, the shadow), `Dock` and `DockItem` (the icons under the bar), `Caption`
   and `CaptionSource` (the caption slot in the bar's centre and what a hovered item puts there),
   `ClickCatcher` (closes a pinned state on a click outside), `Focus` (moves the keyboard focus
-  to a pinned island on another monitor and back), `views/` (one file per state);
+  to a pinned island on another monitor and back), `views/` (one file per state), `bar/` (the
+  bar's parts, one file each on the base `BarPart`: `WorkspacesPart`, `ClockPart`, `LayoutPart`,
+  `TrayPart`, the part that folds, and `BatteryPart`; `Zone` and `Slot`, a zone of parts and one
+  part in it with its divider; `BarCaption`, the caption slot);
   `SideStrip` is the passive notch on the other monitors
 - `shell/registry/`: `Views`, the list of the island's views, the core's and the modules' panels
   (ids, titles, dock icons, groups, order, the setting that turns each on) that IslandState, the
   dock, the IPC and the settings rules read; `PeekKinds`, the peek kinds, the core's and the
-  modules', each a `PeekSpec`;
+  modules', each a `PeekSpec`; `BarParts`, the bar's parts, each a `BarPartSpec` (name, default
+  zone and place there, whether it shows a status or folds), that the defaults of `bar.left`,
+  `bar.center` and `bar.right` and the names they take come from;
   `CoreSettings`, the core's settings keys (each a `Key`: default, rule, description, old-key
   link); the types a module's manifest is made of (`ModuleSpec`, `Key`, `Renamed`, `PanelSpec`,
   `BarPartSpec`, `PeekSpec`)
@@ -2078,6 +2083,11 @@ on: its `enable` `""` keeps it always on), and the view in `IslandBody`'s panel 
 `dock.sections`, `dock.items`) take either from the registry: its `group` is its section in the
 default dock (one of `groups`, or `""` for none), `order` its place there. An icon that shows the
 state is the view's `dockLive`; a view whose icon should go for a while sets `docked` false.
+
+Adding a part of the bar: a file in `shell/island/bar/` that extends `BarPart` (`shown` while it
+has something to show; the part that folds reads `room` and sets `count`), a `BarPartSpec` in
+`core` of `shell/registry/BarParts.qml` (its name, its default zone and `order` there, `status`
+for a divider, `folds`; one part folds) and its Component in `BarView`'s `parts`.
 
 Adding a peek that waits for its turn (a request open until it is answered): a `PeekSpec` (`kind`,
 `shape: "wide"`, `rank`, `opens`, `fullscreen`, `content: Qt.resolvedUrl("XPeek.qml")`, a file

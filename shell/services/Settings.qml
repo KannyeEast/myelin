@@ -36,8 +36,9 @@ import qs.registry
 Singleton {
     id: root
 
-    // What the bar's zones can hold (bar.left, bar.center, bar.right)
-    readonly property list<string> barParts: ["workspaces", "clock", "layout", "tray", "battery"]
+    // What the bar's zones can hold (bar.left, bar.center, bar.right): the
+    // core's parts (registry/BarParts.qml)
+    readonly property list<string> barParts: BarParts.names
 
     // The modules CoreSettings.statesV1 names (see statesOff())
     readonly property var statesModules: Array.from(Modules.all).filter(m => CoreSettings.statesV1.includes(m.name))

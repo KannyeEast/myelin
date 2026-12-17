@@ -8,7 +8,7 @@ import qs.theme
 
 // The caption slot (design Bar, "The caption slot"): the island's only
 // tooltip. A hovered item names itself (and its one fact) in the bar's
-// centre zone, in place of the clock; BarView draws it. Items call show()
+// centre zone, in place of the clock; BarCaption draws it. Items call show()
 // and hide() through a CaptionSource, which also hides on destruction.
 //
 // Timing: a caption shows after Theme.captionDelay of hover, so passing over
@@ -28,7 +28,7 @@ Singleton {
     property string icon: ""
     property string name: ""
     property string detail: ""
-    // Its width as drawn after elision, icon included (BarView sets it)
+    // Its width as drawn after elision, icon included (BarCaption sets it)
     property real contentWidth: 0
 
     // Whose caption shows or waits for captionDelay; null for none

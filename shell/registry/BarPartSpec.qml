@@ -1,7 +1,8 @@
 import QtQuick
 
-// A part of the bar a module brings. The defaults of bar.left, bar.center and
-// bar.right and the names those keys take come from these.
+// A part of the bar: the core's (BarParts.qml lists them) and those a module
+// brings. The defaults of bar.left, bar.center and bar.right and the names
+// those keys take come from these.
 QtObject {
     // Its name in bar.left, bar.center and bar.right
     required property string name
@@ -14,6 +15,7 @@ QtObject {
     property bool status
     // It folds into a `+n` chip when the bar has no room for it
     property bool folds
-    // The part (extends BarPart)
+    // A module's part (extends island/bar/BarPart); the core's leave it
+    // empty: BarView draws them
     property url part
 }

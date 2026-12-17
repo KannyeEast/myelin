@@ -22,11 +22,6 @@ Singleton {
     // The items the bar shows: all but those tray.hide names
     readonly property var shown: visibleOf(items, Settings.tray.hide)
 
-    // How many of `shown`, from the first, the bar draws (BarView sets it from
-    // its room and bar.tray.max); the tray list (TrayView) shows the rest.
-    // 0 while the bar has no tray part: the list then shows them all.
-    property int barCount: 0
-
     // An item's id or title (any case) is in `hide`. Takes var: the typed
     // list has no JS array methods for the linter.
     function visibleOf(all: var, hide: var): var {
