@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 
 // Gallery fixture for services/Compositor.qml: the world's workspaces (on
-// every output, each with its window count `windows`), keyboard layouts
+// every output, each with its window count `windows` and optional `name`), keyboard layouts
 // (`layouts`, names, and `layoutIndex`) and fullscreen flag; actions do
 // nothing.
 Singleton {
@@ -28,6 +28,7 @@ Singleton {
         const all = Settings.workspaces.empty;
         return workspaces.filter(ws => all || (ws.active ?? false) || (ws.windows ?? 0) > 0).map(ws => ({
                     id: ws.id,
+                    name: ws.name ?? "",
                     active: ws.active ?? false,
                     urgent: ws.urgent ?? false,
                     empty: (ws.windows ?? 0) === 0

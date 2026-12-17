@@ -118,6 +118,7 @@ def screenshot(w, h, seed):
 screenshot(800, 500, 0).save(os.path.join(out, "clip-shot.png"))
 gradient(1200, 800, (240, 200, 150), (80, 60, 120), angle=1.2).save(os.path.join(out, "clip-photo.png"))
 screenshot(400, 900, 3).save(os.path.join(out, "clip-tall.png"))
+gradient(3000, 500, (40, 70, 120), (230, 150, 90), angle=0.2).save(os.path.join(out, "clip-pano.png"))
 
 
 def avatar(size, color):

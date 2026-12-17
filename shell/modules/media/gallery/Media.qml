@@ -14,9 +14,9 @@ import "Players.js" as Players
 //
 // world.media: { players: [{ identity, desktopEntry, dbusName, title,
 // artist, album, art, playing, playbackState ("paused" or "stopped" while
-// not playing), length (0: none), position, canSeek, canGoNext,
-// canGoPrevious, canRaise (each true when left out), stamp (when it was
-// last used or started; 0 or left out: never) }] }
+// not playing), length (0: none), position, canTogglePlaying, canSeek,
+// canGoNext, canGoPrevious, canRaise (each true when left out), stamp
+// (when it was last used or started; 0 or left out: never) }] }
 Singleton {
     id: root
 
@@ -36,7 +36,7 @@ Singleton {
                     position: p.position ?? 0,
                     positionSupported: true,
                     lengthSupported: true,
-                    canTogglePlaying: true,
+                    canTogglePlaying: p.canTogglePlaying ?? true,
                     canSeek: p.canSeek ?? true,
                     canGoNext: p.canGoNext ?? true,
                     canGoPrevious: p.canGoPrevious ?? true,
