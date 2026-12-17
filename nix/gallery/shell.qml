@@ -207,8 +207,9 @@ ShellRoot {
         sideLoader.active = sideStrip;
 
         // The side strip's window opens where the offscreen cursor is: the
-        // pointer leaves it first, or its first dot shows as hovered
-        pending = (sideStrip ? [["unhover"]] : []).concat(s.steps ?? [], [["settle"]], s.late ?? [], [["frames"]]);
+        // pointer leaves it first, or its first dot shows as hovered. A lock
+        // screen's caret is turned on right before the grab
+        pending = (sideStrip ? [["unhover"]] : []).concat(s.steps ?? [], [["settle"]], s.late ?? [], lockView !== "" ? [["caret"]] : [], [["frames"]]);
         onSettled = done;
         stepTimer.interval = 80;
         stepTimer.restart();
@@ -318,6 +319,14 @@ ShellRoot {
             ring.angle = st[1].angle;
             ring.lit = st[1].lit;
             return 30;
+        }
+        // Internal, last before a lock screen's grab: the field's blinking
+        // caret on
+        if (op === "caret") {
+            const field = find(screen, it => typeof it.restartBlink === "function");
+            if (field)
+                field.restartBlink();
+            return 0;
         }
         if (op === "unhover") {
             pointer.mouseMove(sideLoader.item.contentItem, -40, -40);

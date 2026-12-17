@@ -1004,11 +1004,20 @@ each display's level and the keyboard light's (`Keyboard N%`).
 
 The shell is the session's lock screen (ext-session-lock; it replaces swaylock): every monitor shows
 the theme's ground colour (`lock.background: "wallpaper"`: the wallpaper, dimmed, while the wallpaper
-module is on), and the island's monitor the clock, the date and swaylock's ring. Type on any
-monitor (niri gives the keyboard to the lock surface under the cursor); dead keys and compose work. Each key lights a piece of the ring
-(in the accent colour, a removed one in red); Enter checks the password ("Verifying"), a
-wrong one turns the ring red ("Wrong"); Escape clears what was typed and gives up a check that is
-still running. Text from PAM (e.g. a locked account) shows under the ring.
+module is on), and the island's monitor the face, laid out like GNOME's login screen
+(`lock.input: "field"`): at rest the clock and the date; any key (it is already typed) or a click
+brings up the prompt: the clock moves up, your picture (AccountsService's, else `~/.face`, else
+your initial) and name (from `/etc/passwd`), and the password field, a bullet per character. After
+30 s without a key it rests again. Type on any monitor (niri gives the keyboard to the lock surface
+under the cursor); dead keys and compose work. Enter checks the password (the field dims,
+"Checking…"); a wrong one shakes the field ("Wrong password"); Escape clears what was typed and
+gives up a check that is still running. Caps Lock shows a glyph in the field and "Caps Lock is on"
+under it; with more than one keyboard layout the field shows the current one, and Tab switches.
+Text from PAM (e.g. a locked account) shows under the field, before anything else.
+`lock.input: "ring"` keeps
+swaylock's ring (a lock glyph in it): each key lights a piece of it (in the accent colour, a
+removed one in red), and the words go under it. Every size is in font units, so `fonts.size` and
+`island.scale` scale the lock screen too.
 
 What locks: `myelin ipc call lock lock`, the power view's Lock, `loginctl lock-session` (logind
 asks the session's locker), the idle stage (see Idle), and the system going to sleep
@@ -2169,7 +2178,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   and matching the launcher's search and the clipboard's share;
   `Tools` looks up the commands of
   the dependency table once at start; `Battery` is UPower's battery for the bar's battery part and the power panel's line, and posts the low-battery notification (`battery.low`); `Lock`
-  is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages; `GnomeTheme` reads
+  is the lock screen's logic (PAM, logind, sleep), `Account` the user it shows (name, picture), `Idle`
+  the idle stages; `GnomeTheme` reads
   GNOME's style and accent colour with dconf; `Bus` is what one part gives another without
   naming it: a provider (a `WallpaperSource`, `MediaSource`, `MicSource` or `NotifySink`: the
   wallpaper module's `WallpaperProvider`, the media module's `MediaProvider`, the sound module's
@@ -2178,7 +2188,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   exists, and the lock screen (the wallpaper), `Idle` (a player playing), the bar (the microphone in
   use), the network view (a failed join's notification, `Bus.notify`) and `Battery` (the low-battery
   notification) read only `Bus`
-- `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor, `Ring`) and
+- `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor: `LockBackground`,
+  and on the main one `LockField`, `LockAvatar` or `Ring`) and
   `IdleDim` (the idle dim, a `DimWindow` per monitor); not part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's
   standalone colours (`Oklab.js`), the icons (`Icons`, generated, with `LUCIDE-LICENSE`); `shell/lib/`:

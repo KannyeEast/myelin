@@ -576,22 +576,27 @@ Singleton {
 
     // Lock screen (shell/lock/), in font units (design v2.1 "Surfaces"):
     // lock.input "field": the clock at rest and, smaller, in the prompt, the
-    // date; the avatar, the gap above it and below it (to the name, and from
-    // the name to the field), the field (its width measured from the design,
-    // as are the gaps); lock.input "ring": its clock, date and ring
+    // date; the avatar and its initial, the gap above it and below it (to
+    // the name, and from the name to the field), the field (its width
+    // measured from the design, as are the gaps) and the room inside its
+    // ends; lock.input "ring": its clock, date and ring
     readonly property int lockClockSize: px(6 * unit)
     readonly property int lockPromptClockSize: px(3.3 * unit)
     readonly property int lockDateSize: px(1.4 * unit)
     readonly property int lockAvatarSize: px(3.7 * unit)
+    readonly property int lockInitialSize: px(1.4 * unit)
     readonly property int lockAvatarGap: px(2.5 * unit)
     readonly property int lockNameGap: px(0.5 * unit)
     readonly property int lockFieldHeight: px(3 * unit)
     readonly property int lockFieldWidth: px(20 * unit)
+    readonly property int lockFieldPadding: px(unit)
+    // The bullets' spacing and the caret's width in the field
+    readonly property int lockBulletSpacing: px(2)
+    readonly property int lockCaretWidth: 1
     readonly property int lockRingClockSize: px(4 * unit)
     readonly property int lockRingDateSize: px(1.1 * unit)
     readonly property int lockRingSize: px(8 * unit)
     readonly property int lockRingWidth: px(0.7 * unit)
-    readonly property int lockTextSize: 14
     // Between the clock block, the ring and the line under it
     readonly property int lockGap: px(1.5 * unit)
     // A wrong password shakes the field or the ring this far either way

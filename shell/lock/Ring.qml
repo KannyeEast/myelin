@@ -4,23 +4,58 @@ import qs.services
 import qs.theme
 import qs.widgets
 
-// swaylock's indicator: a ring around a filled circle. Each typed character
-// lights a short arc at a random place (accent), a removed one in bad; the
-// arc goes out after a second without typing. While PAM checks the password
-// the ring and its text are accent ("Verifying"), after a rejection bad
-// ("Wrong"); Escape shows "Cleared".
+// swaylock's indicator (lock.input "ring"): a ring around a filled circle with
+// a lock glyph in it. Each typed character lights a short arc at a random
+// place (accent), a removed one in bad; the arc goes out after a second
+// without typing. While PAM checks the password the ring and the glyph are
+// accent, after a rejection bad, and it shakes twice; the words go to the
+// line under it (LockContent).
 Item {
     id: root
 
     readonly property string mode: Lock.state
-    readonly property color ringColor: mode === "verifying" ? Theme.accentInk : mode === "wrong" ? Theme.bad : Theme.borderSolid
-    readonly property color textColor: mode === "verifying" ? Theme.accentInk : mode === "wrong" ? Theme.bad : Theme.inkDim
+    readonly property color ringColor: mode === "verifying" || mode === "success" ? Theme.accentInk : mode === "wrong" ? Theme.bad : Theme.borderSolid
+    readonly property color glyphColor: mode === "verifying" || mode === "success" ? Theme.accentInk : mode === "wrong" ? Theme.bad : Theme.inkDim
     // Where the highlight starts (radians) and whether it shows
     property real angle: 0
     property bool lit: false
 
     implicitWidth: Theme.lockRingSize
     implicitHeight: Theme.lockRingSize
+
+    transform: Translate {
+        id: shift
+    }
+
+    // Two shakes: out, back past the middle, out, home
+    SequentialAnimation {
+        id: shake
+
+        NumberAnimation {
+            target: shift
+            property: "x"
+            to: Theme.lockShake
+            duration: Theme.lockShakeDuration / 4
+        }
+        NumberAnimation {
+            target: shift
+            property: "x"
+            to: -Theme.lockShake
+            duration: Theme.lockShakeDuration / 4
+        }
+        NumberAnimation {
+            target: shift
+            property: "x"
+            to: Theme.lockShake
+            duration: Theme.lockShakeDuration / 4
+        }
+        NumberAnimation {
+            target: shift
+            property: "x"
+            to: 0
+            duration: Theme.lockShakeDuration / 4
+        }
+    }
 
     Connections {
         target: Lock
@@ -29,6 +64,10 @@ Item {
             root.angle = Math.random() * 2 * Math.PI;
             root.lit = true;
             fade.restart();
+        }
+        function onStateChanged(): void {
+            if (Lock.state === "wrong")
+                shake.restart();
         }
     }
 
@@ -57,7 +96,7 @@ Item {
             ctx.lineWidth = w;
             ctx.strokeStyle = root.ringColor;
             ctx.stroke();
-            if (root.lit && root.mode !== "verifying" && root.mode !== "wrong") {
+            if (root.lit && root.mode !== "verifying" && root.mode !== "wrong" && root.mode !== "success") {
                 ctx.beginPath();
                 ctx.arc(c, c, r, root.angle, root.angle + Math.PI / 3);
                 ctx.strokeStyle = Lock.lastBackspace ? Theme.bad : Theme.accentInk;
@@ -70,12 +109,9 @@ Item {
     readonly property var drawn: [ringColor, angle, lit, Lock.lastBackspace, Theme.surfaceSolid, Theme.accentInk, Theme.bad, width]
     onDrawnChanged: canvas.requestPaint()
 
-    Label {
+    Icon {
         anchors.centerIn: parent
-        width: parent.width - 2 * Theme.lockRingWidth
-        horizontalAlignment: Text.AlignHCenter
-        text: root.mode === "verifying" ? "Verifying" : root.mode === "wrong" ? "Wrong" : root.mode === "cleared" ? "Cleared" : ""
-        color: root.textColor
-        font.pixelSize: Theme.lockTextSize
+        path: Icons.lock
+        color: root.glyphColor
     }
 }

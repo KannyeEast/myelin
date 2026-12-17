@@ -8,7 +8,7 @@ import qs.services
 import qs.theme
 
 // The session lock (ext-session-lock): one surface per monitor while
-// Lock.wanted, each a LockContent; the clock and the password ring only on
+// Lock.wanted, each a LockContent; the face (clock, field or ring) only on
 // `mainOutput` (the island's monitor; "" = the first screen). Not part of the
 // island. shell.qml creates it once, as its first child.
 //
@@ -28,6 +28,8 @@ Scope {
     id: root
 
     property string mainOutput: ""
+    // Read at start (the passwd file), so no lock frame waits for the name
+    readonly property string userName: Account.name
 
     // The wish, kept across a reload
     PersistentProperties {
