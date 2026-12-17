@@ -8,7 +8,9 @@ var intervals = {
     local: 5,
     command: 30,
     prometheus: 15,
-    node: 10
+    node: 10,
+    glances: 5,
+    kuma: 60
 };
 
 // A source's name when it has none: the URL's host for a URL, else by kind

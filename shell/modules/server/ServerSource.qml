@@ -89,7 +89,7 @@ Scope {
     LazyLoader {
         id: remote
 
-        active: root.src.kind === "prometheus" || root.src.kind === "node"
+        active: ["prometheus", "node", "glances", "kuma"].includes(root.src.kind)
 
         ServerRemote {
             src: root.src

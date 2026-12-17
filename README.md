@@ -1154,6 +1154,9 @@ pending, maintenance or unknown. `server.sources` lists where they come from:
 - **prometheus**: instant queries against a Prometheus server for a node_exporter target (picked
   by `selector`), plus a query per service.
 - **node**: a node_exporter's `/metrics` itself.
+- **glances**: a Glances web server's API (version 4 or 5). Not tested against a live server.
+- **kuma**: an Uptime Kuma status page: its monitors as services (give it the same `name` as the
+  server's other source). Not tested against a live server.
 - **command**: a program of the user's printing a JSON line with the numbers and services (see
   `server.sources`), for anything the other kinds don't reach (an SSH call, an API with its own
   login).
@@ -1163,7 +1166,8 @@ while the panel shows and every `server.background` seconds while it doesn't; a 
 the last numbers, dimmed, with the state and a note. Every command runs under coreutils' `timeout`
 (5 s for `df` and `systemctl`, 20 s for a status command), every request gives up after the
 source's interval (10 s at most); what a command prints and what a server answers are never
-logged. A login for Prometheus or node_exporter (behind a proxy) lives in a file the settings name
+logged. A login for the HTTP kinds (Prometheus, node_exporter behind a proxy, Glances, Uptime
+Kuma) lives in a file the settings name
 (`passwordFile` with `user`, or `tokenFile`), read at each request; such a source needs an https
 URL (or a loopback one), and when an answer comes from another host than the one set (a redirect,
 which would carry the login along) the source stops asking until its settings change.
@@ -1818,13 +1822,16 @@ The modules' keys, by module:
   (default `job="node"`) goes where a query says SEL, `queries` replaces any of up, cpu, mem, disk,
   uptime, load (the defaults: node_exporter's metrics), `services` lists `{ "name", "query" }` (1 or
   more: running, 0: stopped). `{ "kind": "node", "url": … }`: a node_exporter's /metrics itself
-  (every 10 s; CPU from the second read on; `mount`, default `/`). Both take `user` + `passwordFile`
-  (Basic) or `tokenFile` (Bearer): files holding the secret, read at each request, never the secret
-  itself; with them the url must be https (or loopback), and an answer from another host (a
-  redirect) stops that source until its settings change. `{ "kind": "command", "command": [...] }`:
-  a program of the user's (argv, every 30 s, named "server") whose last line of output is a JSON
-  object `{ "reachable", "uptime" (seconds), "cpu", "mem", "disk" (%), "load", "services": [{
-  "name", "running" }] }` (any field may be left out; a service may give `state`: up, down, pending,
+  (every 10 s; CPU from the second read on; `mount`, default `/`). `{ "kind": "glances", "url": …
+  }`: a Glances web server's API, version 4 or 5 (every 5 s; `mount`). `{ "kind": "kuma", "url": …,
+  "slug": … }`: an Uptime Kuma status page's monitors as services (every 60 s). Glances and Uptime
+  Kuma are not tested against a live server. All four take `user` + `passwordFile` (Basic) or
+  `tokenFile` (Bearer): files holding the secret, read at each request, never the secret itself;
+  with them the url must be https (or loopback), and an answer from another host (a redirect) stops
+  that source until its settings change. `{ "kind": "command", "command": [...] }`: a program of the
+  user's (argv, every 30 s, named "server") whose last line of output is a JSON object `{
+  "reachable", "uptime" (seconds), "cpu", "mem", "disk" (%), "load", "services": [{ "name",
+  "running" }] }` (any field may be left out; a service may give `state`: up, down, pending,
   maintenance or unknown instead of `running`); what it prints is never logged, and a command reads
   its own secrets (its arguments show in the process list). A bad item makes the whole list fall
   back to the default, with a warning.
@@ -2122,7 +2129,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `server` (`Server`, the singleton: one `ServerSource` per entry of `server.sources`, merged by
   `ServerModel.js`, shared with the gallery fixture; `ServerLocal`, this machine, with `ProcStats.js`;
   `ServerCommand`, a status command; `ServerRemote`, the HTTP kinds, through `ServerHttp`, with
-  `Prometheus.js` and `NodeMetrics.js`; `ServerView`);
+  `Prometheus.js`, `NodeMetrics.js`, `Glances.js` and `Kuma.js`; `ServerView`);
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, `PartViews.qml`, every module's bar part, and
   `Mains.qml`, every module's `Main.qml` (all four by `nix/modules/gen.py`, which also checks the

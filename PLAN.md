@@ -167,7 +167,8 @@ decided.
   `server.enable` (off: since 2026-12-11 they are gone with an empty settings file). The VPN's sources
   (2026-12-17): NetworkManager's VPN profiles (nmcli), Tailscale and a command of the user's printing
   waybar's JSON (`vpn.command.*`); see "VPN". Server's sources (2026-12-17): this machine (/proc,
-  df, systemctl), Prometheus, node_exporter and a status command of the user's; see "Server".
+  df, systemctl), Prometheus, node_exporter, Glances, Uptime Kuma and a status command of the user's;
+  see "Server".
 - **Configurability, round 1 (2026-12-11):** the bar's zones and parts (`bar.left/center/right`), the synth
   (`bar.synth`, off: no cava), the clock's formats (`clock.*`), the dock's icons and order
   (`dock.sections`), hidden tray items (`tray.hide`), hover opening and its delays
@@ -1164,6 +1165,9 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   (local base64 over UTF-8, Qt.btoa is deprecated); auth only over https or loopback; responseURL's host
   must be the one set, else the source stops (Qt follows redirects with the header). Prometheus queries
   carry SEL where the selector goes, user queries too.
+- Glances (API 5, a 404 falls back to 4 for good; v4 uptime is text) and Uptime Kuma (status page names
+  every 10th read, newest heartbeat by time per monitor) are written from their docs and source, not
+  tried against a live server.
 
 ## Design files
 

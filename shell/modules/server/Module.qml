@@ -1,6 +1,7 @@
 // Server: the status of the user's servers and their services, read-only,
 // as a panel with a dock icon. Off by default. Sources: this machine (local),
-// Prometheus, node_exporter and a status command of the user's.
+// Prometheus, node_exporter, Glances, Uptime Kuma and a status command of the
+// user's.
 import QtQuick
 
 import qs.registry
@@ -25,10 +26,12 @@ ModuleSpec {
                     local: ["mount", "units", "user"],
                     command: ["command"],
                     prometheus: http.concat(["selector", "services", "queries"]),
-                    node: http.concat(["mount"])
+                    node: http.concat(["mount"]),
+                    glances: http.concat(["mount"]),
+                    kuma: http.concat(["slug"])
                 };
                 if (typeof s.kind !== "string" || !fields[s.kind])
-                    return "needs kind, one of \"local\", \"prometheus\", \"node\", \"command\"";
+                    return "needs kind, one of \"local\", \"prometheus\", \"node\", \"glances\", \"kuma\", \"command\"";
                 for (const k of Object.keys(s)) {
                     if (["password", "token", "apiKey", "bearer"].includes(k))
                         return `${k}: put it in a file: passwordFile/tokenFile`;
@@ -54,6 +57,8 @@ ModuleSpec {
                             return `${f} should be an absolute path or start with ~/`;
                     }
                 }
+                if (s.kind === "kuma" && (typeof s.slug !== "string" || !/^[A-Za-z0-9_-]+$/.test(s.slug)))
+                    return "needs slug, the status page's name in its URL";
                 if (s.selector !== undefined && typeof s.selector !== "string")
                     return "selector should be a string";
                 if (s.services !== undefined && (!Array.isArray(s.services) || s.services.some(v => !v || typeof v.name !== "string" || typeof v.query !== "string" || Object.keys(v).some(k => !["name", "query"].includes(k)))))
@@ -87,7 +92,11 @@ ModuleSpec {
                 + "defaults: node_exporter's metrics), `services` lists `{ \"name\", \"query\" }` "
                 + "(1 or more: running, 0: stopped). `{ \"kind\": \"node\", \"url\": … }`: a "
                 + "node_exporter's /metrics itself (every 10 s; CPU from the second read on; `mount`, "
-                + "default `/`). Both take `user` + `passwordFile` (Basic) or `tokenFile` (Bearer): "
+                + "default `/`). `{ \"kind\": \"glances\", \"url\": … }`: a Glances web server's "
+                + "API, version 4 or 5 (every 5 s; `mount`). `{ \"kind\": \"kuma\", \"url\": …, "
+                + "\"slug\": … }`: an Uptime Kuma status page's monitors as services (every 60 s). Glances "
+                + "and Uptime Kuma are not tested against a live server. All four take `user` + "
+                + "`passwordFile` (Basic) or `tokenFile` (Bearer): "
                 + "files holding the secret, read at each request, never the secret itself; with them the "
                 + "url must be https (or loopback), and an answer from another host (a redirect) stops "
                 + "that source until its settings change. `{ \"kind\": \"command\", \"command\": [...] }`: a program of the user's "

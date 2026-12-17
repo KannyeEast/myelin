@@ -1,19 +1,28 @@
 import QtQuick
 import Quickshell
 
-import "Prometheus.js" as Prometheus
+import "Glances.js" as Glances
+import "Kuma.js" as Kuma
 import "NodeMetrics.js" as NodeMetrics
+import "Prometheus.js" as Prometheus
 
-// The Server panel's HTTP sources (prometheus, node): a read sends the
+// The Server panel's HTTP sources (prometheus, node, glances, kuma): a read
+// sends the
 // kind's requests at once through ServerHttp and, once all answered, hands
 // the answers to the kind's parse() (with what it kept from the read
 // before, the memo), then emits `read` with the result. The first request
-// that failed decides the result instead ({ state, note }).
+// that failed decides the result instead ({ state, note }), unless the
+// kind's retry() turns it into another try at once (Glances 5 -> 4).
 Scope {
     id: root
 
     required property var src
-    readonly property var kind: src.kind === "prometheus" ? Prometheus : NodeMetrics
+    readonly property var kind: ({
+            prometheus: Prometheus,
+            node: NodeMetrics,
+            glances: Glances,
+            kuma: Kuma
+        })[src.kind]
     property var memo: null
     property int waiting: 0
     property var answers: ({})
@@ -24,7 +33,7 @@ Scope {
     function poll(): void {
         if (waiting > 0)
             return;
-        const list = kind.requests(src);
+        const list = kind.requests(src, memo);
         answers = {};
         failure = null;
         waiting = list.length;
@@ -40,6 +49,12 @@ Scope {
         waiting--;
         if (waiting > 0)
             return;
+        const again = failure !== null && typeof kind.retry === "function" ? kind.retry(failure, memo) : null;
+        if (again !== null) {
+            memo = again;
+            poll();
+            return;
+        }
         if (failure !== null) {
             read({
                 name: src.name,

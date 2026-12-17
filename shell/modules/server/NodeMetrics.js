@@ -2,7 +2,7 @@
 // metrics it shows read; CPU between two reads (the memo).
 .pragma library
 
-function requests(src) {
+function requests(src, memo) {
     return [{ key: "metrics", path: "/metrics" }];
 }
 

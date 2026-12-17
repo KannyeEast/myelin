@@ -18,7 +18,7 @@ function query(q, selector) {
 }
 
 // The requests of one read: [{ key, path }] (metric names, then "svc:<i>")
-function requests(src) {
+function requests(src, memo) {
     const sel = typeof src.selector === "string" ? src.selector : 'job="node"';
     const own = src.queries ?? {};
     const out = Object.keys(queries).map(k => ({
