@@ -564,8 +564,10 @@ decided.
 8. Power: the battery's line (level, red when low, UPower's time left or until full) while a battery is
    present; a profile switcher with a glyph per profile (power saver, balanced, performance) when
    power-profiles-daemon runs; the tiles power.actions names, in its order (default all six): Awake
-   (Idle.keepAwake, lit while on, the panel stays open), lock, sleep, restart, shut down, log out (each on the
-   first click)
+   (Idle.keepAwake, lit while on, the panel stays open), lock, sleep, restart, shut down, log out; restart,
+   shut down and log out ask first (`power.confirm`: held 600 ms with a ring, twice within 2 s, or not at
+   all); keys: Left/Right between the tiles, Up/Down to the profiles and back, Enter (held or twice), L
+   locks, 1 2 3 pick a profile, F1 or `?` the keys
 9. Media: one card for now playing (MPRIS): cover art (72 px; a click focuses the player's window and
    closes the island) or a tile with a music note, title (scrolls to its end and back while it doesn't
    fit; with island.motion "reduced" or "off" cut, whole in the caption slot on hover), artist · album,

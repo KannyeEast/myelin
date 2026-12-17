@@ -304,7 +304,16 @@ profile the machine lacks drops out, without the daemon there is no switcher), t
 Log out; `[]` leaves no row). Awake is `myelin ipc call idle toggle`: lit while on, it holds every
 idle stage off (see Idle) until it is switched off or the shell restarts; the panel stays open, and
 the pointer on it shows "Keep awake · on" (or off) in the bar's caption slot. A click on any other
-tile closes the island and runs it at once.
+tile closes the island and runs it; Restart, Shut down and Log out ask first, as `power.confirm`
+says: `"hold"` (the default) runs once the tile is held for 600 ms (the label says Hold while a ring
+fills around the glyph; letting go or leaving the tile first cancels), `"twice"` turns the label into
+a red Again for 2 s and the second click runs, `"off"` runs on the first click. Keys: Left and Right
+move between the tiles (nothing is focused on opening; they stop at the ends), Up goes to the
+profiles (whose Left and Right pick one) and Down back; Enter uses the focused tile (held, or
+pressed twice, as the click would be; a held key's repeats count for nothing), L locks at once, 1 2
+3 pick the profiles shown, by place; F1 or `?` lists the keys. Closing the panel, an arrow key, the
+key help or a change of `power.confirm` or `power.actions` ends a hold or an Again; the pointer and
+Enter holding at once end both holds.
 
 A state opened by IPC or a click is pinned: it takes the keyboard, closes on Escape or a click
 anywhere outside it, and closes on its own `island.closeDelay` after the pointer left it, unless a
@@ -1210,7 +1219,8 @@ The defaults:
     }
   },
   "power": {
-    "enable": true, "actions": ["awake", "lock", "sleep", "restart", "shutdown", "logout"]
+    "enable": true, "actions": ["awake", "lock", "sleep", "restart", "shutdown", "logout"],
+    "confirm": "hold"
   },
   "server": { "enable": false }, "sound": { "enable": true, "step": 5, "max": 100, "mic": true },
   "vpn": { "enable": false },
@@ -1716,7 +1726,12 @@ The modules' keys, by module:
   battery stays.
 - `power.actions`: the panel's action tiles by name, in their order: `awake`, `lock`, `sleep`,
   `restart`, `shutdown`, `logout` (the default names all six; leave a name out to drop its tile). An
-  unknown name is left out with a warning; `[]` leaves the panel without tiles.
+  unknown name is left out with a warning; `[]` leaves the panel without tiles. A name given twice
+  keeps its first place, with a warning.
+- `power.confirm`: how Restart, Shut down and Log out ask before they run (Awake, Lock and Sleep
+  never ask): `"hold"` runs once the pointer or Enter is held on the tile for 600 ms (the label says
+  Hold while a ring fills; letting go first or leaving the tile cancels), `"twice"` turns the label
+  into Again for 2 s and runs on a second click or Enter, `"off"` runs on the first click.
 
 #### server
 

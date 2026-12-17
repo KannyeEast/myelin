@@ -24,7 +24,19 @@ ModuleSpec {
             label: "Actions"
             doc: "the panel's action tiles by name, in their order: `awake`, `lock`, `sleep`, `restart`, "
                 + "`shutdown`, `logout` (the default names all six; leave a name out to drop its tile). An "
-                + "unknown name is left out with a warning; `[]` leaves the panel without tiles."
+                + "unknown name is left out with a warning; `[]` leaves the panel without tiles. A name given twice "
+                + "keeps its first place, with a warning."
+        },
+        Key {
+            key: "power.confirm"
+            value: "hold"
+            oneOf: ["hold", "twice", "off"]
+            label: "Confirm"
+            doc: "how Restart, Shut down and Log out ask before they run (Awake, Lock and Sleep never "
+                + "ask): `\"hold\"` runs once the pointer or Enter is held on the tile for 600 ms (the "
+                + "label says Hold while a ring fills; letting go first or leaving the tile cancels), "
+                + "`\"twice\"` turns the label into Again for 2 s and runs on a second click or Enter, "
+                + "`\"off\"` runs on the first click."
         }
     ]
     panels: [

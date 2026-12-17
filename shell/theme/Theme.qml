@@ -137,8 +137,8 @@ Singleton {
     // libadwaita's error fill, not the lighter colour for text
     readonly property color badFill: gnome ? adwaita.error : Settings.palette.urgent
     // Overlays are ink at a fixed alpha, so they turn from white to black on
-    // a light palette by themselves: buttons and chips, slider tracks,
-    // separators, idle workspace dots
+    // a light palette by themselves: buttons and chips, slider tracks (and
+    // a power tile's hold ring), separators, idle workspace dots
     readonly property color fill: Qt.alpha(ink, 0.07)
     readonly property color fillSubtle: Qt.alpha(ink, 0.05)
     readonly property color track: Qt.alpha(ink, 0.10)
@@ -505,6 +505,10 @@ Singleton {
     // corners are rowRadius) and its glyph
     readonly property int tileHeight: px(5 * unit)
     readonly property int tileIconSize: px(15)
+    // A tile's hold ring (power.confirm "hold"), centred on its glyph: the
+    // ring's box and its stroke
+    readonly property int holdRingSize: px(30)
+    readonly property real holdRingWidth: 2.5 * sizeScale
     // The power panel's battery line: its height and its inset from the
     // panel's sides
     readonly property int batteryLineHeight: px(22)
@@ -667,5 +671,10 @@ Singleton {
     // ... and over the bar's keyboard layout (one layout per notch)
     readonly property int layoutScrollGap: dockScrollGap
     // A danger button's second step waits this long for the second click
+    // (also a power tile's Again, power.confirm "twice")
     readonly property int confirmTimeout: 2000
+    // A power tile held this long runs (power.confirm "hold"). Not scaled by
+    // island.speed nor dropped by island.motion: it is a safety catch, not
+    // a motion
+    readonly property int holdTime: 600
 }
