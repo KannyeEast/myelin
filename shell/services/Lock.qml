@@ -34,7 +34,8 @@ import Myelin.Logind
 // (`prompt`: the field); 30 s after the last one it rests again, unless a
 // check runs. When PAM accepts, the unlock waits `leaveDelay` (the field's
 // accent fill; state "success", which takes no input): it only postpones the
-// unlock PAM granted. A lock() meanwhile cancels it.
+// unlock PAM granted. A lock(), the lock lost and the system going to sleep
+// meanwhile cancel it.
 Singleton {
     id: root
 
@@ -91,16 +92,21 @@ Singleton {
         acquire();
     }
 
-    function acquire(): void {
-        // A success waiting to unlock (the leave delay, or the compositor's
-        // confirmation) is cancelled: back to the prompt, locked
-        // (resetInput stops the leave delay)
-        const cancelled = unlockPending || state === "success";
+    // Drops an unlock that waits (the leave delay after PAM's success, or
+    // the compositor's confirmation): back to the prompt, nothing unlocks
+    // (resetInput stops the leave delay). Every lock, the lock lost and the
+    // system going to sleep run it first.
+    function cancelUnlock(): void {
+        const waiting = unlockPending || state === "success";
         unlockPending = false;
-        if (cancelled) {
+        if (waiting) {
             resetInput();
             wake();
         }
+    }
+
+    function acquire(): void {
+        cancelUnlock();
         if (active)
             return;
         resetInput();
@@ -113,6 +119,7 @@ Singleton {
     // The real lock is gone (or never came) while it was wanted
     function lost(why: string): void {
         console.warn("lock:", why);
+        cancelUnlock();
         wanted = false;
         if (!retried) {
             retried = true;
@@ -350,6 +357,9 @@ Singleton {
             logind.takeSleepDelay();
             return;
         }
+        // An unlock waiting now would run during the sleep: the machine
+        // would wake up unlocked
+        cancelUnlock();
         if (secure) {
             logind.releaseSleepDelay();
             return;

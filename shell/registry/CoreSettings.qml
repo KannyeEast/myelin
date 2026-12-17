@@ -285,8 +285,8 @@ Singleton {
                 + "heights, widths, gaps, icons, radii, the shadow and the font size (`fonts.size` 12 at "
                 + "1.15 is 14 px text). `1` is the design's size. The limits that are parts of the output "
                 + "(the bar's 60 % of its width, a panel's 55 % of its height, a peek's 40 %) stay as they "
-                + "are, and so do the lock screen, the side monitors' notch and the rest notch (apart from "
-                + "its edge fillets, which peeks share)."
+                + "are, and so do the side monitors' notch and the rest notch (apart from its edge fillets, "
+                + "which peeks share). The lock screen scales with it too (its sizes are font units)."
         },
         Key {
             key: "island.motion"
@@ -334,7 +334,8 @@ Singleton {
             min: 0
             unit: "ms"
             label: "Status peek time"
-            doc: "ms a status peek (output or keyboard layout switched) stays; 0: until clicked or dismissed."
+            doc: "ms a status peek (output or keyboard layout switched) stays; 0: until clicked or dismissed. "
+                + "The idle countdown stays until the dim lifts, whatever this is."
         },
         Key {
             key: "peek.level"
@@ -346,8 +347,8 @@ Singleton {
             key: "peek.status"
             value: true
             label: "Status peeks"
-            doc: "the default output switching to another device and the keyboard layout switching peek "
-                + "(see Peeks)."
+            doc: "the default output switching to another device and the keyboard layout switching peek, and "
+                + "the idle dim counts down to the lock in a peek (see Peeks)."
         },
         Key {
             key: "peek.notifications"

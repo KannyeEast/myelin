@@ -614,17 +614,22 @@ ShellRoot {
                 }
             }
 
+            // The island's hit area on the stage, as Island.qml sets it
+            Binding {
+                target: IslandState
+                property: "hitRect"
+                when: body.item !== null
+                value: body.item ? Qt.rect(Math.floor((islandStage.width - body.item.hitWidth) / 2), 0, body.item.hitWidth, body.item.hitHeight) : Qt.rect(0, 0, 0, 0)
+            }
+
             // The idle dim at its end (lock/DimWindow.qml fades to it),
             // leaving out the island's hit area while the countdown peeks
-            // (as Island and IdleCountdown do)
+            // (as IdleCountdown does)
             DimShade {
-                readonly property var island: body.item
-                readonly property real holeWidth: island ? Math.max(island.width, island.drawerWidth) : 0
-
                 anchors.fill: parent
                 visible: root.dim
                 opacity: Settings.idle.dimOpacity
-                hole: island && IslandState.mode === "peek" && IslandState.peekKind === "idle" ? Qt.rect(Math.floor((islandStage.width - holeWidth) / 2), 0, holeWidth, body.y + island.y + island.extent) : Qt.rect(0, 0, 0, 0)
+                hole: IslandState.mode === "peek" && IslandState.peekKind === "idle" ? IslandState.hitRect : Qt.rect(0, 0, 0, 0)
             }
 
             Loader {

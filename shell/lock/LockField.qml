@@ -39,38 +39,8 @@ Item {
     implicitHeight: Theme.lockFieldHeight
     opacity: checking ? Theme.disabledOpacity : 1
 
-    transform: Translate {
-        id: shift
-    }
-
-    // Two shakes: out, back past the middle, out, home
-    SequentialAnimation {
+    transform: Shake {
         id: shake
-
-        NumberAnimation {
-            target: shift
-            property: "x"
-            to: Theme.lockShake
-            duration: Theme.lockShakeDuration / 4
-        }
-        NumberAnimation {
-            target: shift
-            property: "x"
-            to: -Theme.lockShake
-            duration: Theme.lockShakeDuration / 4
-        }
-        NumberAnimation {
-            target: shift
-            property: "x"
-            to: Theme.lockShake
-            duration: Theme.lockShakeDuration / 4
-        }
-        NumberAnimation {
-            target: shift
-            property: "x"
-            to: 0
-            duration: Theme.lockShakeDuration / 4
-        }
     }
 
     Connections {
@@ -78,7 +48,7 @@ Item {
 
         function onStateChanged(): void {
             if (root.source.state === "wrong")
-                shake.restart();
+                shake.run();
         }
         function onLengthChanged(): void {
             root.restartBlink();

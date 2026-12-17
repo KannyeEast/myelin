@@ -4,8 +4,9 @@ import Quickshell.Widgets
 import qs.services
 import qs.theme
 
-// The user's picture on the lock screen: a circle in the accent with their
-// initial, and over it Account.picture when there is one (decoded
+// The user's picture on the lock screen: a circle in the accent with the
+// initial of Account.name (its first character, a whole code point, upper
+// case), and over it Account.picture when there is one (decoded
 // asynchronously, cropped to the circle; one that isn't an image leaves the
 // initial).
 ClippingRectangle {
@@ -18,7 +19,7 @@ ClippingRectangle {
 
     Text {
         anchors.centerIn: parent
-        text: Account.initial
+        text: (Array.from(Account.name)[0] ?? "").toUpperCase()
         color: Theme.inkOnAccent
         font.family: Theme.font
         font.pixelSize: Theme.lockInitialSize

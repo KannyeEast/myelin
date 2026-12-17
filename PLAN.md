@@ -1110,7 +1110,8 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   units times `island.scale`.
 - Leave (design v2.1): PAM's success sets state `success` and the unlock waits `Lock.leaveDelay` (LockScreen
   binds it to `lockLeaveFill`, 150 ms: the field fills accent); it only postpones the unlock PAM granted,
-  takes no input, and a `lock()` meanwhile cancels it (back to the prompt, locked). At the success a
+  takes no input, and a `lock()`, the lock lost or the system going to sleep meanwhile cancels it (back to
+  the prompt, locked; a sleep would otherwise run the delay and wake up unlocked). At the success a
   `LeaveCurtain` per monitor (an overlay layer surface under the lock, no input) shows a still copy of the
   face; after the unlock it fades out (`lockLeaveFade`, 200 ms) and goes. Unverified on hardware that the
   compositor shows it with no desktop frame between (locktest); the fallback is fill, unlock, no fade. The

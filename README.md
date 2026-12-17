@@ -422,8 +422,9 @@ To build, besides a C++20 compiler (the AUR and Debian packages bring these):
 ## Peeks
 
 An event shows for a moment as a peek over the rest notch: a volume, brightness or keyboard light
-key, a status change (the default output or the keyboard layout switched), a notification, or a
-Bluetooth pairing request. One peek shows at a time (`island/Peeks.qml` holds the rules).
+key, a status change (the default output or the keyboard layout switched, the idle countdown to
+the lock), a notification, or a Bluetooth pairing request. One peek shows at a time
+(`island/Peeks.qml` holds the rules).
 
 - How it looks: a key's peek is an icon, the level as a slider and its value; a repeat key moves the
   fill in place (muted: a grey fill, the struck speaker and "Muted"). A status peek has the same
@@ -1491,8 +1492,9 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `island.scale`: multiplies every size of the island, 0.8 to 1.5, on top of the output's own scale:
   heights, widths, gaps, icons, radii, the shadow and the font size (`fonts.size` 12 at 1.15 is 14
   px text). `1` is the design's size. The limits that are parts of the output (the bar's 60 % of its
-  width, a panel's 55 % of its height, a peek's 40 %) stay as they are, and so do the lock screen,
-  the side monitors' notch and the rest notch (apart from its edge fillets, which peeks share).
+  width, a panel's 55 % of its height, a peek's 40 %) stay as they are, and so do the side monitors'
+  notch and the rest notch (apart from its edge fillets, which peeks share). The lock screen scales
+  with it too (its sizes are font units).
 - `island.motion`: how the island moves. `"full"`: the shape morphs (open 200 ms, close 150 ms,
   panel to panel 180 ms, peeks 180 ms in) and content fades in during the morph, rising 4 px or
   sliding 12 px (times `island.scale`) towards the new dock icon; `"reduced"`: the shape jumps,
@@ -1512,10 +1514,10 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `peek.hold.level`: ms a volume, brightness or keyboard light peek stays after the last key; 0:
   until clicked or dismissed. A notification's peek takes its time from `notifications.timeout`.
 - `peek.hold.status`: ms a status peek (output or keyboard layout switched) stays; 0: until clicked
-  or dismissed.
+  or dismissed. The idle countdown stays until the dim lifts, whatever this is.
 - `peek.level`: volume, brightness and keyboard light keys peek.
 - `peek.status`: the default output switching to another device and the keyboard layout switching
-  peek (see Peeks).
+  peek, and the idle dim counts down to the lock in a peek (see Peeks).
 - `peek.notifications`: notifications peek; `false`: they only go to the history (critical ones
   still peek).
 - `peek.fullscreen`: what peeks while a fullscreen window covers the island's monitor: `"quiet"`

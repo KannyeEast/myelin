@@ -5,17 +5,15 @@ import Quickshell
 import Quickshell.Io
 
 // The user the lock screen shows: the login name ($USER), the full name (the
-// first field of /etc/passwd's GECOS for that login, else the login), its
-// initial, and the picture: AccountsService's for the login, else ~/.face,
-// the first that can be read ("" for none). Read once at start, so no lock
-// frame waits for it; a missing file is no error.
+// first field of /etc/passwd's GECOS for that login, else the login) and the
+// picture: AccountsService's for the login, else ~/.face, the first that can
+// be read ("" for none). Read once at start, so no lock frame waits for it; a
+// missing file is no error.
 Singleton {
     id: root
 
     readonly property string login: Quickshell.env("USER") ?? ""
     readonly property string name: fullName !== "" ? fullName : login
-    // The first character (a whole code point), upper case
-    readonly property string initial: (Array.from(name)[0] ?? "").toUpperCase()
     readonly property string picture: accountsService.found ? accountsService.path : face.found ? face.path : ""
 
     property string fullName: ""

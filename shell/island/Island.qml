@@ -73,11 +73,8 @@ PanelWindow {
 
         anchors.horizontalCenter: parent.horizontalCenter
         opacity: body.lendsKeyboard ? 0 : 1
-        // The header or the dock's lip, whichever is wider (IslandShape
-        // keeps the lip inside the header, also when a latched panel is
-        // wider than a bar that narrowed while it was open)
-        width: Math.max(body.width, body.drawerWidth)
-        height: body.y + body.extent
+        width: body.hitWidth
+        height: body.hitHeight
 
         HoverHandler {
             id: hover
@@ -99,13 +96,14 @@ PanelWindow {
     // in both.
     ClickCatcher {
         screen: root.screen
-        holeX: Math.floor(hitArea.x)
-        holeY: hitArea.y
-        holeWidth: hitArea.width
-        holeHeight: hitArea.height
+        holeX: IslandState.hitRect.x
+        holeY: IslandState.hitRect.y
+        holeWidth: IslandState.hitRect.width
+        holeHeight: IslandState.hitRect.height
     }
 
-    // The same hit area for the idle dim's hole (IdleCountdown)
+    // The hit area on the monitor, for the click catcher's hole and the
+    // idle dim's (IdleCountdown)
     Binding {
         target: IslandState
         property: "hitRect"

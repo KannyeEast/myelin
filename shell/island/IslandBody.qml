@@ -132,10 +132,15 @@ FocusScope {
     // tab is placed from it, so it sits exactly on the open glyph)
     readonly property real dockX: Math.round((width - dock.width) / 2)
 
-    // The lip as drawn: Island sizes its hit area to the wider of it and the
-    // header (IslandShape keeps it inside the header, also when a latched
-    // panel is wider than a bar that narrowed)
+    // The lip as drawn (IslandShape keeps it inside the header, also when a
+    // latched panel is wider than a bar that narrowed)
     readonly property real drawerWidth: outline.lipWidth
+
+    // The size of the island's hit area: the header or the lip, whichever
+    // is wider, from the top of the body's parent (the gap above a floating
+    // island included) down to the lip's end
+    readonly property real hitWidth: Math.max(width, drawerWidth)
+    readonly property real hitHeight: y + extent
 
     // The panel is latched at most bar - lipClearance wide (Theme), so the bar
     // never grows when a panel opens; if the bar narrows while a panel stays

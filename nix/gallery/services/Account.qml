@@ -10,6 +10,5 @@ Singleton {
 
     readonly property string login: data.login ?? ""
     readonly property string name: data.name ?? login
-    readonly property string initial: (Array.from(name)[0] ?? "").toUpperCase()
     readonly property string picture: data.picture ?? ""
 }

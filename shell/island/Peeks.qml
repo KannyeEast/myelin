@@ -101,14 +101,20 @@ Singleton {
 
     // A status change: `kind` a status kind of the registry (PeekKinds),
     // `data` what its PeekSpec.present reads. Shows now or never (see the
-    // top).
+    // top), for peek.hold.status.
     function status(kind: string, data: var): void {
+        statusFor(kind, data, Settings.peek.hold.status);
+    }
+
+    // The same, for `hold` ms (0: until it is ended or dismissed; the idle
+    // countdown, which ends itself)
+    function statusFor(kind: string, data: var, hold: int): void {
         checkIcon(kind, data);
         if (!Settings.peek.status || !allowed(PeekKinds.byKind(kind)?.fullscreen ?? ""))
             return;
         const shown = shownPriority();
         if (shown === priorities.level || shown === -1 || shown >= priorities.status)
-            IslandState.peek(kind, data, Settings.peek.hold.status, -1);
+            IslandState.peek(kind, data, hold, -1);
     }
 
     // A source came (its Component.onCompleted)
