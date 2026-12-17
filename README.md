@@ -184,7 +184,8 @@ path), `setOutput <path> <output>` (only with `wallpaper.perScreen`); see Wallpa
 exists only while the wallpaper module is on (`wallpaper.enable`).
 `myelin ipc call lock <fn>`: `lock`, `isLocked`; there is no unlock (see Lock).
 `myelin ipc call tray list`: one line per tray item, its id and title separated by a tab, the
-names `tray.hide` takes (hidden items too).
+names `tray.hide` takes (hidden items too). The target exists only while the tray module is on
+(`tray.enable`).
 `myelin ipc call idle <fn>`: `keepAwake` (no idle stage runs until `allowSleep` or a restart),
 `allowSleep`, `toggle` (the power panel's Awake is the same switch); see Idle.
 `myelin ipc call notifications <fn>`: `dismissLatest`, `invokeLatest` (its default action, else
@@ -196,7 +197,7 @@ The target exists only while the notifications module is on (`notifications.enab
 States for `open`: `bar` and the views listed in `shell/registry/Views.qml` and the modules'
 panels (`island views` prints them, also those that are off): `launcher`, `clipboard`, `network`,
 `sound`, `media`, `wallpaper`, `notifications`, `power`, `tray` (the tray items the bar has no room
-for; always on) and the others; `rest` closes. `mode` may also answer `peek`: the compact
+for) and the others; `rest` closes. `mode` may also answer `peek`: the compact
 view of one event (a volume or brightness key, a status change, a notification, a Bluetooth
 pairing request) that closes on its own (a notification without a timeout stays until clicked or
 dismissed, a pairing request until answered); `open peek` is refused. A state that is off
@@ -239,7 +240,7 @@ one output there is no Play on; a stream that refuses to move (`node.dont-move`)
 is. While an app records from a microphone (a level meter or a filter idling on it doesn't
 count), "Microphone" shows under the chip with the apps' names ("in use by
 Discord") and the default input's volume and mute button, and the bar's tray a mic glyph
-(`sound.mic`). The outputs and the apps
+(`sound.mic`; with the tray module). The outputs and the apps
 scroll on their own within the panel's height. The output sliders go up to `sound.max` (above
 100 % boosts, with a mark at 100 %) and every slider moves by `sound.step` per wheel tick or arrow
 key; on the open panel Up and Down move between the sliders, Left and Right change the focused
@@ -1140,17 +1141,20 @@ runs the command itself). A file replaced by a rename (an editor's save, the Nix
 
 The bar has three zones, `bar.left`, `bar.center` (in the middle of the bar) and `bar.right`, each
 a list of parts in the order shown: `workspaces` (the dots), `clock`, `layout` (the keyboard
-layout's short name, `bar.layout`), `tray` and `battery` (`bar.battery`). A 1 x 14 divider parts the
-battery from its neighbours in a zone. The bar is at most 60 % of the output wide: before the tray
-would pass that, or pass `bar.tray.max` icons, its last icons fold into a `+n` chip (an accent dot
-on it when one of them asks for attention); a click on `+n` opens the tray list, a row per folded
+layout's short name, `bar.layout`), `battery` (`bar.battery`) and the modules' parts: the tray
+module's `tray`. A 1 x 14 divider parts the battery from its neighbours in a zone. The bar is at
+most 60 % of the output wide: before the tray would pass that, or pass `bar.tray.max` icons, its
+last icons fold into a `+n` chip (an accent dot on it when one of them asks for attention); a click on `+n` opens the tray list, a row per folded
 item (a click closes the island and activates it, a middle click closes and secondary-activates,
 a right click or the row's menu button opens its menu). Only the first `tray` part folds, and only
 the tray: other parts too wide for the limit still widen the bar. While an app records from a
 microphone the first `tray` part shows a mic glyph before its icons, also with no tray items
 (`sound.mic`, with the sound module): it takes one icon's room, so the icons fold one earlier.
-Without a `tray` part on the bar the tray list shows every item. Rest, the bar, peeks and the tray list
-can always open; a module's panels have their module's switch, `<module>.enable`.
+Without a `tray` part on the bar the tray list shows every item. The tray is a module
+(`tray.enable`): off, its part, its list, its IPC target and the mic glyph are gone, and off at
+start the shell never registers with the session's tray, so another bar's tray can take it (turned
+off at run time, only once the shell restarts). Rest, the bar and peeks can always open; a module's
+panels (the tray list too) have their module's switch, `<module>.enable`.
 
 The defaults:
 
@@ -1186,7 +1190,7 @@ The defaults:
   "workspaces": { "empty": true },
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
   "dock": { "sections": [], "items": [], "badges": true, "media": "always" },
-  "tray": { "hide": [] }, "battery": { "low": 0.15 },
+  "battery": { "low": 0.15 },
   "lock": {
     "background": "color", "clock": true, "beforeSleep": true, "logindUnlock": true,
     "pam": { "directory": "", "service": "myelin" }
@@ -1231,7 +1235,7 @@ The defaults:
     "confirm": "hold"
   },
   "server": { "enable": false }, "sound": { "enable": true, "step": 5, "max": 100, "mic": true },
-  "vpn": { "enable": false },
+  "tray": { "enable": true, "hide": [] }, "vpn": { "enable": false },
   "wallpaper": {
     "enable": true, "folder": "~/Pictures/Wallpapers", "default": "", "fill": "cover",
     "color": "#000000", "transition": 400, "confirm": false, "preview": true, "openOn": "all",
@@ -1417,7 +1421,7 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 #### bar
 
 <!-- keys: bar -->
-- `bar.left`: the parts in the bar's left zone, in order: `workspaces`, `clock`, `layout`, `tray`,
+- `bar.left`: the parts in the bar's left zone, in order: `workspaces`, `clock`, `layout`,
   `battery`, and the parts modules bring (one takes no room while its module is off). A list may be
   empty and may name a part twice; an unknown name is left out.
 - `bar.center`: the parts in the bar's centre zone (in the middle of the bar), in order; the same
@@ -1440,13 +1444,6 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `bar.layout`: the keyboard layout's short name (`EN`, from xkeyboard-config's indicator for the
   layout niri names; Hyprland's layout code, `US`): `"auto"`: only with more than one layout;
   `"off"`: never.
-- `bar.tray.tint`: `"accent"` draws the tray icons and the mic glyph (`sound.mic`) in the accent
-  colour, `"mono"` in the dim text colour (the icons: their own colours under the pointer and while
-  an item asks for attention; drawn by a shader, so the software renderer shows them in colour);
-  `"color"` the icons always in their own colours, the glyph in the text colour.
-- `bar.tray.max`: most tray icons on the bar (a whole number; the mic glyph doesn't count); the
-  others fold into `+n`. `0`: no count limit, they fold only when the bar would pass 60 % of the
-  output.
 <!-- keys: end -->
 
 #### workspaces
@@ -1496,13 +1493,6 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   it.
 - `dock.media`: the media icon: `"always"`, or `"auto"`: only while a player exists. The media state
   still opens by keybind or IPC without one, and the open panel keeps its icon.
-<!-- keys: end -->
-
-#### tray
-
-<!-- keys: tray -->
-- `tray.hide`: tray items not shown, by id or title (any case; `myelin ipc call tray list` shows
-  both).
 <!-- keys: end -->
 
 #### battery
@@ -1758,8 +1748,24 @@ The modules' keys, by module:
   output past its own full level; the sliders then mark 100 %.
 - `sound.mic`: while an app records from a microphone: on the sound panel the apps' names and the
   default input's volume and mute; on the bar a mic glyph before the tray icons of the first `tray`
-  part (none without one), naming the apps on hover and opening the sound panel on a click. `false`
-  hides both.
+  part (the tray module's: none without one, with `tray.enable` false or without that module),
+  naming the apps on hover and opening the sound panel on a click. `false` hides both.
+
+#### tray
+
+- `tray.enable`: the tray: the bar's `tray` part, the tray list and `myelin ipc call tray list`.
+  `false` turns it off; off at start, the shell never registers with the session's tray (the status
+  notifier watcher), so another bar's tray can take it; turned off at run time, it stays registered
+  until the shell restarts. The mic glyph (`sound.mic`) is drawn in the tray part, so it goes too.
+- `tray.hide`: tray items not shown, by id or title (any case; `myelin ipc call tray list` shows
+  both).
+- `bar.tray.tint`: `"accent"` draws the tray icons and the mic glyph (`sound.mic`) in the accent
+  colour, `"mono"` in the dim text colour (the icons: their own colours under the pointer and while
+  an item asks for attention; drawn by a shader, so the software renderer shows them in colour);
+  `"color"` the icons always in their own colours, the glyph in the text colour.
+- `bar.tray.max`: most tray icons on the bar (a whole number; the mic glyph doesn't count); the
+  others fold into `+n`. `0`: no count limit, they fold only when the bar would pass 60 % of the
+  output.
 
 #### vpn
 
@@ -1950,9 +1956,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
   and `CaptionSource` (the caption slot in the bar's centre and what a hovered item puts there),
   `ClickCatcher` (closes a pinned state on a click outside), `Focus` (moves the keyboard focus
   to a pinned island on another monitor and back), `views/` (one file per state), `bar/` (the
-  bar's parts, one file each on the base `BarPart`: `WorkspacesPart`, `ClockPart`, `LayoutPart`,
-  `TrayPart`, the part that folds, and `BatteryPart`; `Zone` and `Slot`, a zone of parts and one
-  part in it with its divider; `BarCaption`, the caption slot);
+  bar's parts, one file each on the base `BarPart`: `WorkspacesPart`, `ClockPart`, `LayoutPart`
+  and `BatteryPart`; `Zone` and `Slot`, a zone of parts and one part in it with its divider;
+  `BarCaption`, the caption slot);
   `SideStrip` is the passive notch on the other monitors
 - `shell/registry/`: `Views`, the list of the island's views, the core's and the modules' panels
   (ids, titles, dock icons, groups, order, the setting that turns each on) that IslandState, the
@@ -1987,7 +1993,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
   the frecency and command history files; `Calculator`, with `Calc.js`, the calculator;
   `LauncherView`), `clipboard` (`Clipboard`, the clipboard history, with `clipboard.sh`, the
   watcher's per-copy script and every cliphist call; `Clip.js`, the entries' parsing and search,
-  shared with the gallery fixture; `ClipboardView`), `vpn` and `server`;
+  shared with the gallery fixture; `ClipboardView`), `tray` (`Tray`, the status notifier items;
+  `TrayPart`, its bar part, the part that folds, with `TrayItem`, one icon; `TrayView`, the list of
+  the folded ones), `vpn` and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, `PartViews.qml`, every module's bar part, and
   `Mains.qml`, every module's `Main.qml` (all four by `nix/modules/gen.py`, which also checks the
@@ -2034,7 +2042,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   small libraries (`Format`, `Markup`, `Log`, `Paths`, `StateFile`, `Job`, `Supervised`, `RowFocus`,
   `Reveal`, `Steps`, `WheelSteps`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
   are made of (see "Controls and patterns"); `shell/widgets/`: other shared pieces (icon, label,
-  scrolling label, tray item, synth, seek bar)
+  scrolling label, synth, seek bar)
 - `nix/icons.nix`, `nix/icons/`: `nix run .#update-icons` (the Lucide version, `names.txt`, `gen.py`)
 - `plugin/`: the native QML modules (C++), built by the top-level CMake (on Nix apart, by
   `nix/plugin.nix`): `Myelin.Bluez`, the Bluetooth pairing agent, used only by
@@ -2077,7 +2085,7 @@ nothing imports).
 Adding a state: a module's panel or a core view. A module's panel is a `PanelSpec` in its
 manifest (`name`, `title`, `icon`, `group`, `order`, `view: Qt.resolvedUrl("XView.qml")`, a view
 beside the manifest that extends `PanelView`, or `ListPanel` for a search field over a list), then `nix run .#update-modules`; it is on with its
-module (`<module>.enable`). A core view (the only one is the tray list) is a view in
+module (`<module>.enable`). A core view (the core has none) is a view in
 `shell/island/views/`, an entry in `core` of
 the registry `shell/registry/Views.qml` (id, title, icon, group, order, the setting that turns it
 on: its `enable` `""` keeps it always on), and the view in `IslandBody`'s panel frame with its

@@ -3,20 +3,21 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import qs.island
+import qs.island.bar
 import qs.lib
 import qs.services
 import qs.theme
 import qs.widgets
 
-// The tray icons, traySpacing apart. Where it folds (its zone sets `room`;
-// BarView.foldZone: the first tray part of the left, centre and right
-// zones), it draws the mic glyph while an app records (Bus.micShown), then
-// as many icons as fit in that room after the glyph (and at most
-// bar.tray.max), and a +n chip for the others that opens the tray list
-// (TrayView, which shows those: IslandState.barFoldCount). Any other tray
-// part draws the icons only, all of them. The icons stay in one Repeater
-// over Tray.shown (only hidden past `count`): a new model would rebuild
-// them and close an open menu.
+// The tray module's part of the bar: the tray icons, traySpacing apart.
+// Where it folds (its zone sets `room`; BarView.foldZone: the first tray
+// part of the left, centre and right zones), it draws the mic glyph while
+// an app records (Bus.micShown), then as many icons as fit in that room
+// after the glyph (and at most bar.tray.max), and a +n chip for the others
+// that opens the tray list (TrayView, which shows those:
+// IslandState.barFoldCount). Any other tray part draws the icons only, all
+// of them. The icons stay in one Repeater over Tray.shown (only hidden past
+// `count`): a new model would rebuild them and close an open menu.
 BarPart {
     id: root
 
@@ -29,6 +30,10 @@ BarPart {
     // The room the mic glyph takes from the icons while it shows: one icon
     // step
     readonly property real micStep: Bus.micShown ? step : 0
+    // The tray's colour (bar.tray.tint): the accent ink for "accent", inkDim
+    // for "mono", ink for "color" (the mic glyph; tray icons keep their own
+    // colours then)
+    readonly property color tint: Settings.bar.tray.tint === "accent" ? Theme.accentInk : Settings.bar.tray.tint === "mono" ? Theme.inkDim : Theme.ink
 
     // How many of `total` tray icons fit in `room` px (Theme.trayIconSize,
     // Theme.traySpacing apart), at most `max` (0: no limit). When not all
@@ -70,7 +75,7 @@ BarPart {
             implicitWidth: Theme.trayIconSize
             implicitHeight: Theme.trayIconSize
             path: Icons.mic
-            color: Theme.trayTint
+            color: root.tint
 
             HoverHandler {
                 id: micHover
@@ -102,6 +107,7 @@ BarPart {
                 required property int index
 
                 item: modelData
+                tint: root.tint
                 visible: index < root.count
             }
         }

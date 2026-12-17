@@ -4,8 +4,9 @@ import QtQuick
 import Quickshell
 
 import qs.lib
+import qs.services
 
-// Gallery fixture for services/Tray.qml: the world's tray, plain objects
+// Gallery fixture for modules/tray/Tray.qml: the world's tray, plain objects
 // { id, title, icon, status ("passive", "active" or "attention"),
 // tooltipTitle, tooltipDescription, hasMenu, onlyMenu } (TrayItem takes var
 // in the gallery copy; a menu itself is never there). activate(),
@@ -42,7 +43,7 @@ Singleton {
             }))
 
     // Same filter as the real one (tray.hide)
-    readonly property var shown: visibleOf(items, Settings.tray.hide)
+    readonly property var shown: visibleOf(items, Settings.values.tray.hide)
 
     function visibleOf(all: var, hide: var): var {
         if (hide.length === 0)

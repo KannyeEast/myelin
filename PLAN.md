@@ -98,6 +98,11 @@ decided.
   `clipboard` (the clipboard history, its watcher and panel, 2026-12-17): off at start, its panel and dock icon
   are gone and the Clipboard service is never created, so no database is touched; turned off at run time,
   its watcher stops and its lists are not read again (another history tool can take over).
+  `tray` (the status notifier items: the bar's `tray` part, the part that folds, the tray list and the
+  `tray` IPC target, 2026-12-17): off at start, Tray is never created, so Quickshell's SystemTray never
+  registers the shell with the session's tray and another bar's tray can take it; turned off at run time
+  it stays registered until the shell restarts. The mic glyph lives in the tray part (it follows the tray
+  wherever the user puts it), so it goes with the module.
 - **Native code only where Quickshell has no API (owner, 2026-12-11): `plugin/`**, C++, public QtDBus/QtQml
   API only, built by the top-level CMake (on Nix apart, `nix/plugin.nix`); the launcher puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
   user: `Myelin.Bluez`, the Bluetooth pairing agent (`modules/network/Bluez.qml`): BlueZ asks an agent over D-Bus and
@@ -281,12 +286,12 @@ decided.
   icons, the IPC (`island open`, `island views`) and the defaults and rules of `island.states`,
   `dock.sections` and `dock.items` come from it; its `groups` are the default dock's sections, in the
   design's order (find, connect, listen, look, system: the dock order changed with it, wallpaper and
-  media moved; owner 2026-12-12). A view with group `""` is in no default section (the tray list: a user
-  can still dock it), one with enable `""` is always on. The modules' panels (`ModuleSpec.panels`) join
+  media moved; owner 2026-12-12). A view with group `""` is in no default section (the tray module's
+  list: a user can still dock it), one with enable `""` is always on. The modules' panels (`ModuleSpec.panels`) join
   the core's views, on with their module (`<module>.enable`), sorted by group, `order`, then as listed; a
   panel whose id is taken, whose group is unknown or that has no title or icon is left out with an
   `island:` warning. It imports only QtQuick, Quickshell and `qs.generated` (Settings reads it, also in
-  the Nix settings check). A core view is a static instance in IslandBody (the only one is the tray list);
+  the Nix settings check). A core view is a static instance in IslandBody (the core has none);
   a module's panel is an instance in `generated/Panels.qml` while its module is on; IslandBody finds
   both by `viewId` (the
   first view of an id wins). What a dock icon shows of its state (`dockLive`) and whether a view has one
@@ -540,7 +545,7 @@ decided.
    draws its icons in the accent colour (`bar.tray.tint` accent, owner 2026-12-13; or mono: dim; a MultiEffect beside a hidden icon; not with the software
    renderer, which draws no shaders) and in colour under the pointer or while one asks for attention (an
    accent dot under it). It folds into a `+n` chip before the bar passes 60 % of the output, or past
-   `bar.tray.max` icons; `+n` opens the tray list (`TrayView`, registry entry `tray`), a row per folded
+   `bar.tray.max` icons; `+n` opens the tray list (`TrayView`, the tray module's panel `tray`), a row per folded
    item (click activates, middle secondary-activates, right or its button opens the item's menu). The synth in the free space (on by default, `bar.synth`; it takes no
    clicks): columns of up to four dots rising from the bar's bottom edge, following the output's
    spectrum from cava (stereo: the left channel left of the centre, the right one right of it, the low
@@ -576,7 +581,7 @@ decided.
    an Active link (a filter idling on the mic is not recording) and not a peak meter (stream.monitor,
    media.category Monitor or Manager); a sink's monitor reader (cava) doesn't count. Those links and
    streams are bound always (a link's state needs it); the outputs' and the app streams' properties
-   only while the sound view is open (PwObjectTracker). The bar's first `tray` part shows a mic glyph
+   only while the sound view is open (PwObjectTracker). The bar's first `tray` part (the tray module's) shows a mic glyph
    before its icons for as long (Bus's microphone provider, `MicProvider`, in the module's `Main.qml`):
    one icon's room off the tray's fold, its caption the apps, a click opens Sound
 5. Notifications: Do not disturb as a row with a switch and buttons that set its time, the history grouped

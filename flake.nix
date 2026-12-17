@@ -281,7 +281,7 @@
             "modules: lib/Leak.qml: imports qs.services; lib/ imports only QtQuick, QtQml, Quickshell and their submodules"
             ''modules: lib/Leak.qml: imports "../theme"; lib/ imports only QtQuick, QtQml, Quickshell and their submodules''
             ''modules: modules/probe/Module.qml: panel probe has no view: Qt.resolvedUrl("<Name>.qml")''
-            "modules: modules/probe/Module.qml: panel tray: tray is a core view's id or a mode (registry/Views.qml)"
+            "modules: modules: panel tray is in more than one module: probe, tray"
             "modules: modules/probe/Module.qml: panel tray: its view TraysView.qml doesn't exist"
             ''modules: modules/probe/Module.qml: panel shared: its view is no Qt.resolvedUrl("<Name>.qml") of a string literal''
             ''modules: modules/probe/Module.qml: panel pathy: its view "../x.qml" is no <Name>.qml beside the manifest (a type name)''
@@ -309,7 +309,7 @@
             "modules: modules: IPC target twin is declared more than once: modules/probe/Main.qml, modules/probe3/Main.qml"
             "modules: modules: IPC target idle is declared more than once: modules/probe4/Main.qml, shell.qml"
             "modules: modules: IPC target lock is declared more than once: modules/probe4/Main.qml, shell.qml"
-            "modules: modules: IPC target tray is declared more than once: modules/probe4/Main.qml, shell.qml"
+            "modules: modules: IPC target tray is declared more than once: modules/probe4/Main.qml, modules/tray/Main.qml"
           ];
         };
         # The other spellings a manifest and a Main.qml may use (the registry
@@ -427,7 +427,7 @@
                     "probe"
                     "right"
                   ];
-                  answer = "layout,tray,battery,probe";
+                  answer = "layout,battery,probe";
                 }
               ];
               targets = core.targets ++ [ "probe" ];
@@ -791,10 +791,7 @@
             dock.sections = [
               {
                 name = "connect";
-                items = [
-                  "tray"
-                  "probe"
-                ];
+                items = [ "probe" ];
               }
             ];
           };

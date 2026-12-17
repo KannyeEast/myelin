@@ -77,8 +77,10 @@ if store:
     os.remove(os.path.join(out, store))
 
 # The fixture tray items are plain objects
-edit("widgets/TrayItem.qml", "    required property SystemTrayItem item", "    required property var item")
-edit("widgets/TrayItem.qml", "import Quickshell.Services.SystemTray\n", "")
+item = find("TrayItem.qml", "tray")
+if item:
+    edit(item, "    required property SystemTrayItem item", "    required property var item")
+    edit(item, "import Quickshell.Services.SystemTray\n", "")
 
 # Fixture notifications have actions without a live notification
 entry = find("NotificationEntry.qml", "notifications")

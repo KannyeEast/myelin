@@ -19,28 +19,18 @@ import qs.generated
 Singleton {
     id: root
 
-    // The core's views. id: the name for `island open`, island.states,
-    // dock.sections and dock.items; title: the name the user sees; icon: the
-    // name of the Icons property the dock shows (a view's dockLive may show
-    // another, e.g. a muted speaker); group: one of `groups`, or "" for a
-    // view that is in no default section (a user can still put it in
-    // dock.sections); order: its place in its group, lowest first; enable:
-    // what turns the view on. "island.states" means it is on while that
-    // setting lists its id; "" means always on. (A module's panel has its
-    // module's boolean key there, <module>.enable: `build`.)
+    // The core's views (empty: every panel is a module's). id: the name for
+    // `island open`, island.states, dock.sections and dock.items; title: the
+    // name the user sees; icon: the name of the Icons property the dock shows
+    // (a view's dockLive may show another, e.g. a muted speaker); group: one
+    // of `groups`, or "" for a view that is in no default section (a user
+    // can still put it in dock.sections); order: its place in its group,
+    // lowest first; enable: what turns the view on. "island.states" means it
+    // is on while that setting lists its id; "" means always on. (A module's
+    // panel has its module's boolean key there, <module>.enable: `build`.)
     // Plain JS arrays (var), not list<string>: Settings uses them as defaults,
     // and its type check wants arrays.
-    readonly property var core: [
-        {
-            // The tray items the bar has no room for (its +n chip opens it)
-            id: "tray",
-            title: "Tray",
-            icon: "inbox",
-            group: "",
-            order: 10,
-            enable: ""
-        }
-    ]
+    readonly property var core: []
 
     // The groups in the dock's default order; each is one section of the
     // dock, with a divider between them

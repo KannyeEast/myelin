@@ -13,7 +13,7 @@ ModuleSpec {
         PanelSpec {
             name: "probe"
         },
-        // A core view's id, and a view that doesn't exist
+        // Another module's panel's id (the tray's), and a view that doesn't exist
         PanelSpec {
             name: "tray"
             view: Qt.resolvedUrl("TraysView.qml")

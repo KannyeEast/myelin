@@ -16,6 +16,7 @@ import qs.modules.notifications as M_notifications
 import qs.modules.power as M_power
 import qs.modules.server as M_server
 import qs.modules.sound as M_sound
+import qs.modules.tray as M_tray
 import qs.modules.vpn as M_vpn
 import qs.modules.wallpaper as M_wallpaper
 
@@ -32,6 +33,7 @@ Singleton {
         M_power.Module {},
         M_server.Module {},
         M_sound.Module {},
+        M_tray.Module {},
         M_vpn.Module {},
         M_wallpaper.Module {}
     ]

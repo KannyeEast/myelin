@@ -35,12 +35,6 @@ Singleton {
             order: 10
         },
         BarPartSpec {
-            name: "tray"
-            zone: "right"
-            order: 20
-            folds: true
-        },
-        BarPartSpec {
             name: "battery"
             zone: "right"
             order: 30

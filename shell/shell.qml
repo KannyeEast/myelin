@@ -153,17 +153,6 @@ ShellRoot {
         }
     }
 
-    // myelin ipc call tray list
-    // One line per tray item, "id<TAB>title" (hidden ones too), the names
-    // tray.hide takes.
-    IpcHandler {
-        target: "tray"
-
-        function list(): string {
-            return Tray.list();
-        }
-    }
-
     // myelin ipc call lock lock
     // Locks the session (as loginctl lock-session does). There is no unlock:
     // only the password (or loginctl unlock-session) unlocks.

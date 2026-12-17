@@ -272,11 +272,6 @@ FocusScope {
             width: root.panelWidth - 2 * Theme.frameInset
             height: parent.height
 
-            TrayView {
-                id: tray
-                viewId: "tray"
-                active: root.panel === tray
-            }
             Panels {
                 id: modulePanels
                 current: root.panel

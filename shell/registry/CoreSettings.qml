@@ -435,9 +435,9 @@ Singleton {
             value: BarParts.zoneDefault("left")
             among: "barParts"
             label: "Left"
-            doc: "the parts in the bar's left zone, in order: `workspaces`, `clock`, `layout`, `tray`, "
-                + "`battery`, and the parts modules bring (one takes no room while its module is off). A "
-                + "list may be empty and may name a part twice; an unknown name is left out."
+            doc: "the parts in the bar's left zone, in order: `workspaces`, `clock`, `layout`, `battery`, "
+                + "and the parts modules bring (one takes no room while its module is off). A list may be "
+                + "empty and may name a part twice; an unknown name is left out."
         },
         Key {
             key: "bar.center"
@@ -493,25 +493,6 @@ Singleton {
             doc: "the keyboard layout's short name (`EN`, from xkeyboard-config's indicator for the layout "
                 + "niri names; Hyprland's layout code, `US`): `\"auto\"`: only with more than one layout; "
                 + "`\"off\"`: never."
-        },
-        Key {
-            key: "bar.tray.tint"
-            value: "accent"
-            oneOf: ["accent", "mono", "color"]
-            label: "Tray icons"
-            doc: "`\"accent\"` draws the tray icons and the mic glyph (`sound.mic`) in the accent colour, "
-                + "`\"mono\"` in the dim text colour (the icons: their own colours under the pointer and while "
-                + "an item asks for attention; drawn by a shader, so the software renderer shows them in "
-                + "colour); `\"color\"` the icons always in their own colours, the glyph in the text colour."
-        },
-        Key {
-            key: "bar.tray.max"
-            value: 6
-            min: 0
-            integer: true
-            label: "Tray icons on the bar"
-            doc: "most tray icons on the bar (a whole number; the mic glyph doesn't count); the others fold "
-                + "into `+n`. `0`: no count limit, they fold only when the bar would pass 60 % of the output."
         },
         Key {
             key: "workspaces.empty"
@@ -620,13 +601,6 @@ Singleton {
             label: "Media icon"
             doc: "the media icon: `\"always\"`, or `\"auto\"`: only while a player exists. The media state "
                 + "still opens by keybind or IPC without one, and the open panel keeps its icon."
-        },
-        Key {
-            key: "tray.hide"
-            value: []
-            element: "string"
-            label: "Hidden items"
-            doc: "tray items not shown, by id or title (any case; `myelin ipc call tray list` shows both)."
         },
         Key {
             key: "battery.low"

@@ -8,7 +8,6 @@ import Quickshell.Widgets
 import qs.controls
 import qs.island
 import qs.patterns
-import qs.services
 import qs.theme
 
 // Tray: the tray items the bar has no room for (its +n chip opens this;

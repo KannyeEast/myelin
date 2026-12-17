@@ -9,6 +9,7 @@ import qs.modules.media as M_media
 import qs.modules.network as M_network
 import qs.modules.notifications as M_notifications
 import qs.modules.sound as M_sound
+import qs.modules.tray as M_tray
 import qs.modules.wallpaper as M_wallpaper
 
 // Every module's runtime Scope (its Main.qml: IPC handlers, Connections,
@@ -44,6 +45,12 @@ Scope {
         active: Settings.moduleOn("sound")
 
         M_sound.Main {}
+    }
+
+    LazyLoader {
+        active: Settings.moduleOn("tray")
+
+        M_tray.Main {}
     }
 
     LazyLoader {

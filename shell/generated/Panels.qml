@@ -15,6 +15,7 @@ import qs.modules.notifications as M_notifications
 import qs.modules.power as M_power
 import qs.modules.server as M_server
 import qs.modules.sound as M_sound
+import qs.modules.tray as M_tray
 import qs.modules.vpn as M_vpn
 import qs.modules.wallpaper as M_wallpaper
 
@@ -124,12 +125,22 @@ Item {
     }
 
     Repeater {
+        model: Settings.moduleOn("tray") ? 1 : 0
+
+        M_tray.TrayView {
+            id: v9
+            viewId: "tray"
+            active: root.current === v9
+        }
+    }
+
+    Repeater {
         model: Settings.moduleOn("vpn") ? 1 : 0
 
         M_vpn.VpnView {
-            id: v9
+            id: v10
             viewId: "vpn"
-            active: root.current === v9
+            active: root.current === v10
         }
     }
 
@@ -137,9 +148,9 @@ Item {
         model: Settings.moduleOn("wallpaper") ? 1 : 0
 
         M_wallpaper.WallpaperView {
-            id: v10
+            id: v11
             viewId: "wallpaper"
-            active: root.current === v10
+            active: root.current === v11
         }
     }
 }

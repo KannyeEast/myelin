@@ -45,8 +45,9 @@ ModuleSpec {
             label: "Microphone"
             doc: "while an app records from a microphone: on the sound panel the apps' names and the "
                 + "default input's volume and mute; on the bar a mic glyph before the tray icons of the first "
-                + "`tray` part (none without one), naming the apps on hover and opening the sound panel on a "
-                + "click. `false` hides both."
+                + "`tray` part (the tray module's: none without one, with `tray.enable` false or without that "
+                + "module), naming the apps on hover and opening the sound panel on a click. `false` hides "
+                + "both."
         }
     ]
     panels: [

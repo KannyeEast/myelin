@@ -12,16 +12,17 @@ import qs.theme
 // right click opens the item's menu, the wheel goes to the item (SNI
 // Scroll). The island stays open while the menu is. Hovered, it names the
 // app and its tooltip's first line in the caption slot. With bar.tray.tint
-// "accent" (default) or "mono" it is drawn in the accent or inkDim
-// (desaturated, then coloured), in its own
-// colours under the pointer and while it asks for attention; an item asking
-// for attention also has an accent dot under it. Tray.qml answers what the
-// item is (needsAttention, nameOf, detailOf), so this file needs no
-// SystemTray enum.
+// "accent" (default) or "mono" it is drawn in `tint`, the accent or inkDim
+// (desaturated, then coloured), in its own colours under the pointer and
+// while it asks for attention; an item asking for attention also has an
+// accent dot under it. Tray.qml answers what the item is (needsAttention,
+// nameOf, detailOf), so this file needs no SystemTray enum.
 Item {
     id: root
 
     required property SystemTrayItem item
+    // The colour it is drawn in while tinted (the tray part's)
+    required property color tint
 
     readonly property bool attention: Tray.needsAttention(item)
     // Drawn through the effect below. Not with the software renderer (the
@@ -51,7 +52,7 @@ Item {
         visible: root.tinted
         saturation: 0
         colorization: 1
-        colorizationColor: Theme.trayTint
+        colorizationColor: root.tint
     }
 
     // Asks for attention: an accent dot under the icon

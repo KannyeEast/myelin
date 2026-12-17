@@ -12,9 +12,9 @@ import qs.theme
 import qs.widgets
 
 // Normal bar: three zones of parts (bar.left, bar.center, bar.right: the
-// workspace dots, the clock, the keyboard layout, the tray, the battery;
+// workspace dots, the clock, the keyboard layout, the battery;
 // registry/BarParts.qml, one file each in island/bar/; and the modules'
-// parts, generated/PartViews.qml) over the synth. The
+// parts, generated/PartViews.qml, such as the tray) over the synth. The
 // state icons live in the dock under it. The centre is also the caption slot
 // (Caption, BarCaption): a hovered dot, clock, keyboard layout, battery, mic
 // glyph, tray item, `+n` or dock icon names itself there in place of the
@@ -22,18 +22,18 @@ import qs.widgets
 // island.motion).
 //
 // The bar stays within Theme.barMaxWidth by folding the part that folds
-// (BarParts.folding: the tray, TrayPart): the first one of the left, centre
-// and right zones gets the room its zone has left (Zone.foldRoom) and draws
-// only what fits there, the rest behind a +n chip; how many it draws goes to
-// IslandState.barFoldCount. Only that part folds: other parts too wide for
-// the limit still widen the bar.
+// (BarParts.folding: the tray module's part): the first one of the left,
+// centre and right zones gets the room its zone has left (Zone.foldRoom) and
+// draws only what fits there, the rest behind a +n chip; how many it draws
+// goes to IslandState.barFoldCount. Only that part folds: other parts too
+// wide for the limit still widen the bar.
 //
 // Input: a workspace dot focuses its workspace, the wheel anywhere over the
 // zone holding the dots steps to the previous or next one; the keyboard
 // layout switches to the next one on a click, the next or previous one on
-// the wheel; tray icons take their own clicks and wheel (TrayItem); +n opens
-// the tray list; the mic glyph opens Sound; the battery opens Power. The
-// rest of the bar takes no clicks.
+// the wheel; the battery opens Power; a module's part takes its own input
+// (the tray's icons, its +n and the mic glyph). The rest of the bar takes
+// no clicks.
 IslandView {
     id: root
 
@@ -45,7 +45,6 @@ IslandView {
         workspaces: workspacesPart,
         clock: clockPart,
         layout: layoutPart,
-        tray: trayPart,
         battery: batteryPart
     })
 
@@ -196,11 +195,5 @@ IslandView {
         id: batteryPart
 
         BatteryPart {}
-    }
-
-    Component {
-        id: trayPart
-
-        TrayPart {}
     }
 }

@@ -92,14 +92,14 @@ Singleton {
     // peek under it waits, also when a new event comes in meanwhile
     property bool peekHeld: false
 
-    // How many items, from the first, the bar's part that folds (the tray)
-    // draws; that part's list (TrayView) shows the rest. BarView sets it
-    // from the part's `count`; 0 while no zone holds that part: the list
-    // then shows them all.
+    // How many items, from the first, the bar's part that folds (the tray
+    // module's) draws; that part's list (the tray module's TrayView) shows
+    // the rest. BarView sets it from the part's `count`; 0 while no zone
+    // holds that part (or its module is off): the list then shows them all.
     property int barFoldCount: 0
 
-    // A tray item's menu is open: the island stays open under it (TrayItem
-    // and TrayView set it)
+    // A tray item's menu is open: the island stays open under it (the tray
+    // module's TrayItem and TrayView set it)
     property bool trayMenuOpen: false
 
     // The state a click on a peek opens (a notification's rules may name
@@ -126,7 +126,7 @@ Singleton {
     // A state that can open: rest, peek and the bar always; a view when its
     // registry entry's setting turns it on (island.states lists it, or its
     // boolean setting, a module's <module>.enable, is true), or always when
-    // the entry names no setting (the tray list)
+    // the entry names no setting (a core view with `enable` "")
     function enabled(m: string): bool {
         if (Views.fixed.includes(m))
             return true;

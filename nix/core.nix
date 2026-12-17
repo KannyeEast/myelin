@@ -28,10 +28,15 @@ let
       fail file "no single `${start}`"
     else
       builtins.head (splitString end (builtins.elemAt after 1));
-  # Views.qml's `core` list, its comment lines left out
-  coreText = lib.concatMapStrings (
-    l: if builtins.match "[ \t]*//.*" l == null then l + "\n" else ""
-  ) (splitString "\n" (between viewsFile "readonly property var core: [" "\n    ]\n" viewsText));
+  # Views.qml's `core` list, its comment lines left out; empty for
+  # `core: []` (an empty list written over lines needs no case of its own)
+  coreText =
+    if lib.hasInfix "readonly property var core: []" viewsText then
+      ""
+    else
+      lib.concatMapStrings (l: if builtins.match "[ \t]*//.*" l == null then l + "\n" else "") (
+        splitString "\n" (between viewsFile "readonly property var core: [" "\n    ]\n" viewsText)
+      );
   # A property of one entry: a string literal, or `order` (a whole number)
   field =
     entry: name:

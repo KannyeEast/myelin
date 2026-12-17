@@ -124,7 +124,6 @@ Singleton {
                 items: dock.items
             }
         ] : Views.sections
-    readonly property var tray: values.tray
     readonly property var battery: values.battery
     readonly property var notifications: values.notifications
     readonly property var launcher: values.launcher

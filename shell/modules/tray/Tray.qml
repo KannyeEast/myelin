@@ -5,13 +5,17 @@ import Quickshell
 import Quickshell.Services.SystemTray
 
 import qs.lib
+import qs.services
 
 // Status notifier items (KeePassXC, Nextcloud, …).
 // Each item has icon, title, status, tooltipTitle, tooltipDescription,
 // hasMenu, onlyMenu, menu, activate(), secondaryActivate(), scroll(). The
 // widgets and views take items as they come and ask this file about them
 // (needsAttention, nameOf, detailOf), so they need no SystemTray import (the
-// gallery's fixture replaces this file).
+// gallery's fixture replaces this file). Only the module's own files read it
+// (its bar part, its list, `tray list`), so it exists only once tray.enable
+// was on; reading SystemTray registers the shell with the session's tray
+// (the status notifier watcher) until the shell restarts.
 Singleton {
     id: root
 
@@ -20,7 +24,7 @@ Singleton {
     // qmllint enable missing-property
 
     // The items the bar shows: all but those tray.hide names
-    readonly property var shown: visibleOf(items, Settings.tray.hide)
+    readonly property var shown: visibleOf(items, Settings.values.tray.hide)
 
     // An item's id or title (any case) is in `hide`. Takes var: the typed
     // list has no JS array methods for the linter.
