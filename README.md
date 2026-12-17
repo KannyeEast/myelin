@@ -1166,10 +1166,10 @@ The defaults:
   },
   "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
   "island": {
-    "states": ["launcher", "clipboard"],
-    "hover": { "open": true, "openDelay": 120, "closeDelay": 350 }, "closeDelay": 3000,
-    "restoreFocus": true, "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
-    "scale": 1.15, "motion": "full", "speed": 1, "fullscreen": { "hide": true }
+    "states": ["clipboard"], "hover": { "open": true, "openDelay": 120, "closeDelay": 350 },
+    "closeDelay": 3000, "restoreFocus": true, "separator": "hairline", "shadow": true,
+    "opacity": 0.97, "radius": 1, "scale": 1.15, "motion": "full", "speed": 1,
+    "fullscreen": { "hide": true }
   },
   "peek": {
     "hold": { "level": 1200, "status": 1500 }, "level": true, "status": true, "notifications": true,
@@ -1185,11 +1185,6 @@ The defaults:
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
   "dock": { "sections": [], "items": [], "badges": true, "media": "always" },
   "tray": { "hide": [] }, "battery": { "low": 0.15 },
-  "launcher": {
-    "terminal": ["xdg-terminal-exec"], "scope": true, "calculator": "prefix", "qalc": true,
-    "run": true, "tab": "mode", "maxResults": 50, "rows": 8, "frecency": 14, "history": 20,
-    "shiftEnter": "workspace", "escape": "clear"
-  },
   "clipboard": {
     "watch": true, "history": "session", "max": 100, "images": true, "maxImages": 50,
     "onPick": "paste", "pasteKeys": "shift-insert",
@@ -1210,6 +1205,11 @@ The defaults:
   },
   "display": { "enable": true, "step": 5, "min": 1, "ddc": true, "keyboardSteps": 4 },
   "brightness": { "keys": "focused", "curve": "exponential", "exponent": 4, "poll": 1000 },
+  "launcher": {
+    "enable": true, "terminal": ["xdg-terminal-exec"], "scope": true, "calculator": "prefix",
+    "qalc": true, "run": true, "tab": "mode", "maxResults": 50, "rows": 8, "frecency": 14,
+    "history": 20, "shiftEnter": "workspace", "escape": "clear"
+  },
   "media": { "enable": true, "players": 3, "ignore": [] },
   "network": { "enable": true, "rows": 3.5, "rowsFixed": true, "keepForm": false },
   "bluetooth": { "enable": true, "agent": true },
@@ -1515,34 +1515,6 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   app `Battery` keeps it from peeking.
 <!-- keys: end -->
 
-#### launcher
-
-<!-- keys: launcher -->
-- `launcher.terminal`: the command (a list, not empty) an app with `Terminal=true` and a command run
-  with Shift+Enter run in; the command is appended, e.g. `["alacritty", "-e"]`.
-- `launcher.scope`: start each launch in its own systemd scope (see Launcher); `false` starts apps
-  as the shell's children (a shell restart ends them).
-- `launcher.calculator`: `"prefix"` (`=` typed first switches to the calculator), `"auto"` (also any
-  typed text that is a calculation, its result above the apps; qalc only in the calculator) or
-  `"off"` (`=` is plain text).
-- `launcher.qalc`: use qalc, when it is on `PATH`, for what the built-in calculator can't read.
-- `launcher.run`: the command mode (`$` typed first); off, `$` is plain text (and
-  `launcher.shiftEnter: "run"` runs nothing).
-- `launcher.tab`: `"mode"` (Tab switches between apps, calculator and command, Shift+Tab back) or
-  `"next"` (Tab and Shift+Tab move the selection like Down and Up).
-- `launcher.maxResults`: most apps listed (at least 1).
-- `launcher.rows`: rows the list shows before it scrolls (a whole number, at least 1); the panel's
-  height limit still applies.
-- `launcher.frecency`: days after which a launch counts half as much in the order of the apps (at
-  least 1; see Launcher).
-- `launcher.history`: commands kept for the command mode's Recent list (a whole number, at least 0);
-  0 keeps none and empties the file, a lower number shortens it at once.
-- `launcher.shiftEnter`: Shift+Enter in the app search: `"workspace"` (the selected app on a new
-  empty workspace) or `"run"` (the typed text as a command).
-- `launcher.escape`: `"clear"` (Esc empties the field, closes on an empty one) or `"close"` (Esc
-  closes at once). The clipboard's search field follows it too.
-<!-- keys: end -->
-
 #### clipboard
 
 <!-- keys: clipboard -->
@@ -1627,6 +1599,35 @@ The modules' keys, by module:
   default), it wins over `display.ddc`, with a warning in the log.
 - `brightness.poll`: ms between reads of the panel's and the keyboard light's files, for changes
   their watch misses (0 to 60000; 0: off; below 200 counts as 200).
+
+#### launcher
+
+- `launcher.enable`: the Launcher panel and its dock icon: apps, the calculator and the command
+  mode. `false` turns it off: the usage and command-history files are neither read nor written.
+  Links in notifications still start as `launcher.scope` says.
+- `launcher.terminal`: the command (a list, not empty) an app with `Terminal=true` and a command run
+  with Shift+Enter run in; the command is appended, e.g. `["alacritty", "-e"]`.
+- `launcher.scope`: start each launch in its own systemd scope (see Launcher); `false` starts apps
+  as the shell's children (a shell restart ends them).
+- `launcher.calculator`: `"prefix"` (`=` typed first switches to the calculator), `"auto"` (also any
+  typed text that is a calculation, its result above the apps; qalc only in the calculator) or
+  `"off"` (`=` is plain text).
+- `launcher.qalc`: use qalc, when it is on `PATH`, for what the built-in calculator can't read.
+- `launcher.run`: the command mode (`$` typed first); off, `$` is plain text (and
+  `launcher.shiftEnter: "run"` runs nothing).
+- `launcher.tab`: `"mode"` (Tab switches between apps, calculator and command, Shift+Tab back) or
+  `"next"` (Tab and Shift+Tab move the selection like Down and Up).
+- `launcher.maxResults`: most apps listed (at least 1).
+- `launcher.rows`: rows the list shows before it scrolls (a whole number, at least 1); the panel's
+  height limit still applies.
+- `launcher.frecency`: days after which a launch counts half as much in the order of the apps (at
+  least 1; see Launcher).
+- `launcher.history`: commands kept for the command mode's Recent list (a whole number, at least 0);
+  0 keeps none and empties the file, a lower number shortens it at once.
+- `launcher.shiftEnter`: Shift+Enter in the app search: `"workspace"` (the selected app on a new
+  empty workspace) or `"run"` (the typed text as a command).
+- `launcher.escape`: `"clear"` (Esc empties the field, closes on an empty one) or `"close"` (Esc
+  closes at once). The clipboard's search field follows it too.
 
 #### media
 
@@ -1977,7 +1978,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `NotificationSource`, the queue as a peek source with its peek rules and the while-open rule;
   `NotificationPeek` and `SummaryPeek`, its peeks' contents, with `NotificationPeeks`, what they
   and the source read of the queue), `power` (`Power`, the session's actions and the profile of
-  power-profiles-daemon; `PowerView`), `vpn` and `server`;
+  power-profiles-daemon; `PowerView`), `launcher` (`Apps`, the search and ranking, with `AppUsage`,
+  the frecency and command history files; `Calculator`, with `Calc.js`, the calculator;
+  `LauncherView`), `vpn` and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, and `Mains.qml`, every module's `Main.qml`
   (all three by `nix/modules/gen.py`, which also checks the modules' rules; its allowlist
@@ -2003,9 +2006,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `HyprlandIpc`; `Xkb` gives a keyboard layout's short name (from `xkb-layouts.json`, which the
   build writes from xkeyboard-config with `nix/xkb-layouts.py`; run from the repo, the first two
   letters); `Spectrum` runs cava (with `cava.conf`) for the synth;
-  `Apps` is the launcher's
-  search and ranking (with `Match.js`, the matching, and `AppUsage`, the frecency and command history files), `Launch` starts apps and commands in
-  their own scope (and watches the launcher's for a failed start), `Calculator` (with `Calc.js`) the launcher's calculator; `Clipboard` is the
+  `Launch` starts apps and commands in their own scope (the launcher's, and links in
+  notifications; it watches the launcher's for a failed start); `Match.js` is the text folding
+  and matching the launcher's search and the clipboard's share; `Clipboard` is the
   clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call);
   `Tools` looks up the commands of
   the dependency table once at start; `Battery` is UPower's battery for the bar's battery part and the power panel's line, and posts the low-battery notification (`battery.low`); `Lock`

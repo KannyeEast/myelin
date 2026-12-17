@@ -62,15 +62,27 @@
       statesShell =
         pkgs:
         withModules (withModules (coreOnly pkgs) ./nix/tests/modules-probe) ./nix/tests/modules-states;
+      # The probe's panel (nix/tests/modules-probe) as `island views` lists it
+      probeView = {
+        id = "probe";
+        title = "Probe";
+        group = "connect";
+        order = 25;
+        on = "on";
+      };
       # What statesShell answers to `island views`, network on or off
       statesViews =
         network:
-        builtins.replaceStrings
-          [ "clipboard|Clipboard|find|on\n" ]
-          [
-            "clipboard|Clipboard|find|on\nnetwork|Network|connect|${network}\nprobe|Probe|connect|on\n"
-          ]
-          core.views;
+        core.viewsWith [
+          {
+            id = "network";
+            title = "Network";
+            group = "connect";
+            order = 10;
+            on = network;
+          }
+          probeView
+        ];
       # A settings file that sets island.states as one of the first version
       # does: the core's states, not network (a state then, a module now)
       statesV1Settings = {
@@ -378,13 +390,7 @@
                     "island"
                     "views"
                   ];
-                  answer =
-                    builtins.replaceStrings
-                      [ "clipboard|Clipboard|find|on\n" ]
-                      [
-                        "clipboard|Clipboard|find|on\nprobe|Probe|connect|on\n"
-                      ]
-                      core.views;
+                  answer = core.viewsWith [ probeView ];
                 }
                 {
                   call = [
@@ -709,7 +715,7 @@
             interval = 10;
             mode = "slow";
             views = [
-              "launcher"
+              "tray"
               "ghost"
             ];
             # An old key, still read (with a warning at run time only)
@@ -759,7 +765,7 @@
               {
                 name = "connect";
                 items = [
-                  "launcher"
+                  "tray"
                   "probe"
                 ];
               }

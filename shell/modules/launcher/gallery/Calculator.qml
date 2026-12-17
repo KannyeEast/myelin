@@ -3,9 +3,11 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
+import qs.services
+
 import "Calc.js" as Calc
 
-// Gallery fixture for services/Calculator.qml: the real built-in parser
+// Gallery fixture for modules/launcher/Calculator.qml: the real built-in parser
 // (Calc.js), qalc's part from the world instead of a process.
 //
 // world.calculator: { qalc (usable), pending (qalc still working: `waiting`
@@ -40,6 +42,9 @@ Singleton {
         onTriggered: root.waited = true
     }
     readonly property string error: result !== "" || pending ? "" : builtin.parsed || !forQalc ? builtin.error : "no result"
+
+    // Copies nothing (the gallery's clipboard is the world's)
+    function copy(text: string): void {}
 
     function evaluate(text: string): var {
         return Calc.evaluate(text);

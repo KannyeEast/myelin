@@ -32,14 +32,6 @@ Singleton {
     // and its type check wants arrays.
     readonly property var core: [
         {
-            id: "launcher",
-            title: "Launcher",
-            icon: "layoutGrid",
-            group: "find",
-            order: 10,
-            enable: "island.states"
-        },
-        {
             id: "clipboard",
             title: "Clipboard",
             icon: "clipboard",

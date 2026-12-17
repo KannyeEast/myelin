@@ -3,6 +3,10 @@
 #   views    `island views` of a boot without a settings file: one
 #            "id|title|group|on" line per core view (registry/Views.qml
 #            `core`, in the order its `all` sorts them; every one is on)
+#   viewsWith extra
+#            the same with the modules' panels `extra` sorted in, a list of
+#            { id, title, group, order, on } in the modules' folder order
+#            (`on`: "on" or "off", as `island views` says)
 #   ids      their ids, in that order (the names dock.sections takes)
 #   states   the ids of those island.states turns on, in that order
 #   targets  the IPC targets: every IpcHandler's `target:` in a .qml file
@@ -47,21 +51,42 @@ let
     else
       lib.lists.findFirstIndex (
         g: g == group
-      ) (fail viewsFile "a core view's group ${group} is none of `groups`") groups;
-  entries = lib.imap0 (i: entry: rec {
-    inherit i;
-    id = field entry "id";
-    title = field entry "title";
-    group = field entry "group";
-    order = lib.toInt (field entry "order");
-    enable = field entry "enable";
-    g = rank group;
-  }) (builtins.tail (splitString "{" coreText));
+      ) (fail viewsFile "a view's group ${group} is none of `groups`") groups;
+  # Every field read at once: a view without one fails even where the sort
+  # never compares it
+  entries = map (e: builtins.deepSeq e e) (
+    lib.imap0 (i: entry: rec {
+      inherit i;
+      id = field entry "id";
+      title = field entry "title";
+      group = field entry "group";
+      order = lib.toInt (field entry "order");
+      enable = field entry "enable";
+      g = rank group;
+    }) (builtins.tail (splitString "{" coreText))
+  );
   # Views.all's order: group (in `groups` order, "" last), then order, then
-  # place in the list
-  sorted = builtins.sort (
+  # place in the list (the core's views first, then the modules' panels)
+  sort = builtins.sort (
     a: b: a.g < b.g || (a.g == b.g && (a.order < b.order || (a.order == b.order && a.i < b.i)))
-  ) entries;
+  );
+  sorted = sort entries;
+  # The views' lines, the modules' panels `extra` sorted in among the core's
+  viewsWith =
+    extra:
+    lib.concatMapStringsSep "\n" (v: "${v.id}|${v.title}|${v.group}|${v.on}") (
+      sort (
+        map (v: v // { on = "on"; }) entries
+        ++ lib.imap0 (
+          i: v:
+          v
+          // {
+            i = builtins.length entries + i;
+            g = rank v.group;
+          }
+        ) extra
+      )
+    );
   # Every .qml file outside modules/, as [ { name; text; } ]
   qmlFiles =
     map
@@ -91,7 +116,8 @@ let
       found;
 in
 {
-  views = lib.concatMapStringsSep "\n" (v: "${v.id}|${v.title}|${v.group}|on") sorted;
+  inherit viewsWith;
+  views = viewsWith [ ];
   ids = map (v: v.id) sorted;
   states = map (v: v.id) (builtins.filter (v: v.enable == "island.states") sorted);
   targets = lib.sort lib.lessThan (lib.concatMap targetsOf qmlFiles);

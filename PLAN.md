@@ -84,6 +84,10 @@ decided.
   once per discharge of a laptop battery below `battery.low` (also when the shell starts so; a UPS never), again after AC; shell.qml creates it at
   start, so it needs neither the bar's part nor the panel; through `Bus.notify`, so only with the notifications
   module. No key of its own: muting the app "Battery" keeps it from peeking.
+  `launcher` (the app search, the calculator and the command mode, 2026-12-17): off, its panel and dock icon
+  are gone and the usage and command-history files are never read; `Launch` stays core (it also starts the
+  links of notifications) and reads `launcher.scope` only when that key is there (else every launch gets
+  its scope); the clipboard's Esc follows `launcher.escape` only when it is there (else it clears first).
 - **Native code only where Quickshell has no API (owner, 2026-12-11): `plugin/`**, C++, public QtDBus/QtQml
   API only, built by the top-level CMake (on Nix apart, `nix/plugin.nix`); the launcher puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
   user: `Myelin.Bluez`, the Bluetooth pairing agent (`modules/network/Bluez.qml`): BlueZ asks an agent over D-Bus and
@@ -756,7 +760,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 
 ## Launcher
 
-- Built: `services/Apps.qml` over Quickshell's DesktopEntries (Type=Application, not Hidden/NoDisplay,
+- Built: `modules/launcher/Apps.qml` over Quickshell's DesktopEntries (Type=Application, not Hidden/NoDisplay,
   rescanned live). A search index (lowercase, accents dropped) is built once per scan, not per keystroke;
   items stay the same objects, so the list (a ListView over a ScriptModel compared by identity) keeps its
   rows while typing. Matching lives in `services/Match.js`: tiers, best first: the name is the query, it starts
@@ -771,7 +775,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   changes the length (decomposed accents, Hangul). `Apps.ranges(keys, query)` gives { name, generic }
   ranges in the original texts: the name's run (start, word start, inside) or each fuzzy letter, else the
   generic name's run. Computed per row from (item.keys, query), never stored on the items.
-- Frecency (`services/AppUsage.qml`): per app { score, at, lastUsed, name }; value(now) = score x
+- Frecency (`modules/launcher/AppUsage.qml`): per app { score, at, lastUsed, name }; value(now) = score x
   2^(-(now - at) / H), H = `launcher.frecency` days (14, at least 1); a launch sets score = value(now) + 1,
   at = now (even when the stored `at` lies ahead). A version 1 file ({ count, lastUsed }) is read as score =
   count at lastUsed and written as version 2; times ahead of now are read as now. `launcher-usage.json` in the state folder, 0700/600 like the
@@ -779,13 +783,14 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   empty file is a fresh start; broken JSON or another format is never overwritten. Pruning only on save
   and only for ids missing from a non-empty app list that weren't launched for 90 days. Actions count for
   their app; typed commands don't count.
-- Launching (`services/Launch.qml`, also for links in notifications via `xdg-open`): `systemd-run --user
+- Launching (`services/Launch.qml`, core: also for links in notifications via `xdg-open`): `systemd-run --user
   --scope --slice=app.slice --unit=app-myelin-<escaped id>-<random>.scope` (systemd's desktop environment
   naming; no `--unit` past 255 characters), so a launched app is not in myelin.service's cgroup and lives
   through a shell restart. `launcher.scope` off, or no systemd-run on PATH (warned once): a plain detached
-  child. Quickshell's `execDetached` has no XDG activation token in 0.3.2, so a compositor may not focus
-  the new window on its own. Terminal apps run in `launcher.terminal` (default `xdg-terminal-exec`, which
-  the NixOS module installs); actions follow their app's Terminal key.
+  child; without the launcher module every launch gets its scope. Quickshell's `execDetached` has no XDG
+  activation token in 0.3.2, so a compositor may not focus the new window on its own. Terminal apps run in
+  `launcher.terminal` (default `xdg-terminal-exec`, which the NixOS module installs; Apps hands it to Launch
+  with each launch); actions follow their app's Terminal key.
 - Environment: the launcher (`myelin`) and a wrapped Quickshell (nixpkgs') prefix (not set) Qt plugin and QML
   paths, `XDG_DATA_DIRS` and `PATH`; unsetting them would also wipe the session's own values (qt6ct, icon
   themes). The launcher also sets `FONTCONFIG_FILE` (the shell's own fonts, see "Fonts"). So the launcher first
@@ -793,13 +798,13 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   empty stay apart; `MYELIN_ORIG=1` marks the snapshot), and a launch restores each (unset where it was
   unset) and drops the `MYELIN_ORIG*` variables and `QS_CONFIG_PATH`. A run from source has no snapshot
   and leaves them as they are.
-- Calculator (`services/Calculator.qml`, `Calc.js`): a recursive-descent parser, no eval; `^` right-
+- Calculator (`modules/launcher/Calculator.qml`, `Calc.js`): a recursive-descent parser, no eval; `^` right-
   associative and above a sign, `%` remainder, division by zero an error row. What it can't parse goes to
   `qalc -t -- <text>` (`launcher.qalc`, only in the calculator mode, not in "auto"): 150 ms debounce, one
   process, stopped on new input and after 2 s; `waiting` (the row's "…") is true while that process runs,
   so the ellipsis never flickers while typing, and `viaQalc` marks its answers ("via qalc"). qalc's command(), export(), load() and plot() run commands or
   touch files, also as `2export(` or via `\u` escapes, so text containing those names, a quote or a
-  backslash never goes to it. The result is copied through `Clipboard.copyText` (Quickshell.clipboardText)
+  backslash never goes to it. The result is copied through `Calculator.copy` (Quickshell.clipboardText)
   while the island still has the keyboard; the row flashes (`ItemRow.flash()`, `Theme.flashDuration`) and
   its `flashed` signal closes the island.
 - Look: the field and rows only (no counter, no hints). App rows are `ItemRow`s one line high
@@ -838,7 +843,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   `focusmonitor` + `workspace emptym` (untested). `launcher.shiftEnter: "run"` keeps the earlier
   Shift+Enter (the typed text as a command). In the calculator Shift+Enter copies and keeps the
   panel (the row flashes); in the command mode it runs the command in `launcher.terminal`
-  (`Launch.run(["sh", "-c", cmd], { terminal: true })`, no `$TERMINAL`).
+  (`Launch.run(["sh", "-c", cmd], { terminal: Apps.terminal() })`, no `$TERMINAL`).
 - Recent: the command mode's empty field lists the commands run before (`AppUsage.commands`), typed
   text shows the one command row. `launcher-history.json` (version 1, newest first, no duplicates,
   at most `launcher.history`) is made 0700/600 with the usage file (one `Paths.prepare` call),

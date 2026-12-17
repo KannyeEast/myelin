@@ -3,7 +3,9 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-import "Match.js" as Match
+import qs.services
+
+import "../../services/Match.js" as Match
 
 // The launcher's apps: the system's desktop entries (Quickshell's
 // DesktopEntries: Type=Application, not Hidden or NoDisplay, rescanned when
@@ -117,7 +119,7 @@ Singleton {
             id: item.id,
             name: item.name,
             workingDirectory: e.workingDirectory,
-            terminal: e.runInTerminal,
+            terminal: e.runInTerminal ? root.terminal() : null,
             watch: "app",
             icon: item.icon
         });
@@ -134,10 +136,20 @@ Singleton {
             id: item.id,
             name: `${item.name}: ${action.name}`,
             workingDirectory: e.workingDirectory,
-            terminal: e.runInTerminal,
+            terminal: e.runInTerminal ? root.terminal() : null,
             watch: "app",
             icon: item.icon
         });
+    }
+
+    // launcher.terminal, the command line an app or a command runs inside
+    // (Launch's `terminal`); warns when it is the default and that isn't
+    // installed
+    function terminal(): var {
+        const t = Settings.launcher.terminal;
+        if (Tools.checked && t[0] === "xdg-terminal-exec" && !Tools.available("xdg-terminal-exec"))
+            console.warn("launch: xdg-terminal-exec not found; install it or set launcher.terminal");
+        return Array.from(t);
     }
 
     // Runs a typed command line with sh, in $HOME (`terminal`: inside
@@ -156,7 +168,7 @@ Singleton {
             id: "run",
             name: keep ? cmd : "Command",
             keep: keep,
-            terminal: terminal,
+            terminal: terminal ? root.terminal() : null,
             journal: !terminal,
             watch: "command",
             icon: "utilities-terminal"

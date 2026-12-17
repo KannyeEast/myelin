@@ -90,11 +90,13 @@ if entry:
     )
 
 # The real Apps (search and ranking) over the fixture's desktop entries
-edit(
-    "services/Apps.qml",
-    "    readonly property var applications: DesktopEntries.applications.values",
-    "    readonly property var applications: Fixture.apps",
-)
+apps = find("Apps.qml", "launcher")
+if apps:
+    edit(
+        apps,
+        "    readonly property var applications: DesktopEntries.applications.values",
+        "    readonly property var applications: Fixture.apps",
+    )
 
 # The gallery's own shell.qml and data
 shutil.copy(os.path.join(gallery, "shell.qml"), os.path.join(out, "shell.qml"))

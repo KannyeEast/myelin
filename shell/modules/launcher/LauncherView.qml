@@ -281,7 +281,7 @@ ListPanel {
             // Before close(): the island still has the keyboard. The row
             // flashes, then the island closes (topRow.onFlashed), unless
             // Shift+Enter keeps it.
-            Clipboard.copyText(calcResult);
+            Calculator.copy(calcResult);
             keepAfterFlash = shift;
             topRow.flash();
             return;

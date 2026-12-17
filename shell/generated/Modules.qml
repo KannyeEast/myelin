@@ -8,6 +8,7 @@ import Quickshell
 
 import qs.registry
 import qs.modules.display as M_display
+import qs.modules.launcher as M_launcher
 import qs.modules.media as M_media
 import qs.modules.network as M_network
 import qs.modules.notifications as M_notifications
@@ -22,6 +23,7 @@ import qs.modules.wallpaper as M_wallpaper
 Singleton {
     readonly property list<ModuleSpec> all: [
         M_display.Module {},
+        M_launcher.Module {},
         M_media.Module {},
         M_network.Module {},
         M_notifications.Module {},

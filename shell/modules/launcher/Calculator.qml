@@ -4,6 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
+import qs.services
+
 import "Calc.js" as Calc
 
 // The launcher's calculator. The built-in parser (Calc.js: numbers, + - * / ^
@@ -56,6 +58,14 @@ Singleton {
 
     function safeForQalc(text: string): bool {
         return text.trim() !== "" && !/["'\\]/.test(text) && !/(command|export|load|plot)/i.test(text);
+    }
+
+    // Puts `text` (the result) on the clipboard. Quickshell owns the
+    // selection and keeps offering it while it runs. Called while the
+    // island still has the keyboard: a Wayland compositor takes a new
+    // selection only from a client with focus.
+    function copy(text: string): void {
+        Quickshell.clipboardText = text;
     }
 
     // forQalc may not have followed the new text yet here: the timer decides

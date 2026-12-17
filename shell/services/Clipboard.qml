@@ -173,14 +173,6 @@ Singleton {
         run(["wipe", historyDb], () => refresh());
     }
 
-    // Puts `text` on the clipboard (the launcher's calculator result).
-    // Quickshell owns the selection and keeps offering it while it runs.
-    // Called while the island still has the keyboard: a Wayland compositor
-    // takes a new selection only from a client with focus.
-    function copyText(text: string): void {
-        Quickshell.clipboardText = text;
-    }
-
     // Reads both lists again
     function refresh(): void {
         if (!ready)

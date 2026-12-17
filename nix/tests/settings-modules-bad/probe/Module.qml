@@ -50,7 +50,7 @@ ModuleSpec {
         // A default naming what its set doesn't have
         Key {
             key: "probe.views"
-            value: ["launcher", "ghost"]
+            value: ["tray", "ghost"]
             among: "views"
         },
         // An object default, and none

@@ -23,7 +23,7 @@ ModuleSpec {
         },
         Key {
             key: "probe.views"
-            value: ["launcher"]
+            value: ["tray"]
             among: "views"
             doc: "The views it watches."
         },

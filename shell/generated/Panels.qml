@@ -7,6 +7,7 @@ import QtQuick
 
 import qs.services
 import qs.modules.display as M_display
+import qs.modules.launcher as M_launcher
 import qs.modules.media as M_media
 import qs.modules.network as M_network
 import qs.modules.notifications as M_notifications
@@ -42,12 +43,22 @@ Item {
     }
 
     Repeater {
+        model: Settings.moduleOn("launcher") ? 1 : 0
+
+        M_launcher.LauncherView {
+            id: v1
+            viewId: "launcher"
+            active: root.current === v1
+        }
+    }
+
+    Repeater {
         model: Settings.moduleOn("media") ? 1 : 0
 
         M_media.MediaView {
-            id: v1
+            id: v2
             viewId: "media"
-            active: root.current === v1
+            active: root.current === v2
         }
     }
 
@@ -55,9 +66,9 @@ Item {
         model: Settings.moduleOn("network") ? 1 : 0
 
         M_network.NetworkView {
-            id: v2
+            id: v3
             viewId: "network"
-            active: root.current === v2
+            active: root.current === v3
         }
     }
 
@@ -65,9 +76,9 @@ Item {
         model: Settings.moduleOn("notifications") ? 1 : 0
 
         M_notifications.NotificationsView {
-            id: v3
+            id: v4
             viewId: "notifications"
-            active: root.current === v3
+            active: root.current === v4
         }
     }
 
@@ -75,9 +86,9 @@ Item {
         model: Settings.moduleOn("power") ? 1 : 0
 
         M_power.PowerView {
-            id: v4
+            id: v5
             viewId: "power"
-            active: root.current === v4
+            active: root.current === v5
         }
     }
 
@@ -85,9 +96,9 @@ Item {
         model: Settings.moduleOn("server") ? 1 : 0
 
         M_server.ServerView {
-            id: v5
+            id: v6
             viewId: "server"
-            active: root.current === v5
+            active: root.current === v6
         }
     }
 
@@ -95,9 +106,9 @@ Item {
         model: Settings.moduleOn("sound") ? 1 : 0
 
         M_sound.SoundView {
-            id: v6
+            id: v7
             viewId: "sound"
-            active: root.current === v6
+            active: root.current === v7
         }
     }
 
@@ -105,9 +116,9 @@ Item {
         model: Settings.moduleOn("vpn") ? 1 : 0
 
         M_vpn.VpnView {
-            id: v7
+            id: v8
             viewId: "vpn"
-            active: root.current === v7
+            active: root.current === v8
         }
     }
 
@@ -115,9 +126,9 @@ Item {
         model: Settings.moduleOn("wallpaper") ? 1 : 0
 
         M_wallpaper.WallpaperView {
-            id: v8
+            id: v9
             viewId: "wallpaper"
-            active: root.current === v8
+            active: root.current === v9
         }
     }
 }

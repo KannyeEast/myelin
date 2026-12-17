@@ -272,11 +272,6 @@ FocusScope {
             width: root.panelWidth - 2 * Theme.frameInset
             height: parent.height
 
-            LauncherView {
-                id: launcher
-                viewId: "launcher"
-                active: root.panel === launcher
-            }
             ClipboardView {
                 id: clipboard
                 viewId: "clipboard"

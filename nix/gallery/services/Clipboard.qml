@@ -82,9 +82,6 @@ Singleton {
     function clearHistory(): void {
     }
 
-    function copyText(text: string): void {
-    }
-
     function requestThumbnail(entry: var): void {
     }
 }

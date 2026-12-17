@@ -147,7 +147,8 @@ ListPanel {
     // The selected row opens (it grows): brought into view once it has
     // (onSelectedChanged), not by select()
     revealLater: true
-    escRule: Settings.launcher.escape
+    // The launcher's rule ("clear" without the launcher module)
+    escRule: Settings.valueAt("launcher.escape") ?? "clear"
     wantsKeyboard: true
     onActiveChanged: {
         if (active) {

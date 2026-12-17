@@ -9,11 +9,11 @@ import Quickshell.Io
 //
 // A child started straight from the shell stays in myelin.service's cgroup, so
 // `systemctl --user restart myelin` (or a crash) would take it down. With
-// launcher.scope on (the default) each launch runs through
-// `systemd-run --user --scope` in a scope of its own under app.slice, named
-// app-myelin-<desktop id>-<random>.scope as systemd's desktop environment
-// conventions ask. Without systemd-run on PATH it starts as a plain detached
-// child (with a warning).
+// launcher.scope on (the default, also without the launcher module) each
+// launch runs through `systemd-run --user --scope` in a scope of its own
+// under app.slice, named app-myelin-<desktop id>-<random>.scope as systemd's
+// desktop environment conventions ask. Without systemd-run on PATH it starts
+// as a plain detached child (with a warning).
 //
 // The launched program gets the environment the shell was started with, minus
 // what the launcher added for the shell itself: `myelin` (packaging/myelin.in)
@@ -72,7 +72,8 @@ Singleton {
     //   shell's own launches)
     // - name: the scope's description (the app's name)
     // - workingDirectory: where it starts; $HOME when empty
-    // - terminal: run it inside launcher.terminal
+    // - terminal: a terminal's command line (a list) to run it inside, the
+    //   command appended
     // - journal: its output goes to the journal (systemd-cat), not nowhere
     // - watch: "app" or "command": watched for a failed start (see above),
     //   with `icon` (an icon name or file) for the `failed` signal
@@ -135,8 +136,8 @@ Singleton {
     function buildCommand(command: var, o: var): var {
         if (command.length === 0)
             return [];
-        let argv = o.terminal ? terminal().concat(command) : o.journal && systemdCat !== "" ? [systemdCat, "-t", "myelin-run"].concat(command) : command;
-        if (!Settings.launcher.scope)
+        let argv = o.terminal ? Array.from(o.terminal).concat(command) : o.journal && systemdCat !== "" ? [systemdCat, "-t", "myelin-run"].concat(command) : command;
+        if (Settings.valueAt("launcher.scope") === false)
             return argv;
         if (systemdRun === "") {
             if (!warnedNoScope)
@@ -152,13 +153,6 @@ Singleton {
         if (o.name)
             scope.push(`--description=${o.name}`);
         return scope.concat(["--"], argv);
-    }
-
-    function terminal(): var {
-        const t = Settings.launcher.terminal;
-        if (Tools.checked && t[0] === "xdg-terminal-exec" && !Tools.available("xdg-terminal-exec"))
-            console.warn("launch: xdg-terminal-exec not found; install it or set launcher.terminal");
-        return Array.from(t);
     }
 
     // Changes to the shell's environment for a launched program (null unsets)

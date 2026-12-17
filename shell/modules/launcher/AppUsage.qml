@@ -1,6 +1,8 @@
 import QtQuick
 import Quickshell
+
 import qs.lib
+import qs.services
 
 // How recently and often each app was launched from the launcher, for its
 // order (Apps): its frecency, launches that count half as much every
@@ -224,9 +226,10 @@ Scope {
         });
     }
 
-    // launcher.history lowered (or 0): the list and the file shortened now
+    // launcher.history lowered (or 0): the list and the file shortened now;
+    // with the module turned off nothing is written
     onHistoryMaxChanged: {
-        if (commandsReady && commands.length > historyMax) {
+        if (commandsReady && commands.length > historyMax && Settings.moduleOn("launcher")) {
             commands = commands.slice(0, historyMax);
             historyFile.save();
         }
