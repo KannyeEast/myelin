@@ -636,7 +636,10 @@ Singleton {
             min: 0
             max: 1
             label: "Low battery"
-            doc: "below this charge (0 to 1) on battery, the bar's battery and the power panel's percent turn red."
+            doc: "below this charge (0 to 1) on battery, the bar's battery and the power panel's percent turn red, "
+                + "and for a laptop battery a critical notification from \"Battery\" says so once per "
+                + "discharge (again after the charger was plugged in; with the notifications module only). "
+                + "Muting the app `Battery` keeps it from peeking."
         },
         Key {
             key: "launcher.terminal"

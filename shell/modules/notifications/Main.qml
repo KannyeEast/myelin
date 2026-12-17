@@ -34,7 +34,7 @@ Scope {
     }
 
     // Gives Bus the notifications: what posts through Bus.notify (a Wi-Fi
-    // join that failed) lands in Notifications
+    // join that failed, a low battery) lands in Notifications
     NotifySink {
         id: notifySink
 

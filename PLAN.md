@@ -80,7 +80,10 @@ decided.
   view and history) too (2026-12-15); with it off at start the shell never takes the bus name.
   `power` (the session's actions and the power profile, 2026-12-16): off, the panel and its dock icon
   are gone and power-profiles-daemon is never asked; the battery stays core (`services/Battery.qml`),
-  since the bar reads it.
+  since the bar reads it. It also posts the low-battery notification (2026-12-17): critical, from "Battery",
+  once per discharge of a laptop battery below `battery.low` (also when the shell starts so; a UPS never), again after AC; shell.qml creates it at
+  start, so it needs neither the bar's part nor the panel; through `Bus.notify`, so only with the notifications
+  module. No key of its own: muting the app "Battery" keeps it from peeking.
 - **Native code only where Quickshell has no API (owner, 2026-12-11): `plugin/`**, C++, public QtDBus/QtQml
   API only, built by the top-level CMake (on Nix apart, `nix/plugin.nix`); the launcher puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
   user: `Myelin.Bluez`, the Bluetooth pairing agent (`modules/network/Bluez.qml`): BlueZ asks an agent over D-Bus and

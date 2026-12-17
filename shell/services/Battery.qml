@@ -2,10 +2,14 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Services.Notifications
 import Quickshell.Services.UPower
 
+import qs.lib
+
 // The battery from UPower, read by the bar's battery part and the power
-// panel's battery line.
+// panel's battery line, and the low-battery notice. shell.qml reads it at
+// start, so the notice runs without either.
 Singleton {
     id: root
 
@@ -31,4 +35,43 @@ Singleton {
     readonly property real timeToFull: present ? battery.timeToFull : 0
     // Red in the bar and the panel's line below battery.low
     readonly property bool batteryLow: present && UPower.onBattery && batteryLevel < Settings.battery.low
+
+    // The low-battery notice is still to come in this discharge: spent when
+    // posted, armed again when the charger is plugged in or out. A hot
+    // reload of the shell's source makes a new Battery, so a reload while low
+    // posts once more (an installed shell's files never change)
+    property bool noticeDue: true
+
+    // A turn later: UPower's other values of the same update (the estimate)
+    // have landed by then
+    onBatteryLowChanged: Qt.callLater(notice)
+    onChargingChanged: noticeDue = true
+
+    // The notice waits for a notifications provider: one coming while the
+    // battery is low (the notifications module turned on) posts it then
+    Connections {
+        target: Bus
+
+        function onNotificationsChanged(): void {
+            root.notice();
+        }
+    }
+
+    // The low-battery notice: a critical notification from "Battery" once
+    // per discharge, when a laptop battery falls below battery.low on battery
+    // or the shell starts so (never another power source: a UPS on battery is
+    // a power cut, no charger to plug in); posted only with a provider
+    // (Bus.notifications: the notifications module)
+    function notice(): void {
+        if (!batteryLow || !battery.isLaptopBattery || !noticeDue || Bus.notifications === null)
+            return;
+        noticeDue = false;
+        const left = Format.percent(batteryLevel) + " left" + (timeToEmpty > 0 ? ", about " + Format.duration(timeToEmpty) : "");
+        Bus.notify({
+            appName: "Battery",
+            summary: "Battery low",
+            body: left + ". Plug in the charger.",
+            urgency: NotificationUrgency.Critical
+        });
+    }
 }

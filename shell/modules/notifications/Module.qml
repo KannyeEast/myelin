@@ -19,7 +19,7 @@ ModuleSpec {
             doc: "the shell is the notification server (org.freedesktop.Notifications): the notifications' "
                 + "peeks, the Notifications panel with the dock's bell, the history, Do not disturb, the "
                 + "`notifications` IPC target and the shell's own notifications (a launch or a Wi-Fi join "
-                + "that failed). `false` leaves notifications to another daemon (mako, dunst); the NixOS "
+                + "that failed, a low battery). `false` leaves notifications to another daemon (mako, dunst); the NixOS "
                 + "module then installs no D-Bus activation for the name. See Notifications."
         },
         Key {

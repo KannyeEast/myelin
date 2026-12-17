@@ -299,7 +299,9 @@ binds {
 The power view has the battery's line on top while a battery is present (a laptop's; with
 `bar.battery` `"always"` also another power source UPower reports, and it stays with `"off"`): its
 level, red below `battery.low` on battery, and UPower's estimate, "about 3 h 10 min left" or
-"charging · full in about 40 min" (without one nothing on battery, "on AC" plugged in). Under it
+"charging · full in about 40 min" (without one nothing on battery, "on AC" plugged in); a laptop
+battery falling below `battery.low` on battery also posts a critical notification, once per discharge (with or
+without the panel or the bar's battery part; see `battery.low`). Under it
 the power profiles of power-profiles-daemon (Saver, Balanced, Performance, each with its glyph; a
 profile the machine lacks drops out, without the daemon there is no switcher), then the tiles
 `power.actions` names, in its order (by default all six: Awake, Lock, Sleep, Restart, Shut down,
@@ -540,7 +542,7 @@ which should answer `('quickshell', 'quickshell', …)`.
 All of this is the notifications module (`notifications.enable`): the server, the notifications'
 peeks, the view with the dock's bell, the history and its files, the `notifications` IPC target,
 and the shell's own notifications (a launch that failed, a Wi-Fi join that failed with the network
-view closed). `notifications.enable: false` leaves notifications to another daemon (mako, dunst):
+view closed, a low battery). `notifications.enable: false` leaves notifications to another daemon (mako, dunst):
 the shell then never takes the name, and its own notifications go nowhere; a settings file of an
 earlier version whose `island.states` leaves out `notifications` turns it off too. The keys
 `peek.notifications`, `peek.whileOpen`, `peek.collapse` and `peek.fullscreenWait` (and the
@@ -1508,7 +1510,9 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 
 <!-- keys: battery -->
 - `battery.low`: below this charge (0 to 1) on battery, the bar's battery and the power panel's
-  percent turn red.
+  percent turn red, and for a laptop battery a critical notification from "Battery" says so once per
+  discharge (again after the charger was plugged in; with the notifications module only). Muting the
+  app `Battery` keeps it from peeking.
 <!-- keys: end -->
 
 #### launcher
@@ -1660,8 +1664,8 @@ The modules' keys, by module:
 - `notifications.enable`: the shell is the notification server (org.freedesktop.Notifications): the
   notifications' peeks, the Notifications panel with the dock's bell, the history, Do not disturb,
   the `notifications` IPC target and the shell's own notifications (a launch or a Wi-Fi join that
-  failed). `false` leaves notifications to another daemon (mako, dunst); the NixOS module then
-  installs no D-Bus activation for the name. See Notifications.
+  failed, a low battery). `false` leaves notifications to another daemon (mako, dunst); the NixOS
+  module then installs no D-Bus activation for the name. See Notifications.
 - `notifications.popups`: `"queue"` (one peek at a time, the others wait) or `"replace"` (a new one
   replaces the one showing; a non-critical one never replaces a critical one).
 - `notifications.queueMax`: most peeks waiting (at least 1); when full, the oldest non-critical one
@@ -2000,7 +2004,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   their own scope (and watches the launcher's for a failed start), `Calculator` (with `Calc.js`) the launcher's calculator; `Clipboard` is the
   clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call);
   `Tools` looks up the commands of
-  the dependency table once at start; `Battery` is UPower's battery for the bar's battery part and the power panel's line; `Lock`
+  the dependency table once at start; `Battery` is UPower's battery for the bar's battery part and the power panel's line, and posts the low-battery notification (`battery.low`); `Lock`
   is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages; `GnomeTheme` reads
   GNOME's style and accent colour with dconf; `Bus` is what one part gives another without
   naming it: a provider (a `WallpaperSource`, `MediaSource`, `MicSource` or `NotifySink`: the
@@ -2008,7 +2012,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `MicProvider` and the notifications module's
   `NotifySink`, which hands notifications to `Notifications`, each created in its `Main.qml`) registers itself while it
   exists, and the lock screen (the wallpaper), `Idle` (a player playing), the bar (the microphone in
-  use) and the network view (a failed join's notification, `Bus.notify`) read only `Bus`
+  use), the network view (a failed join's notification, `Bus.notify`) and `Battery` (the low-battery
+  notification) read only `Bus`
 - `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor, `Ring`) and
   `DimWindow` (the idle dim); not part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's

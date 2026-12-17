@@ -51,6 +51,10 @@ ShellRoot {
     // missing one (services/Tools.qml)
     readonly property bool toolsChecked: Tools.checked
 
+    // Creates Battery at start, so its low-battery notice runs without the
+    // bar's battery part or the power panel (services/Battery.qml)
+    readonly property bool batteryLow: Battery.batteryLow
+
     // A window whose output goes away is closed by the compositor and never
     // reopens, even if `screen` is rebound. Variants builds a fresh island for
     // every new main screen object instead (a re-plugged output is a new one).
