@@ -45,10 +45,10 @@ Singleton {
         },
         {
             id: "coreutils",
-            cmds: ["timeout", "env", "sleep"],
+            cmds: ["timeout", "env", "sleep", "df"],
             need: "required",
-            feature: "the clipboard history's script, starting apps from the launcher and the VPN panel's commands (timeout)",
-            without: "the clipboard history breaks, the launcher starts nothing and the VPN panel runs no command"
+            feature: "the clipboard history's script, starting apps from the launcher, the VPN and Server panels' commands (timeout) and the Server panel's local disk (df)",
+            without: "the clipboard history breaks, the launcher starts nothing and the VPN and Server panels run no command"
         },
         {
             id: "grep",
@@ -117,8 +117,8 @@ Singleton {
             id: "systemd",
             cmds: ["systemctl", "busctl", "systemd-run", "systemd-cat"],
             need: "required",
-            feature: "suspend and power off, brightness through logind, power profiles, and apps started in their own scope",
-            without: "no suspend or power off, no built-in display brightness, and apps end with the shell"
+            feature: "suspend and power off, brightness through logind, power profiles, apps started in their own scope, and the Server panel's local units",
+            without: "no suspend or power off, no built-in display brightness, apps end with the shell, and the Server panel's local units show as unknown"
         }
     ]
 }

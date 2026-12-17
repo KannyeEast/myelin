@@ -102,16 +102,13 @@
     ]
   },
   "server": {
-    "name": "server",
-    "reachable": true,
-    "uptime": "14d",
-    "cpu": 22,
-    "disk": 61,
-    "services": [
-      { "name": "web", "running": true },
-      { "name": "db", "running": true },
-      { "name": "backup", "running": true },
-      { "name": "metrics", "running": false }
+    "servers": [
+      { "name": "server", "uptime": 1209600, "cpu": 22, "disk": 61, "services": [
+        { "name": "web", "state": "up" },
+        { "name": "db", "state": "up" },
+        { "name": "backup", "state": "up" },
+        { "name": "metrics", "state": "down" }
+      ] }
     ]
   },
   "notifications": {

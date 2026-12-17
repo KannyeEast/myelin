@@ -3,14 +3,15 @@ import QtQuick.Layouts
 
 import qs.theme
 
-// A title with a smaller line under it (none while it is empty); takes the
-// free width in a row.
+// A title with a smaller line under it (none while it is empty; in
+// `subtitleColor`); takes the free width in a row.
 ColumnLayout {
     id: root
 
     required property string title
     required property string subtitle
     property int titleSize: Theme.fontSize
+    property color subtitleColor: Theme.inkDim
 
     Layout.fillWidth: true
     spacing: Theme.gapTight
@@ -26,7 +27,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: text !== ""
         text: root.subtitle
-        color: Theme.inkDim
+        color: root.subtitleColor
         font.pixelSize: Theme.smallFontSize
     }
 }

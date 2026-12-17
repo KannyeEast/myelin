@@ -166,8 +166,8 @@ decided.
   `shell/modules/vpn` and `shell/modules/server`; their views and dock icons show only with `vpn.enable` /
   `server.enable` (off: since 2026-12-11 they are gone with an empty settings file). The VPN's sources
   (2026-12-17): NetworkManager's VPN profiles (nmcli), Tailscale and a command of the user's printing
-  waybar's JSON (`vpn.command.*`); see "VPN". Server's
-  backend is built after them; until then its service is a mock (sample data).
+  waybar's JSON (`vpn.command.*`); see "VPN". Server's sources (2026-12-17): this machine (/proc,
+  df, systemctl) and a status command of the user's; see "Server".
 - **Configurability, round 1 (2026-12-11):** the bar's zones and parts (`bar.left/center/right`), the synth
   (`bar.synth`, off: no cava), the clock's formats (`clock.*`), the dock's icons and order
   (`dock.sections`), hidden tray items (`tray.hide`), hover opening and its delays
@@ -1145,6 +1145,19 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 - Command source: waybar's custom-module JSON, polled (`vpn.command.interval`) or one long run (0,
   `Supervised`); a bad line keeps the last good state ("No status"); `{server}`/`{state}` fill whole
   argv elements only.
+
+## Server
+
+- `server.sources` is a list of objects by `kind`; sources with the same name merge into one server
+  (`ServerModel.merge`: numbers from the first that has them, services concatenated, a failing other
+  source adds a note). One `ServerSource` per entry (Instantiator over the parsed `server.sources`
+  text, so other settings changes keep them and their CPU memo); each reads every `interval` s while
+  the panel shows, `server.background` s while closed (0: never). A failed read keeps the last data,
+  `stale` (dimmed). The dock icon is red for down/unreachable/auth/error/missing, never for a stopped
+  service.
+- local: /proc through FileView (MYELIN_PROC for tests), CPU from two reads diffed (the first read has
+  none), `df -P -B1`, `systemctl [--user] is-active -- <units>`. command: waybar-like JSON on the last
+  line; output never logged.
 
 ## Design files
 

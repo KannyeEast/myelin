@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 
 import qs.lib
-import qs.services
 
 import "NmProfiles.js" as NmProfiles
 

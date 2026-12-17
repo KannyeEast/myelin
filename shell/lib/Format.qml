@@ -20,6 +20,12 @@ Singleton {
         return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
     }
 
+    // An uptime in seconds, in its largest unit: "14d", "5h", "12m"
+    function uptimeText(seconds: real): string {
+        const m = Math.floor(seconds / 60);
+        return m >= 1440 ? `${Math.floor(m / 1440)}d` : m >= 60 ? `${Math.floor(m / 60)}h` : `${m}m`;
+    }
+
     // Who records from the microphone: "in use by Discord, OBS"; "" for
     // no names
     function inUseBy(apps: list<string>): string {
