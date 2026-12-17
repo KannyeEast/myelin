@@ -7,15 +7,17 @@ import qs.theme
 
 // The idle dim of one monitor (idle.dim): an overlay layer surface (namespace
 // "myelin-dim") that fades to idle.dimOpacity black while `dimmed` and back
-// out when it drops (the first input), each from where the shade is. It takes
-// no input and no keyboard; IdleDim creates one per monitor and removes it
-// once the lift has run.
+// out when it drops (the first input), each from where the shade is; `hole`
+// stays bright. It takes no input and no keyboard; IdleDim creates one per
+// monitor and removes it once the lift has run.
 // qmllint disable uncreatable-type
 PanelWindow {
     // qmllint enable uncreatable-type
     id: root
 
     property bool dimmed: false
+    // Left out of the shade (DimShade): the island while the countdown peeks
+    property rect hole: Qt.rect(0, 0, 0, 0)
 
     anchors.top: true
     anchors.bottom: true
@@ -31,13 +33,11 @@ PanelWindow {
     // Clicks and the pointer reach the windows below (and count as activity)
     mask: Region {}
 
-    Rectangle {
+    DimShade {
         id: shade
 
         anchors.fill: parent
-        // An overlay that darkens the screen, not a theme colour: black in
-        // every palette
-        color: "black"
+        hole: root.hole
         opacity: 0
     }
 

@@ -1143,7 +1143,11 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 - `services/Idle.qml`: one IdleMonitor per stage (respectInhibitors), `Idle.keepAwake` (IPC) and optionally a
   playing MPRIS player (`Bus.mediaPlaying`, while the media module is on) hold them off; monitors off through `Compositor.powerOffMonitors` (niri action,
   Hyprland `dpms`); the dim is a `lock/DimWindow` per monitor from `lock/IdleDim` while `Idle.dimmed`, lifted in 150 ms
-  (OutCubic) on the first input (design v2.1).
+  (OutCubic) on the first input (design v2.1). While dimmed, `island/IdleCountdown` posts the status peek
+  "idle" ("Locking in N s", from `Idle.lockAt`) and updates it in place every second
+  (`IslandState.updatePeek`); the main monitor's dim leaves the island's hit area (`IslandState.hitRect`)
+  unpainted (`lock/DimShade`: a layer mask only stops input), so the peek stays readable; the hole is a
+  rectangle, the island's transparent corners in it stay bright.
 - Tested: offscreen with a fake compositor lock, the real plugin against a fake logind on a private bus, PAM
   through test services; `nix run .#locktest` (nested niri) before the real session.
 

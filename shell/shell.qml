@@ -78,9 +78,13 @@ ShellRoot {
     }
 
     // The idle dim (idle.dim) on every monitor, from the dim stage until the
-    // next input has lifted it. In the place of the Variants it replaced: a
-    // hot reload matches children by position.
-    IdleDim {}
+    // next input has lifted it; the island stays bright while the countdown
+    // peeks. In the place of the Variants it replaced: a hot reload matches
+    // children by position.
+    IdleDim {
+        mainOutput: root.mainScreen ? root.mainScreen.name : ""
+        hole: countdown.hole
+    }
 
     // A click on another monitor closes a pinned state too (the main
     // monitor's catcher is in Island). niri has already focused the clicked
@@ -194,5 +198,10 @@ ShellRoot {
             if (Lock.active)
                 IslandState.close();
         }
+    }
+
+    // While the idle dim is up, the countdown to the lock as a peek
+    IdleCountdown {
+        id: countdown
     }
 }

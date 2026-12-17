@@ -105,6 +105,13 @@ PanelWindow {
         holeHeight: hitArea.height
     }
 
+    // The same hit area for the idle dim's hole (IdleCountdown)
+    Binding {
+        target: IslandState
+        property: "hitRect"
+        value: Qt.rect(Math.floor(hitArea.x), hitArea.y, hitArea.width, hitArea.height)
+    }
+
     // Hovering the notch opens the bar (island.hover.open); leaving closes it
     // if hover opened it. A peek under the pointer stays as it is (so a click
     // on it lands) and waits until the pointer leaves. Not while hidden: a

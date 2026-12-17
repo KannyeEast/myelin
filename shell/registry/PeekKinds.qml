@@ -29,6 +29,20 @@ Singleton {
                     text: "Keyboard layout",
                     value: d.name ?? ""
                 })
+        },
+        // The idle dim is up: the seconds to the lock stage, { seconds }
+        // (island/IdleCountdown)
+        PeekSpec {
+            kind: "idle"
+            shape: "status"
+            rank: "status"
+            opens: ""
+            fullscreen: "status"
+            present: d => ({
+                    icon: "lock",
+                    text: `Locking in ${d.seconds ?? 0} s`,
+                    value: ""
+                })
         }
     ]
 

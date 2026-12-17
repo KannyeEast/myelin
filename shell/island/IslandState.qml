@@ -113,6 +113,9 @@ Singleton {
 
     // The island's output name (shell.qml sets it)
     property string output: ""
+    // Where the island takes input on its output, from the top-left corner
+    // (Island sets it): the idle dim leaves it out while the countdown peeks
+    property rect hitRect: Qt.rect(0, 0, 0, 0)
     // A fullscreen window (a video) covers the island's output (the peek
     // rules read it: peek.fullscreen)
     readonly property bool fullscreenWindow: output !== "" && Compositor.fullscreenOn(output)
@@ -296,6 +299,15 @@ Singleton {
         peekDuration = Math.max(0, duration ?? 0);
         pinned = false;
         runPeekTimer(first > 0 ? first : peekDuration);
+    }
+
+    // New data for the peek showing, if it is of `kind` (the idle
+    // countdown's next second): no motion, its full time again
+    function updatePeek(kind: string, data: var): void {
+        if (mode !== "peek" || peekKind !== kind)
+            return;
+        peekData = data;
+        restartPeek();
     }
 
     // The current peek gets its full time again (a repeat of the same

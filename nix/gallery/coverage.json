@@ -180,7 +180,8 @@
     { "view": "lock", "branch": "ring: Caps Lock, two layouts, lock.clock off, light style, island.scale 1.5", "scenarios": ["lock/ring-caps", "lock/ring-layout", "lock/ring-no-clock", "lock/ring-light", "lock/ring-scale-max"] },
     { "view": "lock", "branch": "the field shaking, the prompt coming up, the leave fade (motion)", "unreachable": "motion: the gallery shows end states" },
     { "view": "lock", "branch": "another monitor (colour, wallpaper)", "scenarios": ["lock/second-monitor", "lock/second-monitor-wallpaper"] },
-    { "view": "idle dim", "branch": "dimmed desktop", "scenarios": ["idle/dim"] },
+    { "view": "idle dim", "branch": "dimmed desktop (dark, light)", "scenarios": ["idle/dim", "idle/dim-light"] },
+    { "view": "idle dim", "branch": "the countdown peek over the dim, the island left out of it (dark, light)", "scenarios": ["idle/countdown", "idle/countdown-light"] },
     { "view": "all", "branch": "transitions (morph, fades)", "unreachable": "motion; the timings are in tokens.md" }
   ]
 }

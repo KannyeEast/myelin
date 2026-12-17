@@ -10,4 +10,6 @@ import Quickshell
 Singleton {
     property bool keepAwake: Fixture.world.idle?.keepAwake ?? false
     readonly property bool dimmed: false
+    // No countdown runs here; the countdown scenarios show its peek
+    readonly property real lockAt: 0
 }

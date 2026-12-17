@@ -720,6 +720,9 @@
     { "name": "lock/second-monitor", "desc": "Another monitor while locked: only the background.", "target": "screen", "lock": "side" },
     { "name": "lock/second-monitor-wallpaper", "desc": "Another monitor with lock.background \"wallpaper\".", "target": "screen", "lock": "side", "settings": { "lock": { "background": "wallpaper" } } },
 
-    { "name": "idle/dim", "desc": "The idle dim (idle.dim) at its end, over the desktop and the notch.", "target": "screen", "context": true, "dim": true }
+    { "name": "idle/dim", "desc": "The idle dim (idle.dim) at its end, over the desktop and the notch.", "target": "screen", "context": true, "dim": true },
+    { "name": "idle/dim-light", "desc": "The idle dim in GNOME's light style: the same black shade over the desktop and the notch.", "target": "screen", "context": true, "dim": true, "world": { "gnome": { "colorScheme": "prefer-light" } } },
+    { "name": "idle/countdown", "desc": "Dimmed, the countdown to the lock as a status peek (\"Locking in 20 s\", a lock glyph; updated in place every second); the dim leaves the island's hit area out, so the peek stays bright.", "target": "screen", "context": true, "dim": true, "steps": [["peek", "idle", { "seconds": 20 }]] },
+    { "name": "idle/countdown-light", "desc": "The countdown peek over the dim in GNOME's light style.", "target": "screen", "context": true, "dim": true, "world": { "gnome": { "colorScheme": "prefer-light" } }, "steps": [["peek", "idle", { "seconds": 20 }]] }
   ]
 }

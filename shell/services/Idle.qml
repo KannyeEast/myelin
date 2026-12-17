@@ -26,6 +26,10 @@ Singleton {
     readonly property bool playing: config.inhibitWhenPlaying && Bus.mediaPlaying
     readonly property bool running: !keepAwake && !playing
     readonly property bool dimmed: dimStage.isIdle && !Lock.active
+    // While dimmed: when the lock stage will lock (Date.now() ms; the dim
+    // stage's time came that much before it); 0 otherwise
+    property real lockAt: 0
+    onDimmedChanged: lockAt = dimmed ? Date.now() + (config.lock - dimStage.timeout) * 1000 : 0
 
     function lockIdle(idle: bool): void {
         if (idle)

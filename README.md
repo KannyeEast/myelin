@@ -495,7 +495,8 @@ Bluetooth pairing request. One peek shows at a time (`island/Peeks.qml` holds th
   off, or a Bluetooth headset switching profiles: its output is made anew), not for an output
   picked in the sound view. The layout peek: the compositor switched the keyboard layout (a key;
   the bar's layout part switches it with the bar open, so nothing peeks then), with more than one
-  layout; never when the compositor connects or re-reads the layouts.
+  layout; never when the compositor connects or re-reads the layouts. The idle peek: the seconds
+  to the lock while the idle dim is up (see Idle).
 - The waiting notifications are not kept across a restart: afterwards they are only in the history.
 
 ### Bluetooth pairing
@@ -1079,7 +1080,9 @@ After a while without input (ext-idle-notify; replaces swayidle), each a time in
 `idle.lock` (900) locks, `idle.monitorsOff` (1200) powers the monitors off (niri's
 `power-off-monitors`, Hyprland's `dpms off`; input powers them on again), `idle.suspend` (0)
 suspends (`systemctl suspend`), and `idle.dim` (0) dims the screens that many seconds before the
-lock stage, fading to `idle.dimOpacity` black over a second; any input lifts it in 150 ms.
+lock stage, fading to `idle.dimOpacity` black over a second; any input lifts it in 150 ms. While
+dimmed, a status peek counts down to the lock ("Locking in 20 s", updated in place every second;
+with `peek.status` on), and the dim leaves the island out so it stays readable.
 Together with `lock.beforeSleep` the defaults do what `swayidle -w timeout 900 'swaylock -f'
 timeout 1200 'niri msg action power-off-monitors' before-sleep 'swaylock -f'` did.
 
@@ -2093,7 +2096,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
 
 - `shell/shell.qml`: the lock screen (its first child), picks the main monitor, an idle dim per
   monitor, IPC handler, feeds the core's events (the keyboard layout) to `Peeks`, the modules'
-  runtimes (`generated/Mains.qml`)
+  runtimes (`generated/Mains.qml`), the idle countdown (`island/IdleCountdown`)
 - `shell/island/`: `IslandState` (current mode, pinned or hover-opened, the peek showing), `Peeks`
   (which event peeks and when: priorities, the fullscreen rule, whose turn it is), `PeekSource`
   (a source of peeks waiting for their turn, a module's) and `PeekContent` (a wide peek kind's
@@ -2191,7 +2194,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   notification) read only `Bus`
 - `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor: `LockBackground`,
   and on the main one `LockField`, `LockAvatar` or `Ring`; `LeaveCurtain`, the fade after an unlock) and
-  `IdleDim` (the idle dim, a `DimWindow` per monitor); not part of the island. `shell/pam/myelin`: the fallback PAM service
+  `IdleDim` (the idle dim, a `DimWindow` per monitor, its `DimShade` with the island's hole); not
+  part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's
   standalone colours (`Oklab.js`), the icons (`Icons`, generated, with `LUCIDE-LICENSE`); `shell/lib/`:
   small libraries (`Format`, `Markup`, `Log`, `Paths`, `StateFile`, `Job`, `Supervised`, `Nmcli`, `RowFocus`,

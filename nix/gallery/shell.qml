@@ -614,12 +614,17 @@ ShellRoot {
                 }
             }
 
-            // The idle dim at its end (lock/DimWindow.qml fades to it)
-            Rectangle {
+            // The idle dim at its end (lock/DimWindow.qml fades to it),
+            // leaving out the island's hit area while the countdown peeks
+            // (as Island and IdleCountdown do)
+            DimShade {
+                readonly property var island: body.item
+                readonly property real holeWidth: island ? Math.max(island.width, island.drawerWidth) : 0
+
                 anchors.fill: parent
                 visible: root.dim
-                color: "black"
                 opacity: Settings.idle.dimOpacity
+                hole: island && IslandState.mode === "peek" && IslandState.peekKind === "idle" ? Qt.rect(Math.floor((islandStage.width - holeWidth) / 2), 0, holeWidth, body.y + island.y + island.extent) : Qt.rect(0, 0, 0, 0)
             }
 
             Loader {
