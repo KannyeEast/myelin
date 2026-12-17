@@ -2,10 +2,12 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+import qs.lib
 import qs.theme
 import qs.widgets
 
-// A number with − and + beside it: `value` (its `unit` after it, dimmer)
+// A number with − and + beside it: `value` (its `unit` after it, dimmer:
+// "%" glued, any other after a space, as Format.unitText writes it)
 // from `min` to `max`, by `step`. A press on − or + steps once; held, it
 // repeats (after Theme.stepRepeatDelay, every Theme.stepRepeatInterval)
 // until released or the end is reached. Each step emits `moved(value)`: the
@@ -24,12 +26,6 @@ Item {
     property real step: 1
     property string unit: ""
 
-    // The step's decimals: the value is rounded to them
-    readonly property int decimals: {
-        const s = String(step);
-        const dot = s.indexOf(".");
-        return dot < 0 ? 0 : s.length - dot - 1;
-    }
     readonly property bool atMin: value <= min
     readonly property bool atMax: value >= max
 
@@ -37,8 +33,7 @@ Item {
 
     // `value` moved by `steps` steps, rounded and kept within min..max
     function stepped(steps: int): real {
-        const v = Number((value + steps * step).toFixed(decimals));
-        return Math.max(min, Math.min(max, v));
+        return Steps.stepped(value, steps, step, min, max);
     }
 
     // Steps `steps` times (one direction); false when already at that end
@@ -53,7 +48,7 @@ Item {
     implicitHeight: line.implicitHeight
 
     Accessible.role: Accessible.SpinBox
-    Accessible.name: valueLabel.text + root.unit
+    Accessible.name: valueLabel.text + Format.unitText(root.unit)
 
     Keys.onLeftPressed: {
         ring.keyUsed();
@@ -166,7 +161,7 @@ Item {
 
                 Label {
                     visible: root.unit !== ""
-                    text: root.unit
+                    text: Format.unitText(root.unit)
                     color: Theme.inkMuted
                 }
             }

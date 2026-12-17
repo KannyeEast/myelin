@@ -371,7 +371,9 @@ Singleton {
             key: "peek.fullscreenWait"
             value: 300
             min: 0
+            integer: true
             unit: "s"
+            step: 30
             label: "Wait after fullscreen"
             doc: "s; a notification held back by a fullscreen window peeks once the window is gone only if "
                 + "it came within this long, else it stays in the history only. `0`: none peeks afterwards."

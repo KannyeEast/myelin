@@ -1218,8 +1218,9 @@ too. From Nix, the build checks the files first (see Run).
 The page (and `myelin ipc call settings set`) checks each value as the files' would be, applies it
 at once and writes overrides.json 300 ms after the last change: pretty-printed, keys in the order
 they were set, the state folder made 0700 first. A value equal to what the files give takes the key
-out instead, so the file holds only what differs. A broken overrides.json (not JSON) is never
-written over: changes are refused until it is fixed or deleted. A write that fails keeps the change
+out instead, so the file holds only what differs. A broken overrides.json (not JSON, not an
+object, not readable) is never written over: changes are refused, naming why, until it is fixed or
+deleted. A write that fails keeps the change
 until the shell restarts. overrides.json is checked like the files (its problems are warned with its
 path, and the value of the files is used). `settings.overrides: false` in a settings file ignores it
 as a whole, with one warning: what the files declare is what runs. The `settings.*` keys are read
@@ -1394,13 +1395,16 @@ back to the files' value. A value a file got wrong shows a warn line in place of
 the next choice, edits its text or opens the file; Ctrl+Left and Ctrl+Right step a number or a
 choice; Ctrl+R resets the row; F1 (or `?` on the empty field) shows the keys.
 
-The page is read-only when `settings.overrides` is false, when overrides.json isn't valid JSON, or
-when the user's settings.json exists and isn't writable (a home-manager link into the Nix store;
-checked each time the page opens): a lock line says so, values show as text, and the copy button
-on the row under the pointer (or Ctrl+C on the selected one) puts the row on the clipboard as
-JSON, `{"sound":{"max":150}}`, to paste into the declared config. Changes kept in overrides.json
-from before keep their dot and Reset. The `settings.*` keys always show as text: only the files
-set them. A NixOS system file alone keeps the page writable.
+The page is read-only when `settings.overrides` is false, when overrides.json can't be used (not
+valid JSON, not a settings object, not readable), or when the user's settings.json exists and isn't
+writable (a home-manager link into the Nix store; checked each time the page opens): a lock line
+says which, values show as text, and the copy button on the row under the pointer (or Ctrl+C on
+the selected one) puts the row on the clipboard as JSON, `{"sound":{"max":150}}`, to paste into
+the declared config. What overrides.json holds keeps its dot and Reset, also while
+`settings.overrides` is false (ignored, but Reset still takes it out of the file). While
+overrides.json can't be used, Reset is hidden and every change is refused with the reason: nothing
+writes over that file. The `settings.*` keys always show as text: only the files set them. A NixOS
+system file alone keeps the page writable.
 
 ### Keys
 
@@ -1732,7 +1736,8 @@ The modules' keys, by module:
 - `launcher.shiftEnter`: Shift+Enter in the app search: `"workspace"` (the selected app on a new
   empty workspace) or `"run"` (the typed text as a command).
 - `launcher.escape`: `"clear"` (Esc empties the field, closes on an empty one) or `"close"` (Esc
-  closes at once). The clipboard's search field follows it too.
+  closes at once). The clipboard's and the settings page's search fields follow it too (in a
+  settings group, Esc on the empty field goes back to the groups first).
 
 #### media
 

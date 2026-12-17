@@ -65,7 +65,7 @@ Singleton {
     // Every key the schema took, in its order (the core's, then each
     // module's, its <name>.enable first), for the settings page and the
     // README's key reference: { key, module ("" for the core's), label, doc,
-    // unit, step (0: none given), advanced, fileOnly }. A module's derived
+    // unit, step (0: none given), integer, advanced, fileOnly }. A module's derived
     // <name>.enable is labelled with its first panel's title.
     readonly property var entries: schema.entries
 
@@ -136,8 +136,11 @@ Singleton {
     // What overrides.json holds, as parsed ({} while it is missing); kept
     // also while it is ignored
     property var overrides: ({})
-    // overrides.json isn't a settings object: its last good parse is kept
-    property bool overridesBroken: false
+    // Why overrides.json can't be used ("is not valid JSON", "can't be read:
+    // permission denied", ...), or "": its last good parse is kept and
+    // nothing writes over it
+    property string overridesProblem: ""
+    readonly property bool overridesBroken: overridesProblem !== ""
     // Whether overrides.json applies: settings.overrides of the settings
     // files (the overrides can't set it)
     readonly property bool overridesOn: below.settings.overrides
@@ -263,8 +266,9 @@ Singleton {
     }
 
     // The value in a tree of settings at a key path like "bar.left"
+    // (undefined past a value that isn't an object)
     function valueIn(tree: var, key: string): var {
-        return key.split(".").reduce((o, k) => o === undefined ? undefined : o[k], tree);
+        return key.split(".").reduce((o, w) => kind(o) === "object" ? o[w] : undefined, tree);
     }
 
     // The value of `defaults` at a key path like "bar.left"
@@ -416,6 +420,7 @@ Singleton {
                 doc: k.doc ?? "",
                 unit: k.unit ?? "",
                 step: k.step ?? 0,
+                integer: k.integer === true,
                 advanced: k.advanced === true,
                 fileOnly: k.fileOnly === true
             });
@@ -567,12 +572,19 @@ Singleton {
     }
 
     // Stores `text` as the overrides layer; false when it isn't a settings
-    // object (overridesBroken: the last good parse stays)
+    // object (overridesProblem: the last good parse stays)
     function readOverrides(text: string): bool {
         const parsed = parse(text, overridesPath);
-        overridesBroken = parsed === null;
-        if (parsed === null)
+        if (parsed === null) {
+            let problem = "is not valid JSON";
+            try {
+                JSON.parse(text);
+                problem = "doesn't hold a settings object";
+            } catch (e) {}
+            overridesProblem = problem;
             return false;
+        }
+        overridesProblem = "";
         overrides = parsed;
         return true;
     }
@@ -597,10 +609,10 @@ Singleton {
     function overridesFailed(error: int): void {
         if (error !== FileViewError.FileNotFound) {
             console.warn(`settings: ${overridesPath} can't be read (${FileViewError.toString(error)}); keeping its last good settings`);
-            overridesBroken = true;
+            overridesProblem = error === FileViewError.PermissionDenied ? "can't be read: permission denied" : error === FileViewError.NotAFile ? "is not a file" : `can't be read (${FileViewError.toString(error)})`;
             return;
         }
-        overridesBroken = false;
+        overridesProblem = "";
         knownTexts = [];
         if (Object.keys(overrides).length > 0) {
             overrides = {};
@@ -685,7 +697,7 @@ Singleton {
             const last = words.pop();
             if (out === layer)
                 out = JSON.parse(JSON.stringify(layer));
-            const parent = words.reduce((o, w) => kind(o) === "object" ? o[w] : undefined, out);
+            const parent = valueIn(out, words.join("."));
             if (kind(parent) !== "object" || !(last in parent))
                 continue;
             if (warn)
@@ -783,10 +795,8 @@ Singleton {
     // key takes (one refused with a warning counts as unset); for the
     // settings page's layerOf (which layer a value comes from)
     function holdsIn(layer: var, key: string): bool {
-        const x = key.split(".").reduce((o, w) => kind(o) === "object" ? o[w] : undefined, layer);
-        return x !== undefined && !review(key.split(".").reduceRight((o, w) => ({
-                        [w]: o
-                    }), x)).some(p => p.key === key && p.text !== undefined);
+        const x = valueIn(layer, key);
+        return x !== undefined && !review(nest(key, x)).some(p => p.key === key && p.text !== undefined);
     }
 
     FileView {
@@ -873,11 +883,16 @@ Singleton {
         if (k === "array" || k === "object")
             return `${key} is a list: edit it in the settings file`;
         if (overridesBroken)
-            return `${overridesPath} is not valid JSON: fix or delete it`;
+            return brokenText();
         if (!below.settings.overrides)
             return `settings.overrides is false (in ${sourceOf("settings.overrides")}): the settings are read-only`;
         const p = review(nest(key, value)).find(x => x.key === key && x.text !== undefined);
         return p === undefined ? "" : `${key} ${p.text}`;
+    }
+
+    // Why nothing changes overrides.json while it is broken
+    function brokenText(): string {
+        return `${overridesPath} ${overridesProblem}: fix or delete it`;
     }
 
     // `value` at the key path `key` in a fresh settings object
@@ -929,7 +944,7 @@ Singleton {
     // and while settings.overrides is false: "" or why not
     function resetOverride(key: string): string {
         if (overridesBroken)
-            return `${overridesPath} is not valid JSON: fix or delete it`;
+            return brokenText();
         commit(edited(overrides, key, undefined));
         return "";
     }
@@ -937,7 +952,7 @@ Singleton {
     // Empties overrides.json: "" or why not
     function resetAll(): string {
         if (overridesBroken)
-            return `${overridesPath} is not valid JSON: fix or delete it`;
+            return brokenText();
         commit({});
         return "";
     }

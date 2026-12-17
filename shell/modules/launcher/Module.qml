@@ -105,7 +105,8 @@ ModuleSpec {
             oneOf: ["clear", "close"]
             label: "Escape"
             doc: "`\"clear\"` (Esc empties the field, closes on an empty one) or `\"close\"` (Esc closes "
-                + "at once). The clipboard's search field follows it too."
+                + "at once). The clipboard's and the settings page's search fields follow it too (in a "
+                + "settings group, Esc on the empty field goes back to the groups first)."
         }
     ]
     panels: [

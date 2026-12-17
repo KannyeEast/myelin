@@ -102,6 +102,11 @@ def keys_of(dump):
             problems.append(f"key {k['key']} has no doc (its Key's `doc`: what it does)")
         if not k["label"].strip():
             problems.append(f"key {k['key']} has no label (its Key's `label`: the settings page's name for it)")
+        default = dump["defaults"]
+        for w in k["key"].split("."):
+            default = default.get(w) if isinstance(default, dict) else None
+        if isinstance(default, (int, float)) and not isinstance(default, bool) and not k["integer"] and not k["step"] > 0:
+            problems.append(f"key {k['key']} is a number without `integer` or `step` (the settings page's stepper moves by it)")
         out.append({"key": k["key"], "doc": doc, "module": k["module"]})
     return out, problems
 

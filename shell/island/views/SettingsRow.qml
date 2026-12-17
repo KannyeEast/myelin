@@ -169,8 +169,8 @@ ItemRow {
             value: row.value ?? 0
             min: row.rule.min ?? -Infinity
             max: row.rule.max ?? Infinity
-            step: row.view.stepOf(row.key)
-            unit: Settings.entries.find(e => e.key === row.key)?.unit ?? ""
+            step: row.modelData.step
+            unit: row.modelData.unit
             onMoved: value => row.view.change(row.key, value)
         }
     }

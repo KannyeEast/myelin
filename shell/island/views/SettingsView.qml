@@ -29,7 +29,7 @@ import "../../services/Match.js" as Match
 // A row: its label, its key path (mono) under it and the control for its
 // kind: a switch (boolean), a segmented control (one of a few strings, each
 // the value with a capital first letter), a Stepper (a number: Key.step, else
-// 1 for a whole number and 0.1 for others, within min..max, with its unit),
+// 1 for a whole number, within min..max, with its unit),
 // a boxed field (text: Enter or leaving it sets it, Esc puts it back; a
 // refused text shows why under the label and changes nothing) or a summary
 // with Open file (a list or map, and the palette as one row: edited in the
@@ -41,11 +41,14 @@ import "../../services/Match.js" as Match
 // the value, the file, why, and the value in effect and where it comes from.
 //
 // Read-only (declared) when settings.overrides is false, overrides.json
-// can't be read, or the user's settings.json exists and isn't writable (a
-// Nix store link): a lock line says so, values show as text, and the copy
-// button on the row under the pointer (or Ctrl+C on the selected row) puts
-// the row as JSON on the clipboard, to paste into the declared config.
-// Overrides kept from before keep their dot and Reset.
+// can't be used (not valid JSON, can't be read), or the user's settings.json
+// exists and isn't writable (a Nix store link): a lock line says which,
+// values show as text, and the copy button on the row under the pointer (or
+// Ctrl+C on the selected row) puts the row as JSON on the clipboard, to
+// paste into the declared config. What overrides.json holds keeps its dot
+// and Reset (also while settings.overrides is false, so it can be cleaned
+// up); while overrides.json can't be used, Reset is hidden: nothing writes
+// over it.
 ListPanel {
     id: root
 
@@ -59,7 +62,7 @@ ListPanel {
     // xdg-open is on PATH
     property bool canOpen: fileState === "rw" && Tools.available("xdg-open")
     readonly property bool readOnly: !Settings.overridesOn || Settings.overridesBroken || fileState === "ro"
-    readonly property string lockText: !Settings.overridesOn ? "Read-only: settings.overrides is false" : Settings.overridesBroken ? "overrides.json is not valid JSON · read-only" : "Declared in settings.json · read-only"
+    readonly property string lockText: !Settings.overridesOn ? "Read-only: settings.overrides is false" : Settings.overridesBroken ? `overrides.json ${Settings.overridesProblem} · read-only` : "Declared in settings.json · read-only"
     // The text the last copy put on the clipboard
     property string lastCopy: ""
     // A refused change: { key, text } (the row shows the text), or null
@@ -118,7 +121,7 @@ ListPanel {
             },
             {
                 keys: "Esc",
-                text: groupId !== "" ? "Clear the field; back when empty" : escText
+                text: groupId === "" ? escText : escClears ? "Clear the field; back when empty" : "Back when the field is empty; else close"
             },
             {
                 keys: "F1 · ?",
@@ -141,9 +144,9 @@ ListPanel {
     }
 
     // The groups and their rows. A row: { kind, key, keys (what it shows:
-    // the palette row all palette.* keys), label, group (its title),
-    // groupId, folded (what search looks in) }; a group: { kind "group", id,
-    // title, icon, rows, folded }.
+    // the palette row all palette.* keys), label, unit, step (a number's:
+    // stepOf), group (its title), groupId, folded (what search looks in) };
+    // a group: { kind "group", id, title, icon, rows, folded }.
     function buildGroups(entries: var, views: var): var {
         const shown = entries.filter(e => !e.advanced);
         const word = e => e.key.split(".")[0];
@@ -166,6 +169,8 @@ ListPanel {
                     key: key,
                     keys: [e.key],
                     label: label,
+                    unit: kind === "palette" ? "" : e.unit,
+                    step: kind === "number" ? stepOf(e) : 0,
                     group: title,
                     groupId: id,
                     folded: Match.fold(`${label} ${key} ${title}`)
@@ -205,9 +210,11 @@ ListPanel {
         return out;
     }
 
-    // overrides.json gives the row a value (one of the palette's keys)
+    // overrides.json gives the row a value (one of the palette's keys);
+    // while settings.overrides is false, what it holds (ignored, but Reset
+    // still cleans it up)
     function changed(row: var): bool {
-        return row.keys.some(k => Settings.isOverridden(k));
+        return row.keys.some(k => Settings.overridesOn ? Settings.isOverridden(k) : !Settings.schema.fileOnly.includes(k) && Settings.holdsIn(Settings.overrides, k));
     }
 
     // The value as the page shows it in text: a number with its unit
@@ -216,14 +223,13 @@ ListPanel {
         if (row.kind === "palette")
             return `${row.keys.length} colours`;
         const v = Settings.valueAt(row.key);
-        const unit = Settings.entries.find(e => e.key === row.key)?.unit ?? "";
         switch (row.kind) {
         case "bool":
             return v ? "on" : "off";
         case "enum":
             return choiceText(v);
         case "number":
-            return unit === "" ? String(v) : unit === "%" ? `${v}%` : `${v} ${unit}`;
+            return Format.withUnit(v, row.unit);
         case "list":
             // An empty default stands for what the key's doc says (the
             // dock's sections: the registry's groups)
@@ -395,17 +401,15 @@ ListPanel {
         }
         if (row.kind !== "number")
             return false;
-        const step = stepOf(row.key);
         const rule = Settings.rules[row.key];
-        const decimals = (String(step).split(".")[1] ?? "").length;
-        const next = Number((v + steps * step).toFixed(decimals));
-        change(row.key, Math.max(rule.min ?? -Infinity, Math.min(rule.max ?? Infinity, next)));
+        change(row.key, Steps.stepped(v, steps, row.step, rule.min ?? -Infinity, rule.max ?? Infinity));
         return true;
     }
 
-    function stepOf(key: string): real {
-        const given = Settings.entries.find(e => e.key === key)?.step ?? 0;
-        return given > 0 ? given : Settings.rules[key]?.integer ? 1 : 0.1;
+    // A number entry's step: its Key's step, else 1 (a whole number: the
+    // settings docs check wants a number key to have one or the other)
+    function stepOf(entry: var): real {
+        return entry.step > 0 ? entry.step : 1;
     }
 
     // The panel's own keys, before the search field's: the key help (F1,

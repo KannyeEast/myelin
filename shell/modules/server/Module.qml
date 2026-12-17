@@ -124,6 +124,7 @@ ModuleSpec {
             min: 0
             integer: true
             unit: "s"
+            step: 10
             label: "Read while closed"
             doc: "seconds between reads while the panel is closed (never more often than a source's "
                 + "`interval`), so the dock icon turns red when a server goes down. `0`: read only while "

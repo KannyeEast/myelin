@@ -26,6 +26,17 @@ Singleton {
         return m >= 1440 ? `${Math.floor(m / 1440)}d` : m >= 60 ? `${Math.floor(m / 60)}h` : `${m}m`;
     }
 
+    // What follows a value for its unit: "%" glued ("5%"), any other after
+    // a space ("300 ms"), nothing without one
+    function unitText(unit: string): string {
+        return unit === "" || unit === "%" ? unit : " " + unit;
+    }
+
+    // A value with its unit: "5%", "300 ms"
+    function withUnit(value: var, unit: string): string {
+        return String(value) + unitText(unit);
+    }
+
     // Who records from the microphone: "in use by Discord, OBS"; "" for
     // no names
     function inUseBy(apps: list<string>): string {
