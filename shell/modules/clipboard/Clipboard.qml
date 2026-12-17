@@ -7,11 +7,12 @@ import Quickshell.Io
 import Quickshell.Wayland
 
 import qs.lib
+import qs.services
 
 import "Clip.js" as Clip
 
 // Clipboard history: cliphist databases, filled by a watcher the shell runs
-// itself (`wl-paste --watch`, one services/clipboard.sh run per copy). All
+// itself (`wl-paste --watch`, one clipboard.sh run per copy). All
 // cliphist calls go through that script (umask 077, the user's cliphist
 // settings ignored); cliphist, wl-clipboard, wtype, coreutils and grep come
 // with the package.
@@ -19,10 +20,9 @@ import "Clip.js" as Clip
 // - History: $XDG_RUNTIME_DIR/myelin/clipboard.db with clipboard.history
 //   "session" (RAM, gone at logout; survives a restart of the shell), else
 //   $XDG_STATE_HOME/myelin/clipboard.db. Newest first, at most clipboard.max
-//   entries (Settings.clipboardMax), of them at most clipboard.maxImages
-//   images and 256 MiB of them (clipboard.sh). An image over cliphist's
-//   limit (5 MB) is kept as a placeholder entry (kind "large") that copies
-//   nothing.
+//   entries, of them at most clipboard.maxImages images and 256 MiB of them
+//   (clipboard.sh). An image over cliphist's limit (5 MB) is kept as a
+//   placeholder entry (kind "large") that copies nothing.
 // - Pinned: $XDG_STATE_HOME/myelin/clipboard-pinned.db, kept across reboots,
 //   never trimmed. Pinning copies an entry there; unpinning one the history
 //   no longer has puts it back on top of the history.
@@ -46,6 +46,12 @@ import "Clip.js" as Clip
 // fails, the "auto" keys) to the focused window. When that monitor had no
 // window focused before the island took the keyboard (Compositor.hasWindow:
 // an empty workspace), it only copies.
+//
+// The first file that reads it (the clipboard panel) creates it, so with
+// clipboard.enable off at start it never exists and touches no database.
+// Turned off at run time, the watcher stops and the lists are not read
+// again (moduleOn); the singleton and the lists it has stay until the shell
+// restarts, and turned on again the watcher restarts.
 Singleton {
     id: root
 
@@ -69,7 +75,7 @@ Singleton {
     // Entries whose file path exists: { <key>: true }
     property var files: ({})
 
-    readonly property string script: Quickshell.shellPath("services/clipboard.sh")
+    readonly property string script: Quickshell.shellPath("modules/clipboard/clipboard.sh")
     readonly property string runtimeBase: Quickshell.env("XDG_RUNTIME_DIR") ?? ""
     readonly property string stateDir: Paths.state
     // Without XDG_RUNTIME_DIR (a Wayland session always has it): under the state folder
@@ -83,8 +89,10 @@ Singleton {
     // Folders made, old thumbnails gone
     property bool ready: false
 
-    readonly property bool watching: ready && config.watch
-    readonly property int historyMax: Settings.clipboardMax
+    // clipboard.enable (see the top)
+    readonly property bool moduleOn: Settings.moduleOn("clipboard")
+    readonly property bool watching: ready && moduleOn && config.watch
+    readonly property int historyMax: config.max
     readonly property var watchCommand: ["wl-paste", "--watch", "sh", script, "watch", historyDb, stateFile, String(historyMax), String(config.maxImages), config.images ? "1" : "0", config.honorClear ? "1" : "0", runDir]
 
     // wtype's arguments for each of clipboard.pasteKeys' keys
@@ -515,6 +523,9 @@ Singleton {
         }
 
         function load(p: string): void {
+            // The module turned off: the history files stay unread
+            if (!root.moduleOn)
+                return;
             if (running) {
                 again = true;
                 return;

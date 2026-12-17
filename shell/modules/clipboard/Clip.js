@@ -1,8 +1,8 @@
 .pragma library
-.import "Match.js" as Match
-.import "../theme/Oklab.js" as Oklab
+.import "../../services/Match.js" as Match
+.import "../../theme/Oklab.js" as Oklab
 
-// The clipboard history's entries (services/Clipboard.qml and the gallery's
+// The clipboard history's entries (Clipboard.qml and the gallery's
 // fixture): cliphist's list output parsed into entries with a kind, and the
 // search over them. Pure functions over plain values.
 //

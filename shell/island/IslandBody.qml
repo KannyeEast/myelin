@@ -272,11 +272,6 @@ FocusScope {
             width: root.panelWidth - 2 * Theme.frameInset
             height: parent.height
 
-            ClipboardView {
-                id: clipboard
-                viewId: "clipboard"
-                active: root.panel === clipboard
-            }
             TrayView {
                 id: tray
                 viewId: "tray"

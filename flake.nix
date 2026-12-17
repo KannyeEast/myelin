@@ -639,8 +639,6 @@
           ];
           clipboard = {
             max = 50;
-            # An old key, still read (with a warning at run time only)
-            maxItems = 200;
             pasteKeys = "shift-insert";
           };
           # Keys renamed to the design's names, and the design's new display.min
@@ -662,7 +660,6 @@
               brightness = 2.5;
             };
           };
-          clipboard.maxItems = 0;
           brightness = {
             step = 10;
             ddc = false;
@@ -806,7 +803,6 @@
             launcher.shiftEnter = "tab";
             launcher.escape = "back";
             clipboard.max = 0;
-            clipboard.maxItems = -1;
             clipboard.pasteKeys = "insert";
             brightness.step = 60;
             display.step = 0;
@@ -838,7 +834,6 @@
             ''launcher.shiftEnter should be one of "workspace", "run", not "tab"''
             ''launcher.escape should be one of "clear", "close", not "back"''
             "clipboard.max should be at least 1, not 0"
-            "clipboard.maxItems should be at least 0, not -1"
             ''clipboard.pasteKeys should be one of "shift-insert", "auto", "ctrl-v", "ctrl-shift-v", not "insert"''
             "brightness.step should be at most 50, not 60"
             "display.step should be at least 1, not 0"

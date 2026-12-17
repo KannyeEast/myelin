@@ -152,7 +152,7 @@ Singleton {
 
     // The output restoreFocus is moving the keyboard focus back to, until that
     // output has it (or the move gave up); "" when none is under way. A paste
-    // waits for it (Clipboard).
+    // waits for it (the clipboard module).
     property string restoreTarget: ""
 
     // Moves the keyboard focus back to the output `name` (after the island took

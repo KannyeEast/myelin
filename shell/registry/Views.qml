@@ -32,14 +32,6 @@ Singleton {
     // and its type check wants arrays.
     readonly property var core: [
         {
-            id: "clipboard",
-            title: "Clipboard",
-            icon: "clipboard",
-            group: "find",
-            order: 20,
-            enable: "island.states"
-        },
-        {
             // The tray items the bar has no room for (its +n chip opens it)
             id: "tray",
             title: "Tray",

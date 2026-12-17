@@ -165,8 +165,8 @@ bind = SUPER, V, exec, myelin ipc call island open clipboard
 IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what is pinned),
 `open <state>`, `close`, `mode` (the current state), `views` (one line per view, also those
 switched off: its name, title, group and `on` or `off`, separated by tabs; the names `open`,
-`dock.sections` and `dock.items` take; `island.states` takes the core's, not a module's panel,
-which its module's `<module>.enable` switches; see `island.states` for files of earlier versions),
+`dock.sections` and `dock.items` take; a module's panel is switched by its module's
+`<module>.enable`; see `island.states` for files of earlier versions),
 `dismissPeek` (ends the peek showing; a
 notification stays in the history, see Peeks).
 `myelin ipc call settings reload` re-reads every settings file.
@@ -200,8 +200,8 @@ for; always on) and the others; `rest` closes. `mode` may also answer `peek`: th
 view of one event (a volume or brightness key, a status change, a notification, a Bluetooth
 pairing request) that closes on its own (a notification without a timeout stays until clicked or
 dismissed, a pairing request until answered); `open peek` is refused. A state that is off
-(`island.states`; a module's panel with `<module>.enable`) is refused with a warning in the log
-and has no dock icon. Every state that is on has an icon in
+(a module's panel with `<module>.enable`, see also `island.states`) is refused with a warning in the log
+and has no dock icon; one turned off while open closes. Every state that is on has an icon in
 the dock under the bar, in sections with a divider between them (`dock.sections` sets the
 sections and the order); the tray list has no icon unless `dock.sections` lists `tray`. A
 customised `dock.sections` (or `dock.items`) shows only what it names: a module's panel added
@@ -470,7 +470,7 @@ Bluetooth pairing request. One peek shows at a time (`island/Peeks.qml` holds th
   a fullscreen window.
 - A click on a notification peek runs its default action (else its first; `peek.click: "panel"`
   skips the action); without actions it opens the state its `notifications.clickOpens` rule names
-  (niri's screenshot notification: the clipboard, where the image is), else the notifications
+  (niri's screenshot notification: the clipboard, where the image is, while the clipboard module is on), else the notifications
   view with that notification selected. A click on a volume key's peek or the output peek opens the sound view, on a brightness
   key's peek the display view, on the pairing peek (not on its buttons) the network view, on the layout peek it only ends it. A clicked notification is
   seen and doesn't peek again. Scrolling up over a peek (one notch; the direction the wheel or the fingers move,
@@ -762,6 +762,8 @@ The shell keeps the history itself: it runs `wl-paste --watch` with
 [cliphist](https://github.com/sentriz/cliphist) (both come with the package). Remove other
 cliphist watchers, such as home-manager's `services.cliphist`, or every copy is stored twice
 in different places. Your own cliphist config and `CLIPHIST_*` variables don't affect it.
+`clipboard.enable: false` leaves the history to another tool: the watcher stops, the panel and its
+dock icon go, and the kept entries stay as they are.
 
 - Enter pastes the entry into the window below: the island closes, the entry goes on the
   clipboard and, once the window that had the focus has the keyboard again, `wtype` presses
@@ -1147,8 +1149,8 @@ a right click or the row's menu button opens its menu). Only the first `tray` pa
 the tray: other parts too wide for the limit still widen the bar. While an app records from a
 microphone the first `tray` part shows a mic glyph before its icons, also with no tray items
 (`sound.mic`, with the sound module): it takes one icon's room, so the icons fold one earlier.
-Without a `tray` part on the bar the tray list shows every item. The states that can open are the ones `island.states` lists (rest, the bar
-and peeks always can); a module's panels have their module's switch, `<module>.enable`.
+Without a `tray` part on the bar the tray list shows every item. Rest, the bar, peeks and the tray list
+can always open; a module's panels have their module's switch, `<module>.enable`.
 
 The defaults:
 
@@ -1166,7 +1168,7 @@ The defaults:
   },
   "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
   "island": {
-    "states": ["clipboard"], "hover": { "open": true, "openDelay": 120, "closeDelay": 350 },
+    "states": [], "hover": { "open": true, "openDelay": 120, "closeDelay": 350 },
     "closeDelay": 3000, "restoreFocus": true, "separator": "hairline", "shadow": true,
     "opacity": 0.97, "radius": 1, "scale": 1.15, "motion": "full", "speed": 1,
     "fullscreen": { "hide": true }
@@ -1185,16 +1187,6 @@ The defaults:
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
   "dock": { "sections": [], "items": [], "badges": true, "media": "always" },
   "tray": { "hide": [] }, "battery": { "low": 0.15 },
-  "clipboard": {
-    "watch": true, "history": "session", "max": 100, "images": true, "maxImages": 50,
-    "onPick": "paste", "pasteKeys": "shift-insert",
-    "terminals": [
-      "Alacritty", "kitty", "foot", "footclient", "org.wezfurlong.wezterm", "com.mitchellh.ghostty",
-      "org.gnome.Console", "org.gnome.Ptyxis", "org.kde.konsole", "konsole", "xterm", "st",
-      "st-256color", "com.raggesilver.BlackBox", "rio"
-    ],
-    "pasteDelay": 100, "honorClear": true
-  },
   "lock": {
     "background": "color", "clock": true, "beforeSleep": true, "logindUnlock": true,
     "pam": { "directory": "", "service": "myelin" }
@@ -1202,6 +1194,16 @@ The defaults:
   "idle": {
     "lock": 900, "monitorsOff": 1200, "dim": 0, "dimOpacity": 0.6, "suspend": 0,
     "inhibitWhenPlaying": false
+  },
+  "clipboard": {
+    "enable": true, "watch": true, "history": "session", "max": 100, "images": true,
+    "maxImages": 50, "onPick": "paste", "pasteKeys": "shift-insert",
+    "terminals": [
+      "Alacritty", "kitty", "foot", "footclient", "org.wezfurlong.wezterm", "com.mitchellh.ghostty",
+      "org.gnome.Console", "org.gnome.Ptyxis", "org.kde.konsole", "konsole", "xterm", "st",
+      "st-256color", "com.raggesilver.BlackBox", "rio"
+    ],
+    "pasteDelay": 100, "honorClear": true
   },
   "display": { "enable": true, "step": 5, "min": 1, "ddc": true, "keyboardSteps": 4 },
   "brightness": { "keys": "focused", "curve": "exponential", "exponent": 4, "poll": 1000 },
@@ -1334,14 +1336,10 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 #### island
 
 <!-- keys: island -->
-- `island.states`: the states that can open (by keybind, IPC, the dock, a peek click); one left out
-  has no dock icon and a request to open it gets a warning. Names: the core's views that
-  `shell/registry/Views.qml` turns on with this setting (the default lists them all; `myelin ipc
-  call island views` lists every view); an unknown name is left out. A state turned off while open
-  closes. A click on a peek whose state is off opens the peek's own state (the one its kind opens,
-  notifications for a notification), or nothing when that one is off too. A state of earlier
-  versions that is a module now has its module's `<module>.enable`; a list here that leaves it out
-  (a file of an earlier version) still turns it off, unless a settings file sets that key.
+- `island.states`: kept for settings files of the first version, where it listed the states that can
+  open. Each of those states is a module now, turned on and off by its `<module>.enable`; a list
+  here that leaves one out still turns it off, unless a settings file sets that key. An unknown name
+  is left out.
 - `island.hover.open`: the pointer at the top edge opens the bar; `false`: it can't (keybinds, IPC
   and peeks only).
 - `island.hover.openDelay`: ms the pointer rests on the notch before the bar opens (a whole number,
@@ -1515,34 +1513,6 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   app `Battery` keeps it from peeking.
 <!-- keys: end -->
 
-#### clipboard
-
-<!-- keys: clipboard -->
-- `clipboard.watch`: the shell stores what is copied (see Clipboard); `false` stores nothing new,
-  the panel still shows what is kept.
-- `clipboard.history`: `"session"` (until logout, in RAM) or `"persistent"` (on disk, across
-  reboots). Pinned entries persist either way.
-- `clipboard.max`: most history entries (at least 1); the oldest go first. A longer history is cut
-  to it at the next copy, for good.
-- `clipboard.maxItems`: an old key, still read: while it is set (not `0`), it wins over
-  `clipboard.max`, with a warning in the log.
-- `clipboard.images`: store copied images (png, jpeg, gif, bmp, tiff; up to 5 MB, a bigger one is
-  kept as a row "Image too large").
-- `clipboard.maxImages`: most images in the history (0 or more); the oldest go first, also once the
-  images add up to more than 256 MiB.
-- `clipboard.onPick`: what Enter and a click do: `"paste"` (copy, then paste into the window below)
-  or `"copy"`; Shift+Enter does the other.
-- `clipboard.pasteKeys`: the keys a paste sends: `"shift-insert"` (the entry also goes on the
-  PRIMARY selection, which many terminals paste on Shift+Insert; when that fails, the `"auto"`
-  keys), `"auto"` (Ctrl+Shift+V in `terminals`, else Ctrl+V; images always Ctrl+V), `"ctrl-v"` or
-  `"ctrl-shift-v"`. Only `"shift-insert"` sets PRIMARY.
-- `clipboard.terminals`: app ids (as the compositor reports them, any case) that get Ctrl+Shift+V
-  under `pasteKeys` `"auto"` (and when Shift+Insert falls back to it). A list you set replaces the
-  default list, so copy the defaults you want to keep.
-- `clipboard.pasteDelay`: ms between the window getting the keyboard back and the keys (0 to 2000).
-- `clipboard.honorClear`: a program clearing the clipboard removes its copy from the history.
-<!-- keys: end -->
-
 #### lock
 
 <!-- keys: lock -->
@@ -1572,6 +1542,33 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 The modules' keys, by module:
 
 <!-- keys: modules -->
+#### clipboard
+
+- `clipboard.enable`: the clipboard history: its watcher and the Clipboard panel with its dock icon.
+  `false` stops the watcher (another history tool can take over); the kept entries stay as they are,
+  neither read nor changed.
+- `clipboard.watch`: the shell stores what is copied (see Clipboard); `false` stores nothing new,
+  the panel still shows what is kept.
+- `clipboard.history`: `"session"` (until logout, in RAM) or `"persistent"` (on disk, across
+  reboots). Pinned entries persist either way.
+- `clipboard.max`: most history entries (at least 1); the oldest go first. A longer history is cut
+  to it at the next copy, for good.
+- `clipboard.images`: store copied images (png, jpeg, gif, bmp, tiff; up to 5 MB, a bigger one is
+  kept as a row "Image too large").
+- `clipboard.maxImages`: most images in the history (0 or more); the oldest go first, also once the
+  images add up to more than 256 MiB.
+- `clipboard.onPick`: what Enter and a click do: `"paste"` (copy, then paste into the window below)
+  or `"copy"`; Shift+Enter does the other.
+- `clipboard.pasteKeys`: the keys a paste sends: `"shift-insert"` (the entry also goes on the
+  PRIMARY selection, which many terminals paste on Shift+Insert; when that fails, the `"auto"`
+  keys), `"auto"` (Ctrl+Shift+V in `terminals`, else Ctrl+V; images always Ctrl+V), `"ctrl-v"` or
+  `"ctrl-shift-v"`. Only `"shift-insert"` sets PRIMARY.
+- `clipboard.terminals`: app ids (as the compositor reports them, any case) that get Ctrl+Shift+V
+  under `pasteKeys` `"auto"` (and when Shift+Insert falls back to it). A list you set replaces the
+  default list, so copy the defaults you want to keep.
+- `clipboard.pasteDelay`: ms between the window getting the keyboard back and the keys (0 to 2000).
+- `clipboard.honorClear`: a program clearing the clipboard removes its copy from the history.
+
 #### display
 
 - `display.enable`: the display module: brightness of the laptop's panel, external monitors (DDC/CI)
@@ -1694,11 +1691,11 @@ The modules' keys, by module:
   (niri's own: `"niri"`), `summary` its title; each is compared as the whole text, any case, and one
   left out matches anything (a rule needs at least one of them). The first rule that matches opens
   its `open` state (a name as for `island open`); without a match the notifications view opens, and
-  so it does with a name that isn't a state (a warning in the log). A list you set replaces the
-  default list, so copy the default rule to keep it; an invalid rule (an unknown key, an empty or
-  non-text `app`/`summary`, no `open`) makes the whole list fall back to the default, with a
-  warning. `[]`: no rules. In the notifications view, Enter on an entry without a default action (or
-  a click on it once selected) opens what its rule names, else nothing.
+  so it does with a name that isn't a state or a state that is off (a warning in the log). A list
+  you set replaces the default list, so copy the default rule to keep it; an invalid rule (an
+  unknown key, an empty or non-text `app`/`summary`, no `open`) makes the whole list fall back to
+  the default, with a warning. `[]`: no rules. In the notifications view, Enter on an entry without
+  a default action (or a click on it once selected) opens what its rule names, else nothing.
 - `notifications.dnd.allowCritical`: critical ones still peek during Do not disturb.
 - `notifications.dnd.duration`: minutes Do not disturb stays on after the switch in the
   notifications view (or IPC `dnd`) turned it on, then it turns itself off; 0: until turned off.
@@ -1980,7 +1977,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
   and the source read of the queue), `power` (`Power`, the session's actions and the profile of
   power-profiles-daemon; `PowerView`), `launcher` (`Apps`, the search and ranking, with `AppUsage`,
   the frecency and command history files; `Calculator`, with `Calc.js`, the calculator;
-  `LauncherView`), `vpn` and `server`;
+  `LauncherView`), `clipboard` (`Clipboard`, the clipboard history, with `clipboard.sh`, the
+  watcher's per-copy script and every cliphist call; `Clip.js`, the entries' parsing and search,
+  shared with the gallery fixture; `ClipboardView`), `vpn` and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, and `Mains.qml`, every module's `Main.qml`
   (all three by `nix/modules/gen.py`, which also checks the modules' rules; its allowlist
@@ -2008,8 +2007,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   letters); `Spectrum` runs cava (with `cava.conf`) for the synth;
   `Launch` starts apps and commands in their own scope (the launcher's, and links in
   notifications; it watches the launcher's for a failed start); `Match.js` is the text folding
-  and matching the launcher's search and the clipboard's share; `Clipboard` is the
-  clipboard history, with `clipboard.sh` (the watcher's per-copy script and every cliphist call);
+  and matching the launcher's search and the clipboard's share;
   `Tools` looks up the commands of
   the dependency table once at start; `Battery` is UPower's battery for the bar's battery part and the power panel's line, and posts the low-battery notification (`battery.low`); `Lock`
   is the lock screen's logic (PAM, logind, sleep), `Idle` the idle stages; `GnomeTheme` reads
@@ -2070,7 +2068,8 @@ nothing imports).
 Adding a state: a module's panel or a core view. A module's panel is a `PanelSpec` in its
 manifest (`name`, `title`, `icon`, `group`, `order`, `view: Qt.resolvedUrl("XView.qml")`, a view
 beside the manifest that extends `PanelView`, or `ListPanel` for a search field over a list), then `nix run .#update-modules`; it is on with its
-module (`<module>.enable`). A core view is a view in `shell/island/views/`, an entry in `core` of
+module (`<module>.enable`). A core view (the only one is the tray list) is a view in
+`shell/island/views/`, an entry in `core` of
 the registry `shell/registry/Views.qml` (id, title, icon, group, order, the setting that turns it
 on: its `enable` `""` keeps it always on), and the view in `IslandBody`'s panel frame with its
 `viewId`. IslandState, the dock, the IPC and the settings (`island.states` for core views,

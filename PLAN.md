@@ -60,7 +60,7 @@ decided.
   singletons, created by the first file that reads one: a module off at start never creates them;
   one turned off at run time keeps those it created, still tracking (Audio's PipeWire objects, the
   MPRIS players, NetworkManager, BlueZ), until the shell restarts; one whose timers must stop with
-  the module asks `Settings.moduleOn` itself (Brightness, Wallpapers). gen.py reads every IPC handler's `target`, which must be a
+  the module asks `Settings.moduleOn` itself (Brightness, Wallpapers, Clipboard's watcher). gen.py reads every IPC handler's `target`, which must be a
   string literal, and refuses one that two handlers declare, the core's and the modules' alike
   (Quickshell only warns and the second one does nothing), and one in any file of a module but
   its `Main.qml` (its services can live while it is off). Only these generated files
@@ -88,6 +88,9 @@ decided.
   are gone and the usage and command-history files are never read; `Launch` stays core (it also starts the
   links of notifications) and reads `launcher.scope` only when that key is there (else every launch gets
   its scope); the clipboard's Esc follows `launcher.escape` only when it is there (else it clears first).
+  `clipboard` (the clipboard history, its watcher and panel, 2026-12-17): off at start, its panel and dock icon
+  are gone and the Clipboard service is never created, so no database is touched; turned off at run time,
+  its watcher stops and its lists are not read again (another history tool can take over).
 - **Native code only where Quickshell has no API (owner, 2026-12-11): `plugin/`**, C++, public QtDBus/QtQml
   API only, built by the top-level CMake (on Nix apart, `nix/plugin.nix`); the launcher puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
   user: `Myelin.Bluez`, the Bluetooth pairing agent (`modules/network/Bluez.qml`): BlueZ asks an agent over D-Bus and
@@ -197,8 +200,8 @@ decided.
   Password manager copies can't be blocked in general, so the shell skips what is marked secret and makes
   programs' "clear clipboard" work: a clear removes that program's copy from the history.
   Owner, 2026-12-13: an entry is at most cliphist's own limit (5 MB; stock cliphist everywhere, no patched
-  build), a bigger image stays as an "Image too large" row; `clipboard.max` (100) replaces
-  `maxItems`; unpinning an entry the history no longer has puts it back on top of the history.
+  build), a bigger image stays as an "Image too large" row; `clipboard.max` (100) entries at most;
+  unpinning an entry the history no longer has puts it back on top of the history.
   The look (owner, 2026-12-13): each row shows its kind; only the selected row opens (the pointer never
   selects, so only the keys and the first row on open do); the image too large to keep is a muted row with
   only its glyph and "Image too large" (owner, 2026-12-13: no type or size); the trash in the field clears
@@ -276,7 +279,7 @@ decided.
   the core's views, on with their module (`<module>.enable`), sorted by group, `order`, then as listed; a
   panel whose id is taken, whose group is unknown or that has no title or icon is left out with an
   `island:` warning. It imports only QtQuick, Quickshell and `qs.generated` (Settings reads it, also in
-  the Nix settings check). A core view not yet moved into a module is a static instance in IslandBody;
+  the Nix settings check). A core view is a static instance in IslandBody (the only one is the tray list);
   a module's panel is an instance in `generated/Panels.qml` while its module is on; IslandBody finds
   both by `viewId` (the
   first view of an id wins). What a dock icon shows of its state (`dockLive`) and whether a view has one
@@ -374,7 +377,7 @@ decided.
   rest notch, never over something open; the pointer on it holds it (its time restarts when the pointer
   leaves), a click opens the full state (sound, notifications: with that entry selected) pinned; on a notification with actions it
   runs the default one instead (`peek.click: "action"`), one without actions opens what its
-  `notifications.clickOpens` rule names (default: niri's screenshot notification opens the clipboard), and
+  `notifications.clickOpens` rule names (default: niri's screenshot notification opens the clipboard while its module is on), and
   a right-click dismisses. Scrolling up (one notch, `WheelHandler` angle summed to 120; the physical
   direction: `WheelEvent.inverted` undoes natural scrolling) or a middle click ends it as "dismissed" (the
   notification stays in the history); scrolling down does nothing. IPC `island dismissPeek` ends a peek,
@@ -880,7 +883,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
 
 ## Clipboard
 
-- Built: `services/Clipboard.qml` with `services/clipboard.sh`. One watcher, `wl-paste --watch sh
+- Built: `modules/clipboard/Clipboard.qml` with `clipboard.sh` beside it. One watcher, `wl-paste --watch sh
   clipboard.sh watch …`, restarted 1 s after it ends (backing off to a minute while it keeps failing; one
   warning; not found: one warning, no retries). wl-paste runs the script once per selection change and
   waits for it, so events are serial. The script asks `wl-paste --list-types`: a `text/plain*` type
@@ -910,8 +913,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   text (seen on hardware 2026-12-11), so the clear must still match the stored id after a `nil`. Whitespace-only text is no clear (copying a blank line deletes nothing).
 - Every cliphist call goes through the script: `umask 077`, `-config-path=` (empty: no config file),
   explicit `-db-path`, `-min-store-length 0`, the `CLIPHIST_*` variables unset; a store into the history
-  passes `-max-items` and `-max-dedupe-search` both `clipboard.max` (`Settings.clipboardMax`: an old
-  `clipboard.maxItems` still set wins), so copying anything the history has moves it to the top. Ids and
+  passes `-max-items` and `-max-dedupe-search` both `clipboard.max`, so copying anything the history has moves it to the top. Ids and
   paths are positional arguments, never part of a command string. Pins: decode from the history db, store
   into the pinned db (`-max-items` and `-max-dedupe-search` 10^9). Unpin: when no history entry has the
   same preview and checksum (`cksum`), the bytes are stored into the history first (on top), then the
@@ -939,7 +941,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   while open; entries keep their objects while id and preview are unchanged (ListView over a ScriptModel by
   identity). Only "please store something first" means empty; another failure keeps the entries and
   retries once after 300 ms. A history text entry with the same (uncut) preview as a pinned one is hidden.
-- Entries (`services/Clip.js`, shared with the gallery fixture): parse, search and lit ranges. Each entry
+- Entries (`modules/clipboard/Clip.js`, shared with the gallery fixture): parse, search and lit ranges. Each entry
   has a `kind` from its preview: `image`, `large` (the placeholder), `link` (one http, https or file URL,
   or a mailto: address), `colour` (#rgb, #rrggbb, #rrggbbaa, rgb()/rgba(), oklch() through
   `theme/Oklab.js`; `swatch` as Qt's #aarrggbb) or `text`; a preview cut short ("…") is text. A text or
@@ -948,7 +950,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   is a file when it exists, else a link. Search folds like the launcher
   (`Match.fold`: any case, no accents), every word must be in the text; `Match.wordRanges` lights each
   word's first occurrence.
-- View (`island/views/ClipboardView.qml`): the search field (its `note` "Not recording" while
+- View (`modules/clipboard/ClipboardView.qml`): the search field (its `note` "Not recording" while
   `clipboard.watch` is off and entries are kept, a trash IconButton with `confirm` as its `trailing` item, gone while the history
   is empty) over one list; no footer, no count, no pinned marker. Rows are ItemRows with `leadSlot`
   (the kind: link and file glyphs, a Swatch, a Picture thumbnail or the image glyph until it is decoded,

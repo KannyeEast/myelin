@@ -1,4 +1,4 @@
-# Clipboard helper for services/Clipboard.qml: every cliphist call of the
+# Clipboard helper for Clipboard.qml: every cliphist call of the
 # shell goes through here, so all of them run under umask 077 (database files
 # 600, folders 700) with the same fixed flags. Run with `sh`; paths and limits
 # come as arguments, never inside a command string.

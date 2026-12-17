@@ -125,9 +125,6 @@ Singleton {
     readonly property var notifications: values.notifications
     readonly property var launcher: values.launcher
     readonly property var clipboard: values.clipboard
-    // History entries kept: clipboard.max (an old clipboard.maxItems that is
-    // still set is written there)
-    readonly property int clipboardMax: values.clipboard.max
     readonly property var wallpaper: values.wallpaper
     readonly property var display: values.display
     readonly property var brightness: values.brightness

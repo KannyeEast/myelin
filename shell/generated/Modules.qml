@@ -7,6 +7,7 @@ import QtQuick
 import Quickshell
 
 import qs.registry
+import qs.modules.clipboard as M_clipboard
 import qs.modules.display as M_display
 import qs.modules.launcher as M_launcher
 import qs.modules.media as M_media
@@ -22,6 +23,7 @@ import qs.modules.wallpaper as M_wallpaper
 // dock, the bar and the peeks have their own)
 Singleton {
     readonly property list<ModuleSpec> all: [
+        M_clipboard.Module {},
         M_display.Module {},
         M_launcher.Module {},
         M_media.Module {},

@@ -3,9 +3,11 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
+import qs.services
+
 import "Clip.js" as Clip
 
-// Gallery fixture for services/Clipboard.qml: the world's history and
+// Gallery fixture for modules/clipboard/Clipboard.qml: the world's history and
 // pinned lists as cliphist lists them (one preview per line; an image is
 // "[[ binary data 12 KiB png 800x600 ]]"), parsed and searched by the real
 // rules (Clip.js), with generated thumbnails; nothing is copied or pasted.
@@ -23,7 +25,7 @@ Singleton {
     readonly property var pinned: parse(data.pinned ?? [], "pinned", 1)
     readonly property bool loaded: true
     readonly property bool ready: true
-    readonly property bool watching: Settings.clipboard.watch
+    readonly property bool watching: Settings.moduleOn("clipboard") && Settings.clipboard.watch
     readonly property var thumbnails: {
         const out = {};
         const thumbs = data.thumbnails ?? {};
