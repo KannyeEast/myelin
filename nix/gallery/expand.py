@@ -18,7 +18,9 @@
 #                                              `use` names a set, every
 #                                              coverage name exists, every
 #                                              scenario of scenarios.json is
-#                                              in coverage.json, `press` only
+#                                              in coverage.json, every row of
+#                                              it names scenarios or says why
+#                                              not (unreachable), `press` only
 #                                              in `late`
 import json
 import sys
@@ -118,6 +120,8 @@ def check(data, expanded, coverage):
             covered.add(n)
             if n not in names:
                 problems.append(f"coverage.json: {row['view']} / {row['branch']}: no scenario {n}")
+        if not row.get("scenarios") and not row.get("unreachable"):
+            problems.append(f"coverage.json: {row['view']} / {row['branch']}: neither scenarios nor unreachable")
     for s in data["scenarios"]:
         if s["name"] not in covered:
             problems.append(f"{s['name']}: in no row of coverage.json")

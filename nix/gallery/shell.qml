@@ -84,9 +84,8 @@ import qs.widgets
 // `late` steps run after the last settle, right before the grab (things
 // with their own timers, like the lock ring's lit arc).
 //
-// `looks` (names from the `looks` table at the top of scenarios.json:
-// light, classic, scale-min, scale-max, narrow, short, wide) are expanded
-// before this shell reads the file (nix/gallery/expand.py): one more
+// `looks` (names from the `looks` table at the top of scenarios.json) are
+// expanded before this shell reads the file (nix/gallery/expand.py): one more
 // scenario per look, `<name>@<look>`, with the look's settings and world
 // merged over the scenario's.
 //

@@ -35,13 +35,7 @@ scale = tokens["screen"]["scale"] or 1
 names = {s["name"] for s in scenarios}
 problems = []
 
-# Every scenario the coverage table names exists
-for row in coverage["rows"]:
-    for n in row.get("scenarios", []):
-        if n not in names:
-            problems.append(f"coverage.json: {row['view']} / {row['branch']}: no scenario {n}")
-    if not row.get("scenarios") and not row.get("unreachable"):
-        problems.append(f"coverage.json: {row['view']} / {row['branch']}: neither scenarios nor unreachable")
+# coverage.json's rows are checked by the flake check (expand.py --check)
 
 os.makedirs(a.out, exist_ok=True)
 

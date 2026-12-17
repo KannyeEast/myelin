@@ -198,10 +198,7 @@
                 ${pluginQml pkgs}
               touch $out
             '';
-        # The gallery's scenarios (nix/gallery/expand.py --check): the looks
-        # expand without a clash, names are unique, every `use` names a set,
-        # every name coverage.json lists exists, every scenario is in it,
-        # `press` steps only in `late`
+        # The gallery's scenarios and coverage.json: see nix/gallery/expand.py
         gallery-scenarios =
           pkgs.runCommand "myelin-gallery-scenarios" { nativeBuildInputs = [ pkgs.python3 ]; }
             ''

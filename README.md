@@ -2005,21 +2005,11 @@ image clipping): a draft for smoke tests, never zipped. A view that gains a stat
 and a line in `nix/gallery/coverage.json`; a service that gains a member the views use needs it in
 its fixture too (the flake check lints the gallery config and fails on a missing one).
 
-A scenario's steps open views, call their functions, set properties, type, scroll, and move the
-pointer: `["hover", spec]` onto a Text by its text or an item by a property's value, skipping what
-the pointer can't reach (no size, or faded out like a row's folded buttons), with `nth` (the nth
-match from the top left), `in` (only under another spec's item), `at` (where on the item) and
-`moves: 2` (a second move, which selects a row as a moving pointer does); `["press", spec]` in
-`late` holds the button down for a pressed look; `["key", name, mods]` presses a key with
-modifiers. The full list is at the top of `nix/gallery/shell.qml`.
-
-The look matrix is written once: `looks` at the top of `scenarios.json` names fixed settings and
-world overlays (`light`, `classic`, `scale-min` 0.8, `scale-max` 1.5, `narrow` 853x480, `short`
-1280x720, `wide` 3440x1440), and a scenario's `"looks": ["light", "wide"]` adds
-`<name>@light` and `<name>@wide` right after it. The build expands them
-(`nix/gallery/expand.py`) and fails when a scenario sets a key its look sets. The flake check
-`gallery-scenarios` also fails on a duplicate name, a `use` naming no set, a coverage line naming
-no scenario, and a scenario missing from `coverage.json` (a look's variant may be listed there).
+A scenario's steps open views, call their functions, set properties, type, scroll, move the pointer,
+press a button or a key; the step list is at the top of `nix/gallery/shell.qml`. The look matrix is
+written once, as the `looks` table at the top of `scenarios.json`: a scenario's `looks` adds one
+variant per look, `<name>@<look>`, right after it. The build expands them (`nix/gallery/expand.py`),
+and the flake check `gallery-scenarios` runs its checks (listed at the top of `expand.py`).
 
 ### Colour roles
 
