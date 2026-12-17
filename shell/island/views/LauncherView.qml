@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 
@@ -36,7 +35,7 @@ import qs.widgets
 // the field, on an empty one closes (launcher.escape "close": closes at
 // once); in an app's actions it goes back first. F1, or "?" on the empty
 // app search, shows the keys (KeyHelp, from `keyList`); any key closes it.
-PanelView {
+ListPanel {
     id: root
 
     readonly property var config: Settings.launcher
@@ -87,7 +86,6 @@ PanelView {
                 kind: "run"
             }
         })
-    readonly property int offset: topKind !== "" ? 1 : 0
 
     // What the list shows: apps (Apps' own items, no `kind`), the actions
     // matching the filter or the Recent commands
@@ -100,7 +98,6 @@ PanelView {
     }
     // Every row Enter and the arrows reach: the top row, then the list's
     readonly property var rows: (topKind !== "" ? [topRows[topKind]] : []).concat(listRows)
-    property int selected: 0
 
     // The calculator's Shift+Enter: the row flashes, the island stays
     property bool keepAfterFlash: false
@@ -112,7 +109,7 @@ PanelView {
     // calculator and the command mode ("": nothing there; no `actions`: as
     // in the app search), following the settings that change them; the key
     // help lists the current mode's. Read with the key handling below
-    // (Field and this view's functions), which it describes.
+    // (Field, ListPanel and this view's functions), which it describes.
     readonly property var keyList: {
         const modeTab = config.tab === "mode";
         const nextMode = modeTab && modes.length > 1 ? "The next or previous mode" : "";
@@ -225,28 +222,8 @@ PanelView {
         }
     }
 
-    // Height for the list: the panel's maximum less the field and the top
-    // row with its label, one gap each; and launcher.rows one-line rows
-    readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - search.implicitHeight - spacing - (topRow.visible ? topRow.implicitHeight + spacing : 0) - (listLabel.visible ? listLabel.implicitHeight + spacing : 0)
-    readonly property real rowsRoom: config.rows * (Theme.rowHeight + Theme.rowGap) - Theme.rowGap
-
     function kindOf(row: var): string {
         return row.kind ?? "app";
-    }
-
-    function select(index: int): void {
-        if (rows.length === 0)
-            return;
-        selected = Math.max(0, Math.min(rows.length - 1, index));
-        if (selected >= offset)
-            list.positionViewAtIndex(selected - offset, ListView.Contain);
-    }
-
-    // Rows that fit the list's height, for PageUp/PageDown
-    function pageRows(): int {
-        const row = list.itemAtIndex(Math.max(0, selected - offset));
-        const h = row ? row.height + list.spacing : Theme.rowHeight;
-        return Math.max(1, Math.floor(list.height / h));
     }
 
     function openActions(item: var): void {
@@ -342,15 +319,6 @@ PanelView {
         Apps.runCommand(query, false);
     }
 
-    // Esc: out of the actions first, then the search panels' rule
-    // (clearOrClose)
-    function cancel(): void {
-        if (actionsOf)
-            closeActions();
-        else
-            clearOrClose(search);
-    }
-
     // Tab and Shift+Tab under launcher.tab "mode": the next or previous mode,
     // keeping the text. Taken even when apps is the only mode, so they never
     // move the selection there. In an app's actions they stay with the
@@ -399,6 +367,20 @@ PanelView {
         return Quickshell.iconPath(icon !== "" ? icon : "application-x-executable", "application-x-executable");
     }
 
+    field: search
+    listBox: list
+    count: rows.length
+    // The top row comes before the list's rows
+    topCount: topKind !== "" ? 1 : 0
+    above: [topRow, listLabel]
+    escRule: config.escape
+    // Esc in an app's actions goes back to the results first
+    beforeCancel: () => {
+        if (!root.actionsOf)
+            return false;
+        root.closeActions();
+        return true;
+    }
     wantsKeyboard: true
     onActiveChanged: {
         if (active) {
@@ -438,13 +420,10 @@ PanelView {
         backOnLeft: root.actionsOf !== null
         backOnEmpty: root.actionsOf !== null || root.current !== "apps"
         keyFilter: event => root.keys(event)
-        onMoved: (delta, wraps) => root.moveSelection(root.selected, root.rows.length, delta, wraps, root.select)
-        onPaged: delta => root.select(root.selected + delta * root.pageRows())
         onAccepted: root.activate(root.rows[root.selected], false)
         onShiftAccepted: root.shiftActivate()
         onForward: root.openActions(root.rows[root.selected])
         onBack: root.back()
-        onCancelled: root.cancel()
     }
 
     KeyHelp {
@@ -505,31 +484,19 @@ PanelView {
         text: root.actionsOf ? "No actions match" : "No apps match"
     }
 
-    ListView {
+    // The rows are stable objects: a row stays while the query changes and
+    // only moves
+    ListBox {
         id: list
 
-        Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(contentHeight, root.listRoom, root.rowsRoom)
+        values: root.listRows
+        room: root.listRoom
+        maxRows: root.config.rows
         visible: count > 0 && !root.helpOpen
-        clip: true
-        spacing: Theme.rowGap
-        boundsBehavior: Flickable.StopAtBounds
-        currentIndex: root.selected - root.offset
-
-        // The rows are stable objects: compared by identity, a row stays
-        // while the query changes and only moves
-        model: ScriptModel {
-            values: root.listRows
-            comparisonMode: ObjectComparison.Identity
-        }
-
-        ScrollFade {
-            flick: list
-        }
 
         HoverSelect {
             listView: list
-            onPicked: index => root.selected = index + root.offset
+            onPicked: index => root.selected = index + root.topCount
         }
 
         delegate: ItemRow {
@@ -544,7 +511,7 @@ PanelView {
             readonly property var lit: isApp ? Apps.ranges(modelData.keys, root.query) : null
 
             width: list.width
-            selected: index + root.offset === root.selected
+            selected: index + root.topCount === root.selected
             title: kind === "action" ? modelData.action.name : kind === "recent" ? modelData.command : modelData.name
             titleMatches: lit ? lit.name : []
             detail: isApp ? modelData.generic : ""

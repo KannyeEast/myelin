@@ -254,7 +254,7 @@ decided.
   libraries that import only QtQuick, QtQml and Quickshell modules: Format, Markup, Log, Paths, StateFile, Job,
   Supervised, RowFocus, Steps, WheelSteps) -> controls (`shell/controls/`:
   Button with a `kind`, IconButton, Segmented, Chip, Switch, Slider, Field, Tile) -> patterns
-  (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect, KeyHelp) -> the island's shell ->
+  (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect, KeyHelp, ListBox) -> the island's shell ->
   views. Each layer uses only the ones above it; a variant is a property, never a second file.
   Views compose and set no colours, sizes or animations of their own (every size is a Theme
   token). Controls grab their own press (TapHandler WithinBounds), so rows
@@ -952,13 +952,13 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   (not a placeholder): the title wraps to three lines, an image shows a Picture `previewHeight` high as
   `media` with its text as the caption. The `large` row is muted, nothing on its right. Section
   labels drop while a query is typed; titles and captions light `Clipboard.ranges`.
-- Keys: the search field takes them (Field `listKeys`). Up/Down wrap round (`PanelView.moveSelection`,
+- Keys: the search field takes them (Field `listKeys`). Up/Down wrap round (`ListPanel.move`,
   shared with the launcher), Tab/Shift+Tab, Ctrl+J/K and Ctrl+N/P stop at the ends, PageUp/PageDown move by a page.
   Enter and Shift+Enter follow `clipboard.onPick`; the view skips a `large` entry (nothing closes, and
   the service copies nothing for it anyway). Alt+P pins or unpins. Delete with the cursor at the end of
   the text and nothing selected in it is Field's `deleteItem`: the entry goes; elsewhere Delete edits
   the text. Esc follows `launcher.escape` (one setting for both search panels; the rule and its key
-  help text are PanelView's `clearOrClose` and `escText`): empties the field, on an empty one closes.
+  help text are ListPanel's `clearOrClose` and `escText`): empties the field, on an empty one closes.
   F1, or `?` on the empty field, shows KeyHelp from the view's one `keyList` (following
   `clipboard.onPick` and `launcher.escape`); any key closes it, and only a printable character
   without Ctrl or Alt goes on into the field (Delete, Alt+P and the arrows never reach the hidden

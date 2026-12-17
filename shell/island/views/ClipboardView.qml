@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 
 import qs.controls
 import qs.island
@@ -32,13 +31,12 @@ import qs.widgets
 // clears; pinned entries stay. "Not recording" in the field while
 // clipboard.watch is off and entries are kept (none: "Clipboard history is
 // off" in the list's place).
-PanelView {
+ListPanel {
     id: root
 
     readonly property var config: Settings.clipboard
     readonly property string query: search.text
     readonly property var results: Clipboard.search(query)
-    property int selected: 0
     // The selected entry's key, so a refresh (a new copy) keeps the
     // selection on it
     property string selectedKey: ""
@@ -52,7 +50,7 @@ PanelView {
 
     // The keys and what they do, following clipboard.onPick and
     // launcher.escape; the key help lists them. Read with the key handling
-    // below (Field and this view's functions), which it describes.
+    // below (Field, ListPanel and this view's functions), which it describes.
     readonly property var keyList: [
         {
             keys: "↑ ↓ · Ctrl+J/K",
@@ -94,30 +92,6 @@ PanelView {
     // The island's window has the keyboard (Clipboard waits for it to go
     // before it pastes)
     readonly property bool windowActive: Window.active
-
-    // Height for the list: the panel's maximum less the search field and a gap
-    readonly property real listRoom: Theme.panelMaxHeight - 2 * padding - search.implicitHeight - spacing
-
-    function select(index: int): void {
-        if (results.length === 0)
-            return;
-        selected = Math.max(0, Math.min(results.length - 1, index));
-        selectedKey = results[selected].key;
-        followKey = "";
-    }
-
-    // The selected row in view; called once its row has opened (it grows)
-    function reveal(): void {
-        if (results.length > 0)
-            list.positionViewAtIndex(selected, ListView.Contain);
-    }
-
-    // Rows that fit the list's height, for PageUp/PageDown
-    function pageRows(): int {
-        const row = list.itemAtIndex(selected);
-        const h = row ? row.height + list.spacing : Theme.rowHeight;
-        return Math.max(1, Math.floor(list.height / h));
-    }
 
     // Copies (and with `withPaste` pastes) the entry; the island closes first,
     // so the keyboard goes back to a window for the paste: the one it was
@@ -167,6 +141,13 @@ PanelView {
         trash.armed = true;
     }
 
+    field: search
+    listBox: list
+    count: results.length
+    // The selected row opens (it grows): brought into view once it has
+    // (onSelectedChanged), not by select()
+    revealLater: true
+    escRule: Settings.launcher.escape
     wantsKeyboard: true
     onActiveChanged: {
         if (active) {
@@ -201,6 +182,10 @@ PanelView {
         selected = Math.max(0, i);
         selectedKey = results.length > 0 ? results[selected].key : "";
     }
+    onSelectedByKeys: {
+        selectedKey = results[selected].key;
+        followKey = "";
+    }
     onSelectedChanged: Qt.callLater(reveal)
     onSelectedKeyChanged: Qt.callLater(reveal)
 
@@ -226,12 +211,9 @@ PanelView {
         // Over kept entries only; with none the list says the history is off
         note: !root.config.watch && Clipboard.entries.length + Clipboard.pinned.length > 0 ? "Not recording" : ""
         keyFilter: event => root.keys(event)
-        onMoved: (delta, wraps) => root.moveSelection(root.selected, root.results.length, delta, wraps, root.select)
-        onPaged: delta => root.select(root.selected + delta * root.pageRows())
         onAccepted: root.pick(root.results[root.selected], root.paste)
         onShiftAccepted: root.pick(root.results[root.selected], !root.paste)
         onDeleteItem: root.remove(root.results[root.selected])
-        onCancelled: root.clearOrClose(search)
 
         // Gone while the history is empty (pinned entries stay anyway)
         trailing: IconButton {
@@ -257,27 +239,14 @@ PanelView {
         text: root.query !== "" ? "No match" : root.config.watch ? "Nothing copied yet" : "Clipboard history is off"
     }
 
-    ListView {
+    // Entries keep their objects across refreshes while unchanged, so their
+    // rows (and thumbnails) stay
+    ListBox {
         id: list
 
-        Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(contentHeight, root.listRoom)
+        values: root.results
+        room: root.listRoom
         visible: root.results.length > 0 && !root.helpOpen
-        clip: true
-        spacing: Theme.rowGap
-        boundsBehavior: Flickable.StopAtBounds
-        currentIndex: root.selected
-
-        // Entries keep their objects across refreshes while unchanged, so
-        // their rows (and thumbnails) stay
-        model: ScriptModel {
-            values: root.results
-            comparisonMode: ObjectComparison.Identity
-        }
-
-        ScrollFade {
-            flick: list
-        }
 
         delegate: Item {
             id: cell
