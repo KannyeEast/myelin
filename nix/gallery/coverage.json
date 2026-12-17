@@ -32,6 +32,7 @@
     { "view": "bar", "branch": "bar.battery always (a UPS), off", "scenarios": ["bar/battery-always", "bar/battery-off"] },
     { "view": "bar", "branch": "tray: none, many; workspaces many; all at once", "scenarios": ["bar/tray-none", "bar/tray-many", "bar/workspaces-many", "bar/everything"] },
     { "view": "bar", "branch": "tray overflow +n: by bar.tray.max, no count limit, by width on a narrow output", "scenarios": ["bar/tray-many", "bar/tray-max", "bar/tray-max-off", "bar/tray-narrow"] },
+    { "view": "bar", "branch": "the folding tray in the left or centre zone; two tray parts, only the first by left, centre, right folds", "scenarios": ["bar/tray-left-narrow", "bar/tray-center-narrow", "bar/tray-twice"] },
     { "view": "bar", "branch": "tray attention: dot under the item, dot on +n", "scenarios": ["bar/tray-attention", "bar/tray-attention-hidden"] },
     { "view": "bar", "branch": "mic glyph while an app records, also over the sound panel; none with sound.mic false; the tray folding one icon earlier", "scenarios": ["bar/mic", "sound/mic", "sound/mic-off", "bar/mic-narrow"] },
     { "view": "bar", "branch": "tray tint accent vs color", "scenarios": ["bar/default", "bar/tray-color"] },
