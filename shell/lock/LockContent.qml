@@ -57,6 +57,8 @@ Item {
         height: 1
         opacity: 0
         focus: true
+        // Nothing to type while PAM checks or after it accepted
+        readOnly: Lock.state === "verifying" || Lock.state === "success"
         echoMode: TextInput.NoEcho
         cursorVisible: false
         inputMethodHints: Qt.ImhSensitiveData | Qt.ImhHiddenText | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase

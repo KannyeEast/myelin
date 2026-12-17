@@ -193,5 +193,6 @@
       { "name": "nebula.jpg", "image": "@/images/wall-06.jpg" }
     ]
   },
+  "user": { "name": "Jan", "login": "jan", "pictures": [] },
   "lock": { "state": "idle", "buffer": "", "message": "", "error": false, "strokes": 0, "lastBackspace": false }
 }

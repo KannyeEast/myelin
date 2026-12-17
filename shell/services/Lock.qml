@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pam
 
+import Myelin.Keyboard
 import Myelin.Logind
 
 // The lock screen's logic; shell/lock/ draws it. Locks on lock() (IPC, the
@@ -21,11 +22,19 @@ import Myelin.Logind
 // compositor covered every output). When the real lock ends while the wish
 // is still on (the compositor ended it, another locker holds the session, a
 // lock surface failed), the wish follows reality and one retry runs a second
-// later. Uses the plugin's Logind (Myelin.Logind); nothing else does.
+// later. Uses the plugin's Logind (Myelin.Logind) and Keyboard
+// (Myelin.Keyboard, Caps Lock); nothing else does.
 //
 // The password lives only in `buffer` (shared by every monitor's surface,
 // each of which mirrors it in its hidden TextInput) and, between Enter and
-// PAM's prompt, in `answer`; it is never logged.
+// PAM's prompt, in `answer`; it is never logged. Only its length leaves this
+// file (`length`, `checking`: the field's bullets).
+//
+// The lock screen rests (the clock) until a key or a click wakes it
+// (`prompt`: the field); 30 s after the last one it rests again, unless a
+// check runs. When PAM accepts, the unlock waits `leaveDelay` (the field's
+// accent fill; state "success", which takes no input): it only postpones the
+// unlock PAM granted. A lock() meanwhile cancels it.
 Singleton {
     id: root
 
@@ -37,9 +46,20 @@ Singleton {
 
     // What is typed; cleared on Enter, Escape and when the lock ends
     property string buffer: ""
+    readonly property int length: buffer.length
     // "idle" (nothing typed), "typing", "verifying" (PAM is checking),
-    // "wrong" (rejected, for a moment), "cleared" (Escape, for a moment)
+    // "wrong" (rejected, for a moment), "cleared" (Escape, for a moment),
+    // "success" (PAM accepted; unlocking after leaveDelay)
     property string state: "idle"
+    // The prompt is up (a key or a click woke the lock screen); false: at rest
+    property bool prompt: false
+    // How many characters went to the check running (the dimmed bullets)
+    property int checking: 0
+    // How long an accepted password waits before the unlock (the lock
+    // screen's leave motion; LockScreen sets it); 0: at once
+    property int leaveDelay: 0
+    // Caps Lock is on (the seat's keyboard; false where unknown)
+    readonly property bool capsLock: keyboard.capsLock
     // Changes of the buffer, so the ring moves its highlight on each, and
     // whether the last one removed a character
     property int strokes: 0
@@ -72,7 +92,15 @@ Singleton {
     }
 
     function acquire(): void {
+        // A success waiting to unlock (the leave delay, or the compositor's
+        // confirmation) is cancelled: back to the prompt, locked
+        // (resetInput stops the leave delay)
+        const cancelled = unlockPending || state === "success";
         unlockPending = false;
+        if (cancelled) {
+            resetInput();
+            wake();
+        }
         if (active)
             return;
         resetInput();
@@ -155,25 +183,39 @@ Singleton {
         state = "idle";
         message = "";
         messageIsError = false;
+        prompt = false;
+        checking = 0;
         stateTimer.stop();
+        restTimer.stop();
+        leaveTimer.stop();
     }
 
-    // From a surface's text field: the whole text after a change
+    // A key or a click: the prompt comes up (or stays) for another 30 s
+    function wake(): void {
+        prompt = true;
+        restTimer.restart();
+    }
+
+    // From a surface's text field: the whole text after a change. Nothing
+    // while PAM checks or after it accepted (the field takes no input then)
     function input(text: string): void {
-        if (text === buffer)
+        if (text === buffer || state === "verifying" || state === "success")
             return;
+        // Dead keys and compose arrive as text, without a key event
+        if (text !== "")
+            wake();
         lastBackspace = text.length < buffer.length;
         buffer = text;
         strokes++;
-        if (state !== "verifying") {
-            state = text === "" ? "idle" : "typing";
-            stateTimer.stop();
-        }
+        state = text === "" ? "idle" : "typing";
+        stateTimer.stop();
     }
 
     // Escape; while PAM checks, it also gives up that check (a PAM module
     // that hangs would otherwise leave no way to try again)
     function clear(): void {
+        if (state === "success")
+            return;
         buffer = "";
         if (state === "verifying") {
             pam.abort();
@@ -187,13 +229,14 @@ Singleton {
 
     // Enter: checks the typed password, or answers the prompt PAM waits on
     function submit(): void {
-        if (!active || buffer === "")
+        if (!active || buffer === "" || state === "success")
             return;
         if (pam.active) {
             // Still checking the last answer
             if (!pam.responseRequired || answered)
                 return;
             const text = buffer;
+            checking = text.length;
             buffer = "";
             answered = true;
             state = "verifying";
@@ -201,6 +244,7 @@ Singleton {
             return;
         }
         answer = buffer;
+        checking = buffer.length;
         buffer = "";
         message = "";
         messageIsError = false;
@@ -273,7 +317,16 @@ Singleton {
         answer = "";
         answered = false;
         if (result === PamResult.Success) {
-            unlock();
+            // The leave motion first; the unlock is the one PAM granted,
+            // only later
+            if (leaveDelay > 0) {
+                state = "success";
+                stateTimer.stop();
+                restTimer.stop();
+                leaveTimer.restart();
+            } else {
+                unlock();
+            }
             return;
         }
         if (result === PamResult.Error)
@@ -314,6 +367,10 @@ Singleton {
             logind.releaseSleepDelay();
     }
 
+    Keyboard {
+        id: keyboard
+    }
+
     PamContext {
         id: pam
 
@@ -350,6 +407,29 @@ Singleton {
             if (!root.active)
                 root.acquire();
         }
+    }
+
+    // Back to rest after 30 s without a key (design v2.1, Surfaces), unless
+    // PAM is checking or waits on a further prompt
+    Timer {
+        id: restTimer
+
+        interval: 30000
+        onTriggered: {
+            if (root.state === "verifying" || root.state === "success" || pam.active)
+                return;
+            root.buffer = "";
+            root.prompt = false;
+            root.state = "idle";
+        }
+    }
+
+    // The leave delay after PAM accepted
+    Timer {
+        id: leaveTimer
+
+        interval: root.leaveDelay
+        onTriggered: root.unlock()
     }
 
     // How long "wrong" and "cleared" show
