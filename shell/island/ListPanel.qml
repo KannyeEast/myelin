@@ -5,12 +5,12 @@ import qs.patterns
 import qs.theme
 
 // A panel with a search field over one list of rows: the keys that move the
-// selection, Esc on the field and the room the list may take. The view
-// declares the field (`field`, a Field with `listKeys`) and the list
-// (`listBox`, a ListBox) in its column, says how many rows the keys reach
-// (`count`) and which items between them take room (`above`), and reads
-// `selected`. `topCount` rows the view shows over the list come first in
-// `selected`; the list's rows follow them.
+// selection (the list scrolls ahead of it), Esc on the field and the room
+// the list may take. The view declares the field (`field`, a Field with
+// `listKeys`) and the list (`listBox`, a ListBox) in its column, says how
+// many rows the keys reach (`count`) and which items between them take
+// room (`above`), and reads `selected`. `topCount` rows the view shows over
+// the list come first in `selected`; the list's rows follow them.
 PanelView {
     id: root
 
@@ -68,18 +68,29 @@ PanelView {
     }
 
     function select(index: int): void {
+        selectAt(index, true);
+    }
+
+    // select() without the rows ahead: the selection put back, not moved
+    function selectAt(index: int, ahead: bool): void {
         if (count === 0)
             return;
         selected = Math.max(0, Math.min(count - 1, index));
         selectedByKeys(selected);
         if (!revealLater)
-            reveal();
+            reveal(ahead);
     }
 
-    // The selected list row in view (a row above the list always is)
-    function reveal(): void {
-        if (count > 0 && selected >= topCount)
-            listBox.positionViewAtIndex(selected - topCount, ListView.Contain);
+    // The selected list row in view (a row above the list always is);
+    // `ahead`: with the rows past it a move key shows (ListBox.reveal), so
+    // a row above the list brings the list's first row
+    function reveal(ahead: bool): void {
+        if (count === 0)
+            return;
+        if (selected >= topCount)
+            listBox.reveal(selected - topCount, ahead);
+        else if (ahead)
+            listBox.reveal(0, false);
     }
 
     // Rows that fit the list's height, for PageUp/PageDown

@@ -5,6 +5,7 @@ import QtQuick.Layouts
 
 import qs.controls
 import qs.island
+import qs.lib
 import qs.patterns
 import qs.services
 import qs.theme
@@ -107,6 +108,9 @@ PanelView {
     // dismissals, a group opened or closed) or the user scrolling ends it,
     // so rows made anew never scroll the list.
     property bool revealPending: false
+    // That reveal also shows Theme.scrollAhead entries past the row (a move
+    // key, moveBy)
+    property bool revealAhead: false
     // The group the user just closed (setGroup); follow() reads it once
     property string closedKey: ""
     // The selected entry shows the selection fill: false on opening and
@@ -208,7 +212,14 @@ PanelView {
     // and brings it into view
     function selectAt(index: int): void {
         place(index);
-        revealSoon();
+        revealSoon(false);
+    }
+
+    // Up or Down: the selection `delta` entries on, brought into view with
+    // the entries past it
+    function moveBy(delta: int): void {
+        place(selectedIndex + delta);
+        revealSoon(true);
     }
 
     // selectAt() without moving the list
@@ -256,32 +267,27 @@ PanelView {
             place(selectedIndex);
     }
 
-    function revealSoon(): void {
+    function revealSoon(ahead: bool): void {
         revealPending = true;
+        revealAhead = ahead;
         Qt.callLater(reveal);
     }
 
     // The selected row in view (the first one with the top row above it;
     // grouped, with the card's padding under it, so the last one of a card
-    // shows the card's bottom), while revealPending; called again whenever
-    // that row moves or grows (the layout places it after the selection
-    // changed)
+    // shows the card's bottom; revealAhead: with Theme.scrollAhead two-line
+    // rows past it), while revealPending; called again whenever that row
+    // moves or grows (the layout places it after the selection changed)
     function reveal(): void {
         const r = selectedRow;
         if (!revealPending || r === null || !active)
             return;
-        let y = scroll.contentY;
         if (selectedIndex <= 0) {
-            y = 0;
-        } else {
-            const top = r.mapToItem(list, 0, 0).y;
-            const bottom = top + r.height + cardInset;
-            if (bottom > y + scroll.height)
-                y = bottom - scroll.height;
-            if (top < y)
-                y = top;
+            scroll.contentY = 0;
+            return;
         }
-        scroll.contentY = Math.max(0, Math.min(y, scroll.contentHeight - scroll.height));
+        const top = r.mapToItem(list, 0, 0).y;
+        scroll.contentY = Reveal.span(scroll.contentY, scroll.height, scroll.contentHeight, 0, top, top + r.height + cardInset, revealAhead ? Theme.scrollAhead * Theme.rowHeightTall : 0);
     }
 
     // A row became the selected one
@@ -341,10 +347,12 @@ PanelView {
         const helpWasOpen = help.open;
         if (help.keys(event, true) || helpWasOpen)
             return true;
+        // Only a move (moveBy) shows the entries past the selection
+        revealAhead = false;
         const handled = handleKey(event);
         if (handled) {
             fillShown = true;
-            revealSoon();
+            revealSoon(revealAhead);
         }
         return handled;
     }
@@ -359,7 +367,7 @@ PanelView {
         case Qt.Key_Down:
             // The fill hidden: this one only shows it (press())
             if (fillShown)
-                selectAt(selectedIndex + (event.key === Qt.Key_Up ? -1 : 1));
+                moveBy(event.key === Qt.Key_Up ? -1 : 1);
             return true;
         case Qt.Key_Right:
         case Qt.Key_Left:

@@ -496,16 +496,11 @@ PanelView {
     }
 
     // Scrolls the Wi-Fi list as little as it takes to show its content from
-    // top to bottom (the top first where both don't fit). The list's height
-    // is the one its layout gives it (it may not have applied it yet).
+    // top to bottom (the top first where both don't fit; Reveal.span with
+    // nothing ahead). The list's height is the one its layout gives it (it
+    // may not have applied it yet).
     function scrollTo(top: real, bottom: real): void {
-        const height = wifiList.Layout.preferredHeight;
-        let y = wifiList.contentY;
-        if (bottom > y + height)
-            y = bottom - height;
-        if (top < y)
-            y = top;
-        wifiList.contentY = Math.max(0, Math.min(y, wifiList.contentHeight - height));
+        wifiList.contentY = Reveal.span(wifiList.contentY, wifiList.Layout.preferredHeight, wifiList.contentHeight, 0, top, bottom, 0);
     }
 
     function submitForm(): void {

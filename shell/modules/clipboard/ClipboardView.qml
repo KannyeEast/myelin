@@ -183,12 +183,15 @@ ListPanel {
         selected = Math.max(0, i);
         selectedKey = results.length > 0 ? results[selected].key : "";
     }
+    // A move: brought into view with the rows past it (the last call of a
+    // turn sets reveal's argument)
     onSelectedByKeys: {
         selectedKey = results[selected].key;
         followKey = "";
+        Qt.callLater(reveal, true);
     }
-    onSelectedChanged: Qt.callLater(reveal)
-    onSelectedKeyChanged: Qt.callLater(reveal)
+    onSelectedChanged: Qt.callLater(reveal, false)
+    onSelectedKeyChanged: Qt.callLater(reveal, false)
 
     Binding {
         target: Clipboard

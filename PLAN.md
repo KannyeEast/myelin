@@ -259,7 +259,7 @@ decided.
 - **Five layers (design).** Theme (roles, sizes, motion, icons; with the primitives in
   `shell/widgets/`: Icon, Label, ScrollingLabel, Hairline, Picture, Swatch; beside it `shell/lib/`, small
   libraries that import only QtQuick, QtQml and Quickshell modules: Format, Markup, Log, Paths, StateFile, Job,
-  Supervised, RowFocus, Steps, WheelSteps) -> controls (`shell/controls/`:
+  Supervised, RowFocus, Reveal, Steps, WheelSteps) -> controls (`shell/controls/`:
   Button with a `kind`, IconButton, Segmented, Chip, Switch, Slider, Field, Tile) -> patterns
   (`shell/patterns/`: ItemRow, LevelRow, Section, EmptyState, ScrollFade, HoverSelect, KeyHelp, ListBox) -> the island's shell ->
   views. Each layer uses only the ones above it; a variant is a property, never a second file.
@@ -367,6 +367,11 @@ decided.
   set until the focus arrived (or 1 s passed); a clipboard paste waits for it. The launcher closes the
   island before it launches, so the new window opens on the restored output (niri places it on the
   focused one). Hyprland's `focusmonitor` is assumed to act the same (untested).
+- **Scroll ahead (owner, 2026-12-17).** A list the keys move through (launcher, clipboard, notifications,
+  the sound panel's apps) scrolls before the selection reaches its edge: `Theme.scrollAhead` (1.5) of its
+  rows stay in view past the selected one, above and below alike; a list too short for that gets less, and
+  the selected row always shows whole. One helper does it (`lib/Reveal`). Only a move key scrolls so: the
+  pointer, the wheel, a click, a peek click and a refresh don't, and a typed query still starts at the top.
 - **Peek.** An event shows a compact one-row view of only what changed, for a few seconds (`peek.hold.level`,
   `peek.hold.status`; a notification's from `notifications.timeout`, a critical one stays until clicked, a
   pairing request until answered), then closes: a volume or mute change of the default sink (not the first
@@ -975,8 +980,8 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   pin` prints the pinned copy's id, `Clipboard.pin(entry, done)` hands `done` its key `pinned-<id>`
   before the lists are read again, and the view selects that key once the pinned list has it (no match
   by preview: a cut-short text's history copy stays listed beside it). A changed query goes to the top.
-  The selected row grows when it opens, so the list brings it into view (`positionViewAtIndex` Contain)
-  on the next turn of the event loop after each change.
+  The selected row grows when it opens, so the list brings it into view (`ListPanel.reveal`, with the
+  rows ahead after a move key) on the next turn of the event loop after each change.
 - File paths: after each list, `timeout 2 sh clipboard.sh exists <paths>` (`~` expanded by the service)
   in a process of its own, not the one-at-a-time job queue, so a hung network mount delays nothing; the
   paths printed before a timeout still count. The result is `Clipboard.files` ({ key: true }).

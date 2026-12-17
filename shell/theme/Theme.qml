@@ -417,6 +417,11 @@ Singleton {
     readonly property int sectionGapBelow: px(6)
     // The fade at a scrolled list's cut edge
     readonly property int scrollFade: px(16)
+    // A list the keys move through keeps this many rows (its usual row's
+    // height each, not px) in view past the selected one, above and below
+    // (lib/Reveal); in px for a list of one-line rows
+    readonly property real scrollAhead: 1.5
+    readonly property real scrollAheadOneLine: scrollAhead * (rowHeight + rowGap)
     // The notifications view: an app's card (its corners, the padding
     // inside it, the gap between two cards; filled with fillSubtle), the
     // corners of its header's hover fill and its entries' selection inside

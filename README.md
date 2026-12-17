@@ -1895,7 +1895,9 @@ a folder (0700) and its files (empty, 600) where missing, before they are read; 
 file read once and written whole (the user gives `parse`, `serialize` and `loaded`; nothing is
 written before it was read, never when `parse` refused it, and saves in one turn write once); the
 types `Job`, a one-shot command, and `Supervised`, a long-running one restarted after a crash with a
-backoff; `RowFocus`, the keyboard focus moving between a panel's rows on Up and Down; `Steps`, a
+backoff; `RowFocus`, the keyboard focus moving between a panel's rows on Up and Down; `Reveal`, a
+list scrolled so its selected row shows with room past it (the callers give `Theme.scrollAhead`
+rows); `Steps`, a
 level moved by a slider or a key (whole percents, by a step, never past its top); `WheelSteps`,
 wheel events as one step per notch (a touchpad's small deltas added up); they import
 only QtQuick, QtQml and Quickshell modules, a rule
@@ -2024,7 +2026,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's
   standalone colours (`Oklab.js`), the icons (`Icons`, generated, with `LUCIDE-LICENSE`); `shell/lib/`:
   small libraries (`Format`, `Markup`, `Log`, `Paths`, `StateFile`, `Job`, `Supervised`, `RowFocus`,
-  `Steps`, `WheelSteps`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
+  `Reveal`, `Steps`, `WheelSteps`); `shell/controls/` and `shell/patterns/`: the controls and patterns the views
   are made of (see "Controls and patterns"); `shell/widgets/`: other shared pieces (icon, label,
   scrolling label, tray item, synth, seek bar)
 - `nix/icons.nix`, `nix/icons/`: `nix run .#update-icons` (the Lucide version, `names.txt`, `gen.py`)

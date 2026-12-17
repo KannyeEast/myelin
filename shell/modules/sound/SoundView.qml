@@ -138,11 +138,12 @@ PanelView {
     }
 
     // Gives row i's slider the keyboard focus, the apps' list scrolled to
-    // it first (which makes its row); false when there is no such row
+    // it first (which makes its row) with Theme.scrollAhead rows past it;
+    // false when there is no such row
     function focusAt(i: int): bool {
         const appsFrom = fixedRows().length;
         if (i >= appsFrom)
-            appList.positionViewAtIndex(i - appsFrom, ListView.Contain);
+            Reveal.index(appList, i - appsFrom, Theme.scrollAheadOneLine);
         const row = rows()[i] ?? null;
         if (!row)
             return false;

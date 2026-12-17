@@ -252,7 +252,7 @@ ListPanel {
         actionItems = [];
         search.setText(back.query);
         // By id: a rescan meanwhile makes new item objects
-        select(Math.max(0, rows.findIndex(r => kindOf(r) === "app" && r.id === back.app.id)));
+        selectAt(Math.max(0, rows.findIndex(r => kindOf(r) === "app" && r.id === back.app.id)), false);
     }
 
     // Left, Backspace on the empty field, the back chip: out of the actions,
