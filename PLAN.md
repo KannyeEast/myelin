@@ -548,7 +548,7 @@ decided.
    state: `Settings.moduleOn("media")`). No media
    title under the clock (owner: distracting); it is in the media state. Under the bar hangs a compact dock
    with an icon per state in sections with dividers (launcher, clipboard | network, VPN, server | sound, media
-   | display, wallpaper | notifications, power: the registry's views (`island views`); `dock.sections`; VPN and
+   | display, wallpaper | notifications, settings, power: the registry's views (`island views`); `dock.sections`; VPN and
    server only with `vpn.enable` / `server.enable`). Shown on hover; the keybind pins it. The centre is the
    island's only tooltip, the caption slot (design, `bar.caption`; `shell/island/Caption.qml`): 250 ms on a
    dock icon, a workspace dot ("Workspace 3 · 2 windows": `Compositor.windowCount`, niri from its window

@@ -153,6 +153,7 @@
     { "view": "power", "branch": "power.confirm: a hold under way (ring, Hold), twice armed (Again in red)", "scenarios": ["power/hold", "power/twice"] },
     { "view": "power", "branch": "keys: the key help, a tile's focus ring", "scenarios": ["power/keys", "power/focus"] },
     { "view": "power", "branch": "on the desktop", "scenarios": ["power/context"] },
+    { "view": "settings", "branch": "the dock's gear between the bell and power, with the open view's tab", "scenarios": ["settings/dock-open"] },
     { "view": "settings", "branch": "groups: icon, count, chevron; \"n changed\" in the accent", "scenarios": ["settings/groups", "settings/changed-root"] },
     { "view": "settings", "branch": "a group: label, mono key path, the control by kind (switch, stepper, segmented, text field, summary with Open file or Copy, the palette as one row, a colour's swatch)", "scenarios": ["settings/changed", "settings/choices", "settings/text", "settings/lists", "settings/lists-copy", "settings/palette", "settings/colour"] },
     { "view": "settings", "branch": "an override: the dot and Reset; under the pointer", "scenarios": ["settings/changed", "settings/hover-changed"] },

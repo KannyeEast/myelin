@@ -34,7 +34,7 @@ Singleton {
             id: "settings",
             title: "Settings",
             icon: "settings",
-            group: "",
+            group: "system",
             order: 15,
             enable: "settings.enable"
         }

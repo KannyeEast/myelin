@@ -537,7 +537,7 @@ Singleton {
                 + "section left without icons drops with its divider. Empty (the default): the "
                 + "registry's groups, each view in its group at its `order`: find (`launcher`, "
                 + "`clipboard`), connect (`network`, `vpn`, `server`), listen (`sound`, `media`), look "
-                + "(`display`, `wallpaper`), system (`notifications`, `power`). An unknown name is left out; "
+                + "(`display`, `wallpaper`), system (`notifications`, `settings`, `power`). An unknown name is left out; "
                 + "an unknown "
                 + "key or a name listed twice drops the list to the layers below. The design writes the "
                 + "sections as the `dock` object itself (`\"dock\": { \"find\": [...] }`); here they are a "

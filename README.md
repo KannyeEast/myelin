@@ -1268,8 +1268,9 @@ JetBrains Mono doesn't come with myelin: any installed monospace font does.
 
 ### The settings page
 
-`myelin ipc call island open settings` opens the Settings panel (`settings.enable`; it has no dock
-icon unless `dock.sections` names `settings`). It shows every key but the advanced ones with the
+The gear in the dock, between the bell and power, or `myelin ipc call island open settings` opens
+the Settings panel (`settings.enable`; a customised `dock.sections` shows the gear only where it
+names `settings`). It shows every key but the advanced ones with the
 value in effect, in groups: Island, Bar, Dock, Peeks, Look, one per module (titled and ordered as
 its panel in the dock, its `<module>.enable` first), Settings, Lock and idle; each with the count
 of its rows and, while overrides.json changes some of them, "n changed". Enter, Right or a click
@@ -1489,11 +1490,11 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   at most. A state that is off has no icon whatever this says, and a section left without icons
   drops with its divider. Empty (the default): the registry's groups, each view in its group at its
   `order`: find (`launcher`, `clipboard`), connect (`network`, `vpn`, `server`), listen (`sound`,
-  `media`), look (`display`, `wallpaper`), system (`notifications`, `power`). An unknown name is
-  left out; an unknown key or a name listed twice drops the list to the layers below. The design
-  writes the sections as the `dock` object itself (`"dock": { "find": [...] }`); here they are a
-  list under `dock.sections`, because a list keeps its order through the settings layers and Nix,
-  and `dock` keeps room for other keys.
+  `media`), look (`display`, `wallpaper`), system (`notifications`, `settings`, `power`). An unknown
+  name is left out; an unknown key or a name listed twice drops the list to the layers below. The
+  design writes the sections as the `dock` object itself (`"dock": { "find": [...] }`); here they
+  are a list under `dock.sections`, because a list keeps its order through the settings layers and
+  Nix, and `dock` keeps room for other keys.
   ```json
   "dock": { "sections": [
     { "name": "find", "items": ["launcher", "clipboard"] },
