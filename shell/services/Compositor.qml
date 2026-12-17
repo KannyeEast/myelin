@@ -119,6 +119,17 @@ Singleton {
             HyprlandIpc.focusWorkspace(id);
     }
 
+    // Focuses the workspace before (-1) or after (1) the active one among
+    // `output`'s dots (workspacesOn); nothing past either end. The bar's
+    // dots and the side strip scroll through it.
+    function stepWorkspace(output: string, step: int): void {
+        const all = workspacesOn(output);
+        const i = all.findIndex(ws => ws.active);
+        const j = i + step;
+        if (i >= 0 && j >= 0 && j < all.length)
+            focusWorkspace(all[j].id);
+    }
+
     // Focuses an empty workspace for the window about to open (the
     // launcher's Shift+Enter), on the output restoreFocus is moving the
     // focus back to, else on the focused one. niri: that output's unnamed

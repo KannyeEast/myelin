@@ -67,17 +67,7 @@ IslandView {
     function scrolled(event: WheelEvent): void {
         const step = workspaceNotches.step(event);
         if (step !== 0)
-            stepWorkspace(step);
-    }
-
-    // Focuses the workspace before (-1) or after (1) the active one among
-    // this output's dots; nothing past either end
-    function stepWorkspace(step: int): void {
-        const all = Compositor.workspacesOn(output);
-        const i = all.findIndex(ws => ws.active);
-        const j = i + step;
-        if (i >= 0 && j >= 0 && j < all.length)
-            Compositor.focusWorkspace(all[j].id);
+            Compositor.stepWorkspace(output, step);
     }
 
     WheelSteps {

@@ -58,6 +58,9 @@ Singleton {
     function focusWorkspace(id: var): void {
     }
 
+    function stepWorkspace(output: string, step: int): void {
+    }
+
     function focusOutput(name: string): void {
     }
 
