@@ -29,8 +29,9 @@ optdepends=('cava: the bar'\''s synth (its audio spectrum)'
             'kimageformats: avif, jxl and heif wallpapers'
             'libnotify: notify-send, for scripts and the user (the shell is the notification daemon; it never runs it)'
             'xdg-terminal-exec: the launcher'\''s apps that run in a terminal (launcher.terminal'\''s default)'
-            'xdg-utils: links in notifications, Open file on the settings page'
+            'xdg-utils: links in notifications, Open file on the settings page and the VPN panel'\''s Tailscale login page'
             'pipewire: Play on: move one app'\''s stream to another output'
+            'tailscale: the VPN panel'\''s Tailscale section'
             'networkmanager: the network panel'\''s Wi-Fi (NetworkManager), joining WPA-Enterprise and hidden networks (nmcli) and the VPN panel'\''s VPN profiles'
             'zenity: Browse… for the 802.1X CA certificate (a file chooser)')
 _fonts=adwaita-fonts-50.0

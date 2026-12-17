@@ -82,8 +82,8 @@ Singleton {
             id: "xdg-utils",
             cmds: ["xdg-open"],
             need: "optional",
-            feature: "links in notifications, Open file on the settings page",
-            without: "links in notifications open nothing; the settings page offers Copy in place of Open file"
+            feature: "links in notifications, Open file on the settings page and the VPN panel's Tailscale login page",
+            without: "links in notifications and the Tailscale login page open nothing; the settings page offers Copy in place of Open file"
         },
         {
             id: "pw-metadata",

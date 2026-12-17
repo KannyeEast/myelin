@@ -167,6 +167,7 @@
     { "view": "settings", "branch": "a save that failed", "unreachable": "the gallery never writes overrides.json; the line (\"Couldn't save: ...\") is warn-coloured text under the field" },
     { "view": "vpn", "branch": "command source: connected, disconnected, hover, connecting, no status, command missing, a failed connect, long names, many servers, light", "scenarios": ["vpn/connected", "vpn/disconnected", "vpn/hover", "vpn/connecting", "vpn/unknown", "vpn/missing", "vpn/command-failed", "vpn/long-names", "vpn/many", "vpn/light"] },
     { "view": "vpn", "branch": "NetworkManager source: profiles, Connect under the pointer, a password asked, a wrong password, a failed connect, NetworkManager down, no profiles", "scenarios": ["vpn/nm", "vpn/nm-hover", "vpn/nm-password", "vpn/nm-wrong-password", "vpn/nm-failed", "vpn/nm-down", "vpn/nm-empty"] },
+    { "view": "vpn", "branch": "Tailscale source: exit nodes by city (scrolled, the one in use lit), an own exit node, logged out, refused (operator line), waiting for approval, tailscaled down, not installed", "scenarios": ["vpn/tailscale", "vpn/tailscale-own", "vpn/tailscale-login", "vpn/tailscale-denied", "vpn/tailscale-approval", "vpn/tailscaled-down", "vpn/tailscale-missing"] },
     { "view": "vpn", "branch": "several sources, each a section with its switch", "scenarios": ["vpn/several"] },
     { "view": "vpn", "branch": "no source found", "scenarios": ["vpn/empty"] },
     { "view": "server", "branch": "reachable, unreachable", "scenarios": ["server/default", "server/unreachable"] },

@@ -1,14 +1,14 @@
 // VPN: the state of the VPN connections the user has, their switches, kill
 // switch and server lists, as a panel with a dock icon. Off by default.
-// Sources: NetworkManager's VPN and WireGuard profiles (nmcli), a status
-// command of the user's (vpn.command.*).
+// Sources: NetworkManager's VPN and WireGuard profiles (nmcli), Tailscale
+// (its exit nodes), a status command of the user's (vpn.command.*).
 import QtQuick
 
 import qs.registry
 
 ModuleSpec {
     name: "vpn"
-    deps: ["coreutils", "networkmanager"]
+    deps: ["coreutils", "networkmanager", "tailscale", "xdg-utils"]
     settings: [
         Key {
             key: "vpn.enable"
@@ -20,13 +20,14 @@ ModuleSpec {
             key: "vpn.sources"
             value: []
             element: "string"
-            each: s => ["nm", "command"].includes(s) ? "" : `unknown source "${s}" (one of "nm", "command")`
+            each: s => ["nm", "tailscale", "command"].includes(s) ? "" : `unknown source "${s}" (one of "nm", "tailscale", "command")`
             whole: list => list.some((s, i) => list.indexOf(s) !== i) ? "names a source twice" : ""
             label: "Sources"
             doc: "the VPN sources the panel shows, in this order: `\"nm\"` (NetworkManager's VPN and "
-                + "WireGuard profiles), `\"command\"` (`vpn.command.*`). A source listed shows even when it "
-                + "isn't there (with what is missing). `[]`: each source found, in that order: NetworkManager "
-                + "when it has a VPN or WireGuard profile, the command when `vpn.command.status` is set; one not "
+                + "WireGuard profiles), `\"tailscale\"`, `\"command\"` (`vpn.command.*`). A source listed "
+                + "shows even when it isn't there (with what is missing). `[]`: each source found, in that order: "
+                + "NetworkManager when it has a VPN or WireGuard profile, Tailscale when `tailscale status` "
+                + "answers (in any state), the command when `vpn.command.status` is set; one not "
                 + "found is looked for again when the panel opens (at most every 30 s). A bad item makes the "
                 + "whole list fall back to `[]`, with a warning."
         },
@@ -37,6 +38,16 @@ ModuleSpec {
             integer: true
             label: "List rows"
             doc: "rows a source's list shows before it scrolls."
+        },
+        Key {
+            key: "vpn.exitNodes"
+            value: "city"
+            oneOf: ["city", "all", "own"]
+            label: "Exit nodes"
+            doc: "which Tailscale exit nodes the list shows, after \"No exit node\" and the tailnet's own "
+                + "(by host name): `\"city\"` one row per city of the located ones (Mullvad's; the one in use "
+                + "there, else the online one of highest priority), `\"all\"` each located node as "
+                + "\"City (host)\", `\"own\"` only the tailnet's own."
         },
         Key {
             key: "vpn.command.name"

@@ -224,8 +224,8 @@
       "need": "optional",
       "source": "session",
       "cmds": ["xdg-open"],
-      "feature": "links in notifications, Open file on the settings page",
-      "without": "links in notifications open nothing; the settings page offers Copy in place of Open file",
+      "feature": "links in notifications, Open file on the settings page and the VPN panel's Tailscale login page",
+      "without": "links in notifications and the Tailscale login page open nothing; the settings page offers Copy in place of Open file",
       "packages": { "nix": "xdg-utils", "arch": "xdg-utils", "debian": "xdg-utils", "fedora": "xdg-utils" }
     },
     {
@@ -247,6 +247,18 @@
       "feature": "pruning the notification history's images",
       "without": "old notification images stay on disk",
       "packages": { "nix": "findutils", "arch": "findutils", "debian": "findutils", "fedora": "findutils" }
+    },
+    {
+      "id": "tailscale",
+      "kind": "tool",
+      "need": "optional",
+      "source": "system",
+      "cmds": ["tailscale"],
+      "check": false,
+      "feature": "the VPN panel's Tailscale section",
+      "without": "no Tailscale in the VPN panel",
+      "packages": { "nix": "tailscale", "arch": "tailscale", "debian": null, "fedora": "tailscale" },
+      "notes": "The tailscale command must match the running tailscaled (the system's own). Debian and Ubuntu: Tailscale's own repository (pkgs.tailscale.com); Fedora: in the distribution."
     },
     {
       "id": "networkmanager",

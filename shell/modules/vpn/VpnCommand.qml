@@ -118,18 +118,6 @@ Scope {
             act("up", upArgv, id, id, "");
     }
 
-    // A server row's disconnect: the down command
-    function drop(id: string): void {
-        act("down", downArgv, "", "", "");
-    }
-
-    // Asks nothing
-    function answer(id: string, values: var): void {
-    }
-
-    function cancelAsk(): void {
-    }
-
     function setKillSwitch(on: bool): void {
         act("killSwitch", killArgv, "", "", on ? "on" : "off");
     }

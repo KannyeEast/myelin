@@ -3,7 +3,7 @@
 .pragma library
 
 // What the panel looks for with vpn.sources empty (its empty state's reason)
-var findable = "NetworkManager VPN profiles or a status command (vpn.command.status)";
+var findable = "NetworkManager, Tailscale or vpn.command.status";
 
 function connected(sources) {
     return sources.some(s => s.connected);

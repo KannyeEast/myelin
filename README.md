@@ -384,9 +384,10 @@ command missing, naming what goes without it.
 | adwaita-fonts, required, bundled (50.0) | the island's default fonts (Adwaita Sans and Adwaita Mono), for the shell only | the island's text falls back to another font | `adwaita-fonts` | `fonts-adwaita-sans` | `adwaita-sans-fonts`, `adwaita-mono-fonts` |
 | libnotify (`notify-send`), optional | notify-send, for scripts and the user (the shell is the notification daemon; it never runs it) | no notify-send | `libnotify` | `libnotify-bin` | `libnotify` |
 | xdg-terminal-exec (`xdg-terminal-exec`), optional | the launcher's apps that run in a terminal (launcher.terminal's default) | the launcher can't start apps that need a terminal | `xdg-terminal-exec` | `xdg-terminal-exec` | `xdg-terminal-exec` |
-| xdg-utils (`xdg-open`), optional | links in notifications, Open file on the settings page | links in notifications open nothing; the settings page offers Copy in place of Open file | `xdg-utils` | `xdg-utils` | `xdg-utils` |
+| xdg-utils (`xdg-open`), optional | links in notifications, Open file on the settings page and the VPN panel's Tailscale login page | links in notifications and the Tailscale login page open nothing; the settings page offers Copy in place of Open file | `xdg-utils` | `xdg-utils` | `xdg-utils` |
 | pw-metadata (`pw-metadata`), optional | Play on: move one app's stream to another output | the Play on menu is hidden | `pipewire` | `pipewire-bin` | `pipewire-utils` |
 | findutils (`find`), required, the system's | pruning the notification history's images | old notification images stay on disk | `findutils` | `findutils` | `findutils` |
+| tailscale (`tailscale`), optional, the system's | the VPN panel's Tailscale section | no Tailscale in the VPN panel | `tailscale` | - | `tailscale` |
 | networkmanager (`nmcli`), optional, the system's | the network panel's Wi-Fi (NetworkManager), joining WPA-Enterprise and hidden networks (nmcli) and the VPN panel's VPN profiles | no WPA-Enterprise or hidden networks to join, no details of the connected Wi-Fi network, no NetworkManager VPN profiles in the VPN panel | `networkmanager` | `network-manager` | `NetworkManager` |
 | zenity (`zenity`), optional | Browse… for the 802.1X CA certificate (a file chooser) | no Browse button; the CA file's path is typed | `zenity` | `zenity` | `zenity` |
 | systemd (`systemctl`, `busctl`, `systemd-run`, `systemd-cat`), required, the system's | suspend and power off, brightness through logind, power profiles, and apps started in their own scope | no suspend or power off, no built-in display brightness, and apps end with the shell | `systemd` | `systemd` | `systemd` |
@@ -397,6 +398,7 @@ command missing, naming what goes without it.
 - kimageformats: Ubuntu 24.04 has only the Qt 5 build (kimageformat-plugins); the Qt 6 one from 26.04 on.
 - adwaita-fonts: Debian and Ubuntu package only Adwaita Sans (Debian from forky on, Ubuntu from 26.04 on).
 - xdg-terminal-exec: Ubuntu 24.04 has a 2023 snapshot.
+- tailscale: The tailscale command must match the running tailscaled (the system's own). Debian and Ubuntu: Tailscale's own repository (pkgs.tailscale.com); Fedora: in the distribution.
 - zenity: zenity 4 (GTK 4) opens the desktop portal's file chooser with GDK_DEBUG=portals, zenity 3 (GTK 3, Ubuntu 22.04) with GTK_USE_PORTAL=1; the shell sets both. Without a portal GTK's own chooser.
 
 To build, besides a C++20 compiler (the AUR and Debian packages bring these):
@@ -1113,6 +1115,14 @@ sources:
   opens a password field under its row; what is typed goes to `nmcli` on stdin as a passwd-file
   and is kept nowhere; a refused one says "Wrong password?". Single sign-on and one-time codes
   (OpenConnect) need an interactive login: use nm-applet or the desktop's own dialog.
+- **Tailscale** (`tailscale`, talking to the system's tailscaled): the switch runs a bare
+  `tailscale up` or `down`, the list picks the exit node (`tailscale set --exit-node`), grouped by
+  `vpn.exitNodes`; `tailscale debug watch-ipn` says when the state changes. Changing Tailscale
+  needs root or the operator role: once, `sudo tailscale set --operator=$USER` (the panel shows
+  that line when it is refused). Logged out, Log in runs `tailscale up` and opens the login page
+  it gives in the browser (`xdg-open`; the link isn't logged). When the user's own settings need
+  flags on `tailscale up` (an advertised route, a custom login server), the panel can't log in or
+  turn it on and says "Run tailscale up in a terminal".
 - **A command of the user's** (`vpn.command.*`, for any VPN with a command line: Mullvad,
   ProtonVPN, wg-quick units, a script): `vpn.command.status` prints the state as waybar's
   custom-module JSON, one line per run (every `vpn.command.interval` seconds) or per change (0),
@@ -1122,13 +1132,14 @@ sources:
   good state and says "No status".
 
 `vpn.sources` names the sources and their order; empty (the default), each source found shows
-(NetworkManager when it has a VPN profile, looked for again when the panel opens, at most every
-30 s).
+(NetworkManager when it has a VPN profile, Tailscale when it answers; one not found is looked for
+again when the panel opens, at most every 30 s).
 One source fills the panel (its switch in the header, its kill switch, its list); several each get
 a section with their own switch. With none the panel says what it looks for.
 
 Every command runs under coreutils' `timeout` (10 s for a status or a list, 30 s for an action, 40 s
-for nmcli's, which waits 30 s itself) and with its
+for nmcli's, which waits 30 s itself, 45 s for `tailscale up` and `down`, 120 s for a login) and with
+its
 output kept out of the log: the log says only which command failed and its exit code. Commands
 show in the process list with their arguments, so a command reads its own secrets (a file, a
 keyring) instead of taking them as arguments. Nothing runs while the module is off.
@@ -1274,7 +1285,7 @@ The defaults:
   "server": { "enable": false }, "sound": { "enable": true, "step": 5, "max": 100, "mic": true },
   "tray": { "enable": true, "hide": [] },
   "vpn": {
-    "enable": false, "sources": [], "rows": 6,
+    "enable": false, "sources": [], "rows": 6, "exitNodes": "city",
     "command": {
       "name": "VPN", "status": [], "interval": 5, "up": [], "down": [], "killSwitch": []
     }
@@ -1803,12 +1814,16 @@ The modules' keys, by module:
 
 - `vpn.enable`: the VPN panel and its dock icon (green while a VPN is connected). Off by default.
 - `vpn.sources`: the VPN sources the panel shows, in this order: `"nm"` (NetworkManager's VPN and
-  WireGuard profiles), `"command"` (`vpn.command.*`). A source listed shows even when it isn't there
-  (with what is missing). `[]`: each source found, in that order: NetworkManager when it has a VPN
-  or WireGuard profile, the command when `vpn.command.status` is set; one not found is looked for
-  again when the panel opens (at most every 30 s). A bad item makes the whole list fall back to
-  `[]`, with a warning.
+  WireGuard profiles), `"tailscale"`, `"command"` (`vpn.command.*`). A source listed shows even when
+  it isn't there (with what is missing). `[]`: each source found, in that order: NetworkManager when
+  it has a VPN or WireGuard profile, Tailscale when `tailscale status` answers (in any state), the
+  command when `vpn.command.status` is set; one not found is looked for again when the panel opens
+  (at most every 30 s). A bad item makes the whole list fall back to `[]`, with a warning.
 - `vpn.rows`: rows a source's list shows before it scrolls.
+- `vpn.exitNodes`: which Tailscale exit nodes the list shows, after "No exit node" and the tailnet's
+  own (by host name): `"city"` one row per city of the located ones (Mullvad's; the one in use
+  there, else the online one of highest priority), `"all"` each located node as "City (host)",
+  `"own"` only the tailnet's own.
 - `vpn.command.name`: the command source's title, beside other sources.
 - `vpn.command.status`: a command (a list: the program and its arguments) whose last line of output
   is the VPN's state as waybar's custom-module JSON (`text`, `alt`, `class`, …), with optional
@@ -2049,7 +2064,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   the folded ones), `vpn` (`Vpn`, the sources and the panel's state, with `VpnModel.js`, what it
   derives from them, shared with the gallery fixture; `VpnCommand`, the command source, with
   `WaybarJson.js`, its formats; `VpnNm`, NetworkManager's profiles, with `NmProfiles.js`, nmcli's list and
-  failures; `VpnView`) and `server`;
+  failures; `VpnTailscale`, with `TailscaleStatus.js`, its status and exit nodes; `VpnView`) and
+  `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, `PartViews.qml`, every module's bar part, and
   `Mains.qml`, every module's `Main.qml` (all four by `nix/modules/gen.py`, which also checks the
