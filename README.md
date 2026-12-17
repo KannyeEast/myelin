@@ -55,9 +55,8 @@ Hyprland needs [uwsm](https://github.com/Vladimir-csp/uwsm) or another systemd s
 for it. The install brings no D-Bus activation file for `org.freedesktop.Notifications`: myelin
 holds the name while it runs with the notifications module on. Remove other notification daemons
 (mako, dunst, swaync); their activation files would start them when a notification comes before
-myelin is up. With the module off from the start (`notifications.enable: false`, or an
-`island.states` of an earlier version that leaves out `notifications`) myelin never takes the
-name, and another daemon can have it (see Notifications).
+myelin is up. With the module off from the start (`notifications.enable: false`) myelin never
+takes the name, and another daemon can have it (see Notifications).
 
 ## Run
 
@@ -94,9 +93,7 @@ Brightness; `hardware.i2c.enable = false;` opts out). It creates the PAM service
 screen checks passwords with (see Lock). It also owns the D-Bus activation of `org.freedesktop.Notifications`: remove other
 notification daemons (mako, dunst, swaync) including their D-Bus activation files
 (`services.dbus.packages`). With `notifications.enable = false` in `programs.myelin.settings` it
-leaves the name alone (for another daemon); it reads that key only, so a system-wide `island.states`
-that leaves out `notifications` (which turns the module off in the shell) needs it set too. Without
-the module, install `packages.default` and add `spawn-at-startup "myelin"` to niri.
+leaves the name alone (for another daemon). Without the module, install `packages.default` and add `spawn-at-startup "myelin"` to niri.
 
 Settings from Nix (see Settings for the keys and how the files layer): the NixOS module's
 `programs.myelin.settings` is the system-wide file, `/etc/xdg/myelin/settings.json`; the
@@ -164,9 +161,8 @@ bind = SUPER, V, exec, myelin ipc call island open clipboard
 
 IPC (`myelin ipc call island <fn>`): `toggle` (pin the bar open, or close what is pinned),
 `open <state>`, `close`, `mode` (the current state), `views` (one line per view, also those
-switched off: its name, title, group and `on` or `off`, separated by tabs; the names `open`,
-`dock.sections` and `dock.items` take; a module's panel is switched by its module's
-`<module>.enable`; see `island.states` for files of earlier versions),
+switched off: its name, title, group and `on` or `off`, separated by tabs; the names `open`
+and `dock.sections` take; a module's panel is switched by its module's `<module>.enable`),
 `dismissPeek` (ends the peek showing; a
 notification stays in the history, see Peeks).
 `myelin ipc call settings reload` re-reads every settings file.
@@ -201,11 +197,11 @@ for) and the others; `rest` closes. `mode` may also answer `peek`: the compact
 view of one event (a volume or brightness key, a status change, a notification, a Bluetooth
 pairing request) that closes on its own (a notification without a timeout stays until clicked or
 dismissed, a pairing request until answered); `open peek` is refused. A state that is off
-(a module's panel with `<module>.enable`, see also `island.states`) is refused with a warning in the log
+(a module's panel with `<module>.enable`) is refused with a warning in the log
 and has no dock icon; one turned off while open closes. Every state that is on has an icon in
 the dock under the bar, in sections with a divider between them (`dock.sections` sets the
 sections and the order); the tray list has no icon unless `dock.sections` lists `tray`. A
-customised `dock.sections` (or `dock.items`) shows only what it names: a module's panel added
+customised `dock.sections` shows only what it names: a module's panel added
 later has no icon until the list names it. The bar's free space takes no clicks, only its parts: a
 workspace dot focuses its workspace, and the wheel anywhere over the dots' zone goes to the
 previous or next workspace (one per notch, 150 ms apart, stopping at the ends); the keyboard
@@ -247,8 +243,7 @@ key; on the open panel Up and Down move between the sliders, Left and Right chan
 one and `m` mutes it. The volume keys call myelin, which sets the volume and peeks it (replacing
 `wpctl` binds; with the sound panel open its slider moves instead). The view, its dock icon, the
 `volume` IPC target, the volume and output peeks and the bar's mic glyph are the sound module
-(`sound.enable`); a settings file of an earlier version whose `island.states` leaves out `sound`
-turns all of them off, the peeks too. niri:
+(`sound.enable`). niri:
 
 ```kdl
 binds {
@@ -544,8 +539,7 @@ All of this is the notifications module (`notifications.enable`): the server, th
 peeks, the view with the dock's bell, the history and its files, the `notifications` IPC target,
 and the shell's own notifications (a launch that failed, a Wi-Fi join that failed with the network
 view closed, a low battery). `notifications.enable: false` leaves notifications to another daemon (mako, dunst):
-the shell then never takes the name, and its own notifications go nowhere; a settings file of an
-earlier version whose `island.states` leaves out `notifications` turns it off too. The keys
+the shell then never takes the name, and its own notifications go nowhere. The keys
 `peek.notifications`, `peek.whileOpen`, `peek.collapse` and `peek.fullscreenWait` (and the
 notifications' classes in `peek.fullscreen`) do nothing without it. Turned off while the shell
 runs, nothing reaches the shell any more, but the name stays the shell's until it restarts
@@ -850,8 +844,7 @@ Myelin draws the wallpaper itself, on every monitor (a background layer surface,
 `myelin-wallpaper`, that takes no input), so swaybg (or swww, hyprpaper) goes: remove it from
 the compositor's startup. `wallpaper.enable: false` leaves the wallpaper to such a tool: it turns
 the wallpaper module off, the picker and the `wallpaper` IPC target with it, and nothing rotates
-or writes the picks (`wallpaper.json`, below) meanwhile. An `island.states`
-that leaves out `wallpaper` turns it off too, the wallpaper with it (see `island.states`).
+or writes the picks (`wallpaper.json`, below) meanwhile.
 
 `myelin ipc call island open wallpaper` (or the dock's picture icon) opens the picker over the
 images in `wallpaper.folder` (`~/Pictures/Wallpapers`; not its subfolders): a strip with the
@@ -978,8 +971,7 @@ each display's level and the keyboard light's (`Keyboard N%`).
   only while your session is the one in the foreground. Its levels follow `brightness.curve`:
   `"exponential"` like `brightnessctl -e` (exponent 4: finer steps when dark) or `"linear"`. It
   never goes below `display.min` percent (through the curve) nor below one raw step, so it never
-  goes black; with the exponential curve that lowest step can read a few percent. An old
-  `brightness.min` (raw units) still wins while it is set.
+  goes black; with the exponential curve that lowest step can read a few percent.
 - External monitors: DDC/CI through ddcutil (see Dependencies), linear (a monitor's own
   scale). They need read and write access to `/dev/i2c-*`: on NixOS `hardware.i2c.enable = true`,
   which the module sets (`nixos-rebuild switch` loads the `i2c-dev` module; if the slider is
@@ -1116,8 +1108,7 @@ merge key by key, other values (lists too) replace. A value of the wrong type, a
 a value outside the allowed ones (below) or an unknown key gets a warning in the log naming its file,
 and the value of the layers below; a file that isn't valid JSON (or not an object) gets a warning and
 keeps its last good settings, the other files still apply. A deleted file drops out. A name in a
-list of views or bar parts (`island.states`, `dock.sections`, `dock.items`, `bar.left`,
-`bar.center`, `bar.right`) that no view or part has is left out of the list with a warning, once per
+list of views or bar parts (`dock.sections`, `bar.left`, `bar.center`, `bar.right`) that no view or part has is left out of the list with a warning, once per
 name; the list keeps its other names. A removed module's own keys are unknown keys: remove them
 too. From Nix, the build checks the files first (see Run).
 
@@ -1125,13 +1116,9 @@ Each module brings its own keys (its manifest's `settings`: every key with its d
 it takes and its description, in one place), under the first words its manifest names
 (`ModuleSpec.prefixes`, its name by default) and `bar.<its bar part>.*`; no core key and no other
 module has those. Every module has `<name>.enable`, on unless the module declares that key itself
-with another default (a state of earlier versions that is a module now: see `island.states`). A
+with another default (`vpn` and `server` are off). A
 module key that breaks these rules is left out, with a warning at start (from Nix, the build
 fails).
-
-Old keys of earlier versions are still read while they are set (away from their default): the
-value they stand for wins over the key that replaced them, with a warning in the log. They are
-listed below with the key that replaced each.
 
 A settings file's folder has to exist when the shell starts for changes to load on their own;
 otherwise restart the shell or run `myelin ipc call settings reload`, which re-reads every file. The
@@ -1172,10 +1159,9 @@ The defaults:
   },
   "theme": { "source": "gnome", "mode": "auto", "labels": "heading" },
   "island": {
-    "states": [], "hover": { "open": true, "openDelay": 120, "closeDelay": 350 },
-    "closeDelay": 3000, "restoreFocus": true, "separator": "hairline", "shadow": true,
-    "opacity": 0.97, "radius": 1, "scale": 1.15, "motion": "full", "speed": 1,
-    "fullscreen": { "hide": true }
+    "hover": { "open": true, "openDelay": 120, "closeDelay": 350 }, "closeDelay": 3000,
+    "restoreFocus": true, "separator": "hairline", "shadow": true, "opacity": 0.97, "radius": 1,
+    "scale": 1.15, "motion": "full", "speed": 1, "fullscreen": { "hide": true }
   },
   "peek": {
     "hold": { "level": 1200, "status": 1500 }, "level": true, "status": true, "notifications": true,
@@ -1189,8 +1175,7 @@ The defaults:
   },
   "workspaces": { "empty": true },
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
-  "dock": { "sections": [], "items": [], "badges": true, "media": "always" },
-  "battery": { "low": 0.15 },
+  "dock": { "sections": [], "badges": true, "media": "always" }, "battery": { "low": 0.15 },
   "lock": {
     "background": "color", "clock": true, "beforeSleep": true, "logindUnlock": true,
     "pam": { "directory": "", "service": "myelin" }
@@ -1340,10 +1325,6 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 #### island
 
 <!-- keys: island -->
-- `island.states`: kept for settings files of the first version, where it listed the states that can
-  open. Each of those states is a module now, turned on and off by its `<module>.enable`; a list
-  here that leaves one out still turns it off, unless a settings file sets that key. An unknown name
-  is left out.
 - `island.hover.open`: the pointer at the top edge opens the bar; `false`: it can't (keybinds, IPC
   and peeks only).
 - `island.hover.openDelay`: ms the pointer rests on the notch before the bar opens (a whole number,
@@ -1355,12 +1336,6 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `island.restoreFocus`: a keybind on another monitor moved the focus to the island's; when the
   island closes, the focus goes back to that monitor's window. `false`: it stays on the island's
   monitor.
-- `island.peek.volume`: an old key, still read: while it is set (ms, not `-1`), it wins over
-  `peek.hold.level` for the volume peek, with a warning in the log.
-- `island.peek.brightness`: an old key, still read: while it is set (ms, not `-1`), it wins over
-  `peek.hold.level` for the brightness peek, with a warning in the log.
-- `island.peek.keyboard`: an old key, still read: while it is set (ms, not `-1`), it wins over
-  `peek.hold.level` for the keyboard light peek, with a warning in the log.
 - `island.separator`: the line between the bar and the dock: `"hairline"` (one faded line),
   `"groove"` (a dark line over a light one) or `"auto"` (the groove on a dark surface, the hairline
   on a light one).
@@ -1384,8 +1359,6 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   backwards).
 - `island.fullscreen.hide`: a fullscreen window hides the rest notch on its monitor (and a side
   monitor's notch).
-- `island.fullscreen.notifications`: an old key, still read: while it is set, it wins over
-  `peek.fullscreen` (`"show"` reads as `"all"`, `"wait"` as `"quiet"`), with a warning in the log.
 <!-- keys: end -->
 
 #### peek
@@ -1486,9 +1459,6 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
     { "name": "system", "items": ["power"] }
   ] }
   ```
-- `dock.items`: the old form of the dock, one flat list of view names in order: one section, no
-  dividers. Used only while `dock.sections` is empty; with both set, `dock.sections` wins and the
-  log warns that `dock.items` is ignored. An unknown name is left out.
 - `dock.badges`: the count of unseen notifications on the dock's bell (99+ at most); `false` hides
   it.
 - `dock.media`: the media icon: `"always"`, or `"auto"`: only while a player exists. The media state
@@ -1578,13 +1548,6 @@ The modules' keys, by module:
 - `brightness.curve`: the laptop panel's levels: `"exponential"` (like `brightnessctl -e`) or
   `"linear"`; external monitors and the keyboard light are always linear.
 - `brightness.exponent`: the exponential curve's exponent (1 to 10; brightnessctl's `-e` is 4).
-- `brightness.min`: an old key, still read: while it is set (away from 1), it wins over
-  `display.min`, with a warning in the log: the lowest raw value the panel is set to (a whole
-  number, 0 or more; 0 allows off).
-- `brightness.step`: the old name of `display.step`, still read: while it is set (away from its
-  default), it wins over `display.step`, with a warning in the log.
-- `brightness.ddc`: the old name of `display.ddc`, still read: while it is set (away from its
-  default), it wins over `display.ddc`, with a warning in the log.
 - `brightness.poll`: ms between reads of the panel's and the keyboard light's files, for changes
   their watch misses (0 to 60000; 0: off; below 200 counts as 200).
 
@@ -1702,9 +1665,6 @@ The modules' keys, by module:
   ones that never peeked stay).
 - `notifications.history.persist`: keep the history across restarts (see Notifications).
 - `notifications.history.max`: most entries in the history (at least 1); older entries go.
-- `notifications.history.maxCount`: the old name of `notifications.history.max`, still read: while
-  it is set (away from its default), it wins over `notifications.history.max`, with a warning in the
-  log.
 - `notifications.history.maxAgeDays`: days an entry stays in the history (0: no limit); older
   entries go.
 - `notifications.history.transient`: keep transient notifications in the history too.
@@ -1777,15 +1737,10 @@ The modules' keys, by module:
 - `wallpaper.enable`: the shell draws the wallpaper, with its picker and the `wallpaper` IPC target;
   `false` for another wallpaper tool (swww, hyprpaper or similar). See Wallpaper.
 - `wallpaper.folder`: the picker's folder, an absolute path or `~/…` (`~` is the home folder).
-- `wallpaper.dir`: the old name of `wallpaper.folder`, still read: while it is set (away from its
-  default), it wins over `wallpaper.folder`, with a warning in the log.
 - `wallpaper.default`: the image shown while nothing has been picked (and when the pick can't be
   loaded at start); `""`: only the colour.
 - `wallpaper.fill`: for images of another shape than the monitor: `"cover"` (covers it, cropping),
   `"contain"` (the whole image, bars in the colour) or `"center"` (native size).
-- `wallpaper.fit`: an old key, still read: while it is set (away from `"fill"`), it wins over
-  `wallpaper.fill` (`"fit"` reads as `"contain"`), with a warning in the log; `"stretch"` and
-  `"tile"` are ignored (`wallpaper.fill` stays).
 - `wallpaper.color`: behind the image, and alone while there is none.
 - `wallpaper.transition`: ms of the crossfade to a new image (0 to 5000; 0: at once).
 - `wallpaper.confirm`: `false`: moving in the picker sets the image after a short pause (on All
@@ -1799,8 +1754,6 @@ The modules' keys, by module:
 - `wallpaper.interval`: minutes between timed changes (1 to 10080, a week).
 - `wallpaper.perScreen`: each monitor its own image, the picker with a screen control for more than
   one; `false` sets every monitor at once (see Wallpaper).
-- `wallpaper.perOutput`: the old name of `wallpaper.perScreen`, still read: while it is set (away
-  from its default), it wins over `wallpaper.perScreen`, with a warning in the log.
 <!-- keys: end -->
 
 ## Develop
@@ -1966,9 +1919,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   modules', each a `PeekSpec`; `BarParts`, the bar's parts, the core's and the modules', each a
   `BarPartSpec` (name, default zone and place there, whether it shows a status or folds), that the
   defaults of `bar.left`, `bar.center` and `bar.right` and the names they take come from;
-  `CoreSettings`, the core's settings keys (each a `Key`: default, rule, description, old-key
-  link); the types a module's manifest is made of (`ModuleSpec`, `Key`, `Renamed`, `PanelSpec`,
-  `BarPartSpec`, `PeekSpec`)
+  `CoreSettings`, the core's settings keys (each a `Key`: default, rule, description); the types
+  a module's manifest is made of (`ModuleSpec`, `Key`, `PanelSpec`, `BarPartSpec`, `PeekSpec`)
 - `shell/modules/<name>/`: a module, one feature in one folder, with its manifest `Module.qml`
   and its gallery fixtures in `gallery/`: `network` (`Network`, NetworkManager; `Bluez`, Bluetooth,
   named so because `Bluetooth` is Quickshell's singleton; `NetworkView`; `PairingSource`,
@@ -2051,9 +2003,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
 - `nix/locktest.nix`, `nix/locktest/`: `nix run .#locktest`
 - `nix/boot-check.nix`, `nix/boot-check/`: the flake checks `modules-none` and `modules-probe` boot
   the package's shell offscreen, without any module and with `nix/tests/modules-probe/` added, and
-  `modules-states*` with a stand-in for a state of the first version that is a module now
-  (`nix/tests/modules-states/`) and settings files of that version, and check its IPC answers and
-  its log; `nix/core.nix` reads what the core alone answers from `shell/` (its views from
+  check its IPC answers and its log; `nix/core.nix` reads what the core alone answers from `shell/` (its views from
   `shell/registry/Views.qml`, its IPC targets from its files outside `shell/modules/`)
 - `nix/gallery.nix`, `nix/gallery/`: `nix run .#gallery` (gallery shell, fixture services,
   world and scenarios, coverage table, image generator, `patch.py` with every edit the gallery
@@ -2089,8 +2039,8 @@ module (`<module>.enable`). A core view (the core has none) is a view in
 `shell/island/views/`, an entry in `core` of
 the registry `shell/registry/Views.qml` (id, title, icon, group, order, the setting that turns it
 on: its `enable` `""` keeps it always on), and the view in `IslandBody`'s panel frame with its
-`viewId`. IslandState, the dock, the IPC and the settings (`island.states` for core views,
-`dock.sections`, `dock.items`) take either from the registry: its `group` is its section in the
+`viewId`. IslandState, the dock, the IPC and the settings (`dock.sections`) take either from the
+registry: its `group` is its section in the
 default dock (one of `groups`, or `""` for none), `order` its place there. An icon that shows the
 state is the view's `dockLive`; a view whose icon should go for a while sets `docked` false.
 

@@ -50,18 +50,12 @@
         pkgs: name: myelin: expect:
         import ./nix/boot-check.nix ({ inherit pkgs name myelin; } // expect);
       # What the core alone has, read from shell/ (nix/core.nix): `island
-      # views` of a boot without modules (tabs as "|"), the view ids, the
-      # states island.states turns on, the IPC targets
+      # views` of a boot without modules (tabs as "|"), the view ids, the IPC
+      # targets
       core = import ./nix/core.nix {
         inherit (nixpkgs) lib;
         shell = ./shell;
       };
-      # The core alone with a stand-in for a state of island.states' first
-      # version that is a module now (nix/tests/modules-states: `network`)
-      # and the probe of modules-probe (never a state, on by default)
-      statesShell =
-        pkgs:
-        withModules (withModules (coreOnly pkgs) ./nix/tests/modules-probe) ./nix/tests/modules-states;
       # The probe's panel (nix/tests/modules-probe) as `island views` lists it
       probeView = {
         id = "probe";
@@ -69,24 +63,6 @@
         group = "connect";
         order = 25;
         on = "on";
-      };
-      # What statesShell answers to `island views`, network on or off
-      statesViews =
-        network:
-        core.viewsWith [
-          {
-            id = "network";
-            title = "Network";
-            group = "connect";
-            order = 10;
-            on = network;
-          }
-          probeView
-        ];
-      # A settings file that sets island.states as one of the first version
-      # does: the core's states, not network (a state then, a module now)
-      statesV1Settings = {
-        island.states = core.states;
       };
       # The native QML modules (plugin/: pairing agent, logind), and the import
       # dir they land in
@@ -432,63 +408,6 @@
               ];
               targets = core.targets ++ [ "probe" ];
             };
-        # statesShell with a settings file of the first version: its
-        # island.states leaves out network (a state then, a module now), so
-        # network is off (its view, its IPC target), while a module that was
-        # never a state (probe) stays on; no warning
-        modules-states = bootCheck pkgs "myelin-modules-states" (statesShell pkgs) {
-          settings = statesV1Settings;
-          calls = [
-            {
-              call = [
-                "island"
-                "views"
-              ];
-              answer = statesViews "off";
-            }
-          ];
-          targets = core.targets ++ [ "probe" ];
-        };
-        # ... and with network.enable set too (to its default), that key wins:
-        # network is on
-        modules-states-enable = bootCheck pkgs "myelin-modules-states-enable" (statesShell pkgs) {
-          settings = statesV1Settings // {
-            network.enable = true;
-          };
-          calls = [
-            {
-              call = [
-                "island"
-                "views"
-              ];
-              answer = statesViews "on";
-            }
-          ];
-          targets = core.targets ++ [
-            "network"
-            "probe"
-          ];
-        };
-        # ... and one whose island.states names network: it stays on, and
-        # the name is no unknown one (no warning)
-        modules-states-listed = bootCheck pkgs "myelin-modules-states-listed" (statesShell pkgs) {
-          settings = statesV1Settings // {
-            island.states = statesV1Settings.island.states ++ [ "network" ];
-          };
-          calls = [
-            {
-              call = [
-                "island"
-                "views"
-              ];
-              answer = statesViews "on";
-            }
-          ];
-          targets = core.targets ++ [
-            "network"
-            "probe"
-          ];
-        };
         # The committed shell/generated/Deps.qml and README's Dependencies
         # section are what packaging/deps.py writes from packaging/deps.json
         deps-current = pkgs.runCommand "myelin-deps-current" { nativeBuildInputs = [ pkgs.python3 ]; } ''
@@ -601,13 +520,6 @@
             hover.open = false;
             separator = "groove";
             scale = 1;
-            # Old keys, still read (with a warning at run time only)
-            fullscreen.notifications = "show";
-            peek = {
-              volume = 800;
-              brightness = 0;
-              keyboard = 2000;
-            };
           };
           peek = {
             hold.level = 1500;
@@ -671,7 +583,6 @@
             max = 50;
             pasteKeys = "shift-insert";
           };
-          # Keys renamed to the design's names, and the design's new display.min
           display = {
             step = 10;
             ddc = false;
@@ -680,61 +591,32 @@
           wallpaper.folder = "~/Walls";
           notifications.history.max = 50;
         };
-        # The old keys' other values pass too: "wait", a fraction, a value
-        # at its default (not set), the old names of renamed keys
-        settings-good-old = checkSettings pkgs {
-          island = {
-            fullscreen.notifications = "wait";
-            peek = {
-              volume = -1;
-              brightness = 2.5;
-            };
-          };
-          brightness = {
-            step = 10;
-            ddc = false;
-            # raw units, not display.min's percent: stands for it, nothing written
-            min = 0;
-          };
-          wallpaper.dir = "/srv/walls";
-          notifications.history.maxCount = 50;
-        };
         # A file naming views and bar parts this myelin doesn't have (a module
         # removed since) passes: the names are only printed, the shell leaves
         # them out and keeps the rest of each list
         settings-ids = checkSettings pkgs {
-          island.states = [
-            "launcher"
-            "ghost"
-          ];
           bar.right = [
             "layout"
             "gone"
             "battery"
             "gone"
           ];
-          dock = {
-            items = [
-              "ghost"
-              "power"
-            ];
-            sections = [
-              {
-                name = "find";
-                items = [
-                  "launcher"
-                  "ghost"
-                ];
-              }
-              {
-                name = "gone";
-                items = [ "nothing" ];
-              }
-            ];
-          };
+          dock.sections = [
+            {
+              name = "find";
+              items = [
+                "launcher"
+                "ghost"
+              ];
+            }
+            {
+              name = "gone";
+              items = [ "nothing" ];
+            }
+          ];
         };
         # A module's keys join the check (nix/tests/settings-modules: the
-        # derived probe.enable, its rules, an old key, a key of its bar part);
+        # derived probe.enable, its rules, a key of its bar part);
         # its other files (a singleton Qt can't build) stay out of the check
         settings-modules = checkSettingsOf pkgs (withModules (myelinOf pkgs) ./nix/tests/settings-modules) {
           probe = {
@@ -745,8 +627,6 @@
               "tray"
               "ghost"
             ];
-            # An old key, still read (with a warning at run time only)
-            minutes = 2;
           };
           bar.probe.dots = 5;
         };
@@ -769,12 +649,11 @@
             "module probe: key probe.count: its default should be at least 1, not 0"
             "module probe: key probe.size is declared twice (or holds other keys)"
             "module probe: key probe.size.inner is inside key probe.size"
-            ''module probe: key probe.list: among "colours" is no set (views, states, barParts)''
+            ''module probe: key probe.list: among "colours" is no set (views, barParts)''
             ''module probe: key probe.views: its default names "ghost", not in its set''
             "module probe: key probe.table: a default is a value or a list, not an object"
             "module probe: key probe.nothing has no default (value)"
             ''module probe: key "probe" is no key path (words joined by dots)''
-            "module probe: key probe.old is replaced by probe.gone, which is no key (or an old one)"
             "module probe_two: probe is module probe's too; its keys under it are left out"
             "module probe_two: its prefixes leave out its name, so it has no probe_two.enable"
             "programs.myelin.settings has problems:"
@@ -815,10 +694,6 @@
             island.hover.openDelay = -1;
             island.opacity = 0.5;
             island.scale = 2;
-            island.peek.volume = -2;
-            island.peek.brightness = "fast";
-            island.peek.keyboard = true;
-            island.fullscreen.notifications = "loud";
             palette.accent = "not a colour";
             theme.source = "wallpaper";
             theme.mode = "dim";
@@ -831,10 +706,7 @@
             launcher.escape = "back";
             clipboard.max = 0;
             clipboard.pasteKeys = "insert";
-            brightness.step = 60;
             display.step = 0;
-            wallpaper.dir = "Pictures";
-            notifications.history.maxCount = 2.5;
           };
           expectedBuilderLogEntries = [
             "programs.myelin.settings has problems:"
@@ -846,10 +718,6 @@
             "island.hover.openDelay should be at least 0, not -1"
             "island.opacity should be at least 0.8, not 0.5"
             "island.scale should be at most 1.5, not 2"
-            "island.peek.volume should be at least -1, not -2"
-            "island.peek.brightness should be number, not string"
-            "island.peek.keyboard should be number, not boolean"
-            ''island.fullscreen.notifications should be one of "", "wait", "show", not "loud"''
             "palette.accent is not a colour: not a colour"
             ''theme.source should be one of "gnome", "palette", not "wallpaper"''
             ''theme.mode should be one of "auto", "dark", "light", not "dim"''
@@ -862,10 +730,7 @@
             ''launcher.escape should be one of "clear", "close", not "back"''
             "clipboard.max should be at least 1, not 0"
             ''clipboard.pasteKeys should be one of "shift-insert", "auto", "ctrl-v", "ctrl-shift-v", not "insert"''
-            "brightness.step should be at most 50, not 60"
             "display.step should be at least 1, not 0"
-            ''wallpaper.dir should look like an absolute path or ~/…, not "Pictures"''
-            "notifications.history.maxCount should be a whole number, not 2.5"
           ];
         };
       });

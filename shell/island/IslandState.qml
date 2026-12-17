@@ -124,18 +124,16 @@ Singleton {
     readonly property bool hidden: fullscreen && mode === "rest"
 
     // A state that can open: rest, peek and the bar always; a view when its
-    // registry entry's setting turns it on (island.states lists it, or its
-    // boolean setting, a module's <module>.enable, is true), or always when
-    // the entry names no setting (a core view with `enable` "")
+    // registry entry's boolean setting (a module's <module>.enable) is true,
+    // or always when the entry names no setting (a core view with `enable`
+    // "")
     function enabled(m: string): bool {
         if (Views.fixed.includes(m))
             return true;
         const view = Views.byId(m);
         if (view === null)
             return false;
-        if (view.enable === "")
-            return true;
-        return view.enable === "island.states" ? Settings.islandStates.includes(m) : Settings.isOn(view.enable);
+        return view.enable === "" || Settings.isOn(view.enable);
     }
 
     // The island (its IslandBody sets this; there is one, on the main
@@ -154,7 +152,7 @@ Singleton {
 
     // The setting that turns a state on, for warnings
     function switchOf(m: string): string {
-        return Views.byId(m)?.enable ?? "island.states";
+        return Views.byId(m)?.enable ?? "";
     }
 
     function open(m: string, byHover: bool): void {

@@ -34,11 +34,9 @@ import "Outputs.js" as Outputs
 // DDC monitors and the keyboard light are always linear: a monitor's VCP 10
 // is its own perceptual scale, and a keyboard light has a few steps only.
 // Backlight writes never go below display.min percent through the curve,
-// and never below one raw step, so the panel never goes black; while the
-// old brightness.min (raw units) is set, it is the lowest raw value
-// instead. Steps (display.step percent) work like brightnessctl's
-// relative ones: through the curve, and a step that would change nothing
-// moves one raw unit. A keyboard light with at most 10 steps moves one step.
+// and never below one raw step, so the panel never goes black. Steps
+// (display.step percent) work like brightnessctl's relative ones: through
+// the curve, and a step that would change nothing moves one raw unit. A keyboard light with at most 10 steps moves one step.
 //
 // Writes: one per device at a time; while one runs, only the newest value
 // waits. The value asked for (`wanted`) shows at once. A DDC monitor (100 ms
@@ -101,10 +99,6 @@ Singleton {
     // The display view is open (DisplayView sets it): DDC monitors are read
     // again
     property bool viewing: false
-
-    // The old brightness.min (raw units) is set: it is the backlight's
-    // lowest value in place of display.min
-    readonly property bool rawMin: Settings.isSet(Settings.values, "brightness.min")
 
     // A DDC write waits this long after the last change (a drag's end)
     readonly property int ddcSettle: 250
@@ -213,13 +207,12 @@ Singleton {
         return d.kind === "backlight" && config.curve === "exponential" ? config.exponent : 1;
     }
 
-    // The lowest raw value a write may set: for the backlight
-    // brightness.min while it is set, else display.min through the curve
-    // and at least 1 (never black)
+    // The lowest raw value a write may set: for the backlight display.min
+    // through the curve and at least 1 (never black)
     function lowest(d: var): int {
         if (d.kind !== "backlight")
             return 0;
-        return Math.min(rawMin ? Settings.resolved("brightness.min") : Math.max(1, curveRaw(d, Settings.display.min / 100)), d.max);
+        return Math.min(Math.max(1, curveRaw(d, Settings.display.min / 100)), d.max);
     }
 
     function clampRaw(d: var, v: int): int {

@@ -8,7 +8,6 @@
 #            { id, title, group, order, on } in the modules' folder order
 #            (`on`: "on" or "off", as `island views` says)
 #   ids      their ids, in that order (the names dock.sections takes)
-#   states   the ids of those island.states turns on, in that order
 #   targets  the IPC targets: every IpcHandler's `target:` in a .qml file
 #            outside modules/
 # A file these readers can't follow fails the evaluation, naming it.
@@ -124,6 +123,5 @@ in
   inherit viewsWith;
   views = viewsWith [ ];
   ids = map (v: v.id) sorted;
-  states = map (v: v.id) (builtins.filter (v: v.enable == "island.states") sorted);
   targets = lib.sort lib.lessThan (lib.concatMap targetsOf qmlFiles);
 }

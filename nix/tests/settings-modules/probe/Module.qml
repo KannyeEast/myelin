@@ -1,6 +1,6 @@
 // A module with a settings slice, laid into the package for the flake check
 // settings-modules: its keys join the settings check's (a derived
-// probe.enable, rules, an id list, an old key, a key of its bar part).
+// probe.enable, rules, an id list, a key of its bar part).
 import QtQuick
 import qs.registry
 
@@ -26,15 +26,6 @@ ModuleSpec {
             value: ["tray"]
             among: "views"
             doc: "The views it watches."
-        },
-        Key {
-            key: "probe.minutes"
-            value: 0
-            min: 0
-            integer: true
-            replacedBy: "probe.interval"
-            map: v => v * 60
-            doc: "Old key: minutes between two reads."
         },
         Key {
             key: "bar.probe.dots"

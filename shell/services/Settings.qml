@@ -25,12 +25,12 @@ import qs.registry
 //
 // The keys are the core's (registry/CoreSettings.qml) and the modules'
 // (each manifest's `settings`; generated/Modules.qml lists the manifests),
-// each a Key: default, rule, docs and old-key link in one place. `schema`
-// joins them into `defaults`, `rules` and `oldKeys`.
+// each a Key: default, rule and docs in one place. `schema` joins them into
+// `defaults` and `rules`.
 // A module owns the first words of its keys (ModuleSpec.prefixes) and
 // bar.<one of its bar parts>.*: no core key and no other module has them.
 // Every module gets <name>.enable (true unless it declares that key
-// itself; see also statesOff()). A module key that breaks a rule is left
+// itself). A module key that breaks a rule is left
 // out, with a warning at start (`schema.problems`); so is a core key's (none
 // should be).
 Singleton {
@@ -43,42 +43,26 @@ Singleton {
     // The core's parts alone: no module may claim bar.<one of them>.*
     readonly property list<string> coreBarParts: BarParts.coreNames
 
-    // The modules CoreSettings.statesV1 names (see statesOff())
-    readonly property var statesModules: Array.from(Modules.all).filter(m => CoreSettings.statesV1.includes(m.name))
-
-    // The sets of names an `among` rule takes: every view; the names
-    // island.states takes (the views it turns on and statesModules); the
-    // bar's parts
+    // The sets of names an `among` rule takes: every view; the bar's parts
     readonly property var sets: ({
             views: Views.ids,
-            states: Views.coreIds.concat(statesModules.map(m => m.name)),
             barParts: Array.from(barParts)
         })
 
-    // Keys of earlier versions are still read while set (not at their
-    // default). While one is set, apply() warns, and the value it stands for
-    // wins over the key that replaced it (replacedBy): map(old value), or the
-    // old value itself without map, is written there in `values`. An old key
-    // with `resolve` stands for only a part of replacedBy (one peek kind's
-    // duration): nothing is written, its reader asks resolved(key).
-    //
-    // Every key's default, rule and old-key link: the core's and the
-    // modules' (their manifests' settings). { defaults, rules, oldKeys,
-    // problems: what is wrong with a key, one text each }
+    // Every key's default and rule: the core's and the modules' (their
+    // manifests' settings). { defaults, rules, problems: what is wrong with
+    // a key, one text each }
     readonly property var schema: build(CoreSettings.keys, Modules.all)
     // Every key's default, as a tree
     readonly property var defaults: schema.defaults
     // Every key's rule, by key path
     readonly property var rules: schema.rules
-    // Every old key: { key, replacedBy, map, resolve } (see `schema`)
-    readonly property var oldKeys: schema.oldKeys
 
     // What the user's file set, as parsed (for the settings page later)
     property var file: ({})
     // What each system file set, as parsed, by path ({} while it is missing)
     property var systemFiles: ({})
-    // The defaults with each layer's valid values merged over them, and the
-    // value of each old key that is set written over its replacedBy
+    // The defaults with each layer's valid values merged over them
     property var values: merge(defaults, {}, "", [])
     // Set once every file had its first read; until then a read only stores
     // its layer, so the start merges and warns once
@@ -88,19 +72,10 @@ Singleton {
     readonly property var palette: values.palette
     readonly property var fonts: values.fonts
     readonly property var theme: values.theme
-    readonly property var islandStates: values.island.states
     readonly property var hover: values.island.hover
     readonly property int islandCloseDelay: values.island.closeDelay
     readonly property bool islandRestoreFocus: values.island.restoreFocus
     readonly property var peek: values.peek
-    // ms each level peek stays, by kind: peek.hold.level, or an old
-    // island.peek.<kind> (an old key with its share of it) that is still set
-    readonly property var peekDurations: {
-        const out = {};
-        for (const o of oldKeys.filter(x => x.resolve && x.replacedBy === "peek.hold.level"))
-            out[o.key.split(".").pop()] = resolved(o.key);
-        return out;
-    }
     readonly property string islandSeparator: values.island.separator
     readonly property bool islandShadow: values.island.shadow
     readonly property real islandOpacity: values.island.opacity
@@ -109,21 +84,14 @@ Singleton {
     readonly property string islandMotion: values.island.motion
     readonly property real islandSpeed: values.island.speed
     readonly property bool fullscreenHide: values.island.fullscreen.hide
-    // peek.fullscreen (an old island.fullscreen.notifications that is still
-    // set is written there)
     readonly property string peekFullscreen: values.peek.fullscreen
     readonly property var bar: values.bar
     readonly property var workspaces: values.workspaces
     readonly property var clock: values.clock
     readonly property var dock: values.dock
-    // The dock's sections as the dock shows them: dock.sections, else
-    // dock.items as one section, else the registry's groups
-    readonly property var dockSections: dock.sections.length > 0 ? dock.sections : dock.items.length > 0 ? [
-            {
-                name: "items",
-                items: dock.items
-            }
-        ] : Views.sections
+    // The dock's sections as the dock shows them: dock.sections, else the
+    // registry's groups
+    readonly property var dockSections: dock.sections.length > 0 ? dock.sections : Views.sections
     readonly property var battery: values.battery
     readonly property var notifications: values.notifications
     readonly property var launcher: values.launcher
@@ -265,21 +233,6 @@ Singleton {
         return m !== undefined && isOn(m.enableKey);
     }
 
-    // Whether a tree of settings has a key away from its default
-    function isSet(tree: var, key: string): bool {
-        const v = valueIn(tree, key);
-        const d = defaultAt(key);
-        return typeof v === "object" && v !== null ? JSON.stringify(v) !== JSON.stringify(d) : v !== d;
-    }
-
-    // The value an old key stands for: while it is set, resolve(old value,
-    // values) for one with `resolve`; otherwise the value of the key that
-    // replaced it (where a set one without `resolve` is written)
-    function resolved(key: string): var {
-        const o = oldKeys.find(x => x.key === key);
-        return o.resolve && isSet(values, key) ? o.resolve(valueAt(key), values) : valueAt(o.replacedBy);
-    }
-
     // `v`, a value of the default's kind, under `rule` (`def`: the default):
     // { value, dropped, problem }. An array's items must be of the kind of
     // the default's items, or strings for a list of `among` names (an
@@ -363,12 +316,9 @@ Singleton {
     function build(core: var, modules: var): var {
         const defs = {};
         const rules = {};
-        const olds = [];
         const problems = [];
         // The module that owns each first word (or bar.<part>)
         const owner = {};
-        // Old keys go in after every other key, so replacedBy can name any
-        const later = [];
         const word = /^[A-Za-z][A-Za-z0-9_]*$/;
         // Puts a key into defs and rules once its default passes its rule
         // and its path is free; false (with a problem) when not
@@ -398,27 +348,11 @@ Singleton {
             rules[k.key] = rule;
             return true;
         };
-        // An old key's replacedBy names a key that is not an old one
-        const replaces = k => {
-            const target = valueIn(defs, k.replacedBy);
-            return target !== undefined && kind(target) !== "object" && !olds.concat(later.map(x => x.key)).some(x => x.key === k.replacedBy);
-        };
-        const old = k => ({
-                key: k.key,
-                replacedBy: k.replacedBy,
-                map: typeof k.map === "function" ? k.map : undefined,
-                resolve: typeof k.resolve === "function" ? k.resolve : undefined
-            });
-        // The core's keys in their order, old ones in place (the order of
-        // `defaults`, so of the warnings too)
+        // The core's keys in their order (the order of `defaults`, so of the
+        // warnings too)
         const sayCore = text => problems.push(`core: ${text}`);
-        const coreOld = Array.from(core).filter(k => add(k, ruleOf(k), sayCore) && k.replacedBy);
-        for (const k of coreOld) {
-            if (replaces(k))
-                olds.push(old(k));
-            else
-                sayCore(`key ${k.key} is replaced by ${k.replacedBy}, which is no key (or an old one)`);
-        }
+        for (const k of Array.from(core))
+            add(k, ruleOf(k), sayCore);
         // What the core owns: its first words, bar.<its keys> and bar.<its
         // parts> (coreBarParts)
         const coreWords = Object.keys(defs);
@@ -479,27 +413,13 @@ Singleton {
                     say(`key ${path}: a default is a value or a list, not an object`);
                 else if (rule.among && !(rule.among in sets))
                     say(`key ${path}: among "${rule.among}" is no set (${Object.keys(sets).join(", ")})`);
-                else if (k.replacedBy)
-                    later.push({
-                        say: say,
-                        key: k,
-                        rule: rule
-                    });
                 else
                     add(k, rule, say);
             }
         }
-        for (const o of later) {
-            const k = o.key;
-            if (!replaces(k))
-                o.say(`key ${k.key} is replaced by ${k.replacedBy}, which is no key (or an old one)`);
-            else if (add(k, o.rule, o.say))
-                olds.push(old(k));
-        }
         return {
             defaults: defs,
             rules: rules,
-            oldKeys: olds,
             problems: problems
         };
     }
@@ -580,17 +500,9 @@ Singleton {
             v = mergeLayer(v, layer, p, below);
             below = "the system settings or the default";
         }
-        const ignored = [];
-        const layers = systemPaths.map(p => systemFiles[p] ?? {}).concat([file]);
-        values = statesOff(replaceOld(mergeLayer(v, file, path, below), ignored), layers);
-        if (values.dock.sections.length > 0 && values.dock.items.length > 0)
-            console.warn("settings: dock.items is ignored while dock.sections is set (dock.items is the old form of the dock)");
+        values = mergeLayer(v, file, path, below);
         if (values.theme.source === "palette" && values.theme.mode !== "auto")
             console.warn(`settings: theme.mode "${values.theme.mode}" has no effect with theme.source "palette" (the palette's own colours are used)`);
-        for (const o of oldKeys) {
-            if (isSet(values, o.key) && !ignored.includes(o.key))
-                console.warn(`settings: ${o.key} is an old key, use ${o.replacedBy} (while it is set, it wins)`);
-        }
     }
 
     function mergeLayer(base: var, layer: var, name: string, below: string): var {
@@ -601,53 +513,14 @@ Singleton {
         return out;
     }
 
-    // `v` (merged settings, changed in place) with the value each old key
-    // that is set stands for written over the key that replaced it, unless
-    // it has `resolve` (see `schema`). An old key whose value that key
-    // doesn't take is ignored, with a warning; its path goes into `ignored`.
-    function replaceOld(v: var, ignored: var): var {
-        for (const o of oldKeys) {
-            if (o.resolve || !isSet(v, o.key))
-                continue;
-            const old = valueIn(v, o.key);
-            const want = defaultAt(o.replacedBy);
-            const mapped = o.map ? o.map(old) : old;
-            const r = kind(mapped) === kind(want) ? vet(rules[o.replacedBy] ?? {}, want, mapped) : {
-                problem: `gives ${kind(mapped)}`
-            };
-            if (r.problem !== "") {
-                console.warn(`settings: ${o.key} reads as a value ${o.replacedBy} doesn't take (${r.problem}); ignored`);
-                ignored.push(o.key);
-                continue;
-            }
-            const words = o.replacedBy.split(".");
-            valueIn(v, words.slice(0, -1).join("."))[words[words.length - 1]] = r.value;
-        }
-        return v;
-    }
-
-    // `v` (merged settings, changed in place) with island.states' rule for
-    // statesModules applied (the island.states Key's doc in CoreSettings):
-    // <module>.enable false where it turns one off. `layers`: the files'
-    // settings objects; a file holds a key when it holds a value the key
-    // takes (one refused with a warning counts as unset).
-    function statesOff(v: var, layers: var): var {
-        const holds = key => layers.some(l => {
-            const x = key.split(".").reduce((o, w) => kind(o) === "object" ? o[w] : undefined, l);
-            return x !== undefined && !review(key.split(".").reduceRight((o, w) => ({
-                            [w]: o
-                        }), x)).some(p => p.key === key && p.text !== undefined);
-        });
-        if (!holds("island.states"))
-            return v;
-        for (const m of statesModules) {
-            const key = m.enableKey;
-            if (v.island.states.includes(m.name) || kind(valueIn(v, key)) !== "boolean" || holds(key))
-                continue;
-            const words = key.split(".");
-            valueIn(v, words.slice(0, -1).join("."))[words[words.length - 1]] = false;
-        }
-        return v;
+    // Whether a settings object (one layer's file) holds `key`: a value the
+    // key takes (one refused with a warning counts as unset); for the
+    // settings page's layerOf (which layer a value comes from)
+    function holdsIn(layer: var, key: string): bool {
+        const x = key.split(".").reduce((o, w) => kind(o) === "object" ? o[w] : undefined, layer);
+        return x !== undefined && !review(key.split(".").reduceRight((o, w) => ({
+                        [w]: o
+                    }), x)).some(p => p.key === key && p.text !== undefined);
     }
 
     FileView {

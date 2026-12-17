@@ -65,13 +65,12 @@ Singleton {
     }
 
     // A level key: `kind` a level kind of the registry (PeekKinds), `data`
-    // what its PeekSpec.present reads. Shows for peek.hold.level (or an old
-    // key of its kind that is still set: Settings.peekDurations). Refused
+    // what its PeekSpec.present reads. Shows for peek.hold.level. Refused
     // over an open state (IslandState.peek).
     function level(kind: string, data: var): void {
         checkIcon(kind, data);
         if (Settings.peek.level && allowed(PeekKinds.byKind(kind)?.fullscreen ?? ""))
-            IslandState.peek(kind, data, Settings.peekDurations[kind] ?? Settings.peek.hold.level, -1);
+            IslandState.peek(kind, data, Settings.peek.hold.level, -1);
     }
 
     // A level or status event whose look (its PeekSpec.present) names an

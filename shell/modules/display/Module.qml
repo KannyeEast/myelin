@@ -19,8 +19,6 @@ ModuleSpec {
                 + "brightness`) and their peeks. `false` turns it off."
         },
         Key {
-            id: displayStep
-
             key: "display.step"
             value: 5
             min: 1
@@ -32,8 +30,6 @@ ModuleSpec {
                 + "sliders (1 to 50)."
         },
         Key {
-            id: displayMin
-
             key: "display.min"
             value: 1
             min: 0
@@ -45,8 +41,6 @@ ModuleSpec {
                 + "never below one raw step, so the panel never goes black."
         },
         Key {
-            id: displayDdc
-
             key: "display.ddc"
             value: true
             label: "External monitors"
@@ -88,27 +82,6 @@ ModuleSpec {
             max: 10
             label: "Exponent"
             doc: "the exponential curve's exponent (1 to 10; brightnessctl's `-e` is 4)."
-        },
-        // An old key in the panel's raw units, not percent: nothing is
-        // written to display.min, Brightness asks Settings.resolved()
-        Key {
-            key: "brightness.min"
-            value: 1
-            min: 0
-            integer: true
-            replacedBy: displayMin.key
-            resolve: old => old
-            doc: "an old key, still read: while it is set (away from 1), it wins over `display.min`, with a "
-                + "warning in the log: the lowest raw value the panel is set to (a whole number, 0 or more; 0 "
-                + "allows off)."
-        },
-        Renamed {
-            key: "brightness.step"
-            to: displayStep
-        },
-        Renamed {
-            key: "brightness.ddc"
-            to: displayDdc
         },
         // 1 to 199 count as 200 (Brightness.qml)
         Key {

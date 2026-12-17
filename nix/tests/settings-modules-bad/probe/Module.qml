@@ -63,12 +63,6 @@ ModuleSpec {
         Key {
             key: "probe.nothing"
         },
-        // An old key replaced by no key
-        Key {
-            key: "probe.old"
-            value: 0
-            replacedBy: "probe.gone"
-        },
         // Not one of its bar parts (its part's name is a core key's)
         Key {
             key: "bar.caption.x"

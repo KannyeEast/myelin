@@ -2,9 +2,9 @@
 // light config as the settings check (config.sh): writes every settings key
 // as JSON to the file MYELIN_SETTINGS_DOCS names, then quits: keys (the
 // core's Keys from CoreSettings, then each module's, in order: module, key,
-// doc, label, unit, advanced, replacedBy, renamed for a Renamed), modules
-// (their names), defaults (Settings.defaults, with each module's derived
-// <name>.enable) and problems (Settings.schema.problems).
+// doc, label, unit, advanced), modules (their names), defaults
+// (Settings.defaults, with each module's derived <name>.enable) and problems
+// (Settings.schema.problems).
 // No braces in this header: quickshell's import scan stops at the first.
 
 import QtQuick
@@ -34,9 +34,7 @@ ShellRoot {
             doc: k.doc,
             label: k.label,
             unit: k.unit,
-            advanced: k.advanced,
-            replacedBy: k.replacedBy,
-            renamed: (k as Renamed) !== null
+            advanced: k.advanced
         };
     }
 

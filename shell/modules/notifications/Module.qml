@@ -193,18 +193,12 @@ ModuleSpec {
             doc: "keep the history across restarts (see Notifications)."
         },
         Key {
-            id: historyMax
-
             key: "notifications.history.max"
             value: 200
             min: 1
             integer: true
             label: "Most entries"
             doc: "most entries in the history (at least 1); older entries go."
-        },
-        Renamed {
-            key: "notifications.history.maxCount"
-            to: historyMax
         },
         Key {
             key: "notifications.history.maxAgeDays"

@@ -9,7 +9,7 @@ import qs.theme
 // Icons in the lip of the island under the bar, one per state, in the
 // sections of dock.sections (Settings.dockSections) with a divider between
 // two sections. A panel opens below it, so the icons stay put whatever state
-// is open. A state that is off (island.states, a module's <module>.enable)
+// is open. A state that is off (a module's <module>.enable)
 // has no icon, nor one whose view says it isn't docked (PanelView.docked:
 // media without a player under dock.media "auto");
 // a section left without icons drops with its divider. Each icon is its

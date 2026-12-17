@@ -79,9 +79,7 @@ decided.
   A module's gallery fixtures live in its `gallery/` folder, shipped too but loaded only in the gallery's
   copy (where they replace the module's files of the same name); gen.py and the lint leave them out. The
   flake checks `modules-none` and `modules-probe` boot the package's shell offscreen without any module
-  and with a probe module added, and `modules-states*` with a stand-in for a state of `island.states`' first
-  version that is a module now and settings files of that version; each checks the IPC answers and the
-  log. The first modules (2026-12-14): `vpn` and
+  and with a probe module added; each checks the IPC answers and the log. The first modules (2026-12-14): `vpn` and
   `server`, then `network` (Wi-Fi, Bluetooth, the pairing agent and its peek) and `media` (the MPRIS
   players), moved out of the core with their behaviour unchanged; `notifications` (the server, its peeks,
   view and history) too (2026-12-15); with it off at start the shell never takes the bus name.
@@ -138,26 +136,18 @@ decided.
   Each file reloads on change; `myelin ipc call settings reload` re-reads all. The page never writes into
   the files (they may be read-only Nix store links). The schema is the core's keys
   (`registry/CoreSettings.qml`) plus each module's (`ModuleSpec.settings`), each a `Key`: default,
-  rule, old-key link and docs of one key together, joined by `Settings.schema`: a module owns the
+  rule and docs of one key together, joined by `Settings.schema`: a module owns the
   first words it names (`prefixes`) and `bar.<its bar part>.*`, never a core key's or another module's, and gets `<name>.enable` derived (on unless it
   declares the key itself); a module key that breaks this is left out with a warning (the Nix check
-  fails). A state of `island.states`' first version that is a module now (the frozen list
-  `CoreSettings.statesV1`) is off too while a file's `island.states` leaves it out, unless a file sets its
-  `<name>.enable` (`Settings.statesOff`: present in a file, not away from its default, wins; it only ever
-  turns a module off). A list of ids (an `among` rule: views, the names `island.states` takes, bar parts) leaves out
-  a name none has, one warning per name, and keeps the rest: removing a module never resets a user's
-  bar, dock or states, and never fails the Nix check. Its own keys left in a file are unknown keys,
-  like a typo (a warning, and the Nix check fails): removing a module means removing its keys too.
-  Old keys name the key that replaced them
-  (`replacedBy`): while one is set its value (through `map`) is written over that key, with a warning
-  from `apply()` only; one that stands for only a part of it (a peek kind's duration) has `resolve`
-  and is read through `Settings.resolved()` instead. A key renamed (to the design's name) keeps its
-  old name as a `Renamed` old key: the new key's default and rule under the old name. A key's
-  description is its `doc` and nothing else: README's key reference and its defaults are generated
+  fails). A list of ids (an `among` rule: views, bar parts) leaves out a name none has, one warning per
+  name, and keeps the rest: removing a module never resets a user's bar or dock, and never fails the Nix
+  check. Its own keys left in a file are unknown keys, like a typo (a warning, and the Nix check fails):
+  removing a module means removing its keys too. A key's description is its `doc` and nothing else: README's key reference and its defaults are generated
   from the keys (`nix/settings-check/docs.py`, which runs them offscreen; `nix run
   .#update-settings-docs`, checked by `settings-docs-current`).
 - **Removed keys before the first release (owner, 2026-12-16).** Until the first release a settings key
-  that is removed or renamed is removed outright, with no old key kept for it; a review of all settings
+  that is removed or renamed is removed outright, with no old key kept for it: a file that still names
+  it gets an unknown-key warning (and the Nix check fails); a review of all settings
   comes with the settings page.
 - **Settings from Nix (owner, 2026-12-11): freeform, checked at build time.** `programs.myelin.settings` is
   one free attribute set (`pkgs.formats.json`), not a Nix option per key: the settings keep changing in the
@@ -172,8 +162,8 @@ decided.
   after the core; until then their services are mocks (sample data), and their views and dock icons show
   only with `vpn.enable` / `server.enable` (off: since 2026-12-11 they are gone with an empty settings file).
 - **Configurability, round 1 (2026-12-11):** the bar's zones and parts (`bar.left/center/right`), the synth
-  (`bar.synth`, off: no cava), the clock's formats (`clock.*`), which states exist (`island.states`), the dock's
-  icons and order (`dock.items`), hidden tray items (`tray.hide`), hover opening and its delays
+  (`bar.synth`, off: no cava), the clock's formats (`clock.*`), the dock's icons and order
+  (`dock.sections`), hidden tray items (`tray.hide`), hover opening and its delays
   (`island.hover.*`) and the low-battery threshold (`battery.low`) are settings; the defaults are the look
   before. Theme sizes and timings come in a later round.
 - **The look: GNOME's by default.** Adwaita Sans, section labels as sentence-case bold headings
@@ -283,8 +273,7 @@ decided.
   it; a view gives it to them.
 - **One view registry (design).** `shell/registry/Views.qml` lists the island's views (id, title,
   dock icon, group, the setting that turns each on); IslandState's modes and on/off checks, the dock's
-  icons, the IPC (`island open`, `island views`) and the defaults and rules of `island.states`,
-  `dock.sections` and `dock.items` come from it; its `groups` are the default dock's sections, in the
+  icons, the IPC (`island open`, `island views`) and the names `dock.sections` takes come from it; its `groups` are the default dock's sections, in the
   design's order (find, connect, listen, look, system: the dock order changed with it, wallpaper and
   media moved; owner 2026-12-12). A view with group `""` is in no default section (the tray module's
   list: a user can still dock it), one with enable `""` is always on. The modules' panels (`ModuleSpec.panels`) join
@@ -309,8 +298,7 @@ decided.
   sizes (the edge fillets scale: peeks share them).
 - **Dock sections as a list (owner, 2026-12-12).** `dock.sections` is a list of `{ name, items }`, not the
   design's `"dock": { "find": [...] }` object: lists keep their order through the settings merge and Nix's
-  JSON, objects don't, and `dock` keeps room for `dock.media` / `dock.badges`. `dock.items` (the old flat
-  list) stays readable as one section.
+  JSON, objects don't, and `dock` keeps room for `dock.media` / `dock.badges`.
 
 ## How the island works
 
@@ -331,7 +319,7 @@ decided.
   (divides) folded in.
 - Opened by: a compositor keybind → quickshell IPC (`island open <state>`, `island toggle`), a dock icon (every
   state that is on has one), hovering the top edge (the bar; `island.hover.open`), events (a peek). A state
-  that is off (`island.states`, a module's `<module>.enable`) opens by none of them and closes when turned off. The bar's free space takes no clicks, only its
+  that is off (a module's `<module>.enable`) opens by none of them and closes when turned off. The bar's free space takes no clicks, only its
   parts: a workspace dot focuses its workspace and the wheel over the dots' zone steps to the previous or
   next one (120 per notch, 150 ms apart), the keyboard layout's name switches to the next layout on a click
   and to the next or previous one on the wheel (the same notches), tray icons take their own clicks and
@@ -469,8 +457,8 @@ decided.
   Its kinds are `PeekSpec`s, the modules' `ModuleSpec.peeks` (`registry/PeekKinds.qml` lists
   them after its `core` ones: notification, summary, layout): `IslandState.levelPeeks`,
   `widePeeks` and `peekTargets` take the level and wide kinds and `opens` from there, `Peeks` a kind's
-  rank and its fullscreen class (`Peeks.level`/`status` too; a level kind without an old
-  `island.peek.<kind>` key holds `peek.hold.level`; notification and summary have no fullscreen class,
+  rank and its fullscreen class (`Peeks.level`/`status` too; a level kind holds `peek.hold.level`;
+  notification and summary have no fullscreen class,
   their source decides). A wide
   kind's `content` (a `PeekContent`, whose file lists its members) is loaded by `PeekView` into its right
   slot (a synchronous Loader cast `as PeekContent`, left out of the row unless `present` and `slotShown`:
@@ -519,9 +507,7 @@ decided.
   lets keys and critical notifications through; the others wait, and on leaving fullscreen those that came
   more than `peek.fullscreenWait` (300 s) ago leave the queue (history only). `"all"` lets every
   notification through but low ones, and status changes, `"none"` nothing. A pairing request peeks under
-  `"quiet"` and `"all"` (the class `"critical"`) and waits under `"none"`. The old `island.fullscreen.notifications` is still
-  read while set (`"show"` = `"all"`, `"wait"` = `"quiet"`; a warning from `Settings.apply()`, never from
-  `problems()`, so the Nix check passes). States opened on purpose (keybind, a pairing request to type) open
+  `"quiet"` and `"all"` (the class `"critical"`) and waits under `"none"`. States opened on purpose (keybind, a pairing request to type) open
   as usual and end hidden again. A side monitor's notch is unmapped while its output shows a fullscreen window.
   Detection is per output in the compositor layer (`Compositor.fullscreenOn`): Hyprland reports it per
   workspace (`hasFullscreen` of the output's active workspace); niri's IPC doesn't, so each output remembers the
@@ -1084,10 +1070,7 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   floats (±1 raw on maxima above ~10000). Only the backlight uses the curve.
 - Lowest (design: `display.min`, percent): the backlight's lowest raw value is `display.min` through
   the curve and at least 1, so the panel never goes black (at 1 % the exponential curve lands on raw 1,
-  which reads about 6 to 9 % on a panel whose max is 20000 to 100000, 25 % at a max of 255). The old
-  `brightness.min` is in raw units, so it is no rename: an old key with `resolve` (nothing written to
-  `display.min`); while it is set, its raw value is the lowest, as before (0 allows off), with the
-  old-key warning.
+  which reads about 6 to 9 % on a panel whose max is 20000 to 100000, 25 % at a max of 255).
 - Rescans: 2 s after `Quickshell.screens` changes, once more 10 s later while a monitor has no
   display, and when `display.ddc` changes. IPC `brightness` lives in the module's `Main.qml`,
   which turns what the service returns into the peek; the service never imports the island.

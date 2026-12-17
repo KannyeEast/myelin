@@ -7,8 +7,8 @@ holds them.
 The Keys are read by running them: quickshell loads the same light config
 as the Nix settings check (config.sh: Settings, the registry and the
 modules' manifests) with docs.qml as its shell.qml, offscreen, and writes
-them as JSON. Run, not parsed: a default can be a binding (island.states
-reads the view registry) and a doc a joined string, which only QML reads
+them as JSON. Run, not parsed: a default can be a binding (bar.left reads
+the bar parts' registry) and a doc a joined string, which only QML reads
 right.
 
 README.md holds the reference in blocks between marker lines:
@@ -20,12 +20,11 @@ README.md holds the reference in blocks between marker lines:
   bullets (folder order), so adding or removing a module needs no edit of
   the README's own text;
   <!-- keys: defaults -->  ...  <!-- keys: end -->
-  every default as one JSON object (old keys left out).
+  every default as one JSON object.
 The text between the blocks (headings, notes about a group) is the README's
 own. Every first word of a core key needs exactly one block, and the
-modules block is there once; every key but an old one needs a doc (an old
-key without one gets a line naming the key that replaced it, as does a
-module's derived <name>.enable).
+modules block is there once; every key needs a doc (a module's derived
+<name>.enable gets a line of its own).
 
 Usage:
   docs.py [--quickshell CMD] [--shell DIR] [--readme FILE]           write
@@ -101,7 +100,7 @@ def leaves(tree, prefix=""):
 
 
 def keys_of(dump):
-    """Every key in order ({key, doc, old}), each module's derived
+    """Every key in order ({key, doc, module}), each module's derived
     <name>.enable first among its keys; problems"""
     problems = [f"the keys break the settings rules (the settings check names it too): {p}"
                 for p in dump["problems"]]
@@ -111,19 +110,12 @@ def keys_of(dump):
         mine = [k for k in dump["keys"] if k["module"] == name]
         enable = f"{name}.enable"
         if name and enable in have and not any(k["key"] == enable for k in mine):
-            mine.insert(0, {"key": enable, "replacedBy": "", "renamed": False,
-                            "doc": f"the {name} module; `false` turns it off."})
+            mine.insert(0, {"key": enable, "doc": f"the {name} module; `false` turns it off."})
         for k in mine:
-            old = k["replacedBy"]
             doc = k["doc"].strip()
-            if not doc and k.get("renamed"):
-                doc = (f"the old name of `{old}`, still read: while it is set (away from its "
-                       f"default), it wins over `{old}`, with a warning in the log.")
-            elif not doc and old:
-                doc = f"an old key, still read: while it is set, it wins over `{old}`, with a warning in the log."
-            elif not doc:
+            if not doc:
                 problems.append(f"key {k['key']} has no doc (its Key's `doc`: what it does)")
-            out.append({"key": k["key"], "doc": doc, "old": bool(old), "module": name})
+            out.append({"key": k["key"], "doc": doc, "module": name})
     return out, problems
 
 
@@ -181,20 +173,8 @@ def render(v, ind, lead=0):
     return ["{" if isinstance(v, dict) else "["] + lines + [" " * ind + close]
 
 
-def defaults_json(dump, keys):
-    tree = json.loads(json.dumps(dump["defaults"]))
-    for k in keys:
-        if not k["old"]:
-            continue
-        path = k["key"].split(".")
-        # Take the old key out, and the objects it leaves empty
-        for depth in range(len(path), 0, -1):
-            parent = tree
-            for w in path[:depth - 1]:
-                parent = parent[w]
-            if depth == len(path) or parent[path[depth - 1]] == {}:
-                parent.pop(path[depth - 1], None)
-    return ["```json"] + render(tree, 0) + ["```"]
+def defaults_json(dump):
+    return ["```json"] + render(dump["defaults"], 0) + ["```"]
 
 
 def build(readme, dump):
@@ -221,7 +201,7 @@ def build(readme, dump):
         words = m.group(1).split()
         if words == ["defaults"]:
             defaults += 1
-            block = defaults_json(dump, keys)
+            block = defaults_json(dump)
             continue
         if words == ["modules"]:
             modules += 1

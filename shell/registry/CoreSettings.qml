@@ -5,7 +5,7 @@ import Quickshell
 
 // The core's settings keys (the island, its look, the bar, the dock, peeks
 // and the services that are not modules yet), one Key each: its default, the
-// values it takes, its docs and, for an old key, the key that replaced it.
+// values it takes and its docs.
 // Settings joins them with the modules' keys (ModuleSpec.settings); their
 // order is the order of `Settings.defaults` and of the README's key
 // reference, which is generated from the docs (nix/settings-check/docs.py).
@@ -14,11 +14,6 @@ import Quickshell
 // settings check runs Settings with only the registry beside it.
 Singleton {
     id: root
-
-    // The states island.states named in version 1 of the settings, frozen
-    // (what it means for a module among them: the island.states Key's doc;
-    // Settings.statesOff applies it)
-    readonly property list<string> statesV1: ["launcher", "clipboard", "network", "sound", "media", "wallpaper", "notifications", "power"]
 
     readonly property list<Key> keys: [
         Key {
@@ -179,18 +174,6 @@ Singleton {
                 + "case at the text size, or `\"caps\"`, small, upper case and letter-spaced in the muted "
                 + "text colour."
         },
-        // The views shell/registry/Views.qml turns on with this setting (no
-        // core view any more) and the modules of statesV1 (see there)
-        Key {
-            key: "island.states"
-            value: Views.coreIds
-            among: "states"
-            label: "States"
-            doc: "kept for settings files of the first version, where it listed the states that can open. "
-                + "Each of those states is a module now, turned on and off by its `<module>.enable`; a list "
-                + "here that leaves one out still turns it off, unless a settings file sets that key. An "
-                + "unknown name is left out."
-        },
         Key {
             key: "island.hover.open"
             value: true
@@ -231,35 +214,6 @@ Singleton {
             label: "Give the focus back"
             doc: "a keybind on another monitor moved the focus to the island's; when the island closes, "
                 + "the focus goes back to that monitor's window. `false`: it stays on the island's monitor."
-        },
-        // Old keys: ms the volume, brightness or keyboard light peek stays; -1 = not set. Each
-        // stands for its kind's share of peek.hold.level only: its reader asks Settings.resolved()
-        Key {
-            key: "island.peek.volume"
-            value: -1
-            min: -1
-            replacedBy: "peek.hold.level"
-            resolve: old => old
-            doc: "an old key, still read: while it is set (ms, not `-1`), it wins over `peek.hold.level` "
-                + "for the volume peek, with a warning in the log."
-        },
-        Key {
-            key: "island.peek.brightness"
-            value: -1
-            min: -1
-            replacedBy: "peek.hold.level"
-            resolve: old => old
-            doc: "an old key, still read: while it is set (ms, not `-1`), it wins over `peek.hold.level` "
-                + "for the brightness peek, with a warning in the log."
-        },
-        Key {
-            key: "island.peek.keyboard"
-            value: -1
-            min: -1
-            replacedBy: "peek.hold.level"
-            resolve: old => old
-            doc: "an old key, still read: while it is set (ms, not `-1`), it wins over `peek.hold.level` "
-                + "for the keyboard light peek, with a warning in the log."
         },
         Key {
             key: "island.separator"
@@ -333,16 +287,6 @@ Singleton {
             label: "Hide over fullscreen"
             doc: "a fullscreen window hides the rest notch on its monitor (and a side monitor's notch)."
         },
-        // Old key: "" = not set; "show" reads as "all", "wait" as peek.fullscreen's default
-        Key {
-            key: "island.fullscreen.notifications"
-            value: ""
-            oneOf: ["", "wait", "show"]
-            replacedBy: "peek.fullscreen"
-            map: old => old === "show" ? "all" : peekFullscreen.value
-            doc: "an old key, still read: while it is set, it wins over `peek.fullscreen` (`\"show\"` "
-                + "reads as `\"all\"`, `\"wait\"` as `\"quiet\"`), with a warning in the log."
-        },
         Key {
             key: "peek.hold.level"
             value: 1200
@@ -380,8 +324,6 @@ Singleton {
             doc: "notifications peek; `false`: they only go to the history (critical ones still peek)."
         },
         Key {
-            id: peekFullscreen
-
             key: "peek.fullscreen"
             value: "quiet"
             oneOf: ["quiet", "all", "none"]
@@ -576,17 +518,6 @@ Singleton {
                 + "  { \"name\": \"system\", \"items\": [\"power\"] }\n"
                 + "] }\n"
                 + "```"
-        },
-        Key {
-            key: "dock.items"
-            value: []
-            element: "string"
-            among: "views"
-            label: "Items (old form)"
-            doc: "the old form of the dock, one flat list of view names in order: one section, no "
-                + "dividers. Used only while `dock.sections` is empty; with both set, `dock.sections` wins "
-                + "and the log warns that `dock.items` is ignored. An unknown name is left out."
-            advanced: true
         },
         Key {
             key: "dock.badges"

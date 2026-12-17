@@ -7,11 +7,10 @@ import qs.generated
 
 // The views the island can open, in one list: IslandState takes its modes and
 // what turns each on from it, the dock its icons, the IPC (`island open`,
-// `island views`) its names, Settings the defaults and rules of island.states,
-// dock.sections and dock.items, and IslandBody checks that each entry has a
-// view. The core's views are listed here (`core`); each module's panels
-// (ModuleSpec.panels, through generated/Modules.qml) join them, on with
-// their module (<module>.enable).
+// `island views`) its names, Settings the names dock.sections takes, and
+// IslandBody checks that each entry has a view. The core's views are listed
+// here (`core`); each module's panels (ModuleSpec.panels, through
+// generated/Modules.qml) join them, on with their module (<module>.enable).
 // Imports only QtQuick, Quickshell and the generated module list: Settings
 // imports this file, and the Nix build's settings check
 // (nix/settings-check.nix) runs Settings with only the registry (registry/,
@@ -20,16 +19,15 @@ Singleton {
     id: root
 
     // The core's views (empty: every panel is a module's). id: the name for
-    // `island open`, island.states, dock.sections and dock.items; title: the
-    // name the user sees; icon: the name of the Icons property the dock shows
-    // (a view's dockLive may show another, e.g. a muted speaker); group: one
-    // of `groups`, or "" for a view that is in no default section (a user
-    // can still put it in dock.sections); order: its place in its group,
-    // lowest first; enable: what turns the view on. "island.states" means it
-    // is on while that setting lists its id; "" means always on. (A module's
-    // panel has its module's boolean key there, <module>.enable: `build`.)
-    // Plain JS arrays (var), not list<string>: Settings uses them as defaults,
-    // and its type check wants arrays.
+    // `island open` and dock.sections; title: the name the user sees; icon:
+    // the name of the Icons property the dock shows (a view's dockLive may
+    // show another, e.g. a muted speaker); group: one of `groups`, or "" for
+    // a view that is in no default section (a user can still put it in
+    // dock.sections); order: its place in its group, lowest first; enable:
+    // the boolean key that turns the view on, or "" for always on. (A
+    // module's panel has its module's key there, <module>.enable: `build`.)
+    // Plain JS arrays (var), not list<string>: Settings takes `ids` as the
+    // set of names of an `among` rule, and its check wants arrays.
     readonly property var core: []
 
     // The groups in the dock's default order; each is one section of the
@@ -117,8 +115,6 @@ Singleton {
     readonly property var ids: all.map(v => v.id)
     // Every mode IslandState knows
     readonly property var modes: fixed.concat(ids)
-    // The views island.states turns on
-    readonly property var coreIds: all.filter(v => v.enable === "island.states").map(v => v.id)
 
     // The entry of a panel id, or null
     function byId(id: string): var {

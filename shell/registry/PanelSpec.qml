@@ -3,7 +3,7 @@ import QtQuick
 // A panel a module brings: one island view, its dock icon and its place in the
 // dock. It is on while its module is (`<module>.enable`).
 QtObject {
-    // Its id for `island open`, dock.sections and dock.items: a string
+    // Its id for `island open` and dock.sections: a string
     // literal, no core view's and no other panel's (gen.py checks)
     required property string name
     // The name the user sees
