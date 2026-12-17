@@ -49,4 +49,10 @@ QtObject {
     property string doc
     // Left off the settings page (still read from the files)
     property bool advanced
+    // Taken from the settings files only: the settings page shows it but
+    // never changes it, and overrides.json can't set it (a key that would
+    // lock the page out)
+    property bool fileOnly
+    // No key holds a secret. One that ever does needs a `secret` field first:
+    // masked on the settings page, never copied, refused by `settings set`.
 }

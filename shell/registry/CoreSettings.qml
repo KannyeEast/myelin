@@ -625,6 +625,23 @@ Singleton {
             value: false
             label: "Media holds it off"
             doc: "a playing media player holds the idle stages off, while the media module is on (`media.enable`)."
+        },
+        Key {
+            key: "settings.enable"
+            value: true
+            fileOnly: true
+            label: "Settings"
+            doc: "the Settings panel and its dock icon. The page's changes (overrides.json) still apply while "
+                + "it is off."
+        },
+        Key {
+            key: "settings.overrides"
+            value: true
+            fileOnly: true
+            label: "Page changes"
+            doc: "the settings page's changes, kept in `$XDG_STATE_HOME/myelin/overrides.json` (else "
+                + "`~/.local/state/myelin/`), apply over the settings files. `false` ignores overrides.json "
+                + "(what the files declare is what runs) and makes the page read-only."
         }
     ]
 }

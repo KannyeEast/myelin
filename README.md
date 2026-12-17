@@ -133,7 +133,7 @@ The home-manager module only writes the file; the NixOS module installs and runs
 hand-written `~/.config/myelin/settings.json` makes home-manager stop (a file in the way): move its
 keys into `programs.myelin.settings` and delete it, or let home-manager move it aside
 (`home-manager.backupFileExtension`; standalone `home-manager switch -b backup`). The
-files from Nix are read-only; the settings page (later) keeps its own changes elsewhere. After a
+files from Nix are read-only; the settings page keeps its own changes elsewhere (Settings). After a
 switch, the system file is reloaded through the unit's reload (`systemctl --user reload myelin`, run by
 the switch when only the settings changed; a new package restarts the unit instead) and the user
 file through `myelin ipc --any-display call settings reload` from home-manager's activation. That call reaches
@@ -1102,7 +1102,10 @@ Settings files, all optional, each reloaded on change. Layers, later ones win:
 2. the system files: `myelin/settings.json` in each folder of `$XDG_CONFIG_DIRS` (the first folder
    listed wins), else `/etc/xdg/myelin/settings.json`, which the NixOS module writes;
 3. the user's file, `$XDG_CONFIG_HOME/myelin/settings.json` (else `~/.config/myelin/settings.json`),
-   hand-written or by home-manager.
+   hand-written or by home-manager;
+4. the settings page's changes, `$XDG_STATE_HOME/myelin/overrides.json` (else
+   `~/.local/state/myelin/overrides.json`): a settings object like the files, holding only the keys
+   the page changed. The page never writes the settings files.
 
 A file sets only the keys it wants; every other key keeps the value of the layers below. Objects
 merge key by key, other values (lists too) replace. A value of the wrong type, a colour Qt can't read,
@@ -1112,6 +1115,13 @@ keeps its last good settings, the other files still apply. A deleted file drops 
 list of views or bar parts (`dock.sections`, `bar.left`, `bar.center`, `bar.right`) that no view or part has is left out of the list with a warning, once per
 name; the list keeps its other names. A removed module's own keys are unknown keys: remove them
 too. From Nix, the build checks the files first (see Run).
+
+overrides.json is checked like the files (its problems are warned with its path, and the value of
+the files is used). `settings.overrides: false` in a settings file ignores it as a whole, with one
+warning: what the files declare is what runs. The `settings.*` keys are read from the settings files
+only: overrides.json can't set them (each is ignored with a warning). When the shell starts, a log
+line names the keys overrides.json sets that a settings file sets too, since the page's value wins.
+`myelin ipc call settings reload` re-reads it with the files.
 
 Each module brings its own keys (its manifest's `settings`: every key with its default, the values
 it takes and its description, in one place), under the first words its manifest names
@@ -1182,6 +1192,7 @@ The defaults:
     "lock": 900, "monitorsOff": 1200, "dim": 0, "dimOpacity": 0.6, "suspend": 0,
     "inhibitWhenPlaying": false
   },
+  "settings": { "enable": true, "overrides": true },
   "clipboard": {
     "enable": true, "watch": true, "history": "session", "max": 100, "images": true,
     "maxImages": 50, "onPick": "paste", "pasteKeys": "shift-insert",
@@ -1485,6 +1496,16 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `idle.suspend`: seconds without input until the system suspends (a whole number; 0: off).
 - `idle.inhibitWhenPlaying`: a playing media player holds the idle stages off, while the media
   module is on (`media.enable`).
+<!-- keys: end -->
+
+#### settings
+
+<!-- keys: settings -->
+- `settings.enable`: the Settings panel and its dock icon. The page's changes (overrides.json) still
+  apply while it is off.
+- `settings.overrides`: the settings page's changes, kept in `$XDG_STATE_HOME/myelin/overrides.json`
+  (else `~/.local/state/myelin/`), apply over the settings files. `false` ignores overrides.json
+  (what the files declare is what runs) and makes the page read-only.
 <!-- keys: end -->
 
 The modules' keys, by module:

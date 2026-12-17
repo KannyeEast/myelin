@@ -14,7 +14,11 @@ import qs.registry
 // /etc/xdg/myelin/settings.json; the NixOS module writes that one) < the
 // user's file ($XDG_CONFIG_HOME/myelin/settings.json, else
 // ~/.config/myelin/settings.json; hand-written or by home-manager) <
-// overrides from the settings page (in ~/.local/state/myelin/, not built yet).
+// the settings page's changes, overrides.json in the state folder
+// ($XDG_STATE_HOME/myelin, else ~/.local/state/myelin). The settings files
+// merge first (`below`); the overrides go over them (`values`), unless a
+// settings file sets settings.overrides to false: then overrides.json is
+// ignored. Keys marked fileOnly (settings.*) are taken from the files only.
 // All of them use the same keys. Every file is optional and may set only some
 // keys; every key has a default. Objects merge key by key, anything else
 // replaces. A value of the wrong type, an invalid colour, a value outside its
@@ -50,23 +54,28 @@ Singleton {
         })
 
     // Every key's default and rule: the core's and the modules' (their
-    // manifests' settings). { defaults, rules, problems: what is wrong with
-    // a key, one text each }
+    // manifests' settings). { defaults, rules, fileOnly: the keys only a
+    // settings file sets, problems: what is wrong with a key, one text each }
     readonly property var schema: build(CoreSettings.keys, Modules.all)
     // Every key's default, as a tree
     readonly property var defaults: schema.defaults
     // Every key's rule, by key path
     readonly property var rules: schema.rules
 
-    // What the user's file set, as parsed (for the settings page later)
+    // What the user's file set, as parsed (the settings page reads it)
     property var file: ({})
     // What each system file set, as parsed, by path ({} while it is missing)
     property var systemFiles: ({})
-    // The defaults with each layer's valid values merged over them
+    // The defaults with the settings files' valid values merged over them
+    // (`values` without the overrides)
+    property var below: merge(defaults, {}, "", [])
+    // `below` with the overrides' valid values merged over it
     property var values: merge(defaults, {}, "", [])
     // Set once every file had its first read; until then a read only stores
     // its layer, so the start merges and warns once
     property bool started: false
+    // A settings file was read since the last merge (`schedule`)
+    property bool filesDue: false
 
     readonly property string mainOutput: values.island.output
     readonly property var palette: values.palette
@@ -102,6 +111,21 @@ Singleton {
 
     // The user's file
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/myelin/settings.json"
+
+    // The state folder, as lib/Paths names it (Settings can't import qs.lib:
+    // the settings check loads it without lib/)
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/myelin"
+    // The settings page's changes: a settings object like settings.json,
+    // only the keys the page changed
+    readonly property string overridesPath: stateDir + "/overrides.json"
+    // What overrides.json holds, as parsed ({} while it is missing); kept
+    // also while it is ignored
+    property var overrides: ({})
+    // overrides.json isn't a settings object: its last good parse is kept
+    property bool overridesBroken: false
+    // Whether overrides.json applies: settings.overrides of the settings
+    // files (the overrides can't set it)
+    readonly property bool overridesOn: below.settings.overrides
 
     // The system files, lowest priority first. XDG_CONFIG_DIRS lists the most
     // important folder first, so it is read backwards; unset or empty, it is
@@ -315,6 +339,8 @@ Singleton {
         const defs = {};
         const rules = {};
         const problems = [];
+        // The keys only a settings file sets (Key.fileOnly)
+        const fileOnly = [];
         // The module that owns each first word (or bar.<part>)
         const owner = {};
         const word = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -344,6 +370,8 @@ Singleton {
             }
             o[last] = kind(k.value) === "array" ? JSON.parse(JSON.stringify(k.value)) : k.value;
             rules[k.key] = rule;
+            if (k.fileOnly === true)
+                fileOnly.push(k.key);
             return true;
         };
         // The core's keys in their order (the order of `defaults`, so of the
@@ -418,6 +446,7 @@ Singleton {
         return {
             defaults: defs,
             rules: rules,
+            fileOnly: fileOnly,
             problems: problems
         };
     }
@@ -456,6 +485,13 @@ Singleton {
             apply();
     }
 
+    // Takes `text` as overrides.json and merges it at once, in memory only:
+    // nothing is written (the gallery and the tests)
+    function loadOverrides(text: string): void {
+        if (readOverrides(text))
+            applyOverrides(true);
+    }
+
     // Stores `text` as the user's layer; false when it isn't a settings object
     function readUser(text: string): bool {
         const parsed = parse(text, path);
@@ -465,7 +501,7 @@ Singleton {
         return true;
     }
 
-    // Stores `text` as the layer of the system file at `p`; null: the file is
+    // Stores `text` as the system file at `p`'s layer; null: the file is
     // missing
     function readSystem(p: string, text: var): void {
         const parsed = text === null ? {} : parse(text, p);
@@ -477,30 +513,121 @@ Singleton {
         schedule();
     }
 
-    // Merges once after the reads of this turn of the event loop (a reload
-    // of every file warns once, not once per file)
-    function schedule(): void {
-        if (started)
-            Qt.callLater(apply);
+    // Stores `text` as the overrides layer; false when it isn't a settings
+    // object (overridesBroken: the last good parse stays)
+    function readOverrides(text: string): bool {
+        const parsed = parse(text, overridesPath);
+        overridesBroken = parsed === null;
+        if (parsed === null)
+            return false;
+        overrides = parsed;
+        return true;
     }
 
-    // Merges the layers into `values`, warning about each problem with the
-    // file it is in
+    // overrides.json as read from the disk: merges when what it holds changed
+    function takeOverrides(text: string): void {
+        const before = JSON.stringify(overrides);
+        if (readOverrides(text) && JSON.stringify(overrides) !== before)
+            scheduleOverrides();
+    }
+
+    // overrides.json couldn't be read: missing is an empty layer; any other
+    // error keeps the last good parse and marks it broken, so nothing
+    // writes over a file that wasn't read
+    function overridesFailed(error: int): void {
+        if (error !== FileViewError.FileNotFound) {
+            console.warn(`settings: ${overridesPath} can't be read (${FileViewError.toString(error)}); keeping its last good settings`);
+            overridesBroken = true;
+            return;
+        }
+        overridesBroken = false;
+        if (Object.keys(overrides).length > 0) {
+            overrides = {};
+            scheduleOverrides();
+        }
+    }
+
+    // A settings file changed: merges once after the reads of this turn of
+    // the event loop (a reload of every file warns once, not once per file)
+    function schedule(): void {
+        if (!started)
+            return;
+        filesDue = true;
+        Qt.callLater(applyDue);
+    }
+
+    // overrides.json changed: merges the overrides again (after the files,
+    // when they changed in the same turn)
+    function scheduleOverrides(): void {
+        if (started)
+            Qt.callLater(applyDue);
+    }
+
+    function applyDue(): void {
+        if (filesDue)
+            apply();
+        else
+            applyOverrides(true);
+    }
+
+    // Merges the settings files into `below`, warning about each problem
+    // with the file it is in, then the overrides over them (applyOverrides)
     function apply(): void {
         if (!started)
             return;
+        filesDue = false;
         let v = merge(defaults, {}, "", []);
-        let below = "the default";
+        let under = "the default";
         for (const p of systemPaths) {
             const layer = systemFiles[p] ?? {};
             if (Object.keys(layer).length === 0)
                 continue;
-            v = mergeLayer(v, layer, p, below);
-            below = "the system settings or the default";
+            v = mergeLayer(v, layer, p, under);
+            under = "the system settings or the default";
         }
-        values = mergeLayer(v, file, path, below);
-        if (values.theme.source === "palette" && values.theme.mode !== "auto")
-            console.warn(`settings: theme.mode "${values.theme.mode}" has no effect with theme.source "palette" (the palette's own colours are used)`);
+        below = mergeLayer(v, file, path, under);
+        applyOverrides(true);
+    }
+
+    // Merges overrides.json over `below` into `values`, unless the settings
+    // files turn it off (settings.overrides false). `warn`: warns about its
+    // problems with its path; a change from the page or IPC is checked before
+    // it is stored and merges without (the other keys warned at their read).
+    function applyOverrides(warn: bool): void {
+        if (!started)
+            return;
+        const was = values.theme;
+        let next = below;
+        if (!below.settings.overrides) {
+            if (warn && Object.keys(overrides).length > 0)
+                console.warn(`settings: settings.overrides is false (in ${sourceOf("settings.overrides")}); ignoring ${overridesPath}`);
+        } else {
+            const layer = withoutFileOnly(overrides, warn);
+            next = warn ? mergeLayer(below, layer, overridesPath, "the settings files or the default") : merge(below, layer, "", []);
+        }
+        values = next;
+        if (next.theme.source === "palette" && next.theme.mode !== "auto" && (warn || was.source !== next.theme.source || was.mode !== next.theme.mode))
+            console.warn(`settings: theme.mode "${next.theme.mode}" has no effect with theme.source "palette" (the palette's own colours are used)`);
+    }
+
+    // `layer` without the keys only a settings file sets (schema.fileOnly),
+    // each one it held warned when `warn`: the overrides can't turn off the
+    // page that writes them
+    function withoutFileOnly(layer: var, warn: bool): var {
+        let out = layer;
+        for (const key of schema.fileOnly) {
+            const words = key.split(".");
+            const last = words.pop();
+            if (out === layer)
+                out = JSON.parse(JSON.stringify(layer));
+            const parent = words.reduce((o, w) => kind(o) === "object" ? o[w] : undefined, out);
+            if (kind(parent) !== "object" || !(last in parent))
+                continue;
+            if (warn)
+                console.warn(`settings: ${key} is read from the settings files only; ignored (in ${overridesPath})`);
+            delete parent[last];
+        }
+        return out;
     }
 
     function mergeLayer(base: var, layer: var, name: string, below: string): var {
@@ -509,6 +636,57 @@ Singleton {
         for (const p of found)
             console.warn(p.name !== undefined ? `settings: ${dropText(p)} (in ${name})` : p.unknown ? `settings: unknown key ${p.key}, ignored (in ${name})` : `settings: ${p.key} ${p.text}; using ${below} (in ${name})`);
         return out;
+    }
+
+    // The key paths a settings object holds (its leaves), in its order
+    function keysIn(tree: var, prefix: string): var {
+        let out = [];
+        for (const k of Object.keys(tree)) {
+            const v = tree[k];
+            out = kind(v) === "object" ? out.concat(keysIn(v, prefix + k + ".")) : out.concat([prefix + k]);
+        }
+        return out;
+    }
+
+    // Whether overrides.json gives `key` its value: it applies, holds a value
+    // the key takes, and the key isn't one only the files set
+    function isOverridden(key: string): bool {
+        return below.settings.overrides && !schema.fileOnly.includes(key) && holdsIn(overrides, key);
+    }
+
+    // The system file that gives `key` its value (the most important one
+    // that holds it), or ""
+    function systemOf(key: string): string {
+        const paths = Array.from(systemPaths);
+        for (let i = paths.length - 1; i >= 0; i--) {
+            if (holdsIn(systemFiles[paths[i]] ?? {}, key))
+                return paths[i];
+        }
+        return "";
+    }
+
+    // The layer `key`'s value comes from: "override", "user", "system"
+    // (systemOf names the file) or "default"
+    function layerOf(key: string): string {
+        if (isOverridden(key))
+            return "override";
+        if (holdsIn(file, key))
+            return "user";
+        return systemOf(key) !== "" ? "system" : "default";
+    }
+
+    // Where `key`'s value comes from, as the log names it: a file's path or
+    // "the default"
+    function sourceOf(key: string): string {
+        switch (layerOf(key)) {
+        case "override":
+            return overridesPath;
+        case "user":
+            return path;
+        case "system":
+            return systemOf(key);
+        }
+        return "the default";
     }
 
     // Whether a settings object (one layer's file) holds `key`: a value the
@@ -561,6 +739,19 @@ Singleton {
         }
     }
 
+    // overrides.json, read like the files
+    FileView {
+        id: overridesView
+
+        path: root.overridesPath
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.takeOverrides(text())
+        onLoadFailed: error => root.overridesFailed(error)
+    }
+
     // The first read of every file (blocking), then the first merge
     function readAll(): void {
         for (const p of schema.problems)
@@ -568,23 +759,35 @@ Singleton {
         view.text();
         for (const v of systemViews.instances)
             v.text();
+        overridesView.text();
         started = true;
         apply();
+        // Overrides that win over a value a settings file sets: a declared
+        // config that doesn't take shows why
+        const shadowed = keysIn(overrides, "").filter(k => isOverridden(k) && (holdsIn(file, k) || systemOf(k) !== ""));
+        if (shadowed.length > 0)
+            console.info(`settings: ${overridesPath} sets ${shadowed.join(", ")}, which win over the settings files`);
     }
 
     Component.onCompleted: readAll()
 
+    // Re-reads every file (settings reload)
+    function reloadAll(): void {
+        view.reload();
+        for (const v of systemViews.instances)
+            v.reload();
+        overridesView.reload();
+    }
+
     // myelin ipc call settings reload
-    // Re-reads every file, for changes the file watch misses (a replaced
-    // symlink, a folder created after the shell started); the Nix modules
-    // call it after a switch.
+    // Re-reads every file (overrides.json too), for changes the file watch
+    // misses (a replaced symlink, a folder created after the shell started);
+    // the Nix modules call it after a switch.
     IpcHandler {
         target: "settings"
 
         function reload(): void {
-            view.reload();
-            for (const v of systemViews.instances)
-                v.reload();
+            root.reloadAll();
         }
     }
 }

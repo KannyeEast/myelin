@@ -130,10 +130,14 @@ decided.
   the version from `VERSION`; they bundle the adwaita-fonts release nixpkgs has (a flake check compares).
 - **Settings: one schema, JSON.** Layers, later wins: built-in defaults < the system files
   (`$XDG_CONFIG_DIRS/myelin/settings.json`, else `/etc/xdg/myelin/settings.json`) < the user's file
-  (`~/.config/myelin/settings.json`) < the settings page's changes in `~/.local/state/myelin/`. Objects merge,
+  (`~/.config/myelin/settings.json`) < the settings page's changes, `overrides.json` in the state folder
+  (`~/.local/state/myelin/`; a settings object nested like the files, only the keys the page changed). Objects merge,
   other values replace; a bad value falls back to the layers below; a broken file keeps its last good parse.
   Each file reloads on change; `myelin ipc call settings reload` re-reads all. The page never writes into
-  the files (they may be read-only Nix store links). The schema is the core's keys
+  the files (they may be read-only Nix store links). `settings.overrides: false` in a settings file ignores
+  overrides.json as a whole (what is declared is what runs) and makes the page read-only (owner, 2026-12-17);
+  keys marked `fileOnly` (`settings.enable`, `settings.overrides`) are read from the files only, so the
+  overrides can't lock the page out. The schema is the core's keys
   (`registry/CoreSettings.qml`) plus each module's (`ModuleSpec.settings`), each a `Key`: default,
   rule and docs of one key together, joined by `Settings.schema`: a module owns the
   first words it names (`prefixes`) and `bar.<its bar part>.*`, never a core key's or another module's, and gets `<name>.enable` derived (on unless it
