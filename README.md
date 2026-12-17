@@ -410,10 +410,12 @@ To build, besides a C++20 compiler (the AUR and Debian packages bring these):
 | cmake | configures, builds and installs myelin (the version CMakeLists.txt asks for) | `cmake` | `cmake` | `cmake` |
 | ninja | the build tool the packages use | `ninja` | `ninja-build` | `ninja-build` |
 | python3 | writes the shell's generated files when building | `python` | `python3` | `python3` |
-| pkg-config | finds xkeyboard-config's folder | `pkgconf` | `pkgconf` | `pkgconf-pkg-config` |
+| pkg-config | finds xkeyboard-config's folder, and wayland-client and xkbcommon for the native QML modules | `pkgconf` | `pkgconf` | `pkgconf-pkg-config` |
 | xkeyboard-config | the keyboard layouts' short names (its rules/evdev.xml) | `xkeyboard-config` | `xkb-data` | `xkeyboard-config-devel` |
-| qtbase | the native QML modules (Qt Core and D-Bus; the Qt your Quickshell is built against) | `qt6-base` | `qt6-base-dev` | `qt6-qtbase-devel` |
+| qtbase | the native QML modules (Qt Core, Gui and D-Bus; the Qt your Quickshell is built against) | `qt6-base` | `qt6-base-dev` | `qt6-qtbase-devel` |
 | qtdeclarative | the native QML modules (Qt Qml; the Qt your Quickshell is built against) | `qt6-declarative` | `qt6-declarative-dev` | `qt6-qtdeclarative-devel` |
+| wayland | the native QML modules (wayland-client: the seat's keyboard, for Caps Lock on the lock screen) | `wayland` | `libwayland-dev` | `wayland-devel` |
+| libxkbcommon | the native QML modules (xkbcommon: the keymap's Caps Lock modifier, for the lock screen) | `libxkbcommon` | `libxkbcommon-dev` | `libxkbcommon-devel` |
 
 <!-- deps: end -->
 
@@ -1951,7 +1953,7 @@ nix run .#update-settings-docs             # regenerate the settings key referen
 ```
 
 `nix develop` builds the plugin and sets `QML_IMPORT_PATH` to it, so `quickshell -p shell` finds
-`Myelin.Bluez` and `Myelin.Logind`; after a change in `plugin/`, leave and re-enter the shell to
+`Myelin.Bluez`, `Myelin.Logind` and `Myelin.Keyboard`; after a change in `plugin/`, leave and re-enter the shell to
 rebuild it.
 
 ### Gallery
@@ -2185,7 +2187,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
 - `plugin/`: the native QML modules (C++), built by the top-level CMake (on Nix apart, by
   `nix/plugin.nix`): `Myelin.Bluez`, the Bluetooth pairing agent, used only by
   `shell/modules/network/Bluez.qml`; `Myelin.Logind`, the logind session (lock and unlock requests, sleep,
-  LockedHint), used only by `shell/services/Lock.qml`
+  LockedHint), and `Myelin.Keyboard`, Caps Lock from the seat's keyboard, both used only by
+  `shell/services/Lock.qml`
 - `nix/locktest.nix`, `nix/locktest/`: `nix run .#locktest`
 - `nix/boot-check.nix`, `nix/boot-check/`: the flake checks `modules-none` and `modules-probe` boot
   the package's shell offscreen, without any module and with `nix/tests/modules-probe/` added, and

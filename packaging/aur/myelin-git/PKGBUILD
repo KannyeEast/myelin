@@ -12,7 +12,9 @@ depends=('quickshell>=0.3.2'
          'grep'
          'findutils'
          'systemd'
-         'qt6-base')
+         'qt6-base'
+         'wayland'
+         'libxkbcommon')
 makedepends=('cmake'
              'ninja'
              'python'

@@ -319,8 +319,8 @@
       "id": "pkg-config",
       "kind": "build",
       "need": "required",
-      "feature": "finds xkeyboard-config's folder",
-      "without": "the build looks in /usr/share/X11/xkb/rules (XKB_RULES_DIR names another folder)",
+      "feature": "finds xkeyboard-config's folder, and wayland-client and xkbcommon for the native QML modules",
+      "without": "the native QML modules don't build (MYELIN_PLUGIN off skips them); the shell's build looks for xkeyboard-config in /usr/share/X11/xkb/rules (XKB_RULES_DIR names another folder)",
       "packages": { "nix": "pkg-config", "arch": "pkgconf", "debian": "pkgconf", "fedora": "pkgconf-pkg-config" }
     },
     {
@@ -336,7 +336,7 @@
       "kind": "build",
       "need": "required",
       "link": true,
-      "feature": "the native QML modules (Qt Core and D-Bus; the Qt your Quickshell is built against)",
+      "feature": "the native QML modules (Qt Core, Gui and D-Bus; the Qt your Quickshell is built against)",
       "without": "nothing builds",
       "packages": { "nix": "qt6.qtbase", "arch": "qt6-base", "debian": "qt6-base-dev", "fedora": "qt6-qtbase-devel" }
     },
@@ -348,6 +348,24 @@
       "feature": "the native QML modules (Qt Qml; the Qt your Quickshell is built against)",
       "without": "nothing builds",
       "packages": { "nix": "qt6.qtdeclarative", "arch": "qt6-declarative", "debian": "qt6-declarative-dev", "fedora": "qt6-qtdeclarative-devel" }
+    },
+    {
+      "id": "wayland",
+      "kind": "build",
+      "need": "required",
+      "link": true,
+      "feature": "the native QML modules (wayland-client: the seat's keyboard, for Caps Lock on the lock screen)",
+      "without": "nothing builds",
+      "packages": { "nix": "wayland", "arch": "wayland", "debian": "libwayland-dev", "fedora": "wayland-devel" }
+    },
+    {
+      "id": "libxkbcommon",
+      "kind": "build",
+      "need": "required",
+      "link": true,
+      "feature": "the native QML modules (xkbcommon: the keymap's Caps Lock modifier, for the lock screen)",
+      "without": "nothing builds",
+      "packages": { "nix": "libxkbcommon", "arch": "libxkbcommon", "debian": "libxkbcommon-dev", "fedora": "libxkbcommon-devel" }
     }
   ]
 }

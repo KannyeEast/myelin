@@ -27,7 +27,7 @@ include(GNUInstallDirs)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 set(QUICKSHELL "quickshell" CACHE STRING "The quickshell the launcher runs (a name looked up on PATH, or a path)")
-set(MYELIN_QML_DIR "" CACHE PATH "Where the launcher finds Myelin.Bluez and Myelin.Logind (default: where MYELIN_PLUGIN installs them)")
+set(MYELIN_QML_DIR "" CACHE PATH "Where the launcher finds the Myelin.* QML modules (default: where MYELIN_PLUGIN installs them)")
 set(MYELIN_PATH "" CACHE STRING "Folders (colon-separated) the launcher puts in front of PATH; empty: the shell's tools come from the system's PATH")
 set(MYELIN_QT_PLUGIN_PATH "" CACHE STRING "Folders (colon-separated) the launcher puts in front of QT_PLUGIN_PATH; empty: the system's Qt plugins")
 set(MYELIN_FONTS_DIR "" CACHE STRING "Folders (a CMake list) with the bundled fonts (Adwaita Sans and Mono); empty: none bundled, the system's fonts")
@@ -61,7 +61,7 @@ if(MYELIN_PLUGIN)
             OUTPUT_VARIABLE MYELIN_QML_DIR)
     endif()
 elseif(NOT MYELIN_QML_DIR)
-    message(FATAL_ERROR "MYELIN_PLUGIN is off: set MYELIN_QML_DIR to the QML folder that has Myelin/Bluez and Myelin/Logind")
+    message(FATAL_ERROR "MYELIN_PLUGIN is off: set MYELIN_QML_DIR to the QML folder that has Myelin/Bluez, Myelin/Logind and Myelin/Keyboard")
 endif()
 
 # The paths the launcher, fonts.conf and the unit hold, absolute

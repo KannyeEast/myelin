@@ -102,13 +102,20 @@ decided.
   it stays registered until the shell restarts. The mic glyph lives in the tray part (it follows the tray
   wherever the user puts it), so it goes with the module.
 - **Native code only where Quickshell has no API (owner, 2026-12-11): `plugin/`**, C++, public QtDBus/QtQml
-  API only, built by the top-level CMake (on Nix apart, `nix/plugin.nix`); the launcher puts it on `QML_IMPORT_PATH`. Two QML modules, each with one
-  user: `Myelin.Bluez`, the Bluetooth pairing agent (`modules/network/Bluez.qml`): BlueZ asks an agent over D-Bus and
+  API only (and, for the keyboard, QtGui's Wayland native interface with wayland-client and xkbcommon), built
+  by the top-level CMake (on Nix apart, `nix/plugin.nix`); the launcher puts it on `QML_IMPORT_PATH`. Three QML
+  modules, each with one user: `Myelin.Bluez`, the Bluetooth pairing agent (`modules/network/Bluez.qml`): BlueZ asks an agent over D-Bus and
   waits for its answer; QML and Quickshell can't export such an object, and the agent must sit on the same
   system-bus connection as Quickshell.Bluetooth (BlueZ hands a pairing to the agent of the bus name that
   started it). `Myelin.Logind`, the logind session (`services/Lock.qml`): its Lock and Unlock signals,
   PrepareForSleep, LockedHint and a sleep delay lock (a file descriptor held over D-Bus); Quickshell 0.3.2 has
-  no D-Bus API for these. Everything else stays QML.
+  no D-Bus API for these. `Myelin.Keyboard` (owner, 2026-12-17), Caps Lock for the lock screen
+  (`services/Lock.qml`): Qt and Quickshell don't tell QML whether it is locked, so the plugin asks the seat Qt
+  uses for a wl_keyboard of its own (one per process, shared by every instance, kept across a hot reload),
+  reads only the keymap's Caps Lock modifier and the modifiers events (keys are never read), and stays
+  unavailable without Wayland. niri sends enter and modifiers to every wl_keyboard of the focused client;
+  Hyprland may send none to a keyboard created while focused, so Caps Lock reads off until the next modifier
+  change there (owner to check). Everything else stays QML.
 - **Packaging (owner, 2026-12-13): one generic install, Nix builds through it.** The top-level
   `CMakeLists.txt` installs the shell to `share/myelin` (its generated files written afresh in the build
   folder, never in the source tree), the plugin to Qt's own QML folder (`QT6_INSTALL_QML` under the

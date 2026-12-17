@@ -6,7 +6,12 @@ project(myelin-plugin LANGUAGES CXX)
 #   shell/modules/network/Bluez.qml is its only user)
 # - Myelin.Logind: the logind session's lock and unlock requests, sleep and
 #   LockedHint (shell/services/Lock.qml is its only user)
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core DBus Qml)
+# - Myelin.Keyboard: Caps Lock from the seat's keyboard (wayland-client and
+#   xkbcommon; shell/services/Lock.qml is its only user)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core DBus Gui Qml)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
+pkg_check_modules(XKBCOMMON REQUIRED IMPORTED_TARGET xkbcommon)
 qt_standard_project_setup(REQUIRES 6.5)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -43,3 +48,7 @@ endfunction()
 
 myelin_module(myelin_bluez Myelin.Bluez Myelin/Bluez pairingagent.h pairingagent.cpp)
 myelin_module(myelin_logind Myelin.Logind Myelin/Logind logind.h logind.cpp)
+myelin_module(myelin_keyboard Myelin.Keyboard Myelin/Keyboard keyboard.h keyboard.cpp)
+# Qt's Wayland native interface (QT_CONFIG(wayland) in the code: without it the
+# type builds and stays unavailable)
+target_link_libraries(myelin_keyboard PRIVATE Qt6::Gui PkgConfig::WAYLAND_CLIENT PkgConfig::XKBCOMMON)
