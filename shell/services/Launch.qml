@@ -5,7 +5,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Starts apps and commands for the launcher and for links in notifications.
+// Starts apps and commands for the launcher, links in notifications and the
+// settings page's Open file.
 //
 // A child started straight from the shell stays in myelin.service's cgroup, so
 // `systemctl --user restart myelin` (or a crash) would take it down. So each

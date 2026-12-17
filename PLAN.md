@@ -285,7 +285,8 @@ decided.
   the core's views, on with their module (`<module>.enable`), sorted by group, `order`, then as listed; a
   panel whose id is taken, whose group is unknown or that has no title or icon is left out with an
   `island:` warning. It imports only QtQuick, Quickshell and `qs.generated` (Settings reads it, also in
-  the Nix settings check). A core view is a static instance in IslandBody (the core has none);
+  the Nix settings check). A core view is a static instance in IslandBody (the settings page, on with
+  `settings.enable`);
   a module's panel is an instance in `generated/Panels.qml` while its module is on; IslandBody finds
   both by `viewId` (the
   first view of an id wins). What a dock icon shows of its state (`dockLive`) and whether a view has one
@@ -604,6 +605,11 @@ decided.
    toggle|next|previous` acts on the current one, for media keys that should follow the view
 10. VPN (optional module): status, server switcher
 11. Server (optional module): status from a Prometheus URL, read-only
+12. Settings (core, `settings.enable`; `island/views/SettingsView.qml`): every key the page shows (not
+   `advanced`) with the value in effect, in groups (`CoreSettings.groups`, then one per module in the
+   dock's order); a control per kind (switch, segmented, stepper, text field, a list's summary with Open
+   file); changes go to overrides.json (dot and Reset); read-only for a declared config. See README
+   "The settings page"
 
 Bigger states (design draft section "2a, bar as header"): the bar stays where it is as a header with the dock
 right under it, and the state's panel opens below the dock (so the dock icons never move), slightly narrower

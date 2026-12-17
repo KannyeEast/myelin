@@ -18,17 +18,27 @@ import qs.generated
 Singleton {
     id: root
 
-    // The core's views (empty: every panel is a module's). id: the name for
-    // `island open` and dock.sections; title: the name the user sees; icon:
-    // the name of the Icons property the dock shows (a view's dockLive may
-    // show another, e.g. a muted speaker); group: one of `groups`, or "" for
-    // a view that is in no default section (a user can still put it in
-    // dock.sections); order: its place in its group, lowest first; enable:
-    // the boolean key that turns the view on, or "" for always on. (A
-    // module's panel has its module's key there, <module>.enable: `build`.)
+    // The core's views (the settings page; every other panel is a
+    // module's). id: the name for `island open` and dock.sections; title:
+    // the name the user sees; icon: the name of the Icons property the dock
+    // shows (a view's dockLive may show another, e.g. a muted speaker);
+    // group: one of `groups`, or "" for a view that is in no default section
+    // (a user can still put it in dock.sections); order: its place in its
+    // group, lowest first; enable: the boolean key that turns the view on,
+    // or "" for always on. (A module's panel has its module's key there,
+    // <module>.enable: `build`.)
     // Plain JS arrays (var), not list<string>: Settings takes `ids` as the
     // set of names of an `among` rule, and its check wants arrays.
-    readonly property var core: []
+    readonly property var core: [
+        {
+            id: "settings",
+            title: "Settings",
+            icon: "settings",
+            group: "",
+            order: 15,
+            enable: "settings.enable"
+        }
+    ]
 
     // The groups in the dock's default order; each is one section of the
     // dock, with a divider between them

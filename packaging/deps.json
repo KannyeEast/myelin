@@ -224,8 +224,8 @@
       "need": "optional",
       "source": "session",
       "cmds": ["xdg-open"],
-      "feature": "links in notifications",
-      "without": "links in notifications open nothing",
+      "feature": "links in notifications, Open file on the settings page",
+      "without": "links in notifications open nothing; the settings page offers Copy in place of Open file",
       "packages": { "nix": "xdg-utils", "arch": "xdg-utils", "debian": "xdg-utils", "fedora": "xdg-utils" }
     },
     {

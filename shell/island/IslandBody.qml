@@ -272,6 +272,12 @@ FocusScope {
             width: root.panelWidth - 2 * Theme.frameInset
             height: parent.height
 
+            SettingsView {
+                id: settingsView
+                viewId: "settings"
+                active: root.panel === settingsView
+            }
+
             Panels {
                 id: modulePanels
                 current: root.panel

@@ -29,7 +29,11 @@ import qs.widgets
 //
 // A scenario: { name ("<state>/<scenario>"), desc, use (names of `sets`,
 // world fragments merged in order), world, settings (merged
-// over the settings file for this one), target ("island", "screen" or
+// over the settings file for this one), overrides (overrides.json's object
+// for this one, in memory: Settings.loadOverrides; none: empty), warns (texts
+// of the warnings it logs on purpose, e.g. a bad value's: the run doesn't
+// fail on a log line holding one; gallery.nix reads expected-warnings.txt),
+// target ("island", "screen" or
 // "side"), context (wallpaper and window behind), fullscreenWindow (that
 // window covers the screen), dim (the idle dim over it), lock ("main" or
 // "side": the lock screen of the island's monitor or of another one), steps,
@@ -75,6 +79,9 @@ ShellRoot {
     // The settings file as the shell read it at start; scenarios merge theirs over it
     property var baseSettings: ({})
     property string appliedSettings: ""
+    property string appliedOverrides: "{}"
+    // The warnings the scenarios run so far expect (their `warns`)
+    property var expectedWarnings: []
 
     // The scenario on screen and how it is drawn
     property var current: null
@@ -109,6 +116,14 @@ ShellRoot {
     }
 
     FileView {
+        id: expectedFile
+
+        printErrors: false
+        path: root.outDir + "/expected-warnings.txt"
+        blockWrites: true
+    }
+
+    FileView {
         id: tokensFile
 
         printErrors: false
@@ -136,6 +151,7 @@ ShellRoot {
     function next(): void {
         index++;
         if (index >= queue.length) {
+            expectedFile.setText(expectedWarnings.map(w => w + "\n").join(""));
             runFile.setText(JSON.stringify({
                 results: results
             }, null, 1));
@@ -157,11 +173,22 @@ ShellRoot {
         screen.y = 0;
         pointer.mouseMove(screen, -40, -40);
 
+        // Both layers in place before one merge: the overrides merged over
+        // the last scenario's settings could warn about what this one's fix
         const settings = JSON.stringify(Fixture.merge(baseSettings, s.settings ?? {}));
+        const overrides = JSON.stringify(s.overrides ?? {});
+        if (overrides !== appliedOverrides) {
+            appliedOverrides = overrides;
+            if (settings !== appliedSettings)
+                Settings.readOverrides(overrides);
+            else
+                Settings.loadOverrides(overrides);
+        }
         if (settings !== appliedSettings) {
             appliedSettings = settings;
             Settings.load(settings);
         }
+        expectedWarnings = expectedWarnings.concat(s.warns ?? []);
         const world = (s.use ?? []).reduce((w, name) => {
             if (!(name in sets))
                 console.error(`gallery: ${s.name}: no set named ${name}`);

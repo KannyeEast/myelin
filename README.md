@@ -199,7 +199,7 @@ The target exists only while the notifications module is on (`notifications.enab
 States for `open`: `bar` and the views listed in `shell/registry/Views.qml` and the modules'
 panels (`island views` prints them, also those that are off): `launcher`, `clipboard`, `network`,
 `sound`, `media`, `wallpaper`, `notifications`, `power`, `tray` (the tray items the bar has no room
-for) and the others; `rest` closes. `mode` may also answer `peek`: the compact
+for), `settings` (the settings page) and the others; `rest` closes. `mode` may also answer `peek`: the compact
 view of one event (a volume or brightness key, a status change, a notification, a Bluetooth
 pairing request) that closes on its own (a notification without a timeout stays until clicked or
 dismissed, a pairing request until answered); `open peek` is refused. A state that is off
@@ -384,7 +384,7 @@ command missing, naming what goes without it.
 | adwaita-fonts, required, bundled (50.0) | the island's default fonts (Adwaita Sans and Adwaita Mono), for the shell only | the island's text falls back to another font | `adwaita-fonts` | `fonts-adwaita-sans` | `adwaita-sans-fonts`, `adwaita-mono-fonts` |
 | libnotify (`notify-send`), optional | notify-send, for scripts and the user (the shell is the notification daemon; it never runs it) | no notify-send | `libnotify` | `libnotify-bin` | `libnotify` |
 | xdg-terminal-exec (`xdg-terminal-exec`), optional | the launcher's apps that run in a terminal (launcher.terminal's default) | the launcher can't start apps that need a terminal | `xdg-terminal-exec` | `xdg-terminal-exec` | `xdg-terminal-exec` |
-| xdg-utils (`xdg-open`), optional | links in notifications | links in notifications open nothing | `xdg-utils` | `xdg-utils` | `xdg-utils` |
+| xdg-utils (`xdg-open`), optional | links in notifications, Open file on the settings page | links in notifications open nothing; the settings page offers Copy in place of Open file | `xdg-utils` | `xdg-utils` | `xdg-utils` |
 | pw-metadata (`pw-metadata`), optional | Play on: move one app's stream to another output | the Play on menu is hidden | `pipewire` | `pipewire-bin` | `pipewire-utils` |
 | findutils (`find`), required, the system's | pruning the notification history's images | old notification images stay on disk | `findutils` | `findutils` | `findutils` |
 | networkmanager (`nmcli`), optional, the system's | the network panel's Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli) | no WPA-Enterprise or hidden networks to join, no details of the connected Wi-Fi network | `networkmanager` | `network-manager` | `NetworkManager` |
@@ -1266,6 +1266,38 @@ is these values:
 
 JetBrains Mono doesn't come with myelin: any installed monospace font does.
 
+### The settings page
+
+`myelin ipc call island open settings` opens the Settings panel (`settings.enable`; it has no dock
+icon unless `dock.sections` names `settings`). It shows every key but the advanced ones with the
+value in effect, in groups: Island, Bar, Dock, Peeks, Look, one per module (titled and ordered as
+its panel in the dock, its `<module>.enable` first), Settings, Lock and idle; each with the count
+of its rows and, while overrides.json changes some of them, "n changed". Enter, Right or a click
+opens a group; the back chip, Left at the start of the field, Backspace on the empty field or Esc
+on it go back. Typing searches the open group, or at the root every group ("Group · Label" rows,
+Right opens the row's group): each word of the query in the label, the key path or the group's
+title, any case, accents ignored.
+
+A row has its label, its key path under it and a control: a switch, a segmented control (one of a
+few values), a stepper (by the key's step, within its range, with its unit; held, it repeats) or a
+text field (Enter or leaving it sets the text, Esc puts it back; a text the key doesn't take shows
+why under the label and changes nothing; a colour has its swatch). A list, a map and the palette
+show a summary and Open file, which opens the user's settings.json with `xdg-open` (while it is
+there and writable; otherwise a copy button). A change applies at once and goes to overrides.json
+(written when the page closes at the latest): a changed row has a dot before its label and Reset,
+back to the files' value. A value a file got wrong shows a warn line in place of the key path,
+"300 in settings.json is above 150; using the default 100". Enter on a row flips its switch, takes
+the next choice, edits its text or opens the file; Ctrl+Left and Ctrl+Right step a number or a
+choice; Ctrl+R resets the row; F1 (or `?` on the empty field) shows the keys.
+
+The page is read-only when `settings.overrides` is false, when overrides.json isn't valid JSON, or
+when the user's settings.json exists and isn't writable (a home-manager link into the Nix store;
+checked each time the page opens): a lock line says so, values show as text, and the copy button
+on the row under the pointer (or Ctrl+C on the selected one) puts the row on the clipboard as
+JSON, `{"sound":{"max":150}}`, to paste into the declared config. Changes kept in overrides.json
+from before keep their dot and Reset. The `settings.*` keys always show as text: only the files
+set them. A NixOS system file alone keeps the page writable.
+
 ### Keys
 
 What each key does, by its first word. This list and the defaults above are generated from the
@@ -2035,7 +2067,7 @@ nothing imports).
 Adding a state: a module's panel or a core view. A module's panel is a `PanelSpec` in its
 manifest (`name`, `title`, `icon`, `group`, `order`, `view: Qt.resolvedUrl("XView.qml")`, a view
 beside the manifest that extends `PanelView`, or `ListPanel` for a search field over a list), then `nix run .#update-modules`; it is on with its
-module (`<module>.enable`). A core view (the core has none) is a view in
+module (`<module>.enable`). A core view (the settings page is one) is a view in
 `shell/island/views/`, an entry in `core` of
 the registry `shell/registry/Views.qml` (id, title, icon, group, order, the setting that turns it
 on: its `enable` `""` keeps it always on), and the view in `IslandBody`'s panel frame with its

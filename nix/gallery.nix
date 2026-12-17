@@ -170,7 +170,13 @@ writeShellApplication {
     # own file's warnings aren't the gallery's problem)
     bad='TypeError|ReferenceError|Unable to assign|undefined|island: |gallery: .*(failed|refused|nothing|no scenario|no set)'
     if [ -z "$settings" ]; then bad="$bad|settings: "; fi
-    if grep -E "$bad" "$run/shell.log" > "$run/bad.log"; then
+    grep -E "$bad" "$run/shell.log" > "$run/bad.log" || true
+    # The warnings a scenario logs on purpose (its `warns`) are no errors
+    if [ -s "$run/expected-warnings.txt" ]; then
+      grep -vF -f "$run/expected-warnings.txt" "$run/bad.log" > "$run/bad.kept" || true
+      mv "$run/bad.kept" "$run/bad.log"
+    fi
+    if [ -s "$run/bad.log" ]; then
       echo "The gallery shell logged errors (all in $run/shell.log):" >&2
       cat "$run/bad.log" >&2
       exit 1
