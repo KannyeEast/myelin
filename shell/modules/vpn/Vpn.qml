@@ -7,14 +7,17 @@ import qs.services
 
 import "VpnModel.js" as VpnModel
 
-// The VPN panel's state: one source per backend (VpnCommand), in the
-// order of vpn.sources, or, with it empty, each one found. A source is a
-// plain object (VpnCommand.source): kind, title, status, note, hint,
-// connected, connecting, busy, canToggle, canPick, subtitle, listTitle,
-// rows (id, name, detail, current, connecting, offline, error, asks),
-// killSwitch (null: no switch) and canLogin. The view reads rows through
-// row(kind, id), so a list keyed by ids keeps its rows while they change.
-// Nothing runs while the module is off (`live`).
+// The VPN panel's state: one source per backend (VpnNm, VpnCommand), in
+// the order of vpn.sources, or, with it empty, each one found. A source is
+// a plain object (a backend's `source`): kind, title, status, note, hint,
+// connected, connecting, busy, canToggle, canPick, rowButtons, subtitle,
+// listTitle, rows (id, name, detail, current, connecting, offline, error,
+// asks, wrong), emptyText, killSwitch (null: no switch), canLogin and
+// loginText. The view reads rows through row(kind, id), so a list keyed by
+// ids keeps its rows while they change. A backend not shown looks for itself
+// when the panel opens (at most every 30 s), never on a timer. Nothing runs
+// while the module is off (`live`). Typed secrets go straight through
+// answer() to the backend's command; none is kept here.
 Singleton {
     id: root
 
@@ -25,7 +28,7 @@ Singleton {
     readonly property bool auto: listed.length === 0
 
     // Every backend, in the order sources show without vpn.sources
-    readonly property var backends: [command]
+    readonly property var backends: [nm, command]
     readonly property var sources: {
         const order = auto ? backends : listed.map(k => backends.find(b => b.kind === k)).filter(b => b !== undefined);
         return order.filter(b => b.shown).map(b => b.source);
@@ -57,6 +60,27 @@ Singleton {
         backend(kind)?.pick(id);
     }
 
+    function drop(kind: string, id: string): void {
+        backend(kind)?.drop(id);
+    }
+
+    // The values typed for a row's asks ({ <entry id>: text }), used once
+    function answer(kind: string, id: string, values: var): void {
+        backend(kind)?.answer(id, values);
+    }
+
+    function cancelAsk(kind: string): void {
+        backend(kind)?.cancelAsk();
+    }
+
+    // Every open ask (the panel closed)
+    function cancelAsks(): void {
+        for (const b of backends) {
+            if (typeof b.cancelAsk === "function")
+                b.cancelAsk();
+        }
+    }
+
     function setKillSwitch(kind: string, on: bool): void {
         backend(kind)?.setKillSwitch(on);
     }
@@ -75,6 +99,15 @@ Singleton {
 
     onViewingChanged: if (viewing)
         refresh()
+
+    VpnNm {
+        id: nm
+
+        live: root.live
+        viewing: root.viewing
+        listed: root.listed.includes(kind)
+        auto: root.auto
+    }
 
     VpnCommand {
         id: command

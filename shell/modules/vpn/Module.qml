@@ -1,13 +1,14 @@
 // VPN: the state of the VPN connections the user has, their switches, kill
 // switch and server lists, as a panel with a dock icon. Off by default.
-// Sources: a status command of the user's (vpn.command.*).
+// Sources: NetworkManager's VPN and WireGuard profiles (nmcli), a status
+// command of the user's (vpn.command.*).
 import QtQuick
 
 import qs.registry
 
 ModuleSpec {
     name: "vpn"
-    deps: ["coreutils"]
+    deps: ["coreutils", "networkmanager"]
     settings: [
         Key {
             key: "vpn.enable"
@@ -19,13 +20,15 @@ ModuleSpec {
             key: "vpn.sources"
             value: []
             element: "string"
-            each: s => ["command"].includes(s) ? "" : `unknown source "${s}" (one of "command")`
+            each: s => ["nm", "command"].includes(s) ? "" : `unknown source "${s}" (one of "nm", "command")`
             whole: list => list.some((s, i) => list.indexOf(s) !== i) ? "names a source twice" : ""
             label: "Sources"
-            doc: "the VPN sources the panel shows, in this order: `\"command\"` (`vpn.command.*`). A source "
-                + "listed shows even when it isn't there (with what is missing). `[]`: each source found, "
-                + "the command when `vpn.command.status` is set. A bad item makes the whole list fall back "
-                + "to `[]`, with a warning."
+            doc: "the VPN sources the panel shows, in this order: `\"nm\"` (NetworkManager's VPN and "
+                + "WireGuard profiles), `\"command\"` (`vpn.command.*`). A source listed shows even when it "
+                + "isn't there (with what is missing). `[]`: each source found, in that order: NetworkManager "
+                + "when it has a VPN or WireGuard profile, the command when `vpn.command.status` is set; one not "
+                + "found is looked for again when the panel opens (at most every 30 s). A bad item makes the "
+                + "whole list fall back to `[]`, with a warning."
         },
         Key {
             key: "vpn.rows"

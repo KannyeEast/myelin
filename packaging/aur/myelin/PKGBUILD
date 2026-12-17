@@ -31,7 +31,7 @@ optdepends=('cava: the bar'\''s synth (its audio spectrum)'
             'xdg-terminal-exec: the launcher'\''s apps that run in a terminal (launcher.terminal'\''s default)'
             'xdg-utils: links in notifications, Open file on the settings page'
             'pipewire: Play on: move one app'\''s stream to another output'
-            'networkmanager: the network panel'\''s Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli)'
+            'networkmanager: the network panel'\''s Wi-Fi (NetworkManager), joining WPA-Enterprise and hidden networks (nmcli) and the VPN panel'\''s VPN profiles'
             'zenity: Browse… for the 802.1X CA certificate (a file chooser)')
 _fonts=adwaita-fonts-50.0
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz"

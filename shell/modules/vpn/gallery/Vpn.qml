@@ -41,7 +41,8 @@ Singleton {
                             connecting: false,
                             offline: false,
                             error: false,
-                            asks: []
+                            asks: [],
+                            wrong: false
                         }, r))
             }))
     readonly property bool connected: VpnModel.connected(sources)
@@ -62,6 +63,18 @@ Singleton {
     }
 
     function pick(kind: string, id: string): void {
+    }
+
+    function drop(kind: string, id: string): void {
+    }
+
+    function answer(kind: string, id: string, values: var): void {
+    }
+
+    function cancelAsk(kind: string): void {
+    }
+
+    function cancelAsks(): void {
     }
 
     function setKillSwitch(kind: string, on: bool): void {

@@ -387,7 +387,7 @@ command missing, naming what goes without it.
 | xdg-utils (`xdg-open`), optional | links in notifications, Open file on the settings page | links in notifications open nothing; the settings page offers Copy in place of Open file | `xdg-utils` | `xdg-utils` | `xdg-utils` |
 | pw-metadata (`pw-metadata`), optional | Play on: move one app's stream to another output | the Play on menu is hidden | `pipewire` | `pipewire-bin` | `pipewire-utils` |
 | findutils (`find`), required, the system's | pruning the notification history's images | old notification images stay on disk | `findutils` | `findutils` | `findutils` |
-| networkmanager (`nmcli`), optional, the system's | the network panel's Wi-Fi (NetworkManager) and joining WPA-Enterprise and hidden networks (nmcli) | no WPA-Enterprise or hidden networks to join, no details of the connected Wi-Fi network | `networkmanager` | `network-manager` | `NetworkManager` |
+| networkmanager (`nmcli`), optional, the system's | the network panel's Wi-Fi (NetworkManager), joining WPA-Enterprise and hidden networks (nmcli) and the VPN panel's VPN profiles | no WPA-Enterprise or hidden networks to join, no details of the connected Wi-Fi network, no NetworkManager VPN profiles in the VPN panel | `networkmanager` | `network-manager` | `NetworkManager` |
 | zenity (`zenity`), optional | Browse… for the 802.1X CA certificate (a file chooser) | no Browse button; the CA file's path is typed | `zenity` | `zenity` | `zenity` |
 | systemd (`systemctl`, `busctl`, `systemd-run`, `systemd-cat`), required, the system's | suspend and power off, brightness through logind, power profiles, and apps started in their own scope | no suspend or power off, no built-in display brightness, and apps end with the shell | `systemd` | `systemd` | `systemd` |
 
@@ -1106,6 +1106,13 @@ The VPN module (`vpn.enable`, off by default) shows the user's VPN connections i
 dock icon in the connect section, green while one is connected (muted otherwise, never red). Its
 sources:
 
+- **NetworkManager's VPN and WireGuard profiles** (`nmcli`): each profile a row with its kind,
+  Connect and Disconnect under the pointer (the header's switch when there is only one profile).
+  `nmcli monitor` says when they change (with a poll every 60 s, 30 s while the panel shows). A
+  profile whose password NetworkManager has no agent for (no nm-applet or desktop agent running)
+  opens a password field under its row; what is typed goes to `nmcli` on stdin as a passwd-file
+  and is kept nowhere; a refused one says "Wrong password?". Single sign-on and one-time codes
+  (OpenConnect) need an interactive login: use nm-applet or the desktop's own dialog.
 - **A command of the user's** (`vpn.command.*`, for any VPN with a command line: Mullvad,
   ProtonVPN, wg-quick units, a script): `vpn.command.status` prints the state as waybar's
   custom-module JSON, one line per run (every `vpn.command.interval` seconds) or per change (0),
@@ -1114,11 +1121,14 @@ sources:
   with `{server}` filled in. A status line that isn't JSON, a failure or a time-out keeps the last
   good state and says "No status".
 
-`vpn.sources` names the sources and their order; empty (the default), each source found shows.
+`vpn.sources` names the sources and their order; empty (the default), each source found shows
+(NetworkManager when it has a VPN profile, looked for again when the panel opens, at most every
+30 s).
 One source fills the panel (its switch in the header, its kill switch, its list); several each get
 a section with their own switch. With none the panel says what it looks for.
 
-Every command runs under coreutils' `timeout` (10 s for a status, 30 s for an action) and with its
+Every command runs under coreutils' `timeout` (10 s for a status or a list, 30 s for an action, 40 s
+for nmcli's, which waits 30 s itself) and with its
 output kept out of the log: the log says only which command failed and its exit code. Commands
 show in the process list with their arguments, so a command reads its own secrets (a file, a
 keyring) instead of taking them as arguments. Nothing runs while the module is off.
@@ -1792,10 +1802,12 @@ The modules' keys, by module:
 #### vpn
 
 - `vpn.enable`: the VPN panel and its dock icon (green while a VPN is connected). Off by default.
-- `vpn.sources`: the VPN sources the panel shows, in this order: `"command"` (`vpn.command.*`). A
-  source listed shows even when it isn't there (with what is missing). `[]`: each source found, the
-  command when `vpn.command.status` is set. A bad item makes the whole list fall back to `[]`, with
-  a warning.
+- `vpn.sources`: the VPN sources the panel shows, in this order: `"nm"` (NetworkManager's VPN and
+  WireGuard profiles), `"command"` (`vpn.command.*`). A source listed shows even when it isn't there
+  (with what is missing). `[]`: each source found, in that order: NetworkManager when it has a VPN
+  or WireGuard profile, the command when `vpn.command.status` is set; one not found is looked for
+  again when the panel opens (at most every 30 s). A bad item makes the whole list fall back to
+  `[]`, with a warning.
 - `vpn.rows`: rows a source's list shows before it scrolls.
 - `vpn.command.name`: the command source's title, beside other sources.
 - `vpn.command.status`: a command (a list: the program and its arguments) whose last line of output
@@ -2036,7 +2048,8 @@ check `icons-current` fails while the committed files differ from a fresh genera
   `TrayPart`, its bar part, the part that folds, with `TrayItem`, one icon; `TrayView`, the list of
   the folded ones), `vpn` (`Vpn`, the sources and the panel's state, with `VpnModel.js`, what it
   derives from them, shared with the gallery fixture; `VpnCommand`, the command source, with
-  `WaybarJson.js`, its formats; `VpnView`) and `server`;
+  `WaybarJson.js`, its formats; `VpnNm`, NetworkManager's profiles, with `NmProfiles.js`, nmcli's list and
+  failures; `VpnView`) and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
   manifest, `Panels.qml`, every module panel's view, `PartViews.qml`, every module's bar part, and
   `Mains.qml`, every module's `Main.qml` (all four by `nix/modules/gen.py`, which also checks the

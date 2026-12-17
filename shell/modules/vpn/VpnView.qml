@@ -37,6 +37,12 @@ PanelView {
         value: root.active
     }
 
+    // A password form takes the keys; closing the panel drops every form
+    // (and what was typed)
+    wantsKeyboard: sources.some(s => s.rows.some(r => (r.asks ?? []).length > 0))
+    onActiveChanged: if (!active)
+        Vpn.cancelAsks()
+
     RowLayout {
         id: header
 
@@ -208,8 +214,12 @@ PanelView {
 
     // A row of a source's list: lit while current; a click picks it (a
     // server, an exit node), or its buttons under the pointer connect and
-    // disconnect it (a profile)
-    component VpnRow: ItemRow {
+    // disconnect it (a profile). A row that asks for secrets opens a form
+    // under it: a password field per entry, Connect and Cancel; read-only
+    // while it connects, "Wrong password?" with the text selected when the
+    // secrets were refused. What was typed lives in the fields only, goes
+    // to Vpn.answer() once and goes with them when the form closes.
+    component VpnRow: ColumnLayout {
         id: vrow
 
         required property string modelData
@@ -221,28 +231,127 @@ PanelView {
             current: false,
             connecting: false,
             offline: false,
-            error: false
+            error: false,
+            asks: [],
+            wrong: false
+        }
+        readonly property var asks: r.asks ?? []
+        readonly property bool asking: asks.length > 0
+        // The fields made for the asks
+        property var fields: []
+
+        function submit(): void {
+            const values = {};
+            for (const f of fields)
+                values[f.entry] = f.text;
+            Vpn.answer(kind, modelData, values);
+        }
+        function cancel(): void {
+            Vpn.cancelAsk(kind);
         }
 
         width: ListView.view ? ListView.view.width : implicitWidth
-        title: r.name
-        selected: r.current
-        onClicked: {
-            if (src !== null && src.canPick && !r.current)
-                Vpn.pick(kind, modelData);
+        spacing: Theme.gapSmall
+
+        onAskingChanged: if (asking)
+            Qt.callLater(() => vrow.fields[0]?.forceActiveFocus())
+        // Refused: the text selected for typing it again, once the field is
+        // no longer read-only (that change, in the same update, drops a
+        // selection)
+        readonly property bool wrong: r.wrong ?? false
+        onWrongChanged: if (wrong)
+            Qt.callLater(() => vrow.fields[0]?.selectAll())
+
+        ItemRow {
+            title: vrow.r.name
+            selected: vrow.r.current
+            actionsOnSelect: false
+            onClicked: {
+                if (vrow.src !== null && vrow.src.canPick && !vrow.r.current && !vrow.asking)
+                    Vpn.pick(vrow.kind, vrow.modelData);
+            }
+
+            lead: StatusDot {
+                implicitWidth: Theme.statusDotSmall
+                implicitHeight: Theme.statusDotSmall
+                color: vrow.r.current ? Theme.accentInk : Theme.dotIdle
+            }
+
+            trailing: Label {
+                text: vrow.r.detail
+                textFormat: Text.PlainText
+                color: vrow.r.error ? Theme.bad : vrow.r.offline ? Theme.warn : Theme.inkMuted
+                font.pixelSize: Theme.smallFontSize
+            }
+
+            // A profile's buttons, under the pointer
+            actions: [
+                Button {
+                    visible: vrow.src !== null && vrow.src.rowButtons && !vrow.r.current && !vrow.r.connecting && !vrow.asking
+                    text: "Connect"
+                    onClicked: Vpn.pick(vrow.kind, vrow.modelData)
+                },
+                Button {
+                    visible: vrow.src !== null && vrow.src.rowButtons && vrow.r.current
+                    text: "Disconnect"
+                    onClicked: Vpn.drop(vrow.kind, vrow.modelData)
+                }
+            ]
         }
 
-        lead: StatusDot {
-            implicitWidth: Theme.statusDotSmall
-            implicitHeight: Theme.statusDotSmall
-            color: vrow.r.current ? Theme.accentInk : Theme.dotIdle
-        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.gap
+            Layout.rightMargin: Theme.gap
+            visible: vrow.asking
+            spacing: Theme.gapSmall
 
-        trailing: Label {
-            text: vrow.r.detail
-            textFormat: Text.PlainText
-            color: vrow.r.error ? Theme.bad : vrow.r.offline ? Theme.warn : Theme.inkMuted
-            font.pixelSize: Theme.smallFontSize
+            Repeater {
+                model: ScriptModel {
+                    values: vrow.asks.map(a => a.id)
+                }
+                onItemAdded: (index, item) => vrow.fields = vrow.fields.concat([item])
+                onItemRemoved: (index, item) => vrow.fields = vrow.fields.filter(f => f !== item)
+
+                Field {
+                    required property string modelData
+                    readonly property string entry: modelData
+
+                    Layout.fillWidth: true
+                    boxed: true
+                    password: true
+                    placeholder: (vrow.asks.find(a => a.id === modelData) ?? {
+                            label: ""
+                        }).label
+                    readOnly: vrow.r.connecting
+                    onAccepted: vrow.submit()
+                    onCancelled: vrow.cancel()
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.gap
+
+                Label {
+                    Layout.fillWidth: true
+                    text: vrow.wrong ? "Wrong password?" : ""
+                    color: Theme.bad
+                    font.pixelSize: Theme.smallFontSize
+                }
+
+                Button {
+                    text: "Cancel"
+                    onClicked: vrow.cancel()
+                }
+
+                Button {
+                    kind: "primary"
+                    text: "Connect"
+                    enabled: !vrow.r.connecting
+                    onClicked: vrow.submit()
+                }
+            }
         }
     }
 }

@@ -74,7 +74,8 @@ Scope {
                 connecting: up,
                 offline: false,
                 error: failed,
-                asks: []
+                asks: [],
+                wrong: false
             };
         });
         return {
@@ -115,6 +116,18 @@ Scope {
     function pick(id: string): void {
         if (canPick)
             act("up", upArgv, id, id, "");
+    }
+
+    // A server row's disconnect: the down command
+    function drop(id: string): void {
+        act("down", downArgv, "", "", "");
+    }
+
+    // Asks nothing
+    function answer(id: string, values: var): void {
+    }
+
+    function cancelAsk(): void {
     }
 
     function setKillSwitch(on: bool): void {
