@@ -37,7 +37,7 @@ import qs.widgets
 // "side"), context (wallpaper and window behind), fullscreenWindow (that
 // window covers the screen), dim (the idle dim over it), lock ("main" or
 // "side": the lock screen of the island's monitor or of another one), steps,
-// late }. Steps run
+// late, looks }. Steps run
 // in order once the island is back at rest:
 //   ["open", mode]                   IslandState.open
 //   ["peek", kind, data]             a held peek; for "notification" data is
@@ -48,11 +48,34 @@ import qs.widgets
 //   ["callWith", view, fn, prop, i]  view.fn(view.prop[i]) (a row object)
 //   ["set", view, prop, value]       a property of a view
 //   ["type", text]                   text into the focused field
-//   ["hover", { text } | { prop, value }]
-//                                    the pointer onto the first visible item
-//                                    with that text (or property value; prop
-//                                    may be a path like "item.id"); with
-//                                    target "side" in the side strip
+//   ["hover", spec]                  the pointer onto the item `spec` names:
+//                                    { text } (a Text with that text) or
+//                                    { prop, value } (prop may be a path like
+//                                    "item.id"); with target "side" in the
+//                                    side strip; the first visible one, depth
+//                                    first, that the pointer can reach (not
+//                                    0 wide or high, no ancestor at opacity
+//                                    0: a row's folded actions); optional:
+//                                    nth (the nth of all of them, from 0, top
+//                                    to bottom then left to right; one inside
+//                                    another counts once), in (a
+//                                    spec: search only under what it names),
+//                                    at ([fx, fy]: where on the item, as
+//                                    fractions; [0.5, 0.5]), moves (2: a
+//                                    second move 1 px on, which a HoverSelect
+//                                    list takes as the pointer moving onto a
+//                                    row: it selects)
+//   ["press", spec]                  in `late` only: the button down on that
+//                                    item, not released (a pressed look);
+//                                    hover it in `steps` first. Released
+//                                    before the next scenario. Not on a
+//                                    power tile (held, it runs its hold)
+//   ["key", name, mods]              a key pressed and released on the
+//                                    focused item: name as in Qt.Key_<name>
+//                                    ("Down", "F1", "A") or one character
+//                                    ("?"); mods a list of "shift", "ctrl",
+//                                    "alt", "meta". Not Escape: it closes
+//                                    the island
 //   ["scroll", view, y | "end"]      the view's first scrollable list
 //   ["ring", { angle, lit }]         the lock ring's arc (it lights at a
 //                                    random angle on a key press)
@@ -61,9 +84,16 @@ import qs.widgets
 // `late` steps run after the last settle, right before the grab (things
 // with their own timers, like the lock ring's lit arc).
 //
+// `looks` (names from the `looks` table at the top of scenarios.json:
+// light, classic, scale-min, scale-max, narrow, short, wide) are expanded
+// before this shell reads the file (nix/gallery/expand.py): one more
+// scenario per look, `<name>@<look>`, with the look's settings and world
+// merged over the scenario's.
+//
 // Environment: GALLERY_OUT (run dir: raw/<name with / as __>.png, run.json,
-// tokens.json), GALLERY_ONLY (one scenario name, or a prefix ending in /),
-// GALLERY_HOLD=1 (no walk; IPC `gallery` shows scenarios for a look).
+// tokens.json), GALLERY_ONLY (a comma list of scenario names and prefixes
+// ending in /; empty: all), GALLERY_HOLD=1 (no walk; IPC `gallery` shows
+// scenarios for a look).
 ShellRoot {
     id: root
 
@@ -139,7 +169,8 @@ ShellRoot {
         writeTokens();
         if (hold)
             return;
-        queue = scenarios.filter(s => only === "" || s.name === only || only.endsWith("/") && s.name.startsWith(only));
+        const picks = only.split(",").filter(p => p !== "");
+        queue = scenarios.filter(s => picks.length === 0 || picks.some(p => s.name === p || p.endsWith("/") && s.name.startsWith(p)));
         if (queue.length === 0) {
             console.error(`gallery: no scenario matches "${only}"`);
             Qt.quit();
@@ -168,6 +199,11 @@ ShellRoot {
         current = s;
         body.active = false;
         sideLoader.active = false;
+        // The last scenario's `press`
+        if (pressed) {
+            pressed = false;
+            pointer.mouseRelease(screen, -40, -40);
+        }
         IslandState.close();
         IslandState.holdPeek(false);
         screen.x = 0;
@@ -296,21 +332,45 @@ ShellRoot {
         }
         if (op === "hover") {
             const spec = st[1];
-            const valueAt = it => spec.prop.split(".").reduce((v, key) => v === null || v === undefined ? undefined : v[key], it);
-            // The side strip is a window of its own
-            const top = sideStrip && sideLoader.item ? sideLoader.item.contentItem : screen;
-            const target = find(top, it => spec.text !== undefined ? it.text === spec.text && it instanceof Text : valueAt(it) === spec.value);
+            const target = match(spec);
             if (!target)
                 throw new Error("nothing to hover");
+            const at = spec.at ?? [0.5, 0.5];
             // The pointer only reaches what is inside the window: move the
             // screen so the target sits in the window's middle
-            const p = target.mapToItem(null, target.width / 2, target.height / 2);
-            if (top === screen && (p.x < 0 || p.y < 0 || p.x >= win.width || p.y >= win.height)) {
+            const p = target.mapToItem(null, target.width * at[0], target.height * at[1]);
+            if (searchTop() === screen && (p.x < 0 || p.y < 0 || p.x >= win.width || p.y >= win.height)) {
                 screen.x += win.width / 2 - p.x;
                 screen.y += win.height / 2 - p.y;
             }
+            hoverAt = at;
+            hoverMoves = spec.moves ?? 1;
             hoverTarget = target;
-            return 50;
+            return hoverMoves > 1 ? 50 + hoverMoves * nudgeTimer.interval : 50;
+        }
+        if (op === "press") {
+            const spec = st[1];
+            const target = match(spec);
+            if (!target)
+                throw new Error("nothing to press");
+            const at = spec.at ?? [0.5, 0.5];
+            pointer.mousePress(target, target.width * at[0], target.height * at[1]);
+            pressed = true;
+            // The pressed fill shows at once; a hover fill still fading in
+            // ends within this
+            return Math.max(50, 2 * Theme.hoverIn);
+        }
+        if (op === "key") {
+            const key = Qt["Key_" + st[1]] ?? (st[1].length === 1 ? st[1] : undefined);
+            if (key === undefined)
+                throw new Error(`no key ${st[1]}`);
+            const mods = (st[2] ?? []).reduce((m, name) => {
+                if (!(name in modifierKeys))
+                    throw new Error(`no modifier ${name}`);
+                return m | modifierKeys[name];
+            }, Qt.NoModifier);
+            pointer.keyClick(key, mods);
+            return 30;
         }
         if (op === "ring") {
             const ring = find(screen, it => it.lit !== undefined && it.angle !== undefined);
@@ -347,11 +407,95 @@ ShellRoot {
     // Set by a hover step; the move happens a frame later, once the screen
     // has moved
     property var hoverTarget: null
+    property var hoverAt: [0.5, 0.5]
+    property int hoverMoves: 1
     onHoverTargetChanged: if (hoverTarget)
         Qt.callLater(() => {
-            pointer.mouseMove(hoverTarget, hoverTarget.width / 2, hoverTarget.height / 2);
+            const x = hoverTarget.width * hoverAt[0];
+            const y = hoverTarget.height * hoverAt[1];
+            pointer.mouseMove(hoverTarget, x, y);
+            if (hoverMoves > 1) {
+                nudgeTimer.item = hoverTarget;
+                nudgeTimer.at = Qt.point(x, y);
+                nudgeTimer.left = hoverMoves - 1;
+                nudgeTimer.restart();
+            }
             hoverTarget = null;
         })
+
+    // A hover's further moves (`moves`), each 1 px right of the last
+    Timer {
+        id: nudgeTimer
+
+        property var item: null
+        property point at
+        property int left: 0
+
+        interval: 30
+        onTriggered: {
+            nudgeTimer.at = Qt.point(nudgeTimer.at.x + 1, nudgeTimer.at.y);
+            pointer.mouseMove(nudgeTimer.item, nudgeTimer.at.x, nudgeTimer.at.y);
+            if (--nudgeTimer.left > 0)
+                nudgeTimer.restart();
+        }
+    }
+
+    // A press step's button is down
+    property bool pressed: false
+    readonly property var modifierKeys: ({
+            shift: Qt.ShiftModifier,
+            ctrl: Qt.ControlModifier,
+            alt: Qt.AltModifier,
+            meta: Qt.MetaModifier
+        })
+
+    // Where a hover or press looks: the side strip is a window of its own
+    function searchTop(): var {
+        return sideStrip && sideLoader.item ? sideLoader.item.contentItem : screen;
+    }
+
+    // The item a hover or press spec names (see the step list at the top)
+    function match(spec: var): var {
+        const top = spec.in ? match(spec.in) : searchTop();
+        if (!top)
+            return null;
+        const valueAt = it => spec.prop.split(".").reduce((v, key) => v === null || v === undefined ? undefined : v[key], it);
+        const pred = it => (spec.text !== undefined ? it.text === spec.text && it instanceof Text : valueAt(it) === spec.value) && reachable(it);
+        if (spec.nth === undefined)
+            return find(top, pred);
+        const hits = findAll(top, pred).map(it => ({
+                    item: it,
+                    p: it.mapToItem(null, 0, 0)
+                }));
+        hits.sort((a, b) => a.p.y - b.p.y || a.p.x - b.p.x);
+        return hits[spec.nth]?.item ?? null;
+    }
+
+    // An item the pointer can reach: some size, and nothing up to the
+    // screen faded out (a row's actions fold to no width and opacity 0, the
+    // buttons inside keep theirs)
+    function reachable(it: var): bool {
+        if (it.width <= 0 || it.height <= 0)
+            return false;
+        for (let p = it; p && p !== screen; p = p.parent) {
+            if (p.opacity === 0)
+                return false;
+        }
+        return true;
+    }
+
+    // Every match, depth first, visible items only; none inside a match (a
+    // delegate and the row inside it often both carry the row's modelData)
+    function findAll(top: var, pred: var): var {
+        if (!top || !top.visible)
+            return [];
+        if (pred(top))
+            return [top];
+        let hits = [];
+        for (const c of top.children)
+            hits = hits.concat(findAll(c, pred));
+        return hits;
+    }
 
     // Depth first, visible items only
     function find(top: var, pred: var): var {

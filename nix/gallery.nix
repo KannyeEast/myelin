@@ -18,8 +18,8 @@
 # The gallery shell (nix/gallery/shell.qml) runs the package's views over
 # fixture services (nix/gallery/services/, a module's in its gallery/
 # folder: same interface, data from nix/gallery/world.json plus a
-# scenario's overrides), walks nix/gallery/scenarios.json, grabs each
-# scenario at 2x (QT_SCALE_FACTOR) and quits. It runs in a nested niri (a window in the running session, real
+# scenario's overrides), walks nix/gallery/scenarios.json (its looks
+# expanded at build time, nix/gallery/expand.py), grabs each scenario at 2x (QT_SCALE_FACTOR) and quits. It runs in a nested niri (a window in the running session, real
 # Wayland and GPU rendering) with its own XDG folders, its own session bus
 # and no system bus, so nothing of the real session is read or changed.
 # --offscreen renders without Wayland and with the software renderer, for a
@@ -53,10 +53,11 @@ writeShellApplication {
   text = ''
     usage() {
       cat <<'EOF'
-    Usage: myelin-gallery [--only NAME] [--out DIR] [--settings FILE] [--offscreen] [--hold] [--list]
+    Usage: myelin-gallery [--only NAMES] [--out DIR] [--settings FILE] [--offscreen] [--hold] [--list]
 
-      --only NAME      one scenario (e.g. bar/default), or every one under a
-                       state (e.g. bar/); no zip
+      --only NAMES     one scenario (e.g. bar/default or bar/default@light),
+                       every one under a state (e.g. bar/), or a comma list
+                       of both (bar/,launcher/keys); no zip
       --out DIR        where the folder and the zip go (default ~/myelin-gallery)
       --settings FILE  render with this settings.json (e.g. your own) instead
                        of the defaults; scenarios still change their keys
@@ -64,7 +65,7 @@ writeShellApplication {
                        (a draft for smoke tests, not zipped)
       --hold           start the gallery shell without walking the scenarios:
                        myelin ipc -p <config> --any-display call gallery show <name>
-      --list           print the scenario names
+      --list           print the scenario names (looks expanded)
     EOF
     }
 
@@ -75,12 +76,12 @@ writeShellApplication {
     hold=0
     while [ $# -gt 0 ]; do
       case "$1" in
-        --only) only="''${2:?--only needs a name}"; shift 2 ;;
+        --only) only="''${2:?--only needs names}"; shift 2 ;;
         --out) out="''${2:?--out needs a folder}"; shift 2 ;;
         --settings) settings="''${2:?--settings needs a file}"; shift 2 ;;
         --offscreen) offscreen=1; shift ;;
         --hold) hold=1; shift ;;
-        --list) python3 -c 'import json, sys; print("\n".join(s["name"] for s in json.load(open(sys.argv[1]))["scenarios"]))' ${./gallery/scenarios.json}; exit 0 ;;
+        --list) python3 -c 'import json, sys; print("\n".join(s["name"] for s in json.load(open(sys.argv[1]))["scenarios"]))' ${config}/gallery/scenarios.json; exit 0 ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
       esac
@@ -191,7 +192,7 @@ writeShellApplication {
     if [ "$offscreen" = 1 ]; then name="$name-draft"; flags+=(--draft); fi
     if [ -n "$only" ]; then name="$name-partial"; flags+=(--partial); fi
     python3 ${./gallery/finish.py} --run "$run" --out "$out/$name" \
-      --scenarios ${./gallery/scenarios.json} --coverage ${./gallery/coverage.json} \
+      --scenarios "$cfg/gallery/scenarios.json" --coverage ${./gallery/coverage.json} \
       --zip "$out/$name.zip" "''${flags[@]}"
     rm -rf "''${run:?}/raw"
     echo "Folder: $out/$name (open index.html)"

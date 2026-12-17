@@ -100,11 +100,17 @@ if apps:
         "    readonly property var applications: Fixture.apps",
     )
 
-# The gallery's own shell.qml and data
+# The gallery's own shell.qml and data; scenarios.json with its looks
+# expanded (expand.py), which --list and finish.py read too
 shutil.copy(os.path.join(gallery, "shell.qml"), os.path.join(out, "shell.qml"))
 os.makedirs(os.path.join(out, "gallery"))
-for f in ["world.json", "scenarios.json", "launcher-usage.json", "launcher-history.json"]:
+for f in ["world.json", "launcher-usage.json", "launcher-history.json"]:
     shutil.copy(os.path.join(gallery, f), os.path.join(out, "gallery", f))
+sys.dont_write_bytecode = True
+sys.path.insert(0, gallery)
+import expand  # noqa: E402
+
+assert expand.main([os.path.join(gallery, "scenarios.json"), os.path.join(out, "gallery", "scenarios.json")]) == 0, "scenarios.json: see above"
 shutil.copytree(images, os.path.join(out, "gallery", "images"))
 for root, dirs, files in os.walk(out):
     os.chmod(root, 0o755)

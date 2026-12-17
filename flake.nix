@@ -198,6 +198,17 @@
                 ${pluginQml pkgs}
               touch $out
             '';
+        # The gallery's scenarios (nix/gallery/expand.py --check): the looks
+        # expand without a clash, names are unique, every `use` names a set,
+        # every name coverage.json lists exists, every scenario is in it,
+        # `press` steps only in `late`
+        gallery-scenarios =
+          pkgs.runCommand "myelin-gallery-scenarios" { nativeBuildInputs = [ pkgs.python3 ]; }
+            ''
+              python3 ${./nix/gallery/expand.py} --check ${./nix/gallery/scenarios.json} \
+                ${./nix/gallery/coverage.json}
+              touch $out
+            '';
         # The committed Icons.qml and LUCIDE-LICENSE are what nix/icons.nix
         # generates (names.txt or the Lucide version changed without a
         # `nix run .#update-icons`)
