@@ -169,7 +169,7 @@ Singleton {
             doc: "the island's font size in px (whole, 8 to 24) before `island.scale`, also its unit: "
                 + "everything that holds text grows with it (the bar's and rows' heights, dock items, panel "
                 + "widths, peeks); secondary text is 1 px smaller, small labels and key hints 2 px (then "
-                + "both scaled). The lock screen and the side notches keep their own sizes."
+                + "both scaled), and so does the lock screen. The side notches keep their own sizes."
         },
         Key {
             key: "theme.source"
@@ -492,8 +492,8 @@ Singleton {
             hint: "a Qt date format (e.g. ddd d MMM)"
             label: "Date format"
             doc: "a Qt date format for the date (as `Qt.formatDateTime` takes it, not empty), for the bar "
-                + "and the lock screen, e.g. `\"dddd d MMMM\"`; text in single quotes stays as it is. A "
-                + "format with seconds (`s`) makes the clock tick every second."
+                + "and under the lock screen's clock with `lock.input` `\"ring\"`, e.g. `\"dddd d MMMM\"`; text "
+                + "in single quotes stays as it is. A format with seconds (`s`) makes the clock tick every second."
         },
         Key {
             key: "clock.bar"
@@ -589,10 +589,19 @@ Singleton {
                 + "the first frame)."
         },
         Key {
+            key: "lock.input"
+            value: "field"
+            oneOf: ["field", "ring"]
+            label: "Input"
+            doc: "`\"field\"`: GNOME's login layout: the clock at rest, any key brings up your picture, name "
+                + "and the password field. `\"ring\"`: the classic ring under the clock, with a lock glyph in it."
+        },
+        Key {
             key: "lock.clock"
             value: true
             label: "Clock"
-            doc: "the clock and date above the ring."
+            doc: "the clock and date, at rest and above the field or the ring; `false` goes straight to the "
+                + "prompt."
         },
         Key {
             key: "lock.beforeSleep"

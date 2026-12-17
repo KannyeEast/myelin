@@ -311,8 +311,8 @@ decided.
   `island.scale` (default 1.15, the GNOME look: Adwaita's 39 px rows and 14 px text) multiplies the
   sizes and the font size on top of the output's scale, through one helper (`Theme.px`, whole px)
   applied once to each size written as a number or in units, never to one made of other sizes. The
-  output's fractions are not scaled; the lock screen, the side notches and the rest notch keep their
-  sizes (the edge fillets scale: peeks share them).
+  output's fractions are not scaled; the side notches and the rest notch keep their sizes (the edge fillets
+  scale: peeks share them). The lock screen is in font units times `island.scale` (design v2.1, 2026-12-17).
 - **Dock sections as a list (owner, 2026-12-12).** `dock.sections` is a list of `{ name, items }`, not the
   design's `"dock": { "find": [...] }` object: lists keep their order through the settings merge and Nix's
   JSON, objects don't, and `dock` keeps room for `dock.media` / `dock.badges`.
@@ -1101,6 +1101,13 @@ height, tab position and rise); the lip is clamped to the header, so the outline
   the ring in the theme's colours), clock and date and the ring only on the island's monitor, password only (no
   fingerprint), idle as swayidle did (lock 15 min, monitors off 20 min, lock before sleep, no suspend; dim and
   suspend exist, off).
+- Design v2.1 (owner, 2026-12-17): `lock.input` `"field"` (the default) is GDM's layout: at rest the clock and
+  date; any key (already typed) or a click brings up the prompt (the clock shrinks and moves up, the user's
+  picture from AccountsService or `~/.face` over their initial, the name from GECOS, the field: bullets, a
+  Caps Lock glyph and the layout's short name, Tab switches layouts), back to rest after 30 s without input
+  unless PAM checks; `lock.clock` false goes straight to the prompt. `"ring"` keeps swaylock's ring, a lock
+  glyph in it, the line and the layout under it. Caps Lock is exact (`Myelin.Keyboard`). The sizes are font
+  units times `island.scale`.
 - `services/Lock.qml` keeps the wish (`wanted`) apart from the real lock: `lock/LockScreen.qml` binds the
   WlSessionLock to the wish and reports `active` (the shell holds the lock) and `secure` (the compositor
   confirmed it) back. Quickshell 0.3.2 signals the end of a lock only through secureStateChanged, while the

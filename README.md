@@ -1275,8 +1275,8 @@ The defaults:
   "clock": { "time": "HH:mm", "date": "ddd d MMM", "bar": "{time} · {date}" },
   "dock": { "sections": [], "badges": true, "media": "always" }, "battery": { "low": 15 },
   "lock": {
-    "background": "color", "clock": true, "beforeSleep": true, "logindUnlock": true,
-    "pam": { "directory": "", "service": "myelin" }
+    "background": "color", "input": "field", "clock": true, "beforeSleep": true,
+    "logindUnlock": true, "pam": { "directory": "", "service": "myelin" }
   },
   "idle": {
     "lock": 900, "monitorsOff": 1200, "dim": 0, "dimOpacity": 0.6, "suspend": 0,
@@ -1429,8 +1429,8 @@ instead. Colours (these and `wallpaper.color`) take anything Qt reads as a colou
   hints.
 - `fonts.size`: the island's font size in px (whole, 8 to 24) before `island.scale`, also its unit:
   everything that holds text grows with it (the bar's and rows' heights, dock items, panel widths,
-  peeks); secondary text is 1 px smaller, small labels and key hints 2 px (then both scaled). The
-  lock screen and the side notches keep their own sizes.
+  peeks); secondary text is 1 px smaller, small labels and key hints 2 px (then both scaled), and so
+  does the lock screen. The side notches keep their own sizes.
 <!-- keys: end -->
 
 Adwaita Sans and Adwaita Mono come with myelin: the `myelin` launcher sets `FONTCONFIG_FILE` to a
@@ -1565,8 +1565,8 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
   bar and the lock screen, e.g. `"h:mm AP"`; text in single quotes stays as it is. A format with
   seconds (`s`) makes the clock tick every second.
 - `clock.date`: a Qt date format for the date (as `Qt.formatDateTime` takes it, not empty), for the
-  bar and the lock screen, e.g. `"dddd d MMMM"`; text in single quotes stays as it is. A format with
-  seconds (`s`) makes the clock tick every second.
+  bar and under the lock screen's clock with `lock.input` `"ring"`, e.g. `"dddd d MMMM"`; text in
+  single quotes stays as it is. A format with seconds (`s`) makes the clock tick every second.
 - `clock.bar`: the bar's clock text; `{time}` and `{date}` stand for the two formats above.
 <!-- keys: end -->
 
@@ -1612,7 +1612,10 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 - `lock.background`: `"color"` (the theme's ground colour) or `"wallpaper"` (the wallpaper of each
   monitor, dimmed, while the wallpaper module is on, else the ground colour; it loads after the
   first frame).
-- `lock.clock`: the clock and date above the ring.
+- `lock.input`: `"field"`: GNOME's login layout: the clock at rest, any key brings up your picture,
+  name and the password field. `"ring"`: the classic ring under the clock, with a lock glyph in it.
+- `lock.clock`: the clock and date, at rest and above the field or the ring; `false` goes straight
+  to the prompt.
 - `lock.beforeSleep`: lock before the system sleeps (see Lock).
 - `lock.logindUnlock`: logind's Unlock (`loginctl unlock-session(s)`) unlocks.
 - `lock.pam.directory`: where the PAM service file is, an absolute path; `""` is `/etc/pam.d`.

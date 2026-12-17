@@ -205,9 +205,9 @@ Singleton {
     // goes through it once, rounded to whole px; a size made of other sizes
     // (lipClearance, traySpacing, surfaceHeight, ...) never does, or it would
     // be scaled twice. Not scaled: the fractions of the output (barMaxWidth,
-    // panelMaxHeight, peekMaxWidth), and, kept as built, the lock screen,
-    // the side monitors' notch and the rest notch (its edge fillets do
-    // scale: peeks share them, see edgeFillet).
+    // panelMaxHeight, peekMaxWidth), and, kept as built, the side monitors'
+    // notch and the rest notch (its edge fillets do scale: peeks share
+    // them, see edgeFillet).
     readonly property real sizeScale: Settings.islandScale
     function px(n: real): int {
         return Math.round(n * sizeScale);
@@ -574,14 +574,28 @@ Singleton {
     // Tallest a panel can be, its padding included: 55 % of the output's height
     readonly property int panelMaxHeight: Math.round(0.55 * screenHeight)
 
-    // Lock screen (shell/lock/): swaylock's ring, the clock above it (not
-    // scaled)
-    readonly property int lockRingSize: 120
-    readonly property int lockRingWidth: 10
+    // Lock screen (shell/lock/), in font units (design v2.1 "Surfaces"):
+    // lock.input "field": the clock at rest and, smaller, in the prompt, the
+    // date; the avatar, the gap above it and below it (to the name, and from
+    // the name to the field), the field (its width measured from the design,
+    // as are the gaps); lock.input "ring": its clock, date and ring
+    readonly property int lockClockSize: px(6 * unit)
+    readonly property int lockPromptClockSize: px(3.3 * unit)
+    readonly property int lockDateSize: px(1.4 * unit)
+    readonly property int lockAvatarSize: px(3.7 * unit)
+    readonly property int lockAvatarGap: px(2.5 * unit)
+    readonly property int lockNameGap: px(0.5 * unit)
+    readonly property int lockFieldHeight: px(3 * unit)
+    readonly property int lockFieldWidth: px(20 * unit)
+    readonly property int lockRingClockSize: px(4 * unit)
+    readonly property int lockRingDateSize: px(1.1 * unit)
+    readonly property int lockRingSize: px(8 * unit)
+    readonly property int lockRingWidth: px(0.7 * unit)
     readonly property int lockTextSize: 14
-    readonly property int lockClockSize: 64
-    readonly property int lockDateSize: 16
-    readonly property int lockGap: 24
+    // Between the clock block, the ring and the line under it
+    readonly property int lockGap: px(1.5 * unit)
+    // A wrong password shakes the field or the ring this far either way
+    readonly property int lockShake: motion === "full" ? px(4) : 0
     // Over the wallpaper with lock.background "wallpaper": black at 50 %,
     // on GNOME's light style the ground at 60 % (its dark text needs a
     // light veil)
@@ -699,4 +713,13 @@ Singleton {
     // island.speed nor dropped by island.motion: it is a safety catch, not
     // a motion
     readonly property int holdTime: 600
+    // The lock screen: the prompt coming up (the clock shrinking and moving
+    // up), a wrong password's shake (four legs, two shakes; invented: the
+    // design gives no time), the field filling accent once PAM accepted, then
+    // everything fading out after the unlock
+    readonly property int lockPrompt: geometry(250)
+    readonly property int lockPromptEasing: Easing.OutQuart
+    readonly property int lockShakeDuration: geometry(320)
+    readonly property int lockLeaveFill: fade(150)
+    readonly property int lockLeaveFade: fade(200)
 }

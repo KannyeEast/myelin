@@ -639,6 +639,7 @@
     { "name": "settings/scale-small", "desc": "island.scale 0.8: Sound with an override, everything smaller.", "settings": { "island": { "scale": 0.8 } }, "overrides": { "sound": { "max": 120 } }, "steps": [["open", "settings"], ["call", "settings", "openGroup", "module:sound"]] },
     { "name": "settings/scale-large", "desc": "island.scale 1.5: the same, larger.", "settings": { "island": { "scale": 1.5 } }, "overrides": { "sound": { "max": 120 } }, "steps": [["open", "settings"], ["call", "settings", "openGroup", "module:sound"]] },
     { "name": "settings/keyhelp", "desc": "F1 (or \"?\" on the empty field): the key help in place of the rows.", "steps": [["open", "settings"], ["settle"], ["set", "settings", "helpOpen", true]] },
+    { "name": "settings/lock", "desc": "Lock and idle: Background and Input (lock.input: Field, Ring) as segmented controls, the lock's switches, then the idle times.", "steps": [["open", "settings"], ["call", "settings", "openGroup", "core:Lock and idle"]] },
     { "name": "settings/context", "desc": "Full screen: the settings page over the wallpaper and a window.", "target": "screen", "context": true, "steps": [["open", "settings"], ["call", "settings", "openGroup", "module:sound"]] },
 
     { "name": "vpn/connected", "desc": "The command source as the design draws it: connected, the location under the title, the kill switch, the servers with their latency, the current one lit.", "settings": { "vpn": { "enable": true } }, "steps": [["open", "vpn"]] },
