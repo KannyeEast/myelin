@@ -33,23 +33,27 @@ Item {
     property string output: ""
     // The face here
     property bool main: false
+    // What it shows: the Lock service, or LeaveCurtain's still copy of it
+    property var source: Lock
+    // Takes keys and clicks (not in LeaveCurtain)
+    property bool interactive: true
 
     readonly property bool ring: Settings.lock.input === "ring"
     readonly property bool clock: Settings.lock.clock
     // The field face's prompt is up
-    readonly property bool prompted: Lock.prompt || !clock
+    readonly property bool prompted: source.prompt || !clock
 
     // The line under the field or the ring: [text, colour, Caps Lock glyph]
     readonly property var line: {
-        if (Lock.message !== "")
-            return [Lock.message, Lock.messageIsError ? Theme.bad : Theme.inkDim, false];
-        if (Lock.state === "wrong")
+        if (source.message !== "")
+            return [source.message, source.messageIsError ? Theme.bad : Theme.inkDim, false];
+        if (source.state === "wrong")
             return ["Wrong password", Theme.bad, false];
-        if (Lock.state === "verifying")
+        if (source.state === "verifying")
             return [ring ? "Verifying" : "Checking…", Theme.inkDim, false];
-        if (ring && Lock.state === "cleared")
+        if (ring && source.state === "cleared")
             return ["Cleared", Theme.inkDim, false];
-        if (Lock.capsLock)
+        if (source.capsLock)
             return ["Caps Lock is on", Theme.warn, true];
         return ["", Theme.inkDim, false];
     }
@@ -65,7 +69,8 @@ Item {
         width: 1
         height: 1
         opacity: 0
-        focus: true
+        enabled: root.interactive
+        focus: root.interactive
         // Nothing to type while PAM checks or after it accepted
         readOnly: Lock.state === "verifying" || Lock.state === "success"
         echoMode: TextInput.NoEcho
@@ -92,6 +97,8 @@ Item {
         }
 
         Component.onCompleted: {
+            if (!root.interactive)
+                return;
             text = Lock.buffer;
             forceActiveFocus();
         }
@@ -99,7 +106,7 @@ Item {
 
     // What another monitor's field typed, and the clears on Enter and Escape
     Connections {
-        target: Lock
+        target: root.interactive ? Lock : null
 
         function onBufferChanged(): void {
             if (input.text !== Lock.buffer)
@@ -110,6 +117,7 @@ Item {
     // A click wakes the prompt and must not take the focus from the field
     MouseArea {
         anchors.fill: parent
+        enabled: root.interactive
         onClicked: {
             Lock.wake();
             input.forceActiveFocus();
@@ -314,7 +322,8 @@ Item {
 
                 LockField {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    shown: face.visible && root.prompted
+                    source: root.source
+                    shown: face.visible && root.prompted && root.interactive
                 }
 
                 Line {
@@ -352,6 +361,7 @@ Item {
 
         Ring {
             anchors.horizontalCenter: parent.horizontalCenter
+            source: root.source
         }
 
         Column {

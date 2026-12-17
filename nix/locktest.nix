@@ -49,7 +49,8 @@ writeShellApplication {
     chmod +x "$dir/shell"
 
     # MYELIN_LOCKTEST_XKB: the keyboard layout (e.g. "de"), when niri's
-    # default (localectl's) isn't yours; needed for a dead-key test
+    # default (localectl's) isn't yours; needed for a dead-key test; two
+    # ("us,de") for the layout in the field
     layout=""
     if [ -n "''${MYELIN_LOCKTEST_XKB:-}" ]; then layout="layout \"$MYELIN_LOCKTEST_XKB\""; fi
     cat > "$dir/niri.kdl" <<EOF
@@ -92,10 +93,16 @@ writeShellApplication {
     ipc lock
     cat <<'EOF'
 
-    The nested window is locked. Click into it, then:
-      1. type a wrong password + Enter: the ring turns red ("Wrong")
-      2. type a password with a dead-key or compose character + Enter on a
-         test account, or your own password: it unlocks (an empty desktop)
+    The nested window is locked (the clock at rest). Click into it, then:
+      1. a key: the prompt comes up with that key already typed
+      2. Caps Lock on: a glyph in the field and "Caps Lock is on" under it
+      3. type a wrong password + Enter: the field shakes, "Wrong password"
+      4. type a password with a dead-key or compose character + Enter on a
+         test account, or your own password: the field fills with the
+         accent, then the lock fades out to an empty desktop, with no frame
+         of the desktop before the fade
+      With MYELIN_LOCKTEST_XKB=us,de the field shows the layout (US), and
+      Tab switches it (DE).
 
     Keys here:
       l  lock again

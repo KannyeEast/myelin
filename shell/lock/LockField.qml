@@ -14,13 +14,16 @@ import qs.widgets
 Item {
     id: root
 
-    readonly property string mode: Lock.state
+    // What it shows: the Lock service, or LeaveCurtain's still copy of it
+    property var source: Lock
+
+    readonly property string mode: source.state
     readonly property bool checking: mode === "verifying"
     readonly property bool success: mode === "success"
     readonly property bool wrong: mode === "wrong"
     // The submitted password's length while it is checked and after it
     // was accepted (the buffer is empty then)
-    readonly property int bullets: checking || success ? Lock.checking : Lock.length
+    readonly property int bullets: checking || success ? source.checking : source.length
     readonly property bool layouts: Compositor.layoutCount > 1
 
     // On screen (the caret blinks only then)
@@ -71,10 +74,10 @@ Item {
     }
 
     Connections {
-        target: Lock
+        target: root.source
 
         function onStateChanged(): void {
-            if (Lock.state === "wrong")
+            if (root.source.state === "wrong")
                 shake.restart();
         }
         function onLengthChanged(): void {
@@ -144,7 +147,7 @@ Item {
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter
-            visible: Lock.capsLock
+            visible: root.source.capsLock
             path: Icons.keyboard
             color: Theme.warn
         }

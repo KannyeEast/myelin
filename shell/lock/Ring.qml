@@ -13,7 +13,10 @@ import qs.widgets
 Item {
     id: root
 
-    readonly property string mode: Lock.state
+    // What it shows: the Lock service, or LeaveCurtain's still copy of it
+    property var source: Lock
+
+    readonly property string mode: source.state
     readonly property color ringColor: mode === "verifying" || mode === "success" ? Theme.accentInk : mode === "wrong" ? Theme.bad : Theme.borderSolid
     readonly property color glyphColor: mode === "verifying" || mode === "success" ? Theme.accentInk : mode === "wrong" ? Theme.bad : Theme.inkDim
     // Where the highlight starts (radians) and whether it shows
@@ -58,7 +61,7 @@ Item {
     }
 
     Connections {
-        target: Lock
+        target: root.source
 
         function onStrokesChanged(): void {
             root.angle = Math.random() * 2 * Math.PI;
@@ -66,7 +69,7 @@ Item {
             fade.restart();
         }
         function onStateChanged(): void {
-            if (Lock.state === "wrong")
+            if (root.source.state === "wrong")
                 shake.restart();
         }
     }
@@ -99,14 +102,14 @@ Item {
             if (root.lit && root.mode !== "verifying" && root.mode !== "wrong" && root.mode !== "success") {
                 ctx.beginPath();
                 ctx.arc(c, c, r, root.angle, root.angle + Math.PI / 3);
-                ctx.strokeStyle = Lock.lastBackspace ? Theme.bad : Theme.accentInk;
+                ctx.strokeStyle = root.source.lastBackspace ? Theme.bad : Theme.accentInk;
                 ctx.stroke();
             }
         }
     }
 
     // Repaints on anything the drawing reads
-    readonly property var drawn: [ringColor, angle, lit, Lock.lastBackspace, Theme.surfaceSolid, Theme.accentInk, Theme.bad, width]
+    readonly property var drawn: [ringColor, angle, lit, source.lastBackspace, Theme.surfaceSolid, Theme.accentInk, Theme.bad, width]
     onDrawnChanged: canvas.requestPaint()
 
     Icon {

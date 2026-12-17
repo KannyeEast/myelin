@@ -1013,8 +1013,9 @@ under the cursor); dead keys and compose work. Enter checks the password (the fi
 "Checking…"); a wrong one shakes the field ("Wrong password"); Escape clears what was typed and
 gives up a check that is still running. Caps Lock shows a glyph in the field and "Caps Lock is on"
 under it; with more than one keyboard layout the field shows the current one, and Tab switches.
-Text from PAM (e.g. a locked account) shows under the field, before anything else.
-`lock.input: "ring"` keeps
+Text from PAM (e.g. a locked account) shows under the field, before anything else. An accepted
+password fills the field with the accent for 150 ms, then the lock ends and what it showed fades
+out in 200 ms; the island is at rest (the lock closes whatever was open). `lock.input: "ring"` keeps
 swaylock's ring (a lock glyph in it): each key lights a piece of it (in the accent colour, a
 removed one in red), and the words go under it. Every size is in font units, so `fonts.size` and
 `island.scale` scale the lock screen too.
@@ -2189,7 +2190,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   use), the network view (a failed join's notification, `Bus.notify`) and `Battery` (the low-battery
   notification) read only `Bus`
 - `shell/lock/`: `LockScreen` (the session lock, one `LockContent` per monitor: `LockBackground`,
-  and on the main one `LockField`, `LockAvatar` or `Ring`) and
+  and on the main one `LockField`, `LockAvatar` or `Ring`; `LeaveCurtain`, the fade after an unlock) and
   `IdleDim` (the idle dim, a `DimWindow` per monitor); not part of the island. `shell/pam/myelin`: the fallback PAM service
 - `shell/theme/`: colour roles, sizes and motion (`Theme`), sRGB <-> OKLab and libadwaita's
   standalone colours (`Oklab.js`), the icons (`Icons`, generated, with `LUCIDE-LICENSE`); `shell/lib/`:

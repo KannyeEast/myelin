@@ -181,7 +181,18 @@ ShellRoot {
     }
 
     // Each module's runtime Scope (its Main.qml), while the module is on
-    // (generated/Mains.qml). The last child: new children go after the
-    // others, which a hot reload matches by position (LockScreen stays first).
+    // (generated/Mains.qml). New children go after it: a hot reload matches
+    // children by position (LockScreen stays first).
     Mains {}
+
+    // The island goes to rest when the lock comes up, so it is at rest
+    // after the unlock
+    Connections {
+        target: Lock
+
+        function onActiveChanged(): void {
+            if (Lock.active)
+                IslandState.close();
+        }
+    }
 }

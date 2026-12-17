@@ -30,6 +30,8 @@ Scope {
     property string mainOutput: ""
     // Read at start (the passwd file), so no lock frame waits for the name
     readonly property string userName: Account.name
+    // PAM accepted: the curtains are up until their fade has run
+    property bool leaving: false
 
     // The wish, kept across a reload
     PersistentProperties {
@@ -60,7 +62,7 @@ Scope {
                 // qmllint disable missing-property
                 output: surface.screen ? surface.screen.name : ""
                 // qmllint enable missing-property
-                main: root.mainOutput !== "" ? output === root.mainOutput : output === (Quickshell.screens[0]?.name ?? "")
+                main: root.isMain(output)
             }
         }
     }
@@ -81,6 +83,11 @@ Scope {
         Lock.report(session.locked, session.secure);
     }
 
+    // The face goes on the island's monitor ("" = the first screen)
+    function isMain(output: string): bool {
+        return mainOutput !== "" ? output === mainOutput : output === (Quickshell.screens[0]?.name ?? "");
+    }
+
     // Taking or dropping the lock happens within the assignment, so the
     // report right after it is the real outcome (an acquire failure sends
     // no signal at all)
@@ -90,6 +97,53 @@ Scope {
         function onWantedChanged(): void {
             wish.locked = Lock.wanted;
             root.report();
+        }
+    }
+
+    // The leave: PAM accepted, the field fills (Lock waits lockLeaveFill
+    // before it unlocks), then a LeaveCurtain per monitor, made under the
+    // lock at the success, fades out what the lock showed. Everything below
+    // comes after lockReport: a reload matches children by position.
+    Binding {
+        target: Lock
+        property: "leaveDelay"
+        value: Theme.lockLeaveFill
+    }
+
+    Connections {
+        target: Lock
+
+        function onStateChanged(): void {
+            if (Lock.state === "success" && Lock.active) {
+                leaveEnd.stop();
+                root.leaving = true;
+            } else if (Lock.active && !leaveEnd.running) {
+                // A lock() during the fill cancelled the success
+                root.leaving = false;
+            }
+        }
+        function onActiveChanged(): void {
+            if (!Lock.active && root.leaving)
+                leaveEnd.restart();
+        }
+    }
+
+    // The curtains' fade, then they go
+    Timer {
+        id: leaveEnd
+
+        interval: Theme.lockLeaveFade
+        onTriggered: root.leaving = false
+    }
+
+    Variants {
+        model: root.leaving ? Quickshell.screens : []
+
+        LeaveCurtain {
+            required property var modelData
+
+            screen: modelData
+            main: root.isMain(modelData.name)
         }
     }
 }
