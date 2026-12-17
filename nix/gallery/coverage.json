@@ -12,6 +12,7 @@
     { "view": "rest", "branch": "hidden over a fullscreen window", "scenarios": ["rest/fullscreen-hidden"] },
     { "view": "rest", "branch": "on the desktop", "scenarios": ["rest/context"] },
     { "view": "side strip", "branch": "dots, urgent, many", "scenarios": ["side/default", "side/urgent", "side/many"] },
+    { "view": "side strip", "branch": "the pointer on a dot (it grows), on the active pill (it doesn't)", "scenarios": ["side/hover", "side/hover-active"] },
     { "view": "side strip", "branch": "hidden over a fullscreen window, or without workspaces", "unreachable": "not drawn at all (the window is unmapped)" },
     { "view": "peek", "branch": "volume, muted, 0%, 100%", "scenarios": ["peek/volume", "peek/volume-muted", "peek/volume-zero", "peek/volume-full", "peek/volume-muted-light"] },
     { "view": "peek", "branch": "brightness, keyboard light", "scenarios": ["peek/brightness", "peek/keyboard"] },

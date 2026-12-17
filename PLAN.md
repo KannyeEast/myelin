@@ -27,7 +27,8 @@ decided.
   small notch at the top edge that reserves no space. When used it hovers over windows.
 - Everything comes from the island: launcher, menus, notifications, media, … The same panel morphs into
   whatever is needed and shrinks back afterwards.
-- Other outputs show only a small passive notch with their workspace dots: no bar, no input, no reserved space.
+- Other outputs show only a small notch with their workspace dots: no bar, no keyboard, no reserved space (design
+  v2.1: the pointer grows a dot, a click focuses its workspace, the wheel steps through them).
 - Myelin replaces waybar, fuzzel, mako, swaybg, swayidle and swaylock, and owns the desktop's theme: it holds
   the colours and writes theme files that other apps include.
 

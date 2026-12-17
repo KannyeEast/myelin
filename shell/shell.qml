@@ -73,6 +73,7 @@ ShellRoot {
         SideStrip {
             required property var modelData
             screen: modelData
+            output: modelData.name
         }
     }
 

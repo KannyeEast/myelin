@@ -51,7 +51,8 @@ import qs.widgets
 //   ["hover", { text } | { prop, value }]
 //                                    the pointer onto the first visible item
 //                                    with that text (or property value; prop
-//                                    may be a path like "item.id")
+//                                    may be a path like "item.id"); with
+//                                    target "side" in the side strip
 //   ["scroll", view, y | "end"]      the view's first scrollable list
 //   ["ring", { angle, lit }]         the lock ring's arc (it lights at a
 //                                    random angle on a key press)
@@ -205,7 +206,9 @@ ShellRoot {
         body.active = true;
         sideLoader.active = sideStrip;
 
-        pending = (s.steps ?? []).concat([["settle"]], s.late ?? [], [["frames"]]);
+        // The side strip's window opens where the offscreen cursor is: the
+        // pointer leaves it first, or its first dot shows as hovered
+        pending = (sideStrip ? [["unhover"]] : []).concat(s.steps ?? [], [["settle"]], s.late ?? [], [["frames"]]);
         onSettled = done;
         stepTimer.interval = 80;
         stepTimer.restart();
@@ -293,13 +296,15 @@ ShellRoot {
         if (op === "hover") {
             const spec = st[1];
             const valueAt = it => spec.prop.split(".").reduce((v, key) => v === null || v === undefined ? undefined : v[key], it);
-            const target = find(screen, it => spec.text !== undefined ? it.text === spec.text && it instanceof Text : valueAt(it) === spec.value);
+            // The side strip is a window of its own
+            const top = sideStrip && sideLoader.item ? sideLoader.item.contentItem : screen;
+            const target = find(top, it => spec.text !== undefined ? it.text === spec.text && it instanceof Text : valueAt(it) === spec.value);
             if (!target)
                 throw new Error("nothing to hover");
             // The pointer only reaches what is inside the window: move the
             // screen so the target sits in the window's middle
             const p = target.mapToItem(null, target.width / 2, target.height / 2);
-            if (p.x < 0 || p.y < 0 || p.x >= win.width || p.y >= win.height) {
+            if (top === screen && (p.x < 0 || p.y < 0 || p.x >= win.width || p.y >= win.height)) {
                 screen.x += win.width / 2 - p.x;
                 screen.y += win.height / 2 - p.y;
             }
@@ -312,6 +317,10 @@ ShellRoot {
                 throw new Error("no lock ring");
             ring.angle = st[1].angle;
             ring.lit = st[1].lit;
+            return 30;
+        }
+        if (op === "unhover") {
+            pointer.mouseMove(sideLoader.item.contentItem, -40, -40);
             return 30;
         }
         if (op === "settle") {
@@ -624,6 +633,7 @@ ShellRoot {
 
         sourceComponent: SideStrip {
             screen: Quickshell.screens[0] ?? null
+            output: root.outputName
         }
     }
 

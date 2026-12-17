@@ -121,7 +121,7 @@ if offscreen:
         ('    WlrLayershell.layer: WlrLayer.Overlay\n', ""),
         ('    WlrLayershell.namespace: "myelin-side"\n', ""),
         ("    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None\n", ""),
-        ("    mask: Region {}\n", ""),
+        ("    mask: Region {\n        item: strip\n    }\n", ""),
     ]:
         assert s.count(old) == 1, f"island/SideStrip.qml: {old!r}"
         s = s.replace(old, new)

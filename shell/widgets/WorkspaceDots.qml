@@ -10,7 +10,8 @@ import qs.theme
 // workspaces.empty false only the ones with windows and the active one);
 // the active one is a wider accent pill. An urgent workspace's dot turns
 // ink and pulses once when it becomes urgent (Theme.pulseDuration: only
-// with full motion).
+// with full motion). The `hovered` dot grows to `hoverScale` (the side
+// strip's); the active pill keeps its size.
 Row {
     id: root
 
@@ -21,6 +22,9 @@ Row {
     // The active workspace's pill
     property int activeWidth: dotSize * 3
     property color activeColor: Theme.accent
+    // The index of the dot under the pointer (-1: none) and how much it grows
+    property int hovered: -1
+    property real hoverScale: 1
 
     readonly property var workspaces: Compositor.workspacesOn(output)
     readonly property int count: workspaces.length
@@ -57,6 +61,7 @@ Row {
             id: dot
 
             required property var modelData
+            required property int index
             readonly property bool urgent: modelData.urgent
 
             onUrgentChanged: if (urgent && Theme.pulseDuration > 0)
@@ -77,6 +82,27 @@ Row {
             Behavior on color {
                 ColorAnimation {
                     duration: Theme.quickDuration
+                }
+            }
+
+            // The hover growth, apart from `scale` (the urgent pulse)
+            transform: Scale {
+                origin.x: dot.width / 2
+                origin.y: dot.height / 2
+                xScale: grown.value
+                yScale: grown.value
+            }
+
+            QtObject {
+                id: grown
+
+                property real value: dot.index === root.hovered && !dot.modelData.active ? root.hoverScale : 1
+
+                Behavior on value {
+                    NumberAnimation {
+                        duration: Theme.quickDuration
+                        easing.type: Easing.OutCubic
+                    }
                 }
             }
 

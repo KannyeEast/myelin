@@ -261,6 +261,8 @@
     { "name": "side/light", "desc": "The side strip in GNOME's light style: the light ground at 85 %, the dots dark.", "target": "side", "world": { "gnome": { "colorScheme": "prefer-light" } } },
     { "name": "side/urgent", "desc": "Side strip with an urgent workspace.", "target": "side", "world": { "compositor": { "workspaces": [{ "id": 1, "active": true }, { "id": 2, "urgent": true }, { "id": 3 }] } } },
     { "name": "side/many", "desc": "Side strip with ten workspaces.", "target": "side", "use": ["manyWorkspaces"] },
+    { "name": "side/hover", "desc": "The pointer on the fourth dot: it grows by half (sideDotHoverScale); a click would focus its workspace, the wheel steps through them.", "target": "side", "steps": [["hover", { "prop": "modelData.id", "value": 4 }], ["wait", 300]] },
+    { "name": "side/hover-active", "desc": "The pointer on the active workspace's pill: it keeps its size.", "target": "side", "steps": [["hover", { "prop": "modelData.id", "value": 2 }], ["wait", 300]] },
 
     { "name": "peek/volume", "desc": "Volume key: icon, level bar, percentage. Peeks hang from the top edge like the notch, with concave fillets.", "steps": [["peek", "volume", { "level": 0.62, "muted": false }]] },
     { "name": "peek/volume-light", "desc": "The volume peek in GNOME's light style: white surface, the level in the accent fill, dark text.", "world": { "gnome": { "colorScheme": "prefer-light" } }, "steps": [["peek", "volume", { "level": 0.62, "muted": false }]] },

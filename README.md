@@ -216,6 +216,11 @@ the wheel (one per notch, 150 ms apart, wrapping around); a tray icon
 activates on a click, secondary-activates on a middle click, opens its menu on a right click and
 passes the wheel to its app; `+n` opens the tray list; the mic glyph opens Sound; the battery
 opens Power.
+The other monitors get only a small notch with their own workspaces' dots (no bar, no peeks, no
+panels): the dot under the pointer grows (the active one keeps its size), a click focuses the
+workspace of the dot nearest to it, and the wheel over the notch steps through them as on the
+bar. While a state is pinned on the island's monitor, the first click on another monitor only
+closes it (the click catcher takes it), the next one reaches the notch.
 A click on a dock icon opens its panel, switches to it from another one, and on the open one's
 icon folds back to the bar; right and middle clicks do nothing. With a panel open, scrolling over
 the dock steps to the previous or next panel in the dock's order (one per wheel notch, stopping at
@@ -2087,7 +2092,7 @@ check `icons-current` fails while the committed files differ from a fresh genera
   bar's parts, one file each on the base `BarPart`: `WorkspacesPart`, `ClockPart`, `LayoutPart`
   and `BatteryPart`; `Zone` and `Slot`, a zone of parts and one part in it with its divider;
   `BarCaption`, the caption slot);
-  `SideStrip` is the passive notch on the other monitors
+  `SideStrip` is the notch on the other monitors (their workspaces' dots: hover, click, wheel)
 - `shell/registry/`: `Views`, the list of the island's views, the core's and the modules' panels
   (ids, titles, dock icons, groups, order, the setting that turns each on) that IslandState, the
   dock, the IPC and the settings rules read; `PeekKinds`, the peek kinds, the core's and the

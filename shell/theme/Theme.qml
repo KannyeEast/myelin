@@ -256,6 +256,8 @@ Singleton {
     readonly property int sidePadding: 8
     readonly property int sideDotSize: 4
     readonly property int sideDotSpacing: 4
+    // The dot under the pointer grows by this
+    readonly property real sideDotHoverScale: 1.5
 
     // Floating states hang this far below the top edge
     readonly property int floatGap: px(8)
