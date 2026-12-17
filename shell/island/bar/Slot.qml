@@ -13,7 +13,7 @@ Row {
     // The zone it is in
     required property Zone owner
 
-    // The part loaded (null for a name no part has)
+    // The part loaded (null for a name no part has or whose module is off)
     readonly property BarPart part: loader.item as BarPart
     readonly property bool shown: part !== null && part.shown
     readonly property bool status: BarParts.isStatus(modelData)

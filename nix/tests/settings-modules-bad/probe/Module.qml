@@ -69,9 +69,9 @@ ModuleSpec {
             value: 0
             replacedBy: "probe.gone"
         },
-        // Not one of its bar parts (its part's name is a core part's)
+        // Not one of its bar parts (its part's name is a core key's)
         Key {
-            key: "bar.clock.x"
+            key: "bar.caption.x"
             value: 1
         },
         // No key path
@@ -81,6 +81,7 @@ ModuleSpec {
         }
     ]
     barParts: BarPartSpec {
-        name: "clock"
+        name: "caption"
+        part: Qt.resolvedUrl("CaptionPart.qml")
     }
 }

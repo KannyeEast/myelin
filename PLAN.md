@@ -51,11 +51,18 @@ decided.
   `nix run .#update-modules` and by the package build, checked by `modules-current`. It also writes
   `shell/generated/Panels.qml`, a typed instance of each module panel's view that IslandBody places,
   in a `Repeater` whose model is 1 while `<module>.enable` is true (the view exists only then),
+  `shell/generated/PartViews.qml`, a Component of each module bar part (`ModuleSpec.barParts`, a
+  `BarPartSpec` with `part: Qt.resolvedUrl("<Name>.qml")` beside the manifest, extending `BarPart`)
+  by its name, null while `<module>.enable` is false, that BarView loads when the core has no part of
+  that name (`registry/BarParts.qml` joins the modules' parts to the core's: the names the bar's
+  zones take and their defaults; a part of a module that is off is a known name that takes no room; gen.py
+  refuses a core part's name and one two modules bring),
   and `shell/generated/Mains.qml`, each module's runtime `Main.qml` (a `Scope` beside the manifest,
   found by its file: IPC handlers, Connections, its own windows) in a `LazyLoader` active while
   `<module>.enable` is true, the last child of `shell.qml`; the module's code that should stop
   when it is turned off lives there, so turning it off at run time removes its IPC targets and
-  windows, and `Panels.qml` its panel views (neither file is a singleton: Qt compiles every
+  windows, `Panels.qml` its panel views and `PartViews.qml` its bar parts (none of these files is
+  a singleton: Qt compiles every
   singleton of a folder it imports, and Settings imports `qs.generated`). Its services are
   singletons, created by the first file that reads one: a module off at start never creates them;
   one turned off at run time keeps those it created, still tracking (Audio's PipeWire objects, the

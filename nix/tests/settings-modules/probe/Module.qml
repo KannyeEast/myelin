@@ -48,5 +48,6 @@ ModuleSpec {
     barParts: BarPartSpec {
         name: "probe"
         zone: "right"
+        part: Qt.resolvedUrl("ProbePart.qml")
     }
 }

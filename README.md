@@ -1418,7 +1418,8 @@ own `FONTCONFIG_FILE` loses it inside the shell; apps the launcher starts get it
 
 <!-- keys: bar -->
 - `bar.left`: the parts in the bar's left zone, in order: `workspaces`, `clock`, `layout`, `tray`,
-  `battery`. A list may be empty and may name a part twice; an unknown name is left out.
+  `battery`, and the parts modules bring (one takes no room while its module is off). A list may be
+  empty and may name a part twice; an unknown name is left out.
 - `bar.center`: the parts in the bar's centre zone (in the middle of the bar), in order; the same
   parts and rules as `bar.left`.
 - `bar.right`: the parts in the bar's right zone, in order; the same parts and rules as `bar.left`.
@@ -1806,7 +1807,7 @@ nix build .#plugin                         # the native QML modules alone
 nix run .#locktest                         # the lock screen in a nested niri (see Lock)
 nix run .#gallery                          # every state as PNGs for the design pass (below)
 nix run .#update-icons                     # regenerate shell/theme/Icons.qml (see Icons)
-nix run .#update-modules                   # regenerate shell/generated/Modules.qml, Panels.qml, Mains.qml (see Layout)
+nix run .#update-modules                   # regenerate shell/generated/Modules.qml, Panels.qml, PartViews.qml, Mains.qml (see Layout)
 nix run .#update-deps                      # regenerate what derives from packaging/deps.json
 nix run .#update-packaging                 # regenerate the AUR and Debian packages' lists (see Layout)
 nix run .#update-settings-docs             # regenerate the settings key reference (see Settings)
@@ -1956,9 +1957,9 @@ check `icons-current` fails while the committed files differ from a fresh genera
 - `shell/registry/`: `Views`, the list of the island's views, the core's and the modules' panels
   (ids, titles, dock icons, groups, order, the setting that turns each on) that IslandState, the
   dock, the IPC and the settings rules read; `PeekKinds`, the peek kinds, the core's and the
-  modules', each a `PeekSpec`; `BarParts`, the bar's parts, each a `BarPartSpec` (name, default
-  zone and place there, whether it shows a status or folds), that the defaults of `bar.left`,
-  `bar.center` and `bar.right` and the names they take come from;
+  modules', each a `PeekSpec`; `BarParts`, the bar's parts, the core's and the modules', each a
+  `BarPartSpec` (name, default zone and place there, whether it shows a status or folds), that the
+  defaults of `bar.left`, `bar.center` and `bar.right` and the names they take come from;
   `CoreSettings`, the core's settings keys (each a `Key`: default, rule, description, old-key
   link); the types a module's manifest is made of (`ModuleSpec`, `Key`, `Renamed`, `PanelSpec`,
   `BarPartSpec`, `PeekSpec`)
@@ -1988,10 +1989,10 @@ check `icons-current` fails while the committed files differ from a fresh genera
   watcher's per-copy script and every cliphist call; `Clip.js`, the entries' parsing and search,
   shared with the gallery fixture; `ClipboardView`), `vpn` and `server`;
   `shell/generated/`: files written by scripts, never by hand: `Modules.qml`, every module's
-  manifest, `Panels.qml`, every module panel's view, and `Mains.qml`, every module's `Main.qml`
-  (all three by `nix/modules/gen.py`, which also checks the modules' rules; its allowlist
-  `nix/modules/coupled.txt`, and `nix/tests/modules-bad/`, a tree that breaks each rule), and
-  `Deps.qml`, the commands checked at start (`packaging/deps.py`)
+  manifest, `Panels.qml`, every module panel's view, `PartViews.qml`, every module's bar part, and
+  `Mains.qml`, every module's `Main.qml` (all four by `nix/modules/gen.py`, which also checks the
+  modules' rules; its allowlist `nix/modules/coupled.txt`, and `nix/tests/modules-bad/`, a tree
+  that breaks each rule), and `Deps.qml`, the commands checked at start (`packaging/deps.py`)
 - `packaging/deps.json`: the dependency table (see Dependencies), read by `nix/deps.nix` for the
   package, the devShell and the NixOS module, with the packages' description, source URLs and the
   bundled fonts' release; `VERSION`: the version, read by CMake, Nix and the packages
@@ -2055,7 +2056,8 @@ its settings keys, panels, bar parts, peek kinds and the tools it runs) and, for
 it is on, `Main.qml`: a `Scope` with its IPC handlers (`IpcHandler`, whose `target` is a string
 literal no other handler has), its `Connections` (events that peek, for one) and its own windows
 (a `Variants` over the screens). The shell creates `Main.qml` while `<name>.enable` is true and
-destroys it when that turns false, at run time; its panels' views too (`generated/Panels.qml`).
+destroys it when that turns false, at run time; its panels' views too (`generated/Panels.qml`),
+and its bar parts (`generated/PartViews.qml`).
 Its services are created by the first file that reads them: with the module off at start they
 are never created; turned off at run time, those already created keep running (still tracking
 PipeWire, the MPRIS players, NetworkManager or BlueZ) until the shell restarts. So code that must
@@ -2084,10 +2086,14 @@ on: its `enable` `""` keeps it always on), and the view in `IslandBody`'s panel 
 default dock (one of `groups`, or `""` for none), `order` its place there. An icon that shows the
 state is the view's `dockLive`; a view whose icon should go for a while sets `docked` false.
 
-Adding a part of the bar: a file in `shell/island/bar/` that extends `BarPart` (`shown` while it
-has something to show; the part that folds reads `room` and sets `count`), a `BarPartSpec` in
-`core` of `shell/registry/BarParts.qml` (its name, its default zone and `order` there, `status`
-for a divider, `folds`; one part folds) and its Component in `BarView`'s `parts`.
+Adding a part of the bar: a file that extends `BarPart` (`shown` while it has something to show;
+the part that folds reads `room` and sets `count`) and a `BarPartSpec` (its name, its default zone
+and `order` there, `status` for a divider, `folds`; one part folds). A module's part is a file
+beside its manifest and a `BarPartSpec` in its manifest's `barParts` with `part:
+Qt.resolvedUrl("XPart.qml")`, then `nix run .#update-modules`: its name is no core part's and no
+other module's, it joins its zone's default, and it takes no room while its module is off. A core
+part is a file in `shell/island/bar/`, a `BarPartSpec` in `core` of `shell/registry/BarParts.qml`
+and its Component in `BarView`'s `parts`.
 
 Adding a peek that waits for its turn (a request open until it is answered): a `PeekSpec` (`kind`,
 `shape: "wide"`, `rank`, `opens`, `fullscreen`, `content: Qt.resolvedUrl("XPeek.qml")`, a file

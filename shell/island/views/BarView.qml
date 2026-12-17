@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+import qs.generated
 import qs.island
 import qs.island.bar
 import qs.lib
@@ -12,7 +13,8 @@ import qs.widgets
 
 // Normal bar: three zones of parts (bar.left, bar.center, bar.right: the
 // workspace dots, the clock, the keyboard layout, the tray, the battery;
-// registry/BarParts.qml, one file each in island/bar/) over the synth. The
+// registry/BarParts.qml, one file each in island/bar/; and the modules'
+// parts, generated/PartViews.qml) over the synth. The
 // state icons live in the dock under it. The centre is also the caption slot
 // (Caption, BarCaption): a hovered dot, clock, keyboard layout, battery, mic
 // glyph, tray item, `+n` or dock icon names itself there in place of the
@@ -37,14 +39,19 @@ IslandView {
 
     required property string output
 
-    // The parts by their names in the settings
-    readonly property var parts: ({
-            workspaces: workspacesPart,
-            clock: clockPart,
-            layout: layoutPart,
-            tray: trayPart,
-            battery: batteryPart
-        })
+    // The parts by their names in the settings: the core's, else a
+    // module's (null while its module is off: its slot takes no room)
+    readonly property var parts: Object.assign({}, moduleParts.parts, {
+        workspaces: workspacesPart,
+        clock: clockPart,
+        layout: layoutPart,
+        tray: trayPart,
+        battery: batteryPart
+    })
+
+    PartViews {
+        id: moduleParts
+    }
 
     // The zone holding the part that folds: the first of the left, centre
     // and right zones that names it ("" and -1 without one)

@@ -135,8 +135,9 @@
         # and LUCIDE-LICENSE from nix/icons/names.txt (nix/icons.nix)
         update-icons = pkgs.callPackage ./nix/icons.nix { };
         # `nix run .#update-modules` in the repo: rewrites shell/generated/Modules.qml,
-        # the list of shell/modules/*, Panels.qml, their panels' views, and
-        # Mains.qml, their Main.qml (nix/modules/gen.py, after its checks)
+        # the list of shell/modules/*, Panels.qml, their panels' views,
+        # PartViews.qml, their bar parts, and Mains.qml, their Main.qml
+        # (nix/modules/gen.py, after its checks)
         update-modules = inRepo pkgs "myelin-update-modules" "python3 nix/modules/gen.py shell";
         # `nix run .#update-deps` in the repo: rewrites what derives from
         # packaging/deps.json (shell/generated/Deps.qml, README's Dependencies)
@@ -236,9 +237,10 @@
             fi
             touch $out
           '';
-        # The committed shell/generated/Modules.qml, Panels.qml and Mains.qml
-        # are what nix/modules/gen.py writes for shell/modules/* (a module,
-        # panel or Main.qml added or removed without `nix run .#update-modules`)
+        # The committed shell/generated/Modules.qml, Panels.qml, PartViews.qml
+        # and Mains.qml are what nix/modules/gen.py writes for shell/modules/*
+        # (a module, panel, bar part or Main.qml added or removed without
+        # `nix run .#update-modules`)
         modules-current =
           pkgs.runCommand "myelin-modules-current" { nativeBuildInputs = [ pkgs.python3 ]; }
             ''
@@ -247,7 +249,7 @@
             '';
         # The modules follow their rules (nix/modules/gen.py: folder names,
         # light manifests, imports between modules and layers, deps, panels,
-        # peek contents, Main.qml, IPC targets)
+        # bar parts, peek contents, Main.qml, IPC targets)
         modules-valid = checkModules pkgs "myelin-modules-valid" ./shell;
         # ... and a tree that breaks each rule fails, naming every problem:
         # shell/ with nix/tests/modules-bad/ laid over it
@@ -284,6 +286,13 @@
             ''modules: modules/probe/Module.qml: panel shared: its view is no Qt.resolvedUrl("<Name>.qml") of a string literal''
             ''modules: modules/probe/Module.qml: panel pathy: its view "../x.qml" is no <Name>.qml beside the manifest (a type name)''
             ''modules: modules/probe/Module.qml: a panel has no name: "<id>" (a string literal)''
+            ''modules: modules/probe/Module.qml: a bar part has no name: "<name>" (a string literal)''
+            "modules: modules/probe/Module.qml: bar part clock: clock is a core part's name (registry/BarParts.qml)"
+            "modules: modules/probe/Module.qml: bar part clock: its part ClockPart.qml doesn't exist"
+            ''modules: modules/probe/Module.qml: bar part pathy: its part "../island/bar/BarPart.qml" is no <Name>.qml beside the manifest (a type name)''
+            ''modules: modules/probe/Module.qml: bar part shared has no part: Qt.resolvedUrl("<Name>.qml")''
+            "modules: modules: bar part shared is in more than one module: probe, probe3"
+            "modules: modules/probe3/Module.qml: bar part twice is declared more than once"
             "modules: modules/probe/Module.qml: peek ghost: its content GhostPeek.qml doesn't exist"
             ''modules: modules/probe/Module.qml: peek (no kind): its content is no Qt.resolvedUrl("<Name>.qml") of a string literal''
             ''modules: modules/probe/Module.qml: peek pathy: its content "../island/PeekContent.qml" is no <Name>.qml beside the manifest (a type name)''
@@ -304,11 +313,12 @@
           ];
         };
         # The other spellings a manifest and a Main.qml may use (the registry
-        # or Quickshell under a qualifier, single quotes, panels in a list)
-        # pass, their panels' views reach generated/Panels.qml and their
-        # Main.qml generated/Mains.qml, each gated by its module's enable key; a
-        # Main.qml added without regenerating and a stale Panels.qml fail
-        # --current, the allowlist (nix/modules/coupled.txt's form) lets a
+        # or Quickshell under a qualifier, single quotes, panels and bar parts
+        # in a list or alone) pass, their panels' views reach
+        # generated/Panels.qml, their bar parts generated/PartViews.qml and
+        # their Main.qml generated/Mains.qml, each gated by its module's enable
+        # key; a Main.qml added without regenerating and a stale Panels.qml or
+        # PartViews.qml fail --current, the allowlist (nix/modules/coupled.txt's form) lets a
         # listed import through and refuses an entry no file needs, and a
         # module's gallery fixture that breaks the rules is left out: shell/
         # with nix/tests/modules-allow/tree/ laid over it
@@ -331,6 +341,10 @@
             grep -q 'viewId: "alpha_two"' tree/generated/Panels.qml
             grep -B4 'viewId: "other"' tree/generated/Panels.qml | grep -q 'model: Settings.moduleOn("probe") ? 1 : 0'
             grep -B4 'viewId: "alpha_two"' tree/generated/Panels.qml | grep -q 'model: Settings.moduleOn("alpha") ? 1 : 0'
+            grep -q '"alpha_dot": Settings.moduleOn("alpha") ? c0 : null,' tree/generated/PartViews.qml
+            grep -q '"meter": Settings.moduleOn("probe") ? c1 : null' tree/generated/PartViews.qml
+            grep -A1 'property Component c0: Component {' tree/generated/PartViews.qml | grep -q 'M_alpha.AlphaPart {}'
+            grep -A1 'property Component c1: Component {' tree/generated/PartViews.qml | grep -q 'M_probe.MeterPart {}'
             grep -q 'active: Settings.moduleOn("alpha")' tree/generated/Mains.qml
             grep -q 'M_alpha.Main {}' tree/generated/Mains.qml
             if grep -q 'M_probe.Main' tree/generated/Mains.qml; then
@@ -355,6 +369,14 @@
             fi
             echo "modules: shell/generated/Panels.qml is stale: run nix run .#update-modules" > want.log
             diff -u want.log current.log
+            gen --allow allowed.txt tree
+            echo "// edited" >> tree/generated/PartViews.qml
+            if gen --current tree 2> current.log; then
+              echo "a stale PartViews.qml passed --current" >&2
+              exit 1
+            fi
+            echo "modules: shell/generated/PartViews.qml is stale: run nix run .#update-modules" > want.log
+            diff -u want.log current.log
             if gen --valid --allow stale.txt tree 2> stale.log; then
               echo "an allowlist entry no file needs passed" >&2
               exit 1
@@ -378,8 +400,9 @@
           targets = core.targets;
         };
         # ... and with a module added to the core alone (nix/tests/modules-probe:
-        # a panel, a key, Main.qml with an IPC target): its panel joins the
-        # views in its group's order, on with its module, and its target
+        # a panel, a bar part, a key, Main.qml with an IPC target): its panel
+        # joins the views in its group's order, on with its module, its bar
+        # part the default of its zone's key by its order, and its target
         # answers with its key's default
         modules-probe =
           bootCheck pkgs "myelin-modules-probe" (withModules (coreOnly pkgs) ./nix/tests/modules-probe)
@@ -398,6 +421,13 @@
                     "ping"
                   ];
                   answer = "pong";
+                }
+                {
+                  call = [
+                    "probe"
+                    "right"
+                  ];
+                  answer = "layout,tray,battery,probe";
                 }
               ];
               targets = core.targets ++ [ "probe" ];
@@ -733,7 +763,7 @@
             "the package's settings keys (core or a module's) break the key rules:"
             "module probe: outputs belongs to the core settings; its keys under it are left out"
             ''module probe: prefix "two words" is not one word''
-            "module probe: bar.clock belongs to the core settings; its keys under it are left out"
+            "module probe: bar.caption belongs to the core settings; its keys under it are left out"
             "module probe: probe.enable should be a boolean"
             "module probe: key other.thing is outside its prefixes (probe, outputs, two words) and bar.<its bar part>"
             "module probe: key probe.count: its default should be at least 1, not 0"

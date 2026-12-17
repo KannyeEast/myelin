@@ -1,8 +1,8 @@
 // A manifest that breaks the rules (the flake check modules-bad): a heavy
 // import, a name that is not its folder's, a module it needs that doesn't
-// exist, a dependency the table doesn't have, panels whose name or view
-// and peek kinds whose content gen.py refuses. The panel's own name must not
-// count as the module's.
+// exist, a dependency the table doesn't have, panels whose name or view,
+// bar parts whose name or part and peek kinds whose content gen.py refuses.
+// The panel's own name must not count as the module's.
 import QtQuick
 import qs.registry
 import qs.services
@@ -31,6 +31,26 @@ ModuleSpec {
         // No name
         PanelSpec {
             view: Qt.resolvedUrl("ProbeService.qml")
+        }
+    ]
+    barParts: [
+        // No name
+        BarPartSpec {
+            part: Qt.resolvedUrl("ProbeService.qml")
+        },
+        // A core part's name, and a part that doesn't exist
+        BarPartSpec {
+            name: "clock"
+            part: Qt.resolvedUrl("ClockPart.qml")
+        },
+        // A part that is no file beside the manifest
+        BarPartSpec {
+            name: "pathy"
+            part: Qt.resolvedUrl("../island/bar/BarPart.qml")
+        },
+        // No part, and a name another module's part has
+        BarPartSpec {
+            name: "shared"
         }
     ]
     peeks: [

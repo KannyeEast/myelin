@@ -10,4 +10,8 @@ R.ModuleSpec {
         name: 'other'
         view: Qt.resolvedUrl('OtherView.qml')
     }
+    barParts: R.BarPartSpec {
+        name: 'meter'
+        part: Qt.resolvedUrl('MeterPart.qml')
+    }
 }

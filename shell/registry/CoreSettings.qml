@@ -428,14 +428,16 @@ Singleton {
                 + "without actions it opens what `notifications.clickOpens` names), `\"panel\"` opens that "
                 + "state (the notifications view unless a rule names another)."
         },
-        // The zones' defaults: the parts of registry/BarParts.qml in each zone
+        // The zones' defaults: the parts of registry/BarParts.qml in each
+        // zone, the modules' too
         Key {
             key: "bar.left"
             value: BarParts.zoneDefault("left")
             among: "barParts"
             label: "Left"
             doc: "the parts in the bar's left zone, in order: `workspaces`, `clock`, `layout`, `tray`, "
-                + "`battery`. A list may be empty and may name a part twice; an unknown name is left out."
+                + "`battery`, and the parts modules bring (one takes no room while its module is off). A "
+                + "list may be empty and may name a part twice; an unknown name is left out."
         },
         Key {
             key: "bar.center"

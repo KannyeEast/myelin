@@ -70,7 +70,7 @@ set(MYELIN_LAUNCHER "${CMAKE_INSTALL_FULL_BINDIR}/myelin")
 
 # The shell, staged in the build folder with its generated files written
 # afresh (a stale commit can't ship): the module list, the module panels'
-# views and the modules' Main.qml (nix/modules/gen.py, which also refuses a
+# views, the modules' bar parts and Main.qml (nix/modules/gen.py, which also refuses a
 # module that breaks its rules), the commands the shell checks at start (packaging/deps.py) and the
 # keyboard layouts' short names ("English (US)" -> "en") for services/Xkb.qml
 # (nix/xkb-layouts.py). Python runs only here, at build time.

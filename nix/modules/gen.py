@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""The shell's module list, module panels and module runtimes:
-shell/generated/Modules.qml, Panels.qml and Mains.qml, from shell/modules/*/.
+"""The shell's module list, module panels, module bar parts and module
+runtimes: shell/generated/Modules.qml, Panels.qml, PartViews.qml and
+Mains.qml, from shell/modules/*/.
 
 Quickshell makes a folder an importable module (qs.modules.<name>, its
 singletons, hot reload) only when some scanned file imports it, so the modules
@@ -12,13 +13,18 @@ whose model is 1 while `<module>.enable` is true and 0 otherwise (the view
 exists only while its module is on). Panels.qml must
 never be a singleton: Qt compiles every singleton of a folder it imports, so
 Settings (which imports generated/) would compile every module's views, also
-in the settings check, which has only Modules.qml of generated/. Mains.qml
+in the settings check, which has only Modules.qml of generated/.
+PartViews.qml holds a Component of each module bar part
+(`M_<module>.<Part> {}`, from the BarPartSpec's `name` and `part`) under its
+name in `parts`, null while `<module>.enable` is false (a known name that
+takes no room); BarView loads a part from there when the core has none of
+that name. It is a plain QtObject, not a singleton either. Mains.qml
 holds each module's Main.qml (found by its file: a `Scope` with the module's
 IPC handlers, Connections and its own windows) in a LazyLoader that is active
 while `<module>.enable` is true; shell.qml places it, never a singleton
 either.
 
-This script writes the three files and checks the rules the module folders
+This script writes the four files and checks the rules the module folders
 follow (the static part of the flake check modules-valid):
 
 - shell/lib/ (the small libraries every layer may use) imports only
@@ -36,6 +42,10 @@ follow (the static part of the flake check modules-valid):
   Qt.resolvedUrl("<Name>.qml")` (a string literal) of a file beside the
   manifest;
 - a peek kind (PeekSpec) that sets `content` sets it the same way;
+- a bar part (BarPartSpec) has a string literal `name`, no core part's
+  (the `name: "<x>"` literals of registry/BarParts.qml) and no other module
+  part's, and `part: Qt.resolvedUrl("<Name>.qml")` (a string literal) of a
+  file beside the manifest;
 - only shell/generated/ imports qs.modules.*: every other file outside
   shell/modules/ is refused, except the lines of the allowlist
   (coupled.txt beside this script: `<path in shell/> qs.modules.<name>`),
@@ -70,8 +80,10 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join("generated", "Modules.qml")
 PANELS_OUT = os.path.join("generated", "Panels.qml")
+PARTS_OUT = os.path.join("generated", "PartViews.qml")
 MAINS_OUT = os.path.join("generated", "Mains.qml")
 VIEWS = os.path.join("registry", "Views.qml")
+BAR_PARTS = os.path.join("registry", "BarParts.qml")
 NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
 MANIFEST_IMPORTS = {"QtQuick", "Quickshell", "qs.registry"}
 # What shell/lib/ may import (README, "Controls and patterns")
@@ -256,15 +268,24 @@ def file_url(own, prop, what, shell, m, rel, problems):
     return None
 
 
+def registry_code(shell, path):
+    """A registry file's text and its code without comments and strings'
+    contents (strip), or None when it can't be read."""
+    try:
+        with open(os.path.join(shell, path), encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return None
+    return text, strip(text)
+
+
 def core_ids(shell):
     """The ids no module panel may take: the core views' `id: "<id>"`
     literals and the modes in `fixed: [...]` of registry/Views.qml."""
-    try:
-        with open(os.path.join(shell, VIEWS), encoding="utf-8") as f:
-            text = f.read()
-    except OSError:
+    read = registry_code(shell, VIEWS)
+    if read is None:
         return []
-    code = strip(text)
+    text, code = read
     ids = [text[m.start(1) + 1 : m.end(1) - 1] for m in re.finditer(r"\bid\s*:\s*" + QUOTED, code)]
     fixed = re.search(r"\bfixed\s*:\s*\[([^\]]*)\]", code)
     if fixed:
@@ -273,32 +294,58 @@ def core_ids(shell):
     return ids
 
 
-def panels_of(shell, modules, manifests):
-    """Every module panel as (module, name, view type), in folder order and
-    then as written, and the problems of the panels."""
-    problems, panels, owners = [], [], {}
-    core = core_ids(shell)
+def core_parts(shell):
+    """The names no module bar part may take: the core parts' `name: "<x>"`
+    literals of registry/BarParts.qml."""
+    read = registry_code(shell, BAR_PARTS)
+    if read is None:
+        return []
+    text, code = read
+    return [text[m.start(1) + 1 : m.end(1) - 1] for m in re.finditer(r"\bname\s*:\s*" + QUOTED, code)]
+
+
+def named_of(modules, manifests, shell, spec, prop, kind, placeholder, core, core_is):
+    """Every module's `spec` with a name and a file in `prop` as (module,
+    name, type), in folder order and then as written, and their problems:
+    no name, a core name (`core`, said as `core_is`), no or a bad file, a
+    name in two modules or twice in one. `kind` and `placeholder` word the
+    texts."""
+    problems, found, owners = [], [], {}
     for m in modules:
         rel = f"modules/{m}/Module.qml"
-        for own in specs(manifests[m], "PanelSpec"):
+        for own in specs(manifests[m], spec):
             name = literal_at(own, r"\bname\s*:\s*" + QUOTED)
             if name is None:
-                problem(problems, rel, 'a panel has no name: "<id>" (a string literal)')
+                problem(problems, rel, f"a {kind} has no name: {placeholder} (a string literal)")
                 continue
             owners.setdefault(name, []).append(m)
             if name in core:
-                problem(problems, rel, f"panel {name}: {name} is a core view's id or a mode (registry/Views.qml)")
-            view = file_url(own, "view", f"panel {name}", shell, m, rel, problems)
-            if view is not None:
-                panels.append((m, name, view[:-4]))
-            elif not re.search(r"\bview\s*:", own[0]):
-                problem(problems, rel, f'panel {name} has no view: Qt.resolvedUrl("<Name>.qml")')
+                problem(problems, rel, f"{kind} {name}: {name} is {core_is}")
+            url = file_url(own, prop, f"{kind} {name}", shell, m, rel, problems)
+            if url is not None:
+                found.append((m, name, url[:-4]))
+            elif not re.search(r"\b" + prop + r"\s*:", own[0]):
+                problem(problems, rel, f'{kind} {name} has no {prop}: Qt.resolvedUrl("<Name>.qml")')
     for name, where in sorted(owners.items()):
         if len(set(where)) > 1:
-            problem(problems, "modules", f"panel {name} is in more than one module: {', '.join(sorted(set(where)))}")
+            problem(problems, "modules", f"{kind} {name} is in more than one module: {', '.join(sorted(set(where)))}")
         elif len(where) > 1:
-            problem(problems, f"modules/{where[0]}/Module.qml", f"panel {name} is declared more than once")
-    return panels, problems
+            problem(problems, f"modules/{where[0]}/Module.qml", f"{kind} {name} is declared more than once")
+    return found, problems
+
+
+def panels_of(shell, modules, manifests):
+    """Every module panel as (module, name, view type) and the problems of
+    the panels."""
+    return named_of(modules, manifests, shell, "PanelSpec", "view", "panel", '"<id>"', core_ids(shell),
+                    "a core view's id or a mode (registry/Views.qml)")
+
+
+def parts_of(shell, modules, manifests):
+    """Every module bar part as (module, name, part type) and the problems
+    of the parts."""
+    return named_of(modules, manifests, shell, "BarPartSpec", "part", "bar part", '"<name>"', core_parts(shell),
+                    "a core part's name (registry/BarParts.qml)")
 
 
 def peeks_of(shell, modules, manifests):
@@ -437,7 +484,8 @@ def list_modules(shell):
 
 def scan(shell, deps_path, allow_path):
     """The modules (sorted folder names with a Module.qml), their panels
-    (panels_of), the modules with a Main.qml (mains_of) and the problems."""
+    (panels_of), their bar parts (parts_of), the modules with a Main.qml
+    (mains_of) and the problems."""
     mods_dir = os.path.join(shell, "modules")
     modules, problems = list_modules(shell)
     manifests = read_manifests(shell, modules)
@@ -527,11 +575,13 @@ def scan(shell, deps_path, allow_path):
 
     panels, panel_problems = panels_of(shell, modules, manifests)
     problems += panel_problems
+    parts, part_problems = parts_of(shell, modules, manifests)
+    problems += part_problems
     problems += peeks_of(shell, modules, manifests)
     mains, main_problems = mains_of(shell, modules)
     problems += main_problems
     problems += ipc_problems(shell)
-    return modules, panels, mains, problems
+    return modules, panels, parts, mains, problems
 
 
 def read_manifests(shell, modules):
@@ -627,6 +677,48 @@ def render_panels(panels):
     return "\n".join(lines) + "\n"
 
 
+def render_parts(parts):
+    lines = header("Module.qml") + [
+        "import QtQuick",
+        "",
+    ]
+    mods = []
+    for m, _, _ in parts:
+        if m not in mods:
+            mods.append(m)
+    if mods:
+        lines += ["import qs.services"]
+    lines += [f"import qs.modules.{m} as M_{m}" for m in mods]
+    if mods:
+        lines.append("")
+    lines += [
+        "// Every module bar part, by its name (BarPartSpec.name): a Component",
+        "// BarView's zones load while its module is on (<module>.enable), null",
+        "// while it is off (a known name that takes no room). Not a singleton:",
+        "// Settings imports this folder, and Qt compiles every singleton of a",
+        "// folder it imports.",
+        "QtObject {",
+    ]
+    if not parts:
+        lines += ["    readonly property var parts: ({})", "}"]
+        return "\n".join(lines) + "\n"
+    lines.append("    readonly property var parts: ({")
+    lines += [
+        f"            {json.dumps(name)}: Settings.moduleOn({json.dumps(m)}) ? c{i} : null" + ("," if i < len(parts) - 1 else "")
+        for i, (m, name, _) in enumerate(parts)
+    ]
+    lines.append("        })")
+    for i, (m, _, part) in enumerate(parts):
+        lines += [
+            "",
+            f"    readonly property Component c{i}: Component {{",
+            f"        M_{m}.{part} {{}}",
+            "    }",
+        ]
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
 def render_mains(mains):
     lines = header("Main.qml") + ["import Quickshell", ""]
     if mains:
@@ -695,10 +787,17 @@ def main():
 
     if args.current:
         modules, _ = list_modules(shell)
-        panels, _ = panels_of(shell, modules, read_manifests(shell, modules))
+        manifests = read_manifests(shell, modules)
+        panels, _ = panels_of(shell, modules, manifests)
+        parts, _ = parts_of(shell, modules, manifests)
         mains, _ = mains_of(shell, modules)
         stale = False
-        for rel, text in [(OUT, render(modules)), (PANELS_OUT, render_panels(panels)), (MAINS_OUT, render_mains(mains))]:
+        for rel, text in [
+            (OUT, render(modules)),
+            (PANELS_OUT, render_panels(panels)),
+            (PARTS_OUT, render_parts(parts)),
+            (MAINS_OUT, render_mains(mains)),
+        ]:
             try:
                 with open(os.path.join(shell, rel), encoding="utf-8") as f:
                     current = f.read() == text
@@ -709,7 +808,7 @@ def main():
                 stale = True
         return 1 if stale else 0
 
-    modules, panels, mains, problems = scan(shell, args.deps, args.allow)
+    modules, panels, parts, mains, problems = scan(shell, args.deps, args.allow)
     for p in problems:
         print(f"modules: {p}", file=sys.stderr)
     if problems:
@@ -718,6 +817,7 @@ def main():
         for rel, text, what in [
             (OUT, render(modules), f"{len(modules)} modules"),
             (PANELS_OUT, render_panels(panels), f"{len(panels)} panels"),
+            (PARTS_OUT, render_parts(parts), f"{len(parts)} bar parts"),
             (MAINS_OUT, render_mains(mains), f"{len(mains)} Main.qml"),
         ]:
             wrote = write_atomic(os.path.join(shell, rel), text)

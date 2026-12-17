@@ -5,8 +5,8 @@
 # (modules/*/Module.qml) of <shell dir> (the repo's shell/ or a package's
 # share/myelin), nothing else. Qt compiles every singleton of a folder it
 # imports, so no other service comes along; of generated/ only the module
-# list, so the module panels' views and the modules' Main.qml
-# (generated/Panels.qml, Mains.qml) never compile here. The caller puts its
+# list, so the module panels' views, the modules' bar parts and their
+# Main.qml (generated/Panels.qml, PartViews.qml, Mains.qml) never compile here. The caller puts its
 # own shell.qml in <out dir>.
 set -eu
 src=$1

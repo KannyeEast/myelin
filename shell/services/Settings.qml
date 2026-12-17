@@ -37,8 +37,11 @@ Singleton {
     id: root
 
     // What the bar's zones can hold (bar.left, bar.center, bar.right): the
-    // core's parts (registry/BarParts.qml)
+    // core's parts and the modules' (registry/BarParts.qml), a module's also
+    // while it is off
     readonly property list<string> barParts: BarParts.names
+    // The core's parts alone: no module may claim bar.<one of them>.*
+    readonly property list<string> coreBarParts: BarParts.coreNames
 
     // The modules CoreSettings.statesV1 names (see statesOff())
     readonly property var statesModules: Array.from(Modules.all).filter(m => CoreSettings.statesV1.includes(m.name))
@@ -417,7 +420,8 @@ Singleton {
             else
                 sayCore(`key ${k.key} is replaced by ${k.replacedBy}, which is no key (or an old one)`);
         }
-        // What the core owns: its first words and bar.<its keys>
+        // What the core owns: its first words, bar.<its keys> and bar.<its
+        // parts> (coreBarParts)
         const coreWords = Object.keys(defs);
         const coreBar = Object.keys(defs.bar ?? {});
         for (const m of modules) {
@@ -444,7 +448,7 @@ Singleton {
                     say(`prefix "${p}" is not one word`);
             }
             for (const part of Array.from(m.barParts))
-                claim("bar." + part.name, coreBar.includes(part.name) || barParts.includes(part.name));
+                claim("bar." + part.name, coreBar.includes(part.name) || coreBarParts.includes(part.name));
             const keys = Array.from(m.settings);
             const enable = m.enableKey;
             const own = keys.find(k => k.key === enable);

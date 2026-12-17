@@ -3,12 +3,18 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
+import qs.generated
+
 // The bar's parts, each a BarPartSpec: the names bar.left, bar.center and
 // bar.right take (Settings), those keys' defaults (CoreSettings), and which
 // part shows a status and which folds (BarView). The core's parts are listed
-// here as plain literals (`core`); BarView draws them.
-// Imports only QtQuick and Quickshell: Settings imports this folder, and the
-// Nix build's settings check runs it with only the registry beside it.
+// here (`core`; BarView draws them), each module's join them
+// (ModuleSpec.barParts, through generated/Modules.qml; generated/PartViews.qml
+// draws them while their module is on). nix/modules/gen.py reads the core's
+// names from the `name: "<x>"` literals below: keep them plain literals.
+// Imports only QtQuick, Quickshell and the generated module list, like
+// Views.qml: Settings imports this folder, also in the Nix build's settings
+// check.
 Singleton {
     id: root
 
@@ -42,10 +48,12 @@ Singleton {
         }
     ]
 
-    // Every part, in the order listed
-    readonly property var all: Array.from(core)
+    // The core's parts, then the modules' in folder order
+    readonly property var all: Array.from(Modules.all).reduce((specs, m) => specs.concat(Array.from(m.barParts)), Array.from(core))
     // Their names, in that order
     readonly property var names: all.map(p => p.name)
+    // The core's names alone
+    readonly property var coreNames: Array.from(core).map(p => p.name)
 
     // The part that folds into a `+n` chip when its zone has no room ("":
     // none). The first one that asks; any other one doesn't fold

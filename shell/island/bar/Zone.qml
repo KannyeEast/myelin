@@ -11,7 +11,8 @@ Item {
 
     // The part names it holds (bar.left, bar.center or bar.right)
     required property var names
-    // The parts by their names: a Component of a BarPart each (BarView)
+    // The parts by their names: a Component of a BarPart each, null for a
+    // module's part while its module is off (BarView)
     required property var parts
     property real spacing: 0
     property real budget: 0
