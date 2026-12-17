@@ -965,6 +965,10 @@ Singleton {
         }
         const text = JSON.stringify(overrides, null, 2) + "\n";
         unsaved = false;
+        // FileView writes nothing and signals nothing for the text it holds
+        // already (a change undone before its write): saving would never end
+        if (text === overridesView.text())
+            return;
         saving = true;
         knownTexts = knownTexts.concat([text]).slice(-16);
         overridesView.setText(text);
